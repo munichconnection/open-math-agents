@@ -11,30 +11,23 @@ private theorem quadratic_bound {ι : Type*} [Fintype ι] [DecidableEq ι]
   -- Seven points admit a nonzero relation annihilating the six quadratic monomials.
   let v (i : ι) : Fin 6 → ℝ := ![1, x i, y i, x i ^ 2, x i * y i, y i ^ 2]
   by_contra! hcard
-  have hdep : ¬ LinearIndependent ℝ v := fun hl => by
+  obtain ⟨c, hc, i₀, hi₀⟩ := Fintype.not_linearIndependent_iff.1 fun hl : LinearIndependent ℝ v => by
     have := hl.fintype_card_le_finrank
     simp at this
     omega
-  obtain ⟨c, hc, i₀, hi₀⟩ := Fintype.not_linearIndependent_iff.mp hdep
-  let L (f : ι → ℝ) := ∑ i, c i * f i
-  let T (F : ι → ι → ℝ) := L (fun i => L (F i))
+  let L : (ι → ℝ) →ₗ[ℝ] ℝ := ∑ i, c i • LinearMap.proj i
+  let T := L.comp (L.compLeft ι)
   let prod (f g : ι → ℝ) (i j : ι) := f i * g j
   have hL (k : Fin 6) : L (fun i => v i k) = 0 := by
     simpa [L, Finset.sum_apply] using congrFun hc k
-  have hAdd (F G : ι → ι → ℝ) : T (F + G) = T F + T G := by
-    simp [T, L, mul_add, sum_add_distrib]
   have hProd (f g : ι → ℝ) : T (prod f g) = L f * L g := by
-    simp only [T, L, prod, Finset.sum_mul, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl; intro i _
-    apply Finset.sum_congr rfl; intro j _
-    ring
+    change L (fun i => L (f i • g)) = _
+    simp_rw [map_smul, smul_eq_mul]
+    simpa only [Pi.smul_def, smul_eq_mul, mul_comm] using L.map_smul (L g) f
   let K (i j : ι) := (((x i-x j)^2+(y i-y j)^2)-a)*(((x i-x j)^2+(y i-y j)^2)-b)
-  let q (i : ι) := x i^2 + y i^2
+  let q : ι → ℝ := (fun i => x i ^ 2) + (fun i => y i ^ 2)
   let one : ι → ℝ := fun _ => 1
-  have hq : L q = 0 := by
-    have e : L q = L (fun i => x i^2) + L (fun i => y i^2) := by simp [L,q,mul_add,sum_add_distrib]
-    rw [e, show L (fun i => x i^2) = 0 from hL 3, show L (fun i => y i^2) = 0 from hL 5, add_zero]
+  simp [v, Fin.forall_fin_succ] at hL
   -- Every summand separates, with a factor of degree at most two in one point.
   have he : K = prod (fun i => q i^2 - (a+b)*q i + a*b) one +
       prod one (fun i => q i^2 - (a+b)*q i) +
@@ -51,10 +44,8 @@ private theorem quadratic_bound {ι : Type*} [Fintype ι] [DecidableEq ι]
     ring
   have hzero : T K = 0 := by
     rw [he]
-    simp only [hAdd, hProd, hq, show L one = 0 from hL 0,
-      show L x = 0 from hL 1, show L y = 0 from hL 2,
-      show L (fun i => x i^2) = 0 from hL 3, show L (fun i => x i*y i) = 0 from hL 4,
-      show L (fun i => y i^2) = 0 from hL 5, zero_mul, mul_zero, add_zero]
+    simp only [map_add, hProd, q, one, hL,
+      zero_mul, mul_zero, add_zero]
   have hdiag (i j : ι) : K i j = if i = j then a*b else 0 := by
     split_ifs with hij
     · subst j; simp [K]

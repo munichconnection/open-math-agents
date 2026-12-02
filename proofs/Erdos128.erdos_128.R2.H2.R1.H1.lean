@@ -11,6 +11,26 @@ namespace OMA.E128Brandt.LPR
 
 open Finset SimpleGraph
 
+private def NoC6 {V : Type} (G : SimpleGraph V) : Prop :=
+  ∀ a1 a2 a3 b1 b2 b3 : V,
+    G.Adj a1 b2 → G.Adj a1 b3 → G.Adj a2 b1 → G.Adj a2 b3 → G.Adj a3 b1 → G.Adj a3 b2 →
+    ¬ G.Adj a1 b1 → ¬ G.Adj a2 b2 → G.Adj a3 b3
+
+private def MaxN {V : Type} (G : SimpleGraph V) : Prop :=
+  ∀ u v : V, u ≠ v → ¬ G.Adj u v → ∃ w : V, G.Adj u w ∧ G.Adj v w
+
+private def ChainAdj {V : Type} (G : SimpleGraph V) (k : ℕ) (g : Fin (3 * k - 1) → V) : Prop :=
+  ∀ i j : Fin (3 * k - 1),
+    k ≤ (j.val + (3 * k - 1) - i.val) % (3 * k - 1) →
+    (j.val + (3 * k - 1) - i.val) % (3 * k - 1) ≤ 2 * k - 1 → G.Adj (g i) (g j)
+
+private def NextChain {V : Type} (G : SimpleGraph V) (k : ℕ) : Prop :=
+  ∃ g' : Fin (3 * (k + 1) - 1) → V, ChainAdj G (k + 1) g'
+
+private lemma mod_eq_of_eq_add {M x y : ℕ} (hM : 0 < M) (hy : y < M) (h : x = y + M) :
+    x % M = y := by
+  rw [h, Nat.add_mod_right, Nat.mod_eq_of_lt hy]
+
 /- ### Part 1: Basic triangle-free and Property D_m helpers -/
 
 lemma not_adj_both {V : Type} {G : SimpleGraph V}
@@ -58,22 +78,18 @@ lemma prop_D {V : Type} [Fintype V] [DecidableEq V]
 
 lemma bool_toNat_le_one (b : Bool) : b.toNat ≤ 1 := by cases b <;> decide
 
-lemma c6_indep_ge_three (a1 a2 a3 b1 b2 b3 : Bool)
-    (h12 : (!(a1 && b2)) = true) (h13 : (!(a1 && b3)) = true)
-    (h21 : (!(a2 && b1)) = true) (h23 : (!(a2 && b3)) = true)
-    (h31 : (!(a3 && b1)) = true) (h32 : (!(a3 && b2)) = true)
-    (hsum : 3 ≤ a1.toNat + a2.toNat + a3.toNat + b1.toNat + b2.toNat + b3.toNat) :
+lemma c6_indep_ge_three :
+    ∀ a1 a2 a3 b1 b2 b3 : Bool,
+        (!(a1 && b2)) = true →
+        (!(a1 && b3)) = true →
+        (!(a2 && b1)) = true →
+        (!(a2 && b3)) = true →
+        (!(a3 && b1)) = true →
+        (!(a3 && b2)) = true →
+        3 ≤ a1.toNat + a2.toNat + a3.toNat + b1.toNat + b2.toNat + b3.toNat →
     (a1 = true ∧ a2 = true ∧ a3 = true) ∨ (b1 = true ∧ b2 = true ∧ b3 = true) := by
-  cases a1 <;> cases a2 <;> cases a3 <;> cases b1 <;> cases b2 <;> cases b3 <;>
-    first
-    | exact Bool.noConfusion h12
-    | exact Bool.noConfusion h13
-    | exact Bool.noConfusion h21
-    | exact Bool.noConfusion h23
-    | exact Bool.noConfusion h31
-    | exact Bool.noConfusion h32
-    | (simp only [Bool.toNat_true, Bool.toNat_false] at hsum; omega)
-    | decide
+  simp (config := { maxSteps := 400000 }) only [Bool.forall_bool]
+  simp
 
 lemma bool_pair_le_one {a b : Bool} (h : (!(a && b)) = true) : a.toNat + b.toNat ≤ 1 := by
   cases a <;> cases b <;> first | decide | exact Bool.noConfusion h
@@ -90,70 +106,26 @@ lemma bool_eq_false_of_toNat_zero {b : Bool} (h : b.toNat = 0) : b = false := by
 lemma bool_eq_true_of_toNat_one {b : Bool} (h : b.toNat = 1) : b = true := by
   cases b <;> first | rfl | exact Nat.noConfusion h
 
-lemma nine_indep_ge_four (a1 a2 a3 b1 b2 b3 c1 c2 c3 : Bool)
-    (h12 : (!(a1 && b2)) = true) (h13 : (!(a1 && b3)) = true)
-    (h21 : (!(a2 && b1)) = true) (h23 : (!(a2 && b3)) = true)
-    (h31 : (!(a3 && b1)) = true) (h32 : (!(a3 && b2)) = true)
-    (ha1 : (!(a1 && c1)) = true) (ha2 : (!(a2 && c2)) = true) (ha3 : (!(a3 && c3)) = true)
-    (hb1 : (!(b1 && c1)) = true) (hb2 : (!(b2 && c2)) = true) (hb3 : (!(b3 && c3)) = true)
-    (hsum : 4 ≤ a1.toNat + a2.toNat + a3.toNat + b1.toNat + b2.toNat + b3.toNat +
-                c1.toNat + c2.toNat + c3.toNat) :
+lemma nine_indep_ge_four :
+    ∀ a1 a2 a3 b1 b2 b3 c1 c2 c3 : Bool,
+        (!(a1 && b2)) = true →
+        (!(a1 && b3)) = true →
+        (!(a2 && b1)) = true →
+        (!(a2 && b3)) = true →
+        (!(a3 && b1)) = true →
+        (!(a3 && b2)) = true →
+        (!(a1 && c1)) = true →
+        (!(a2 && c2)) = true →
+        (!(a3 && c3)) = true →
+        (!(b1 && c1)) = true →
+        (!(b2 && c2)) = true →
+        (!(b3 && c3)) = true →
+        4 ≤ a1.toNat + a2.toNat + a3.toNat + b1.toNat + b2.toNat + b3.toNat + c1.toNat + c2.toNat + c3.toNat →
     (a1 = true ∧ b1 = true ∧ c2 = true ∧ c3 = true) ∨
     (a2 = true ∧ b2 = true ∧ c1 = true ∧ c3 = true) ∨
     (a3 = true ∧ b3 = true ∧ c1 = true ∧ c2 = true) := by
-  have p1 := bool_pair_le_one ha1; have p2 := bool_pair_le_one ha2; have p3 := bool_pair_le_one ha3
-  have q1 := bool_pair_le_one hb1; have q2 := bool_pair_le_one hb2; have q3 := bool_pair_le_one hb3
-  have ba1 := bool_toNat_le_one a1; have ba2 := bool_toNat_le_one a2; have ba3 := bool_toNat_le_one a3
-  have bb1 := bool_toNat_le_one b1; have bb2 := bool_toNat_le_one b2; have bb3 := bool_toNat_le_one b3
-  have bc1 := bool_toNat_le_one c1; have bc2 := bool_toNat_le_one c2; have bc3 := bool_toNat_le_one c3
-  have ha_any : a1 = true ∨ a2 = true ∨ a3 = true := by
-    cases a1 <;> cases a2 <;> cases a3
-    · simp only [Bool.toNat_false] at hsum; omega
-    · exact Or.inr (Or.inr rfl)
-    · exact Or.inr (Or.inl rfl)
-    · exact Or.inr (Or.inl rfl)
-    · exact Or.inl rfl
-    · exact Or.inl rfl
-    · exact Or.inl rfl
-    · exact Or.inl rfl
-  have hb_any : b1 = true ∨ b2 = true ∨ b3 = true := by
-    cases b1 <;> cases b2 <;> cases b3
-    · simp only [Bool.toNat_false] at hsum; omega
-    · exact Or.inr (Or.inr rfl)
-    · exact Or.inr (Or.inl rfl)
-    · exact Or.inr (Or.inl rfl)
-    · exact Or.inl rfl
-    · exact Or.inl rfl
-    · exact Or.inl rfl
-    · exact Or.inl rfl
-  rcases ha_any with ea | ea | ea <;> rcases hb_any with eb | eb | eb
-  · left
-    have z2 := bool_zero_of_pair eb h21; have z3 := bool_zero_of_pair eb h31
-    have zb2 : b2.toNat = 0 := by subst ea; cases b2 <;> first | decide | exact Bool.noConfusion h12
-    have zb3 : b3.toNat = 0 := by subst ea; cases b3 <;> first | decide | exact Bool.noConfusion h13
-    have zc1 : c1.toNat = 0 := by subst ea; cases c1 <;> first | decide | exact Bool.noConfusion ha1
-    rw [ea, eb] at hsum; simp only [Bool.toNat_true] at hsum
-    exact ⟨ea, eb, bool_eq_true_of_toNat_one (by omega), bool_eq_true_of_toNat_one (by omega)⟩
-  · subst ea; subst eb; exact Bool.noConfusion h12
-  · subst ea; subst eb; exact Bool.noConfusion h13
-  · subst ea; subst eb; exact Bool.noConfusion h21
-  · right; left
-    have z1 := bool_zero_of_pair eb h12; have z3 := bool_zero_of_pair eb h32
-    have zb1 : b1.toNat = 0 := by subst ea; cases b1 <;> first | decide | exact Bool.noConfusion h21
-    have zb3 : b3.toNat = 0 := by subst ea; cases b3 <;> first | decide | exact Bool.noConfusion h23
-    have zc2 : c2.toNat = 0 := by subst ea; cases c2 <;> first | decide | exact Bool.noConfusion ha2
-    rw [ea, eb] at hsum; simp only [Bool.toNat_true] at hsum
-    exact ⟨ea, eb, bool_eq_true_of_toNat_one (by omega), bool_eq_true_of_toNat_one (by omega)⟩
-  · subst ea; subst eb; exact Bool.noConfusion h23
-  · subst ea; subst eb; exact Bool.noConfusion h31
-  · subst ea; subst eb; exact Bool.noConfusion h32
-  · right; right
-    have z1 := bool_zero_of_pair eb h13; have z2 := bool_zero_of_pair eb h23
-    have zb1 : b1.toNat = 0 := by subst ea; cases b1 <;> first | decide | exact Bool.noConfusion h31
-    have zb2 : b2.toNat = 0 := by subst ea; cases b2 <;> first | decide | exact Bool.noConfusion h32
-    have zc3 : c3.toNat = 0 := by subst ea; cases c3 <;> first | decide | exact Bool.noConfusion ha3
-    rw [ea, eb] at hsum; simp only [Bool.toNat_true] at hsum
-    exact ⟨ea, eb, bool_eq_true_of_toNat_one (by omega), bool_eq_true_of_toNat_one (by omega)⟩
+  simp (config := { maxSteps := 400000 }) only [Bool.forall_bool]
+  simp
 
 lemma not_and_decide {p q : Prop} [Decidable p] [Decidable q] (h : p → q → False) :
     (!(decide p && decide q)) = true := by
@@ -195,7 +167,7 @@ lemma card_filter_fin9 {p : Fin 9 → Prop} [DecidablePred p] :
 lemma grotzsch_from_c6_step {V : Type} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (hcf : G.CliqueFree 3)
-    (hmax : ∀ u v : V, u ≠ v → ¬ G.Adj u v → ∃ w : V, G.Adj u w ∧ G.Adj v w)
+    (hmax : MaxN G)
     (hmin : ∀ v : V, Fintype.card V < 3 * (G.neighborSet v).ncard)
     (a1 a2 a3 b1 b2 b3 x : V)
     (h12 : G.Adj a1 b2) (h13 : G.Adj a1 b3)
@@ -306,7 +278,7 @@ lemma grotzsch_from_c6_step {V : Type} [Fintype V] [DecidableEq V]
 lemma lemma_3_1 {V : Type} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (hcf : G.CliqueFree 3)
-    (hmax : ∀ u v : V, u ≠ v → ¬ G.Adj u v → ∃ w : V, G.Adj u w ∧ G.Adj v w)
+    (hmax : MaxN G)
     (hmin : ∀ v : V, Fintype.card V < 3 * (G.neighborSet v).ncard)
     (a1 a2 a3 b1 b2 b3 : V)
     (h12 : G.Adj a1 b2) (h13 : G.Adj a1 b3)
@@ -347,16 +319,14 @@ lemma and_adj_symm {k i j : ℕ} (hk : 1 ≤ k) (hi : i < 3 * k - 1) (hj : j < 3
     (k ≤ (i + (3 * k - 1) - j) % (3 * k - 1) ∧ (i + (3 * k - 1) - j) % (3 * k - 1) ≤ 2 * k - 1) := by
   by_cases hij : i ≤ j
   · have h1 : (j + (3 * k - 1) - i) % (3 * k - 1) = j - i := by
-      have : j + (3 * k - 1) - i = (j - i) + (3 * k - 1) := by omega
-      rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+      exact mod_eq_of_eq_add (by omega) (by omega) (by omega)
     by_cases heq : i = j
     · subst heq; exact Iff.rfl
     · have h2 : (i + (3 * k - 1) - j) % (3 * k - 1) = (3 * k - 1) - (j - i) := by
         rw [Nat.mod_eq_of_lt (by omega)]; omega
       rw [h1, h2]; omega
   · have h1 : (i + (3 * k - 1) - j) % (3 * k - 1) = i - j := by
-      have : i + (3 * k - 1) - j = (i - j) + (3 * k - 1) := by omega
-      rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+      exact mod_eq_of_eq_add (by omega) (by omega) (by omega)
     have h2 : (j + (3 * k - 1) - i) % (3 * k - 1) = (3 * k - 1) - (i - j) := by
       rw [Nat.mod_eq_of_lt (by omega)]; omega
     rw [h1, h2]; omega
@@ -375,8 +345,7 @@ lemma mod_diff_shift {M x y s : ℕ} (hx : x < M) (hy : y < M) :
   have hys : (y + s) % M < M := Nat.mod_lt _ hM
   by_cases hxy : x ≤ y
   · have hA : (y + M - x) % M = y - x := by
-      have : y + M - x = (y - x) + M := by omega
-      rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+      exact mod_eq_of_eq_add (by omega) (by omega) (by omega)
     rw [hA]
     have hq : (x + s) / M ≤ (y + s) / M := Nat.div_le_div_right (by omega)
     have hdiff : ((y + s) % M + M - (x + s) % M) + M * ((y + s) / M - (x + s) / M) = (y - x) + M := by
@@ -416,8 +385,7 @@ lemma and_common_neighbor {k i j : ℕ} (hk : 1 ≤ k) (hi : i < 3 * k - 1) (hj 
       rw [h1]; omega
     · rw [mod_add_sub hj]
       have h1 : (j + k + M - j) % M = k := by
-        have : j + k + M - j = k + M := by omega
-        rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+        exact mod_eq_of_eq_add (by omega) (by omega) (by omega)
       rw [h1]; omega
   · have hnot' : ¬ (k ≤ (i + M - j) % M ∧ (i + M - j) % M ≤ 2 * k - 1) :=
       fun h => hnot ((and_adj_symm hk hi hj).mpr h)
@@ -428,20 +396,17 @@ lemma and_common_neighbor {k i j : ℕ} (hk : 1 ≤ k) (hi : i < 3 * k - 1) (hj 
         omega
       by_cases hij : i ≤ j
       · have h1 : (j + M - i) % M = j - i := by
-          have : j + M - i = (j - i) + M := by omega
-          rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+          exact mod_eq_of_eq_add (by omega) (by omega) (by omega)
         have h2 : (i + M - j) % M = M - (j - i) := by rw [Nat.mod_eq_of_lt (by omega)]; omega
         omega
       · have h1 : (j + M - i) % M = j + M - i := Nat.mod_eq_of_lt (by omega)
         have h2 : (i + M - j) % M = i - j := by
-          have : i + M - j = (i - j) + M := by omega
-          rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+          exact mod_eq_of_eq_add (by omega) (by omega) (by omega)
         omega
     refine ⟨⟨(i + k) % M, Nat.mod_lt _ hM⟩, ?_, ?_⟩
     · rw [mod_add_sub hi]
       have h1 : (i + k + M - i) % M = k := by
-        have : i + k + M - i = k + M := by omega
-        rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+        exact mod_eq_of_eq_add (by omega) (by omega) (by omega)
       rw [h1]; omega
     · rw [mod_add_sub hj]
       have h1 : (i + k + M - j) % M = k + (i + M - j) % M := by
@@ -452,9 +417,7 @@ lemma and_common_neighbor {k i j : ℕ} (hk : 1 ≤ k) (hi : i < 3 * k - 1) (hj 
 
 lemma and_hom_injective {V : Type} {G : SimpleGraph V} (hcf : G.CliqueFree 3)
     {k : ℕ} (hk : 1 ≤ k) (g : Fin (3 * k - 1) → V)
-    (hg : ∀ i j : Fin (3 * k - 1),
-      k ≤ (j.val + (3 * k - 1) - i.val) % (3 * k - 1) →
-      (j.val + (3 * k - 1) - i.val) % (3 * k - 1) ≤ 2 * k - 1 → G.Adj (g i) (g j)) :
+    (hg : ChainAdj G k g) :
     Function.Injective g := by
   intro i j hij
   by_contra hne
@@ -474,8 +437,7 @@ lemma and_hom_injective {V : Type} {G : SimpleGraph V} (hcf : G.CliqueFree 3)
         (w.val + (3 * k - 1) - b.val) % (3 * k - 1) ≤ 2 * k - 1 := by
       have : (w.val + (3 * k - 1) - b.val) % (3 * k - 1) = 2 * k - 1 := by
         rw [mod_add_sub b.isLt]
-        have : b.val + (2 * k - 1) + (3 * k - 1) - b.val = (2 * k - 1) + (3 * k - 1) := by omega
-        rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+        exact mod_eq_of_eq_add (by omega) (by omega) (by omega)
       rw [this]; omega
     have haw_not : ¬ (k ≤ (w.val + (3 * k - 1) - a.val) % (3 * k - 1) ∧
         (w.val + (3 * k - 1) - a.val) % (3 * k - 1) ≤ 2 * k - 1) := by
@@ -498,8 +460,7 @@ lemma and_hom_injective {V : Type} {G : SimpleGraph V} (hcf : G.CliqueFree 3)
   · have hpos : 1 ≤ (j.val + (3 * k - 1) - i.val) % (3 * k - 1) := by
       by_cases h : i.val ≤ j.val
       · have : (j.val + (3 * k - 1) - i.val) % (3 * k - 1) = j.val - i.val := by
-          have : j.val + (3 * k - 1) - i.val = (j.val - i.val) + (3 * k - 1) := by omega
-          rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+          exact mod_eq_of_eq_add (by omega) (by omega) (by omega)
         omega
       · have : (j.val + (3 * k - 1) - i.val) % (3 * k - 1) = j.val + (3 * k - 1) - i.val :=
           Nat.mod_eq_of_lt (by omega)
@@ -509,22 +470,19 @@ lemma and_hom_injective {V : Type} {G : SimpleGraph V} (hcf : G.CliqueFree 3)
       have hgt : 2 * k - 1 < (j.val + (3 * k - 1) - i.val) % (3 * k - 1) := by omega
       by_cases h : i.val ≤ j.val
       · have h1 : (j.val + (3 * k - 1) - i.val) % (3 * k - 1) = j.val - i.val := by
-          have : j.val + (3 * k - 1) - i.val = (j.val - i.val) + (3 * k - 1) := by omega
-          rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+          exact mod_eq_of_eq_add (by omega) (by omega) (by omega)
         have h2 : (i.val + (3 * k - 1) - j.val) % (3 * k - 1) = (3 * k - 1) - (j.val - i.val) := by
           rw [Nat.mod_eq_of_lt (by omega)]; omega
         omega
       · have h1 : (j.val + (3 * k - 1) - i.val) % (3 * k - 1) = j.val + (3 * k - 1) - i.val :=
           Nat.mod_eq_of_lt (by omega)
         have h2 : (i.val + (3 * k - 1) - j.val) % (3 * k - 1) = i.val - j.val := by
-          have : i.val + (3 * k - 1) - j.val = (i.val - j.val) + (3 * k - 1) := by omega
-          rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+          exact mod_eq_of_eq_add (by omega) (by omega) (by omega)
         omega
     have hpos' : 1 ≤ (i.val + (3 * k - 1) - j.val) % (3 * k - 1) := by
       by_cases h : j.val ≤ i.val
       · have : (i.val + (3 * k - 1) - j.val) % (3 * k - 1) = i.val - j.val := by
-          have : i.val + (3 * k - 1) - j.val = (i.val - j.val) + (3 * k - 1) := by omega
-          rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+          exact mod_eq_of_eq_add (by omega) (by omega) (by omega)
         omega
       · have : (i.val + (3 * k - 1) - j.val) % (3 * k - 1) = i.val + (3 * k - 1) - j.val :=
           Nat.mod_eq_of_lt (by omega)
@@ -533,9 +491,7 @@ lemma and_hom_injective {V : Type} {G : SimpleGraph V} (hcf : G.CliqueFree 3)
 
 lemma and_twin_nonadj_of_nonadj {V : Type} {G : SimpleGraph V} (hcf : G.CliqueFree 3)
     {k : ℕ} (hk : 1 ≤ k) (g : Fin (3 * k - 1) → V)
-    (hg : ∀ i j : Fin (3 * k - 1),
-      k ≤ (j.val + (3 * k - 1) - i.val) % (3 * k - 1) →
-      (j.val + (3 * k - 1) - i.val) % (3 * k - 1) ≤ 2 * k - 1 → G.Adj (g i) (g j))
+    (hg : ChainAdj G k g)
     {x y : V} {a b : Fin (3 * k - 1)}
     (hx : ∀ t : Fin (3 * k - 1), G.Adj x (g t) ↔ G.Adj (g a) (g t))
     (hy : ∀ t : Fin (3 * k - 1), G.Adj y (g t) ↔ G.Adj (g b) (g t))
@@ -550,10 +506,8 @@ lemma and_twin_nonadj_of_nonadj {V : Type} {G : SimpleGraph V} (hcf : G.CliqueFr
 -- Lemma 3.2 base case (k = 3, edge 0-4)
 lemma lemma_3_2_base {V : Type} {G : SimpleGraph V}
     (hcf : G.CliqueFree 3)
-    (hmax : ∀ u v : V, u ≠ v → ¬ G.Adj u v → ∃ w : V, G.Adj u w ∧ G.Adj v w)
-    (hnoC6 : ∀ a1 a2 a3 b1 b2 b3 : V,
-      G.Adj a1 b2 → G.Adj a1 b3 → G.Adj a2 b1 → G.Adj a2 b3 → G.Adj a3 b1 → G.Adj a3 b2 →
-      ¬ G.Adj a1 b1 → ¬ G.Adj a2 b2 → G.Adj a3 b3)
+    (hmax : MaxN G)
+    (hnoC6 : NoC6 G)
     (g : Fin 8 → V)
     (hg : ∀ i j : Fin 8,
       3 ≤ (j.val + 8 - i.val) % 8 → (j.val + 8 - i.val) % 8 ≤ 5 → G.Adj (g i) (g j))
@@ -593,14 +547,10 @@ lemma lemma_3_2_base {V : Type} {G : SimpleGraph V}
 -- Lemma 3.2: every long edge (k < j < 2k - 1) of Γ_k has the twin property
 lemma lemma_3_2 {V : Type} {G : SimpleGraph V}
     (hcf : G.CliqueFree 3)
-    (hmax : ∀ u v : V, u ≠ v → ¬ G.Adj u v → ∃ w : V, G.Adj u w ∧ G.Adj v w)
-    (hnoC6 : ∀ a1 a2 a3 b1 b2 b3 : V,
-      G.Adj a1 b2 → G.Adj a1 b3 → G.Adj a2 b1 → G.Adj a2 b3 → G.Adj a3 b1 → G.Adj a3 b2 →
-      ¬ G.Adj a1 b1 → ¬ G.Adj a2 b2 → G.Adj a3 b3)
+    (hmax : MaxN G)
+    (hnoC6 : NoC6 G)
     {k : ℕ} (hk : 3 ≤ k) (g : Fin (3 * k - 1) → V)
-    (hg : ∀ i j : Fin (3 * k - 1),
-      k ≤ (j.val + (3 * k - 1) - i.val) % (3 * k - 1) →
-      (j.val + (3 * k - 1) - i.val) % (3 * k - 1) ≤ 2 * k - 1 → G.Adj (g i) (g j))
+    (hg : ChainAdj G k g)
     {j : Fin (3 * k - 1)} (hj1 : k < j.val) (hj2 : j.val < 2 * k - 1)
     {p q : V}
     (hp : ∀ t : Fin (3 * k - 1), G.Adj p (g t) ↔ G.Adj (g ⟨0, by omega⟩) (g t))
@@ -660,19 +610,12 @@ lemma gamma_next_idx_adj (k a b ia ib : ℕ) (hk : 1 ≤ k)
 -- Lemma 3.3: short edge 0 - k has the twin property when G is Γ_{k+1}-free
 lemma lemma_3_3_short {V : Type} {G : SimpleGraph V}
     (hcf : G.CliqueFree 3)
-    (hmax : ∀ u v : V, u ≠ v → ¬ G.Adj u v → ∃ w : V, G.Adj u w ∧ G.Adj v w)
-    (hnoC6 : ∀ a1 a2 a3 b1 b2 b3 : V,
-      G.Adj a1 b2 → G.Adj a1 b3 → G.Adj a2 b1 → G.Adj a2 b3 → G.Adj a3 b1 → G.Adj a3 b2 →
-      ¬ G.Adj a1 b1 → ¬ G.Adj a2 b2 → G.Adj a3 b3)
+    (hmax : MaxN G)
+    (hnoC6 : NoC6 G)
     {k : ℕ} (hk : 1 ≤ k)
-    (hnoNext : ¬ ∃ g' : Fin (3 * (k + 1) - 1) → V, ∀ i j : Fin (3 * (k + 1) - 1),
-      k + 1 ≤ (j.val + (3 * (k + 1) - 1) - i.val) % (3 * (k + 1) - 1) →
-      (j.val + (3 * (k + 1) - 1) - i.val) % (3 * (k + 1) - 1) ≤ 2 * (k + 1) - 1 →
-      G.Adj (g' i) (g' j))
+    (hnoNext : ¬ NextChain G k)
     (g : Fin (3 * k - 1) → V)
-    (hg : ∀ i j : Fin (3 * k - 1),
-      k ≤ (j.val + (3 * k - 1) - i.val) % (3 * k - 1) →
-      (j.val + (3 * k - 1) - i.val) % (3 * k - 1) ≤ 2 * k - 1 → G.Adj (g i) (g j))
+    (hg : ChainAdj G k g)
     {p q : V}
     (hp : ∀ t : Fin (3 * k - 1), G.Adj p (g t) ↔ G.Adj (g ⟨0, by omega⟩) (g t))
     (hq : ∀ t : Fin (3 * k - 1), G.Adj q (g t) ↔ G.Adj (g ⟨k, by omega⟩) (g t)) :
@@ -789,8 +732,7 @@ lemma lemma_3_3_short {V : Type} {G : SimpleGraph V}
     have hb_le : b.val ≤ k := by
       by_cases hba : a.val ≤ b.val
       · have : (b.val + (3 * k + 2) - a.val) % (3 * k + 2) = b.val - a.val := by
-          have : b.val + (3 * k + 2) - a.val = (b.val - a.val) + (3 * k + 2) := by omega
-          rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+          exact mod_eq_of_eq_add (by omega) (by omega) (by omega)
         omega
       · have : (b.val + (3 * k + 2) - a.val) % (3 * k + 2) = b.val + (3 * k + 2) - a.val :=
           Nat.mod_eq_of_lt (by omega)
@@ -812,8 +754,7 @@ lemma lemma_3_3_short {V : Type} {G : SimpleGraph V}
       have ha_le : a.val ≤ k := by
         by_cases hab : a.val ≤ b.val
         · have : (b.val + (3 * k + 2) - a.val) % (3 * k + 2) = b.val - a.val := by
-            have : b.val + (3 * k + 2) - a.val = (b.val - a.val) + (3 * k + 2) := by omega
-            rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+            exact mod_eq_of_eq_add (by omega) (by omega) (by omega)
           omega
         · have : (b.val + (3 * k + 2) - a.val) % (3 * k + 2) = b.val + (3 * k + 2) - a.val :=
             Nat.mod_eq_of_lt (by omega)
@@ -860,19 +801,12 @@ lemma lemma_3_3_short {V : Type} {G : SimpleGraph V}
 -- Full Twin Lemma (Lemma 3.3): ALL edges of Γ_k have the twin property when G is Γ_{k+1}-free!
 lemma lemma_3_3 {V : Type} {G : SimpleGraph V}
     (hcf : G.CliqueFree 3)
-    (hmax : ∀ u v : V, u ≠ v → ¬ G.Adj u v → ∃ w : V, G.Adj u w ∧ G.Adj v w)
-    (hnoC6 : ∀ a1 a2 a3 b1 b2 b3 : V,
-      G.Adj a1 b2 → G.Adj a1 b3 → G.Adj a2 b1 → G.Adj a2 b3 → G.Adj a3 b1 → G.Adj a3 b2 →
-      ¬ G.Adj a1 b1 → ¬ G.Adj a2 b2 → G.Adj a3 b3)
+    (hmax : MaxN G)
+    (hnoC6 : NoC6 G)
     {k : ℕ} (hk : 1 ≤ k)
-    (hnoNext : ¬ ∃ g' : Fin (3 * (k + 1) - 1) → V, ∀ i j : Fin (3 * (k + 1) - 1),
-      k + 1 ≤ (j.val + (3 * (k + 1) - 1) - i.val) % (3 * (k + 1) - 1) →
-      (j.val + (3 * (k + 1) - 1) - i.val) % (3 * (k + 1) - 1) ≤ 2 * (k + 1) - 1 →
-      G.Adj (g' i) (g' j))
+    (hnoNext : ¬ NextChain G k)
     (g : Fin (3 * k - 1) → V)
-    (hg : ∀ i j : Fin (3 * k - 1),
-      k ≤ (j.val + (3 * k - 1) - i.val) % (3 * k - 1) →
-      (j.val + (3 * k - 1) - i.val) % (3 * k - 1) ≤ 2 * k - 1 → G.Adj (g i) (g j))
+    (hg : ChainAdj G k g)
     {a b : Fin (3 * k - 1)}
     (hab1 : k ≤ (b.val + (3 * k - 1) - a.val) % (3 * k - 1))
     (hab2 : (b.val + (3 * k - 1) - a.val) % (3 * k - 1) ≤ 2 * k - 1)
@@ -924,16 +858,14 @@ lemma lemma_3_3 {V : Type} {G : SimpleGraph V}
           dsimp only [d] at hd2
           by_cases h : a.val ≤ b.val
           · have h1 : (b.val + (3 * k - 1) - a.val) % (3 * k - 1) = b.val - a.val := by
-              have : b.val + (3 * k - 1) - a.val = (b.val - a.val) + (3 * k - 1) := by omega
-              rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+              exact mod_eq_of_eq_add (by omega) (by omega) (by omega)
             have h2 : (a.val + (3 * k - 1) - b.val) % (3 * k - 1) = (3 * k - 1) - (b.val - a.val) := by
               rw [Nat.mod_eq_of_lt (by omega)]; omega
             omega
           · have h1 : (b.val + (3 * k - 1) - a.val) % (3 * k - 1) = b.val + (3 * k - 1) - a.val :=
               Nat.mod_eq_of_lt (by omega)
             have h2 : (a.val + (3 * k - 1) - b.val) % (3 * k - 1) = a.val - b.val := by
-              have : a.val + (3 * k - 1) - b.val = (a.val - b.val) + (3 * k - 1) := by omega
-              rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+              exact mod_eq_of_eq_add (by omega) (by omega) (by omega)
             omega
         calc (k + b.val) % (3 * k - 1)
             = ((a.val + (3 * k - 1) - b.val) % (3 * k - 1) + b.val) % (3 * k - 1) := by rw [hba]
@@ -950,19 +882,12 @@ lemma lemma_3_3 {V : Type} {G : SimpleGraph V}
 -- Lemma 2.3 (Twin replacement lemma for Γ_k)
 lemma lemma_2_3_and {V : Type} {G : SimpleGraph V}
     (hcf : G.CliqueFree 3)
-    (hmax : ∀ u v : V, u ≠ v → ¬ G.Adj u v → ∃ w : V, G.Adj u w ∧ G.Adj v w)
-    (hnoC6 : ∀ a1 a2 a3 b1 b2 b3 : V,
-      G.Adj a1 b2 → G.Adj a1 b3 → G.Adj a2 b1 → G.Adj a2 b3 → G.Adj a3 b1 → G.Adj a3 b2 →
-      ¬ G.Adj a1 b1 → ¬ G.Adj a2 b2 → G.Adj a3 b3)
+    (hmax : MaxN G)
+    (hnoC6 : NoC6 G)
     {k : ℕ} (hk : 1 ≤ k)
-    (hnoNext : ¬ ∃ g' : Fin (3 * (k + 1) - 1) → V, ∀ i j : Fin (3 * (k + 1) - 1),
-      k + 1 ≤ (j.val + (3 * (k + 1) - 1) - i.val) % (3 * (k + 1) - 1) →
-      (j.val + (3 * (k + 1) - 1) - i.val) % (3 * (k + 1) - 1) ≤ 2 * (k + 1) - 1 →
-      G.Adj (g' i) (g' j))
+    (hnoNext : ¬ NextChain G k)
     (g : Fin (3 * k - 1) → V)
-    (hg : ∀ i j : Fin (3 * k - 1),
-      k ≤ (j.val + (3 * k - 1) - i.val) % (3 * k - 1) →
-      (j.val + (3 * k - 1) - i.val) % (3 * k - 1) ≤ 2 * k - 1 → G.Adj (g i) (g j))
+    (hg : ChainAdj G k g)
     {z_idx q_idx : Fin (3 * k - 1)} (hqz_ne : q_idx ≠ z_idx)
     {z' q' : V}
     (hz' : ∀ t : Fin (3 * k - 1), G.Adj z' (g t) ↔ G.Adj (g z_idx) (g t))
@@ -1027,13 +952,9 @@ lemma lemma_2_3_and {V : Type} {G : SimpleGraph V}
 -- Claim 3.5: if q is adjacent to g(j + k) and g(j - k), then q is a Γ_k-twin of g(j)!
 lemma claim_3_5 {V : Type} {G : SimpleGraph V}
     (hcf : G.CliqueFree 3)
-    (hnoC6 : ∀ a1 a2 a3 b1 b2 b3 : V,
-      G.Adj a1 b2 → G.Adj a1 b3 → G.Adj a2 b1 → G.Adj a2 b3 → G.Adj a3 b1 → G.Adj a3 b2 →
-      ¬ G.Adj a1 b1 → ¬ G.Adj a2 b2 → G.Adj a3 b3)
+    (hnoC6 : NoC6 G)
     {k : ℕ} (hk : 1 ≤ k) (g : Fin (3 * k - 1) → V)
-    (hg : ∀ i j : Fin (3 * k - 1),
-      k ≤ (j.val + (3 * k - 1) - i.val) % (3 * k - 1) →
-      (j.val + (3 * k - 1) - i.val) % (3 * k - 1) ≤ 2 * k - 1 → G.Adj (g i) (g j))
+    (hg : ChainAdj G k g)
     (q : V) (j : Fin (3 * k - 1))
     (hplus : G.Adj q (g ⟨(j.val + k) % (3 * k - 1), Nat.mod_lt _ (by omega)⟩))
     (hminus : G.Adj q (g ⟨(j.val + (2 * k - 1)) % (3 * k - 1), Nat.mod_lt _ (by omega)⟩)) :
@@ -1152,19 +1073,12 @@ lemma claim_3_5 {V : Type} {G : SimpleGraph V}
 -- Claim 3.6: if q has at least one neighbor in Γ_k, then q is a Γ_k-twin of some vertex in Γ_k!
 lemma claim_3_6 {V : Type} {G : SimpleGraph V}
     (hcf : G.CliqueFree 3)
-    (hmax : ∀ u v : V, u ≠ v → ¬ G.Adj u v → ∃ w : V, G.Adj u w ∧ G.Adj v w)
-    (hnoC6 : ∀ a1 a2 a3 b1 b2 b3 : V,
-      G.Adj a1 b2 → G.Adj a1 b3 → G.Adj a2 b1 → G.Adj a2 b3 → G.Adj a3 b1 → G.Adj a3 b2 →
-      ¬ G.Adj a1 b1 → ¬ G.Adj a2 b2 → G.Adj a3 b3)
+    (hmax : MaxN G)
+    (hnoC6 : NoC6 G)
     {k : ℕ} (hk : 1 ≤ k)
-    (hnoNext : ¬ ∃ g' : Fin (3 * (k + 1) - 1) → V, ∀ i j : Fin (3 * (k + 1) - 1),
-      k + 1 ≤ (j.val + (3 * (k + 1) - 1) - i.val) % (3 * (k + 1) - 1) →
-      (j.val + (3 * (k + 1) - 1) - i.val) % (3 * (k + 1) - 1) ≤ 2 * (k + 1) - 1 →
-      G.Adj (g' i) (g' j))
+    (hnoNext : ¬ NextChain G k)
     (g : Fin (3 * k - 1) → V)
-    (hg : ∀ i j : Fin (3 * k - 1),
-      k ≤ (j.val + (3 * k - 1) - i.val) % (3 * k - 1) →
-      (j.val + (3 * k - 1) - i.val) % (3 * k - 1) ≤ 2 * k - 1 → G.Adj (g i) (g j))
+    (hg : ChainAdj G k g)
     (q : V) (hnb : ∃ t : Fin (3 * k - 1), G.Adj q (g t)) :
     ∃ j : Fin (3 * k - 1), ∀ t : Fin (3 * k - 1), G.Adj q (g t) ↔ G.Adj (g j) (g t) := by
   have hM : 0 < 3 * k - 1 := by omega
@@ -1205,8 +1119,7 @@ lemma claim_3_6 {V : Type} {G : SimpleGraph V}
           rw [Nat.mod_mod]
           by_cases h : t1.val ≤ t0.val
           · have h1 : (t0.val + (3 * k - 1) - t1.val) % (3 * k - 1) = t0.val - t1.val := by
-              have : t0.val + (3 * k - 1) - t1.val = (t0.val - t1.val) + (3 * k - 1) := by omega
-              rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+              exact mod_eq_of_eq_add (by omega) (by omega) (by omega)
             rw [h1]
             have : t0.val + (3 * k - 1) - (t0.val - t1.val) = t1.val + (3 * k - 1) := by omega
             rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt t1.isLt]
@@ -1340,8 +1253,7 @@ lemma claim_3_6 {V : Type} {G : SimpleGraph V}
             have : 2 * k - 1 + k = 3 * k - 1 := by omega
             rw [this, Nat.mod_self]
           · convert hzkm1.symm using 2; apply Fin.ext; dsimp only [vkm1, v2km1]
-            have : 2 * k - 1 + (2 * k - 1) = (k - 1) + (3 * k - 1) := by omega
-            rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+            exact mod_eq_of_eq_add (by omega) (by omega) (by omega)
         -- Replace gr v2km1 by z to form gr'
         let gr' : Fin (3 * k - 1) → V := fun t => if t = v2km1 then z else gr t
         have hgr' : ∀ a b : Fin (3 * k - 1),
@@ -1383,19 +1295,12 @@ lemma claim_3_6 {V : Type} {G : SimpleGraph V}
 -- Lemma 3.4 (Attachment Lemma): EVERY vertex q ∈ V is a Γ_k-twin of some vertex in Γ_k!
 lemma lemma_3_4 {V : Type} {G : SimpleGraph V}
     (hcf : G.CliqueFree 3)
-    (hmax : ∀ u v : V, u ≠ v → ¬ G.Adj u v → ∃ w : V, G.Adj u w ∧ G.Adj v w)
-    (hnoC6 : ∀ a1 a2 a3 b1 b2 b3 : V,
-      G.Adj a1 b2 → G.Adj a1 b3 → G.Adj a2 b1 → G.Adj a2 b3 → G.Adj a3 b1 → G.Adj a3 b2 →
-      ¬ G.Adj a1 b1 → ¬ G.Adj a2 b2 → G.Adj a3 b3)
+    (hmax : MaxN G)
+    (hnoC6 : NoC6 G)
     {k : ℕ} (hk : 1 ≤ k)
-    (hnoNext : ¬ ∃ g' : Fin (3 * (k + 1) - 1) → V, ∀ i j : Fin (3 * (k + 1) - 1),
-      k + 1 ≤ (j.val + (3 * (k + 1) - 1) - i.val) % (3 * (k + 1) - 1) →
-      (j.val + (3 * (k + 1) - 1) - i.val) % (3 * (k + 1) - 1) ≤ 2 * (k + 1) - 1 →
-      G.Adj (g' i) (g' j))
+    (hnoNext : ¬ NextChain G k)
     (g : Fin (3 * k - 1) → V)
-    (hg : ∀ i j : Fin (3 * k - 1),
-      k ≤ (j.val + (3 * k - 1) - i.val) % (3 * k - 1) →
-      (j.val + (3 * k - 1) - i.val) % (3 * k - 1) ≤ 2 * k - 1 → G.Adj (g i) (g j))
+    (hg : ChainAdj G k g)
     (q : V) :
     ∃ i : Fin (3 * k - 1), ∀ t : Fin (3 * k - 1), G.Adj q (g t) ↔ G.Adj (g i) (g t) := by
   have hM : 0 < 3 * k - 1 := by omega
@@ -1435,11 +1340,9 @@ lemma lemma_3_4 {V : Type} {G : SimpleGraph V}
 -- Proposition 3.7: every maximal triangle-free C_6-free graph with an edge is 3-colorable!
 lemma prop_3_7_colorable3 {V : Type} [Fintype V] (G : SimpleGraph V)
     (hcf : G.CliqueFree 3)
-    (hmax : ∀ u v : V, u ≠ v → ¬ G.Adj u v → ∃ w : V, G.Adj u w ∧ G.Adj v w)
+    (hmax : MaxN G)
     (hedge : ∃ u v : V, G.Adj u v)
-    (hnoC6 : ∀ a1 a2 a3 b1 b2 b3 : V,
-      G.Adj a1 b2 → G.Adj a1 b3 → G.Adj a2 b1 → G.Adj a2 b3 → G.Adj a3 b1 → G.Adj a3 b2 →
-      ¬ G.Adj a1 b1 → ¬ G.Adj a2 b2 → G.Adj a3 b3) :
+    (hnoC6 : NoC6 G) :
     G.Colorable 3 := by
   classical
   -- Pick maximum k ≥ 1 such that Γ_k embeds into G
@@ -1729,7 +1632,6 @@ private lemma dual_v0v1 (v0 v1 v2 v3 v4 u0 u1 u2 u3 u4 w : Bool)
     have e23 := bool_pair_le_one hv23; have e34 := bool_pair_le_one hv34
     have e40 := bool_pair_le_one hv40
     simp only [Bool.toNat_true]; omega
-
 private lemma dual_u0v1 (v0 v1 v2 v3 v4 u0 u1 u2 u3 u4 w : Bool)
     (hv01 : (!(v0 && v1)) = true) (hv12 : (!(v1 && v2)) = true) (hv23 : (!(v2 && v3)) = true)
     (hv34 : (!(v3 && v4)) = true) (hv40 : (!(v4 && v0)) = true)
@@ -1769,7 +1671,6 @@ private lemma dual_u0v1 (v0 v1 v2 v3 v4 u0 u1 u2 u3 u4 w : Bool)
     have e23 := bool_pair_le_one hv23; have e34 := bool_pair_le_one hv34
     have e40 := bool_pair_le_one hv40
     simp only [Bool.toNat_true]; omega
-
 private lemma dual_wu0 (v0 v1 v2 v3 v4 u0 u1 u2 u3 u4 w : Bool)
     (hv01 : (!(v0 && v1)) = true) (hv12 : (!(v1 && v2)) = true) (hv23 : (!(v2 && v3)) = true)
     (hv34 : (!(v3 && v4)) = true) (hv40 : (!(v4 && v0)) = true)
@@ -1810,7 +1711,6 @@ private lemma dual_wu0 (v0 v1 v2 v3 v4 u0 u1 u2 u3 u4 w : Bool)
     have e23 := bool_pair_le_one hv23; have e34 := bool_pair_le_one hv34
     have e40 := bool_pair_le_one hv40
     simp only [Bool.toNat_true]; omega
-
 private lemma sum_decide_toNat {V : Type} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (z : V) :
     (∑ x : V, (decide (G.Adj x z)).toNat) = (G.neighborSet z).ncard := by

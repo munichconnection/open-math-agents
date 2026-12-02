@@ -259,213 +259,109 @@ noncomputable def V : ℕ → ℕ → ℕ
       0 + 0 * V n 0 + 3 * V n 1 + 15 * V n 2 + 0 * V n 3 + 0 * V n 4 + 9 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 1 * V n 10 + 0 * V n 11 + 3 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 1 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 3 * V n 48 + 0 * V n 49 + 0 * V n 50 + 1 * V n 51] : List ℕ).getD c 0
 
 theorem V_s0 (n : ℕ) : V (n + 1) 0 = V n 0 + 6 * V n 1 + 21 * V n 2 := by
-  have h : V (n + 1) 0 = 0 + 1 * V n 0 + 6 * V n 1 + 21 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s1 (n : ℕ) : V (n + 1) 1 = V n 1 + 6 * V n 2 := by
-  have h : V (n + 1) 1 = 0 + 0 * V n 0 + 1 * V n 1 + 6 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s2 (n : ℕ) : V (n + 1) 2 = V n 2 := by
-  have h : V (n + 1) 2 = 0 + 0 * V n 0 + 0 * V n 1 + 1 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s3 (n : ℕ) : V (n + 1) 3 = V n 1 + 6 * V n 2 + V n 3 + 5 * V n 5 := by
-  have h : V (n + 1) 3 = 0 + 0 * V n 0 + 1 * V n 1 + 6 * V n 2 + 1 * V n 3 + 0 * V n 4 + 5 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s4 (n : ℕ) : V (n + 1) 4 = V n 2 + V n 4 + V n 5 := by
-  have h : V (n + 1) 4 = 0 + 0 * V n 0 + 0 * V n 1 + 1 * V n 2 + 0 * V n 3 + 1 * V n 4 + 1 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s5 (n : ℕ) : V (n + 1) 5 = V n 2 + V n 5 := by
-  have h : V (n + 1) 5 = 0 + 0 * V n 0 + 0 * V n 1 + 1 * V n 2 + 0 * V n 3 + 0 * V n 4 + 1 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s6 (n : ℕ) : V (n + 1) 6 = 2 * V n 1 + 11 * V n 2 + V n 6 + 4 * V n 8 := by
-  have h : V (n + 1) 6 = 0 + 0 * V n 0 + 2 * V n 1 + 11 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 1 * V n 6 + 0 * V n 7 + 4 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s7 (n : ℕ) : V (n + 1) 7 = 3 * V n 2 + V n 7 + 2 * V n 8 := by
-  have h : V (n + 1) 7 = 0 + 0 * V n 0 + 0 * V n 1 + 3 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 1 * V n 7 + 2 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s8 (n : ℕ) : V (n + 1) 8 = 2 * V n 2 + V n 8 := by
-  have h : V (n + 1) 8 = 0 + 0 * V n 0 + 0 * V n 1 + 2 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 1 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s9 (n : ℕ) : V (n + 1) 9 = 2 * V n 2 + V n 5 + V n 8 + V n 9 := by
-  have h : V (n + 1) 9 = 0 + 0 * V n 0 + 0 * V n 1 + 2 * V n 2 + 0 * V n 3 + 0 * V n 4 + 1 * V n 5 + 0 * V n 6 + 0 * V n 7 + 1 * V n 8 + 1 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s10 (n : ℕ) : V (n + 1) 10 = 3 * V n 1 + 15 * V n 2 + V n 10 + 3 * V n 12 := by
-  have h : V (n + 1) 10 = 0 + 0 * V n 0 + 3 * V n 1 + 15 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 1 * V n 10 + 0 * V n 11 + 3 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s11 (n : ℕ) : V (n + 1) 11 = 6 * V n 2 + V n 11 + 3 * V n 12 := by
-  have h : V (n + 1) 11 = 0 + 0 * V n 0 + 0 * V n 1 + 6 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 1 * V n 11 + 3 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s12 (n : ℕ) : V (n + 1) 12 = 3 * V n 2 + V n 12 := by
-  have h : V (n + 1) 12 = 0 + 0 * V n 0 + 0 * V n 1 + 3 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 1 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s13 (n : ℕ) : V (n + 1) 13 = 3 * V n 2 + 2 * V n 5 + V n 12 + V n 13 := by
-  have h : V (n + 1) 13 = 0 + 0 * V n 0 + 0 * V n 1 + 3 * V n 2 + 0 * V n 3 + 0 * V n 4 + 2 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 1 * V n 12 + 1 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s14 (n : ℕ) : V (n + 1) 14 = 5 * V n 2 + V n 8 + 2 * V n 12 + V n 14 := by
-  have h : V (n + 1) 14 = 0 + 0 * V n 0 + 0 * V n 1 + 5 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 1 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 2 * V n 12 + 0 * V n 13 + 1 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s15 (n : ℕ) : V (n + 1) 15 = 4 * V n 1 + 18 * V n 2 + V n 15 + 2 * V n 17 := by
-  have h : V (n + 1) 15 = 0 + 0 * V n 0 + 4 * V n 1 + 18 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 1 * V n 15 + 0 * V n 16 + 2 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s16 (n : ℕ) : V (n + 1) 16 = 10 * V n 2 + V n 16 + 4 * V n 17 := by
-  have h : V (n + 1) 16 = 0 + 0 * V n 0 + 0 * V n 1 + 10 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 1 * V n 16 + 4 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s17 (n : ℕ) : V (n + 1) 17 = 4 * V n 2 + V n 17 := by
-  have h : V (n + 1) 17 = 0 + 0 * V n 0 + 0 * V n 1 + 4 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 1 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s18 (n : ℕ) : V (n + 1) 18 = 4 * V n 2 + 3 * V n 5 + V n 17 + V n 18 := by
-  have h : V (n + 1) 18 = 0 + 0 * V n 0 + 0 * V n 1 + 4 * V n 2 + 0 * V n 3 + 0 * V n 4 + 3 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 1 * V n 17 + 1 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s19 (n : ℕ) : V (n + 1) 19 = 7 * V n 2 + 2 * V n 8 + 2 * V n 17 + V n 19 := by
-  have h : V (n + 1) 19 = 0 + 0 * V n 0 + 0 * V n 1 + 7 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 2 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 2 * V n 17 + 0 * V n 18 + 1 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s20 (n : ℕ) : V (n + 1) 20 = 9 * V n 2 + V n 12 + 3 * V n 17 + V n 20 := by
-  have h : V (n + 1) 20 = 0 + 0 * V n 0 + 0 * V n 1 + 9 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 1 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 3 * V n 17 + 0 * V n 18 + 0 * V n 19 + 1 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s21 (n : ℕ) : V (n + 1) 21 = V n 0 + 6 * V n 1 + 21 * V n 2 + 4 * V n 3 + 14 * V n 5 + V n 21 + V n 48 := by
-  have h : V (n + 1) 21 = 0 + 1 * V n 0 + 6 * V n 1 + 21 * V n 2 + 4 * V n 3 + 0 * V n 4 + 14 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 1 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 1 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s22 (n : ℕ) : V (n + 1) 22 = V n 1 + 6 * V n 2 + 2 * V n 3 + 10 * V n 5 + V n 22 + 4 * V n 24 := by
-  have h : V (n + 1) 22 = 0 + 0 * V n 0 + 1 * V n 1 + 6 * V n 2 + 2 * V n 3 + 0 * V n 4 + 10 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 1 * V n 22 + 0 * V n 23 + 4 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s23 (n : ℕ) : V (n + 1) 23 = V n 2 + V n 4 + 2 * V n 5 + V n 23 + V n 24 := by
-  have h : V (n + 1) 23 = 0 + 0 * V n 0 + 0 * V n 1 + 1 * V n 2 + 0 * V n 3 + 1 * V n 4 + 2 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 1 * V n 23 + 1 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s24 (n : ℕ) : V (n + 1) 24 = V n 2 + 2 * V n 5 + V n 24 := by
-  have h : V (n + 1) 24 = 0 + 0 * V n 0 + 0 * V n 1 + 1 * V n 2 + 0 * V n 3 + 0 * V n 4 + 2 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 1 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s25 (n : ℕ) : V (n + 1) 25 = 2 * V n 1 + 11 * V n 2 + 2 * V n 3 + 9 * V n 5 + V n 6 + 4 * V n 8 + V n 25 + 3 * V n 27 := by
-  have h : V (n + 1) 25 = 0 + 0 * V n 0 + 2 * V n 1 + 11 * V n 2 + 2 * V n 3 + 0 * V n 4 + 9 * V n 5 + 1 * V n 6 + 0 * V n 7 + 4 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 1 * V n 25 + 0 * V n 26 + 3 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s26 (n : ℕ) : V (n + 1) 26 = 3 * V n 2 + 3 * V n 5 + V n 7 + 2 * V n 8 + V n 26 + 2 * V n 27 := by
-  have h : V (n + 1) 26 = 0 + 0 * V n 0 + 0 * V n 1 + 3 * V n 2 + 0 * V n 3 + 0 * V n 4 + 3 * V n 5 + 0 * V n 6 + 1 * V n 7 + 2 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 1 * V n 26 + 2 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s27 (n : ℕ) : V (n + 1) 27 = 2 * V n 2 + 2 * V n 5 + V n 8 + V n 27 := by
-  have h : V (n + 1) 27 = 0 + 0 * V n 0 + 0 * V n 1 + 2 * V n 2 + 0 * V n 3 + 0 * V n 4 + 2 * V n 5 + 0 * V n 6 + 0 * V n 7 + 1 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 1 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s28 (n : ℕ) : V (n + 1) 28 = 2 * V n 2 + 3 * V n 5 + V n 8 + V n 9 + V n 24 + V n 27 + V n 28 := by
-  have h : V (n + 1) 28 = 0 + 0 * V n 0 + 0 * V n 1 + 2 * V n 2 + 0 * V n 3 + 0 * V n 4 + 3 * V n 5 + 0 * V n 6 + 0 * V n 7 + 1 * V n 8 + 1 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 1 * V n 24 + 0 * V n 25 + 0 * V n 26 + 1 * V n 27 + 1 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s29 (n : ℕ) : V (n + 1) 29 = 3 * V n 1 + 15 * V n 2 + 3 * V n 3 + 12 * V n 5 + V n 10 + 3 * V n 12 + V n 29 + 2 * V n 31 := by
-  have h : V (n + 1) 29 = 0 + 0 * V n 0 + 3 * V n 1 + 15 * V n 2 + 3 * V n 3 + 0 * V n 4 + 12 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 1 * V n 10 + 0 * V n 11 + 3 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 1 * V n 29 + 0 * V n 30 + 2 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s30 (n : ℕ) : V (n + 1) 30 = 6 * V n 2 + 6 * V n 5 + V n 11 + 3 * V n 12 + V n 30 + 3 * V n 31 := by
-  have h : V (n + 1) 30 = 0 + 0 * V n 0 + 0 * V n 1 + 6 * V n 2 + 0 * V n 3 + 0 * V n 4 + 6 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 1 * V n 11 + 3 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 1 * V n 30 + 3 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s31 (n : ℕ) : V (n + 1) 31 = 3 * V n 2 + 3 * V n 5 + V n 12 + V n 31 := by
-  have h : V (n + 1) 31 = 0 + 0 * V n 0 + 0 * V n 1 + 3 * V n 2 + 0 * V n 3 + 0 * V n 4 + 3 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 1 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 1 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s32 (n : ℕ) : V (n + 1) 32 = 3 * V n 2 + 5 * V n 5 + V n 12 + V n 13 + 2 * V n 24 + V n 31 + V n 32 := by
-  have h : V (n + 1) 32 = 0 + 0 * V n 0 + 0 * V n 1 + 3 * V n 2 + 0 * V n 3 + 0 * V n 4 + 5 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 1 * V n 12 + 1 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 2 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 1 * V n 31 + 1 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s33 (n : ℕ) : V (n + 1) 33 = 5 * V n 2 + 5 * V n 5 + V n 8 + 2 * V n 12 + V n 14 + V n 27 + 2 * V n 31 + V n 33 := by
-  have h : V (n + 1) 33 = 0 + 0 * V n 0 + 0 * V n 1 + 5 * V n 2 + 0 * V n 3 + 0 * V n 4 + 5 * V n 5 + 0 * V n 6 + 0 * V n 7 + 1 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 2 * V n 12 + 0 * V n 13 + 1 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 1 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 2 * V n 31 + 0 * V n 32 + 1 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s34 (n : ℕ) : V (n + 1) 34 = V n 0 + 6 * V n 1 + 21 * V n 2 + 4 * V n 3 + 10 * V n 4 + 14 * V n 5 + V n 21 + V n 34 + 4 * V n 35 + V n 48 := by
-  have h : V (n + 1) 34 = 0 + 1 * V n 0 + 6 * V n 1 + 21 * V n 2 + 4 * V n 3 + 10 * V n 4 + 14 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 1 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 1 * V n 34 + 4 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 1 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s35 (n : ℕ) : V (n + 1) 35 = V n 1 + 6 * V n 2 + V n 3 + 4 * V n 4 + 5 * V n 5 + V n 35 := by
-  have h : V (n + 1) 35 = 0 + 0 * V n 0 + 1 * V n 1 + 6 * V n 2 + 1 * V n 3 + 4 * V n 4 + 5 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 1 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s36 (n : ℕ) : V (n + 1) 36 = V n 1 + 6 * V n 2 + 2 * V n 3 + 4 * V n 4 + 10 * V n 5 + V n 22 + 3 * V n 23 + 4 * V n 24 + V n 35 + V n 36 := by
-  have h : V (n + 1) 36 = 0 + 0 * V n 0 + 1 * V n 1 + 6 * V n 2 + 2 * V n 3 + 4 * V n 4 + 10 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 1 * V n 22 + 3 * V n 23 + 4 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 1 * V n 35 + 1 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s37 (n : ℕ) : V (n + 1) 37 = V n 2 + 2 * V n 4 + 2 * V n 5 + 2 * V n 23 + V n 24 + V n 37 := by
-  have h : V (n + 1) 37 = 0 + 0 * V n 0 + 0 * V n 1 + 1 * V n 2 + 0 * V n 3 + 2 * V n 4 + 2 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 2 * V n 23 + 1 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 1 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s38 (n : ℕ) : V (n + 1) 38 = 2 * V n 1 + 11 * V n 2 + 2 * V n 3 + 7 * V n 4 + 9 * V n 5 + V n 6 + 4 * V n 8 + V n 25 + 3 * V n 27 + 2 * V n 35 + V n 38 + 2 * V n 40 := by
-  have h : V (n + 1) 38 = 0 + 0 * V n 0 + 2 * V n 1 + 11 * V n 2 + 2 * V n 3 + 7 * V n 4 + 9 * V n 5 + 1 * V n 6 + 0 * V n 7 + 4 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 1 * V n 25 + 0 * V n 26 + 3 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 2 * V n 35 + 0 * V n 36 + 0 * V n 37 + 1 * V n 38 + 0 * V n 39 + 2 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s39 (n : ℕ) : V (n + 1) 39 = 3 * V n 2 + 3 * V n 4 + 3 * V n 5 + V n 7 + 2 * V n 8 + V n 26 + 2 * V n 27 + V n 39 + 2 * V n 40 := by
-  have h : V (n + 1) 39 = 0 + 0 * V n 0 + 0 * V n 1 + 3 * V n 2 + 0 * V n 3 + 3 * V n 4 + 3 * V n 5 + 0 * V n 6 + 1 * V n 7 + 2 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 1 * V n 26 + 2 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 1 * V n 39 + 2 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s40 (n : ℕ) : V (n + 1) 40 = 2 * V n 2 + 2 * V n 4 + 2 * V n 5 + V n 8 + V n 27 + V n 40 := by
-  have h : V (n + 1) 40 = 0 + 0 * V n 0 + 0 * V n 1 + 2 * V n 2 + 0 * V n 3 + 2 * V n 4 + 2 * V n 5 + 0 * V n 6 + 0 * V n 7 + 1 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 1 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 1 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s41 (n : ℕ) : V (n + 1) 41 = 2 * V n 2 + 2 * V n 4 + 3 * V n 5 + V n 8 + V n 9 + V n 23 + V n 24 + V n 27 + V n 28 + V n 40 + V n 41 := by
-  have h : V (n + 1) 41 = 0 + 0 * V n 0 + 0 * V n 1 + 2 * V n 2 + 0 * V n 3 + 2 * V n 4 + 3 * V n 5 + 0 * V n 6 + 0 * V n 7 + 1 * V n 8 + 1 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 1 * V n 23 + 1 * V n 24 + 0 * V n 25 + 0 * V n 26 + 1 * V n 27 + 1 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 1 * V n 40 + 1 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s42 (n : ℕ) : V (n + 1) 42 = 3 * V n 1 + 15 * V n 2 + 3 * V n 3 + 9 * V n 4 + 12 * V n 5 + V n 10 + 3 * V n 12 + V n 29 + 2 * V n 31 + 3 * V n 35 + V n 42 + V n 44 := by
-  have h : V (n + 1) 42 = 0 + 0 * V n 0 + 3 * V n 1 + 15 * V n 2 + 3 * V n 3 + 9 * V n 4 + 12 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 1 * V n 10 + 0 * V n 11 + 3 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 1 * V n 29 + 0 * V n 30 + 2 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 3 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 1 * V n 42 + 0 * V n 43 + 1 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s43 (n : ℕ) : V (n + 1) 43 = 6 * V n 2 + 6 * V n 4 + 6 * V n 5 + V n 11 + 3 * V n 12 + V n 30 + 3 * V n 31 + V n 43 + 3 * V n 44 := by
-  have h : V (n + 1) 43 = 0 + 0 * V n 0 + 0 * V n 1 + 6 * V n 2 + 0 * V n 3 + 6 * V n 4 + 6 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 1 * V n 11 + 3 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 1 * V n 30 + 3 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 1 * V n 43 + 3 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s44 (n : ℕ) : V (n + 1) 44 = 3 * V n 2 + 3 * V n 4 + 3 * V n 5 + V n 12 + V n 31 + V n 44 := by
-  have h : V (n + 1) 44 = 0 + 0 * V n 0 + 0 * V n 1 + 3 * V n 2 + 0 * V n 3 + 3 * V n 4 + 3 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 1 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 1 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 1 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s45 (n : ℕ) : V (n + 1) 45 = 3 * V n 2 + 3 * V n 4 + 5 * V n 5 + V n 12 + V n 13 + 2 * V n 23 + 2 * V n 24 + V n 31 + V n 32 + V n 44 + V n 45 := by
-  have h : V (n + 1) 45 = 0 + 0 * V n 0 + 0 * V n 1 + 3 * V n 2 + 0 * V n 3 + 3 * V n 4 + 5 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 1 * V n 12 + 1 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 2 * V n 23 + 2 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 1 * V n 31 + 1 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 1 * V n 44 + 1 * V n 45 + 0 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s46 (n : ℕ) : V (n + 1) 46 = 5 * V n 2 + 5 * V n 4 + 5 * V n 5 + V n 8 + 2 * V n 12 + V n 14 + V n 27 + 2 * V n 31 + V n 33 + V n 40 + 2 * V n 44 + V n 46 := by
-  have h : V (n + 1) 46 = 0 + 0 * V n 0 + 0 * V n 1 + 5 * V n 2 + 0 * V n 3 + 5 * V n 4 + 5 * V n 5 + 0 * V n 6 + 0 * V n 7 + 1 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 2 * V n 12 + 0 * V n 13 + 1 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 1 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 2 * V n 31 + 0 * V n 32 + 1 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 1 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 2 * V n 44 + 0 * V n 45 + 1 * V n 46 + 0 * V n 47 + 0 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s47 (n : ℕ) : V (n + 1) 47 = 4 * V n 1 + 18 * V n 2 + 10 * V n 5 + V n 15 + 2 * V n 17 + V n 47 + 4 * V n 48 := by
-  have h : V (n + 1) 47 = 0 + 0 * V n 0 + 4 * V n 1 + 18 * V n 2 + 0 * V n 3 + 0 * V n 4 + 10 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 1 * V n 15 + 0 * V n 16 + 2 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 1 * V n 47 + 4 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s48 (n : ℕ) : V (n + 1) 48 = V n 1 + 6 * V n 2 + 4 * V n 5 + V n 48 := by
-  have h : V (n + 1) 48 = 0 + 0 * V n 0 + 1 * V n 1 + 6 * V n 2 + 0 * V n 3 + 0 * V n 4 + 4 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 1 * V n 48 + 0 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s49 (n : ℕ) : V (n + 1) 49 = V n 1 + 6 * V n 2 + V n 3 + 9 * V n 5 + 3 * V n 24 + V n 48 + V n 49 := by
-  have h : V (n + 1) 49 = 0 + 0 * V n 0 + 1 * V n 1 + 6 * V n 2 + 1 * V n 3 + 0 * V n 4 + 9 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 3 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 1 * V n 48 + 1 * V n 49 + 0 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s50 (n : ℕ) : V (n + 1) 50 = 2 * V n 1 + 11 * V n 2 + 7 * V n 5 + V n 6 + 4 * V n 8 + 2 * V n 27 + 2 * V n 48 + V n 50 := by
-  have h : V (n + 1) 50 = 0 + 0 * V n 0 + 2 * V n 1 + 11 * V n 2 + 0 * V n 3 + 0 * V n 4 + 7 * V n 5 + 1 * V n 6 + 0 * V n 7 + 4 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 2 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 0 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 2 * V n 48 + 0 * V n 49 + 1 * V n 50 + 0 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 theorem V_s51 (n : ℕ) : V (n + 1) 51 = 3 * V n 1 + 15 * V n 2 + 9 * V n 5 + V n 10 + 3 * V n 12 + V n 31 + 3 * V n 48 + V n 51 := by
-  have h : V (n + 1) 51 = 0 + 0 * V n 0 + 3 * V n 1 + 15 * V n 2 + 0 * V n 3 + 0 * V n 4 + 9 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 1 * V n 10 + 0 * V n 11 + 3 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26 + 0 * V n 27 + 0 * V n 28 + 0 * V n 29 + 0 * V n 30 + 1 * V n 31 + 0 * V n 32 + 0 * V n 33 + 0 * V n 34 + 0 * V n 35 + 0 * V n 36 + 0 * V n 37 + 0 * V n 38 + 0 * V n 39 + 0 * V n 40 + 0 * V n 41 + 0 * V n 42 + 0 * V n 43 + 0 * V n 44 + 0 * V n 45 + 0 * V n 46 + 0 * V n 47 + 3 * V n 48 + 0 * V n 49 + 0 * V n 50 + 1 * V n 51 := rfl
-  rw [h]
-  ring
+  simp [V]
 
 theorem V_z (c : ℕ) : V 0 c = ([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] : List ℕ).getD c 0 := rfl
 

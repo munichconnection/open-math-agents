@@ -10,8 +10,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_270726.main := by
       representative u = representative v := by
     have hm : ballMean u = ballMean v := by
       funext x r
-      apply average_congr
-      exact ae_restrict_of_ae (h.mono fun t ht => congrArg EReal.toReal ht)
+      exact average_congr (ae_restrict_of_ae (h.fun_comp EReal.toReal))
     funext x
     simp only [representative, hm]
   have hdiff := IsUnifLocDoublingMeasure.ae_tendsto_average volume (hf.locallyIntegrable hp) 0
@@ -19,8 +18,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_270726.main := by
     filter_upwards [hdiff, hfinite] with x hx hfin
     have h : Tendsto (ballMean f x) (𝓝[>] 0) (𝓝 (f x).toReal) :=
       hx (fun _ : ℝ => x) id tendsto_id (by simp)
-    simp only [representative, if_pos (show ∃ b, Tendsto (ballMean f x) (𝓝[>] 0) (𝓝 b)
-      from ⟨_, h⟩), h.limUnder_eq, EReal.coe_toReal hfin.1 hfin.2]
+    rw [representative, if_pos ⟨_, h⟩, h.limUnder_eq, EReal.coe_toReal hfin.1 hfin.2]
   refine ⟨representative f, ⟨ha, fun x => congrFun (congrRep ha).symm x⟩, ?_⟩
   rintro g ⟨hg, hfixed⟩
   exact (funext hfixed).trans (congrRep hg)

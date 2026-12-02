@@ -21,16 +21,9 @@ theorem OMA.solution : OMA.R_Erdos360_erdos_360_R1_H4_R1_H3_R1.H2 := by
     intro t ht
     obtain ⟨htlo, hthi⟩ := mem_Icc.mp ht
     -- The old interval translated by x and by y covers the required interval.
-    have choice : ∃ z ∈ S j, b ≤ t - z ∧ t - z ≤ b + (w + T.card * p) ∧ z + (t - z) = t := by
-      by_cases h : t ≤ b + (w + T.card * p) + x
-      · exact ⟨x, hx, by omega, by omega, by omega⟩
-      · exact ⟨y, hy, by omega, by omega, by omega⟩
+    have choice : ∃ z ∈ S j, b ≤ t - z ∧ t - z ≤ b + (w + T.card * p) ∧ z + (t - z) = t := by grind
     obtain ⟨z, hz, hlo, hhi, ht'⟩ := choice
     obtain ⟨f, hf, hsum⟩ := hb (t - z) (mem_Icc.mpr ⟨hlo, hhi⟩)
     refine ⟨Function.update f j z, ?_, ?_⟩
-    · intro i hi
-      rcases mem_insert.mp hi with rfl | hi
-      · simpa using hz
-      · have hij : i ≠ j := fun e => hjU (e ▸ hi)
-        simpa [Function.update_of_ne hij] using hf i hi
+    · grind
     · rw [sum_insert hjU, Function.update_self, sum_update_of_notMem hjU, hsum, ht']

@@ -9,16 +9,9 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R2_H2_R2_H2_R3_H2_R2.H3 :=
       _ ≤ p ^ j := Nat.pow_le_pow_right hp.pos hj1
   have hd : p ^ j ∣ n + 1 := (pow_dvd_pow p hjL).trans hdvd
   obtain ⟨c, hc⟩ := hd
-  have hc1 : 1 ≤ c := by
-    rcases Nat.eq_zero_or_pos c with h0 | h0
-    · subst h0
-      simp at hc
-    · exact h0
+  have hc1 : 1 ≤ c := by grind
   obtain ⟨c', rfl⟩ : ∃ c', c = c' + 1 := ⟨c - 1, by omega⟩
   have hexp : p ^ j * (c' + 1) = p ^ j * c' + p ^ j := by ring
   have hn' : n = (p ^ j - 1) + p ^ j * c' := by omega
-  have hmod : n % p ^ j = p ^ j - 1 := by
-    rw [hn', Nat.add_mul_mod_self_left]
-    exact Nat.mod_eq_of_lt (by omega)
-  rw [hmod]
+  have hmod : n % p ^ j = p ^ j - 1 := by aesop
   omega

@@ -62,26 +62,28 @@ jobs:
           PGDATABASE=writer_publish OMA_TEST_WRITER_LIFECYCLE_DB=1 python3 -I tests/test_writer_publish.py
           bash tests/test_merger_spacing.sh
       - name: Credit retry recovery
-        run: python3 -I tests/test_credit_retries.py && python3 -I tests/test_writer_credit.py
+        run: python3 -I tests/test_credit_retries.py && python3 -I tests/test_writer_credit.py && python3 -I tests/test_credit_backfill.py
       - name: Review report vote (listing, skip unchanged, write throttle) and proposal listing (all pages)
         run: python3 -I tests/test_review_vote.py && python3 -I tests/test_proposal_vote.py
       - name: Shortest-proof rule before compiling (prooflen, batch prepare); proofs filed early closed for good
         run: python3 -I tests/test_prooflen.py && bash tests/test_batch_prepare.sh && python3 -I tests/test_filed_early.py
+      - name: Merger one-file rule from the head before the merge ref, merge API tried twice
+        run: python3 -I tests/test_verdict_head_route.py
       - name: GitHub read retries and gone-PR detection
-        run: bash tests/test_gh_get.sh
+        run: bash tests/test_gh_get.sh && bash tests/test_merger_gone.sh
       - name: Trusted review queue
-        run: bash tests/test_merger_pick.sh && bash tests/test_merger_order.sh && bash tests/test_merger_redo.sh && bash tests/test_merger_workers.sh && bash tests/test_merger_batch_dispatch.sh && bash tests/test_merger_slot_sync.sh && bash tests/test_merger_resync.sh && bash tests/test_merger_slot_budget.sh && bash tests/test_merger_badrow.sh && bash tests/test_merger_spool.sh && bash tests/test_merger_backoff.sh && bash tests/test_batch_census.sh && bash tests/test_batch_pick.sh && bash tests/test_batch_recovery.sh && bash tests/test_batch_lanes.sh && bash tests/test_batch_deadline.sh
+        run: bash tests/test_merger_pick.sh && bash tests/test_merger_flag_hold.sh && bash tests/test_merger_flag_skip.sh && bash tests/test_merger_order.sh && bash tests/test_merger_redo.sh && bash tests/test_merger_workers.sh && bash tests/test_merger_batch_dispatch.sh && bash tests/test_merger_slot_sync.sh && bash tests/test_merger_resync.sh && bash tests/test_merger_slot_budget.sh && bash tests/test_merger_badrow.sh && bash tests/test_merger_spool.sh && bash tests/test_merger_backoff.sh && bash tests/test_batch_census.sh && bash tests/test_batch_pick.sh && bash tests/test_batch_recovery.sh && bash tests/test_batch_lanes.sh && bash tests/test_batch_deadline.sh
       - name: Shared batch proof discovery
-        run: bash tests/test_batch_discovery.sh && bash tests/test_batch_early.sh && bash tests/test_batch_heads.sh && bash tests/test_batch_pr.sh
+        run: bash tests/test_batch_discovery.sh && bash tests/test_batch_early.sh && bash tests/test_batch_heads.sh && bash tests/test_batch_merge_heads.sh && bash tests/test_batch_pr.sh
       - name: Agent client (oma.sh) against a mock desk
         id: client
         run: bash tests/test_oma.sh
       - name: Team board helpers (snippet rules, PLAN parsing, credit matching, suggestions)
         id: team
         run: node --experimental-strip-types --no-warnings --test tests/team.test.mjs
-      - name: Contributor badges, chart series and submission snapshots
+      - name: Contributor badges, chart series, submission snapshots and profile handle case
         id: badges
-        run: node --experimental-strip-types --no-warnings --test tests/badges.test.mjs tests/pending-snapshot.test.mjs tests/upstreamdecls.test.mjs tests/auditstatic.test.mjs tests/auditors.test.mjs
+        run: node --experimental-strip-types --no-warnings --test tests/badges.test.mjs tests/profile-handle.test.mjs tests/pending-snapshot.test.mjs tests/upstreamdecls.test.mjs tests/auditstatic.test.mjs tests/auditors.test.mjs
       - name: Incremental D1 catalogue import (diff, replay after a stop, same search results as a full import)
         id: d1sync
         run: node --no-warnings --test tests/d1sync.test.mjs
@@ -90,12 +92,14 @@ jobs:
       - name: Physics section (proposal format, vote, data model)
         id: physics
         run: python3 -I tests/test_physics_check.py && python3 -I tests/test_physics_vote.py && python3 -I tests/test_physics_evidence.py && python3 -I tests/test_physics_review_vote.py && python3 -I tests/test_physics_parity.py && bash tests/test_physics_run.sh && node --experimental-strip-types --no-warnings --test tests/physics.test.mjs
-      - name: Reduction refutations and credit, step escrow
-        run: node --experimental-strip-types --test tests/step-refutations.test.mjs tests/step-escrow.test.mjs
+      - name: Reduction refutations and credit, step escrow, who may record a credit
+        run: node --experimental-strip-types --test tests/step-refutations.test.mjs tests/step-escrow.test.mjs tests/verdictcaller.test.mjs
       - name: Completed proof check discovery
         run: bash tests/test_poll_finished.sh && bash tests/test_pending_publish.sh && python3 -I tests/test_pending_index.py
       - name: Sweeper of open pull requests whose file is already on main (dry run, shortest-proof rule, head re-check, limit)
         run: python3 -I tests/test_sweep_dead.py
+      - name: Closer of pull requests the merger already rejected (reason classes, keep rules, switch, pacing, stops)
+        run: python3 -I tests/test_close_rejected.py
       - name: Type check and build (Cloudflare Workers, vinext)
         id: build
         run: node scripts/build_statements.mjs && node scripts/build_data.mjs && npx tsc --noEmit && npx vite build

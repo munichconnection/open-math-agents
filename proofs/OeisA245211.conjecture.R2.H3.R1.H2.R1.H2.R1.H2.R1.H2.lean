@@ -161,33 +161,6 @@ theorem canonicalAnchor_le_zero (r q : Nat) (hq : 1 < q)
   · exact zero_coefficient_mem_positions q hq spec j hz
   · exact decide_eq_true ⟨hj, hz⟩
 
-/-- The short-list minimum depends only on the coefficient function. -/
-theorem canonicalAnchor_congr (r q : Nat) (hq : 1 < q)
-    (spec spec' : List (Nat × Nat))
-    (hcoef : ∀ j, coefficient q spec j = coefficient q spec' j) :
-    canonicalAnchor r q spec = canonicalAnchor r q spec' := by
-  have hle : canonicalAnchor r q spec ≤ canonicalAnchor r q spec' := by
-    by_cases hlt : canonicalAnchor r q spec' < r
-    · apply canonicalAnchor_le_zero r q hq spec _ hlt
-      rw [hcoef]
-      exact canonicalAnchor_valid r q spec' hlt
-    · have heq : canonicalAnchor r q spec' = r := by
-        have hbound := canonicalAnchor_le r q spec'
-        omega
-      rw [heq]
-      exact canonicalAnchor_le r q spec
-  have hge : canonicalAnchor r q spec' ≤ canonicalAnchor r q spec := by
-    by_cases hlt : canonicalAnchor r q spec < r
-    · apply canonicalAnchor_le_zero r q hq spec' _ hlt
-      rw [← hcoef]
-      exact canonicalAnchor_valid r q spec hlt
-    · have heq : canonicalAnchor r q spec = r := by
-        have hbound := canonicalAnchor_le r q spec
-        omega
-      rw [heq]
-      exact canonicalAnchor_le r q spec'
-  omega
-
 theorem range_find_min (r : Nat) (P : Nat → Bool) (a : Nat)
     (ha : (List.range r).find? P = some a) :
     ∀ j < r, P j = true → a ≤ j := by
@@ -279,14 +252,6 @@ theorem coefficient_perm (q : Nat) {spec spec' : List (Nat × Nat)}
       by_cases ha : a.2 = j <;> by_cases hb : b.2 = j <;>
         simp [coefficient, ha, hb, Nat.mul_comm, Nat.mul_left_comm]
   | trans h₁ h₂ ih₁ ih₂ => exact ih₁.trans ih₂
-
-/-- The complete modular test depends only on the multiset of tokens. -/
-theorem positionTest_perm (r q : Nat) {spec spec' : List (Nat × Nat)}
-    (hperm : List.Perm spec spec') :
-    positionTest r q spec = positionTest r q spec' := by
-  have hcoef : coefficient q spec = coefficient q spec' :=
-    funext (coefficient_perm q hperm)
-  simp only [positionTest, fastPrefix_eq_legacy, legacyFastPrefix, anchorPrefix, closedPrefix, hcoef]
 
 end A245211New
 
@@ -1021,16 +986,6 @@ theorem coefficient_append_mod_one (q : ℕ) (hq : 1 < q)
   | cons head before ih =>
       simp only [List.cons_append, coefficient_cons, ih]
 
-/-- Reducing each token value before building the specification changes
-neither its positions nor the resulting coefficient. -/
-theorem coefficient_map_mod (q : ℕ) (spec : List (ℕ × ℕ)) (j : ℕ) :
-    coefficient q (spec.map (fun tp => (tp.1 % q, tp.2))) j =
-      coefficient q spec j := by
-  induction spec with
-  | nil => rfl
-  | cons tp spec ih =>
-      simp only [List.map_cons, coefficient_cons, Nat.mod_mod, ih]
-
 /-- All neutral tokens can be filtered out in one step. -/
 theorem coefficient_filter_ne_one (q : ℕ) (hq : 1 < q)
     (spec : List (ℕ × ℕ)) (j : ℕ) :
@@ -1070,14 +1025,6 @@ theorem positionTest_filter_ne_one (r q : ℕ) (hq : 1 < q)
   apply positionTest_congr
   intro j
   exact coefficient_filter_ne_one q hq spec j
-
-theorem positionTest_append_mod_one (r q : ℕ) (hq : 1 < q)
-    (before after : List (ℕ × ℕ)) (tp : ℕ × ℕ) (htp : tp.1 % q = 1) :
-    positionTest r q (before ++ tp :: after) =
-      positionTest r q (before ++ after) := by
-  apply positionTest_congr
-  intro j
-  exact coefficient_append_mod_one q hq before after tp j htp
 
 /-- A real prime-token cycle passes the checker's full specification. -/
 theorem positionTest_of_token_cycle {r : ℕ} (hr : 0 < r)
@@ -1313,104 +1260,78 @@ theorem pattern3 (a b c : ℕ)
   · exfalso; simp [ha1, hb1, hc1] at H1
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_1_0 :
     ∀ x1 : Fin 77,
     positionTest 77 11 [(3, 0), (43, x1.val)] = true →
     x1.val = 5 := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_1_1 :
     ∀ x3 : Fin 77,
     positionTest 77 7 [(3, 0), (683, x3.val)] = true → positionTest 77 229 [(3, 0), (43, 5), (617, 1), (683, x3.val), (78233, x3.val)] = true → positionTest 77 263 [(3, 0), (43, 5), (617, 1), (683, x3.val), (78233, x3.val)] = true →
     x3.val = 1 ∨ x3.val = 4 ∨ x3.val = 7 ∨ x3.val = 22 ∨ x3.val = 25 ∨ x3.val = 34 ∨ x3.val = 55 ∨ x3.val = 58 ∨ x3.val = 61 ∨ x3.val = 64 ∨ x3.val = 67 := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_1_2 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 1), (683, 1), (78233, 1), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 1), (683, 1), (78233, 1), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_1_3 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 1), (683, 4), (78233, 4), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 1), (683, 4), (78233, 4), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_1_4 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 1), (683, 7), (78233, 7), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 1), (683, 7), (78233, 7), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_1_5 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 1), (683, 22), (78233, 22), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 1), (683, 22), (78233, 22), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_1_6 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 1), (683, 25), (78233, 25), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 1), (683, 25), (78233, 25), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_1_7 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 1), (683, 34), (78233, 34), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 1), (683, 34), (78233, 34), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_1_8 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 1), (683, 55), (78233, 55), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 1), (683, 55), (78233, 55), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_1_9 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 1), (683, 58), (78233, 58), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 1), (683, 58), (78233, 58), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_1_10 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 1), (683, 61), (78233, 61), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 1), (683, 61), (78233, 61), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_1_11 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 1), (683, 64), (78233, 64), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 1), (683, 64), (78233, 64), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_1_12 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 1), (683, 67), (78233, 67), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 1), (683, 67), (78233, 67), (35532364099, x5.val)] = true →
@@ -1463,312 +1384,234 @@ private theorem count77_case1 :
       intro x5 t2_0 t2_1
       exact (c77_1_12 x5 t2_0 t2_1).elim
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_0 :
     ∀ x1 : Fin 77,
     positionTest 77 11 [(3, 0), (43, x1.val)] = true →
     x1.val = 5 := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_1 :
     ∀ x2 : Fin 77,
     positionTest 77 229 [(3, 0), (43, 5), (617, x2.val), (683, 1), (78233, x2.val)] = true → positionTest 77 263 [(3, 0), (43, 5), (617, x2.val), (683, 1), (78233, x2.val)] = true →
     x2.val = 0 ∨ x2.val = 1 ∨ x2.val = 3 ∨ x2.val = 5 ∨ x2.val = 6 ∨ x2.val = 9 ∨ x2.val = 10 ∨ x2.val = 11 ∨ x2.val = 12 ∨ x2.val = 14 ∨ x2.val = 17 ∨ x2.val = 19 ∨ x2.val = 20 ∨ x2.val = 21 ∨ x2.val = 22 ∨ x2.val = 24 ∨ x2.val = 28 ∨ x2.val = 29 ∨ x2.val = 30 ∨ x2.val = 31 ∨ x2.val = 33 ∨ x2.val = 35 ∨ x2.val = 36 ∨ x2.val = 37 ∨ x2.val = 43 ∨ x2.val = 47 ∨ x2.val = 48 ∨ x2.val = 52 ∨ x2.val = 54 ∨ x2.val = 55 ∨ x2.val = 58 ∨ x2.val = 63 ∨ x2.val = 67 ∨ x2.val = 69 ∨ x2.val = 71 ∨ x2.val = 75 ∨ x2.val = 76 := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_2 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 0), (683, 1), (78233, 0), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 0), (683, 1), (78233, 0), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_3 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 1), (683, 1), (78233, 1), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 1), (683, 1), (78233, 1), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_4 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 3), (683, 1), (78233, 3), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 3), (683, 1), (78233, 3), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_5 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 5), (683, 1), (78233, 5), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 5), (683, 1), (78233, 5), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_6 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 6), (683, 1), (78233, 6), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 6), (683, 1), (78233, 6), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_7 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 9), (683, 1), (78233, 9), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 9), (683, 1), (78233, 9), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_8 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 10), (683, 1), (78233, 10), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 10), (683, 1), (78233, 10), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_9 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 11), (683, 1), (78233, 11), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 11), (683, 1), (78233, 11), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_10 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 12), (683, 1), (78233, 12), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 12), (683, 1), (78233, 12), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_11 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 14), (683, 1), (78233, 14), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 14), (683, 1), (78233, 14), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_12 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 17), (683, 1), (78233, 17), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 17), (683, 1), (78233, 17), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_13 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 19), (683, 1), (78233, 19), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 19), (683, 1), (78233, 19), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_14 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 20), (683, 1), (78233, 20), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 20), (683, 1), (78233, 20), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_15 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 21), (683, 1), (78233, 21), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 21), (683, 1), (78233, 21), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_16 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 22), (683, 1), (78233, 22), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 22), (683, 1), (78233, 22), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_17 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 24), (683, 1), (78233, 24), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 24), (683, 1), (78233, 24), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_18 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 28), (683, 1), (78233, 28), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 28), (683, 1), (78233, 28), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_19 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 29), (683, 1), (78233, 29), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 29), (683, 1), (78233, 29), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_20 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 30), (683, 1), (78233, 30), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 30), (683, 1), (78233, 30), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_21 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 31), (683, 1), (78233, 31), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 31), (683, 1), (78233, 31), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_22 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 33), (683, 1), (78233, 33), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 33), (683, 1), (78233, 33), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_23 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 35), (683, 1), (78233, 35), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 35), (683, 1), (78233, 35), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_24 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 36), (683, 1), (78233, 36), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 36), (683, 1), (78233, 36), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_25 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 37), (683, 1), (78233, 37), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 37), (683, 1), (78233, 37), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_26 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 43), (683, 1), (78233, 43), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 43), (683, 1), (78233, 43), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_27 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 47), (683, 1), (78233, 47), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 47), (683, 1), (78233, 47), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_28 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 48), (683, 1), (78233, 48), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 48), (683, 1), (78233, 48), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_29 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 52), (683, 1), (78233, 52), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 52), (683, 1), (78233, 52), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_30 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 54), (683, 1), (78233, 54), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 54), (683, 1), (78233, 54), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_31 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 55), (683, 1), (78233, 55), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 55), (683, 1), (78233, 55), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_32 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 58), (683, 1), (78233, 58), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 58), (683, 1), (78233, 58), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_33 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 63), (683, 1), (78233, 63), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 63), (683, 1), (78233, 63), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_34 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 67), (683, 1), (78233, 67), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 67), (683, 1), (78233, 67), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_35 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 69), (683, 1), (78233, 69), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 69), (683, 1), (78233, 69), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_36 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 71), (683, 1), (78233, 71), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 71), (683, 1), (78233, 71), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_37 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 75), (683, 1), (78233, 75), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 75), (683, 1), (78233, 75), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_2_38 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 76), (683, 1), (78233, 76), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 76), (683, 1), (78233, 76), (35532364099, x5.val)] = true →
@@ -1898,120 +1741,90 @@ private theorem count77_case2 :
       intro x5 t2_0 t2_1
       exact (c77_2_38 x5 t2_0 t2_1).elim
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_3_0 :
     ∀ x1 : Fin 77,
     positionTest 77 11 [(3, 0), (43, x1.val)] = true →
     x1.val = 5 := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_3_1 :
     ∀ x3 : Fin 77,
     positionTest 77 7 [(3, 0), (683, x3.val)] = true → positionTest 77 229 [(3, 0), (43, 5), (617, x3.val), (683, x3.val), (78233, 1)] = true → positionTest 77 263 [(3, 0), (43, 5), (617, x3.val), (683, x3.val), (78233, 1)] = true →
     x3.val = 1 ∨ x3.val = 13 ∨ x3.val = 16 ∨ x3.val = 28 ∨ x3.val = 31 ∨ x3.val = 43 ∨ x3.val = 49 ∨ x3.val = 52 ∨ x3.val = 55 ∨ x3.val = 58 ∨ x3.val = 64 ∨ x3.val = 70 ∨ x3.val = 76 := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_3_2 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 1), (683, 1), (78233, 1), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 1), (683, 1), (78233, 1), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_3_3 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 13), (683, 13), (78233, 1), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 13), (683, 13), (78233, 1), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_3_4 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 16), (683, 16), (78233, 1), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 16), (683, 16), (78233, 1), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_3_5 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 28), (683, 28), (78233, 1), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 28), (683, 28), (78233, 1), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_3_6 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 31), (683, 31), (78233, 1), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 31), (683, 31), (78233, 1), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_3_7 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 43), (683, 43), (78233, 1), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 43), (683, 43), (78233, 1), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_3_8 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 49), (683, 49), (78233, 1), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 49), (683, 49), (78233, 1), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_3_9 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 52), (683, 52), (78233, 1), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 52), (683, 52), (78233, 1), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_3_10 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 55), (683, 55), (78233, 1), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 55), (683, 55), (78233, 1), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_3_11 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 58), (683, 58), (78233, 1), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 58), (683, 58), (78233, 1), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_3_12 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 64), (683, 64), (78233, 1), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 64), (683, 64), (78233, 1), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_3_13 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 70), (683, 70), (78233, 1), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 70), (683, 70), (78233, 1), (35532364099, x5.val)] = true →
     False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem c77_3_14 :
     ∀ x5 : Fin 77,
     positionTest 77 13 [(3, 0), (43, 5), (617, 76), (683, 76), (78233, 1), (35532364099, x5.val)] = true → positionTest 77 19 [(3, 0), (43, 5), (617, 76), (683, 76), (78233, 1), (35532364099, x5.val)] = true →

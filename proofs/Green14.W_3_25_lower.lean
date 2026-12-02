@@ -34,13 +34,13 @@ color-0 progression of length `k` or a color-1 progression of length `r`.
 
 This is deliberately only an existence theorem; its bound is the enormous
 Hales--Jewett bound and is not intended for computation. -/
-theorem mixedMonoAPGuaranteeSet_nonempty (k r : ℕ) (_hk : 1 ≤ k) (_hr : 1 ≤ r) :
+theorem mixedMonoAPGuaranteeSet_nonempty (k r : ℕ) :
     (mixedMonoAPGuaranteeSet k r).Nonempty := by
   classical
   let m := max k r
   obtain ⟨ι,instι,hι⟩ :=
     Combinatorics.Line.exists_mono_in_high_dimension (Fin m) (Fin 2)
-  let _ : Fintype ι := instι
+  letI := instι
   let N := Fintype.card ι*(m-1)+1
   let wordPoint (v : ι → Fin m) : Icc 1 N :=
     ⟨1+∑ i, (v i : ℕ), by
@@ -49,11 +49,11 @@ theorem mixedMonoAPGuaranteeSet_nonempty (k r : ℕ) (_hk : 1 ≤ k) (_hr : 1 �
       rw [show (∑ _i : ι, (m-1)) = Fintype.card ι*(m-1) by simp] at bound
       dsimp [N]
       constructor <;> omega⟩
-  refine ⟨N,?_⟩
+  use N
   intro coloring
   obtain ⟨line,color,mono⟩ := hι (fun v => coloring (wordPoint v))
-  let d : ℕ := ∑ i, if line.idxFun i=none then 1 else 0
-  let b : ℕ := ∑ i, ((line.idxFun i).map Fin.val).getD 0
+  let d := ∑ i, if line.idxFun i=none then 1 else 0
+  let b := ∑ i, ((line.idxFun i).map Fin.val).getD 0
   have pos : 0<d := by
     obtain ⟨i,hi⟩ := line.proper
     exact Finset.sum_pos' (fun _ _ => Nat.zero_le _) ⟨i,Finset.mem_univ _,by simp [hi]⟩
@@ -98,9 +98,6 @@ theorem mixedMonoAPGuaranteeSet_nonempty (k r : ℕ) (_hk : 1 ≤ k) (_hr : 1 �
 
 end Green14
 
-open Set
-open scoped Classical
-
 namespace Green14
 
 theorem mixedMonoAPGuaranteeSet_upward (k r : ℕ) {M N : ℕ} (hMN : M ≤ N)
@@ -126,24 +123,21 @@ theorem mixedMonoAPGuaranteeSet_upward (k r : ℕ) {M N : ℕ} (hMN : M ≤ N)
 
 /-- One bad coloring of `{1, ..., N}` proves the numerical lower bound
 `W(k,r) ≥ N+1`. -/
-theorem W_ge_succ_of_not_mem (k r N : ℕ) (hk : 1 ≤ k) (hr : 1 ≤ r)
+theorem W_ge_succ_of_not_mem (k r N : ℕ)
     (hbad : N ∉ mixedMonoAPGuaranteeSet k r) : N + 1 ≤ W k r :=
-  le_csInf (mixedMonoAPGuaranteeSet_nonempty k r hk hr) fun _ hb ↦
+  le_csInf (mixedMonoAPGuaranteeSet_nonempty k r) fun _ hb ↦
     Nat.lt_of_not_le fun h ↦ hbad (mixedMonoAPGuaranteeSet_upward k r h hb)
 
 end Green14
 
-open Set
-open scoped Classical
-
 namespace Green14.FunctionCertificateBridge
 
 /-- Bit i of starts m d j records that i through i+j*d all belong to m. -/
-private def starts (m d : Nat) : Nat → Nat
+def starts (m d : Nat) : Nat → Nat
   | 0 => m
   | j+1 => starts m d j &&& (m >>> ((j+1)*d))
 
-private theorem start_bit {m d a j : Nat}
+theorem start_bit {m d a j : Nat}
     (h : ∀ i ≤ j, m.testBit (a + i*d) = true) :
     (starts m d j).testBit a = true := by
   induction j with
@@ -152,10 +146,10 @@ private theorem start_bit {m d a j : Nat}
     simp only [starts, Nat.testBit_and, Nat.testBit_shiftRight, Bool.and_eq_true]
     exact ⟨ih fun i hi => h i (Nat.le_succ_of_le hi), by simpa [Nat.add_comm] using h (j+1) le_rfl⟩
 
-private def clear (N k m : Nat) : Bool :=
+def clear (N k m : Nat) : Bool :=
   (List.range ((N-1)/(k-1))).all fun d => starts m (d+1) (k-1) == 0
 
-private lemma mismatch {N k m : Nat} (hk : 2 ≤ k) (hc : clear N k m = true)
+lemma mismatch {N k m : Nat} (hk : 2 ≤ k) (hc : clear N k m = true)
     {a d : Nat} (hd : 0 < d) (he : a + (k-1)*d < N) :
     ∃ i < k, m.testBit (a+i*d) = false := by
   by_contra! h
@@ -172,16 +166,10 @@ def boolColor : Bool → Fin 2
   | false => 0
   | true => 1
 
-lemma boolColor_injective : Function.Injective boolColor := by
-  intro x y h
-  cases x <;> cases y <;> simp_all [boolColor]
+lemma boolColor_injective : Function.Injective boolColor := by decide
 
 def certificateColoring (N : Nat) (coloring : Nat → Bool) : Icc 1 N → Fin 2 :=
   fun x => boolColor (coloring (x.1 - 1))
-
-private lemma mem_coe_finset_set_iff {N : Nat} {s : Finset (Icc 1 N)} {z : Nat} :
-    z ∈ ({(x : Nat) | x ∈ s} : Set Nat) ↔ ∃ x ∈ s, (x : Nat) = z := by
-  simp
 
 lemma no_monoAP_of_hasAP_eq_false
     {N k mask : Nat} {coloring : Nat → Bool} {color : Bool}
@@ -199,44 +187,32 @@ lemma no_monoAP_of_hasAP_eq_false
     refine ⟨i, ?_, ?_⟩
     · exact_mod_cast hi
     · simp
-  have start_mem : start ∈ T := by simpa using term_mem 0 (by omega)
-  have last_mem : start + (k - 1) * step ∈ T := term_mem (k - 1) (by omega)
-  rcases (mem_coe_finset_set_iff.mp start_mem) with ⟨x0, hx0s, hx0⟩
-  rcases (mem_coe_finset_set_iff.mp last_mem) with ⟨xlast, hxlasts, hxlast⟩
-  have hstart_lo : 1 ≤ start := by simpa [hx0] using x0.2.1
-  have hstart_hi : start ≤ N := by simpa [hx0] using x0.2.2
-  have hlast_hi : start + (k - 1) * step ≤ N := by simpa [hxlast] using xlast.2.2
+  have hstart_lo : 1 ≤ start := by
+    obtain ⟨x, _, hx⟩ := term_mem 0 (by omega)
+    simpa [hx] using x.2.1
+  have hlast_hi : start + (k - 1) * step ≤ N := by
+    obtain ⟨x, _, hx⟩ := term_mem (k - 1) (by omega)
+    simpa [hx] using x.2.2
   have hstep_pos : 0 < step := by
-    by_contra hnot
-    have hstep : step = 0 := Nat.eq_zero_of_not_pos hnot
-    have hTsingle : T = {start} := by
+    by_contra! h
+    have hs : T ⊆ {start} := by
       rw [hT.2]
-      ext z
-      constructor
-      · rintro ⟨i, hi, rfl⟩
-        simp [hstep]
-      · intro hz
-        have hz' : z = start := by simpa using hz
-        subst z
-        refine ⟨0, ?_, by simp [hstep]⟩
-        exact_mod_cast (show 0 < k by omega)
-    have hcard : (k : ℕ∞) = 1 := by
-      rw [← hT.1, hTsingle]
-      simp
-    have : k = 1 := by exact_mod_cast hcard
+      rintro z ⟨i, _, rfl⟩
+      simp [show step = 0 by omega]
+    have hc := Set.encard_le_encard hs
+    have hcard : T.encard = (k : ℕ∞) := hT.1
+    rw [hcard, Set.encard_singleton] at hc
+    norm_cast at hc
     omega
   have hend0 : start - 1 + (k - 1) * step < N := by omega
   obtain ⟨i, hi, hmismatch⟩ :=
     mismatch hk hcheck hstep_pos hend0
-  have hiterm : start + i * step ∈ T := term_mem i hi
-  rcases (mem_coe_finset_set_iff.mp hiterm) with ⟨x, hxs, hx⟩
+  obtain ⟨x, hxs, hx⟩ := term_mem i hi
   have hxindex : x.1 - 1 = start - 1 + i * step := by
     have hxval : x.1 = start + i * step := hx
     omega
-  have hcolor := hmono x hxs
-  have hbool : coloring (start - 1 + i * step) = color := by
-    apply boolColor_injective
-    simpa [certificateColoring, hxindex] using hcolor
+  have hbool : coloring (start - 1 + i * step) = color :=
+    boolColor_injective (by simpa [certificateColoring, hxindex] using hmono x hxs)
   have hbound := Nat.mul_le_mul_right step (show i ≤ k-1 by omega)
   have ht := hmask _ (by omega) hbool
   simp_all
@@ -245,14 +221,14 @@ end Green14.FunctionCertificateBridge
 
 open Green14.FunctionCertificateBridge
 namespace OMA.GreenCertificate
-private def red : Nat := 0x201000000c08a0000840011001010221000208014c004010020002028402000020201800212000400101008000206045000042000880080811080040400a60000080100004142010000101008000090000
-private def blue : Nat := (2^655-1) ^^^ red
-private def coloring (i : Nat) : Bool := !(red.testBit i)
+def red : Nat := 0x201000000c08a0000840011001010221000208014c004010020002028402000020201800212000400101008000206045000042000880080811080040400a60000080100004142010000101008000090000
+def blue : Nat := (2^655-1) ^^^ red
+def coloring (i : Nat) : Bool := !(red.testBit i)
 end OMA.GreenCertificate
 
 open OMA.GreenCertificate in
 theorem OMA.solution : type_of% @Green14.W_3_25_lower := by
-  apply Green14.W_ge_succ_of_not_mem 3 25 655 (by decide) (by decide)
+  apply Green14.W_ge_succ_of_not_mem 3 25 655
   intro h
   rcases h (certificateColoring 655 coloring) with hr | hb
   · apply no_monoAP_of_hasAP_eq_false (k := 3) (color := false) (mask := red)

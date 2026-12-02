@@ -9,14 +9,7 @@ open OMA.S_oeis_a268136
 /-! ### Part 1: Every `a245769 n` is an odd integer -/
 
 private lemma catalan_dvd_central (m : ℕ) : (m + 1) ∣ Nat.choose (2 * m) m := by
-  have hrel : (m + 1) * Nat.choose (2 * m) (m + 1) = m * Nat.choose (2 * m) m := by
-    have h1 := Nat.choose_succ_right_eq (2 * m) m
-    rw [show 2 * m - m = m by omega] at h1
-    linarith
-  have hle : Nat.choose (2 * m) (m + 1) ≤ Nat.choose (2 * m) m := by nlinarith
-  refine ⟨Nat.choose (2 * m) m - Nat.choose (2 * m) (m + 1), ?_⟩
-  zify [hle] at hrel ⊢
-  linarith
+  exact Nat.succ_dvd_centralBinom m
 
 private lemma a245769_term_even {n j : ℕ} (hj : 1 ≤ j) :
     ∃ t : ℤ,
@@ -27,45 +20,17 @@ private lemma a245769_term_even {n j : ℕ} (hj : 1 ≤ j) :
   -- Show C(n, m+1) * C(n+m+1, m+1) = (2*m + 1) * (2 * C(n+m+1, 2*m+2) * c)
   have hnat : Nat.choose n (m + 1) * Nat.choose (n + (m + 1)) (m + 1) =
       (2 * m + 1) * (2 * Nat.choose (n + m + 1) (2 * m + 2) * c) := by
-    by_cases hle : m + 1 ≤ n
-    · have h1 := Nat.choose_mul_factorial_mul_factorial hle
-      have h2 := Nat.choose_mul_factorial_mul_factorial (show m + 1 ≤ n + (m + 1) by omega)
-      have h3 := Nat.choose_mul_factorial_mul_factorial (show 2 * m + 2 ≤ n + m + 1 by omega)
-      have h4 := Nat.choose_mul_factorial_mul_factorial (show m ≤ 2 * m by omega)
-      rw [show n + (m + 1) - (m + 1) = n by omega] at h2
-      rw [show n + m + 1 - (2 * m + 2) = n - (m + 1) by omega] at h3
-      rw [show 2 * m - m = m by omega] at h4
-      have hfac2 : (2 * m + 2).factorial = (2 * m + 2) * (2 * m + 1) * (2 * m).factorial := by
-        rw [Nat.factorial_succ, Nat.factorial_succ]; ring
-      have hfacm : (m + 1).factorial = (m + 1) * m.factorial := Nat.factorial_succ m
-      have hne : (m + 1).factorial * (n - (m + 1)).factorial * n.factorial * (2 * m).factorial ≠ 0 := by
-        positivity
-      apply Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hne)
-      have hL : Nat.choose n (m + 1) * Nat.choose (n + (m + 1)) (m + 1) *
-          ((m + 1).factorial * (n - (m + 1)).factorial * n.factorial * (2 * m).factorial) * (m + 1).factorial =
-          (n + (m + 1)).factorial * n.factorial * (2 * m).factorial := by
-        calc Nat.choose n (m + 1) * Nat.choose (n + (m + 1)) (m + 1) *
-              ((m + 1).factorial * (n - (m + 1)).factorial * n.factorial * (2 * m).factorial) * (m + 1).factorial
-            = (Nat.choose n (m + 1) * (m + 1).factorial * (n - (m + 1)).factorial) *
-              (Nat.choose (n + (m + 1)) (m + 1) * (m + 1).factorial * n.factorial) * (2 * m).factorial := by ring
-          _ = n.factorial * (n + (m + 1)).factorial * (2 * m).factorial := by rw [h1, h2]
-          _ = (n + (m + 1)).factorial * n.factorial * (2 * m).factorial := by ring
-      have hR : (2 * m + 1) * (2 * Nat.choose (n + m + 1) (2 * m + 2) * c) *
-          ((m + 1).factorial * (n - (m + 1)).factorial * n.factorial * (2 * m).factorial) * (m + 1).factorial =
-          (n + (m + 1)).factorial * n.factorial * (2 * m).factorial := by
-        calc (2 * m + 1) * (2 * Nat.choose (n + m + 1) (2 * m + 2) * c) *
-              ((m + 1).factorial * (n - (m + 1)).factorial * n.factorial * (2 * m).factorial) * (m + 1).factorial
-            = (Nat.choose (n + m + 1) (2 * m + 2) * ((2 * m + 2) * (2 * m + 1) * (2 * m).factorial) * (n - (m + 1)).factorial) *
-              (((m + 1) * c) * m.factorial * m.factorial) * n.factorial := by rw [hfacm]; ring
-          _ = (Nat.choose (n + m + 1) (2 * m + 2) * (2 * m + 2).factorial * (n - (m + 1)).factorial) *
-              (Nat.choose (2 * m) m * m.factorial * m.factorial) * n.factorial := by rw [← hfac2, ← hc]
-          _ = (n + m + 1).factorial * (2 * m).factorial * n.factorial := by rw [h3, h4]
-          _ = (n + (m + 1)).factorial * n.factorial * (2 * m).factorial := by
-              rw [show n + m + 1 = n + (m + 1) by omega]; ring
-      exact Nat.eq_of_mul_eq_mul_right (Nat.factorial_pos (m + 1)) (hL.trans hR.symm)
-    · have h01 : Nat.choose n (m + 1) = 0 := Nat.choose_eq_zero_of_lt (by omega)
-      have h02 : Nat.choose (n + m + 1) (2 * m + 2) = 0 := Nat.choose_eq_zero_of_lt (by omega)
-      rw [h01, h02]; ring
+    have hcb := Nat.succ_mul_centralBinom_succ m
+    rw [Nat.centralBinom_eq_two_mul_choose, Nat.centralBinom_eq_two_mul_choose, hc] at hcb
+    have hc' : (2 * (m + 1)).choose (m + 1) = 2 * (2 * m + 1) * c := by
+      apply Nat.eq_of_mul_eq_mul_left (show 0 < m + 1 by omega)
+      linear_combination hcb
+    have h := Nat.choose_mul (n := n + (m + 1)) (k := 2 * (m + 1))
+      (s := m + 1) (by omega)
+    rw [hc', Nat.add_sub_cancel, show 2 * (m + 1) - (m + 1) = m + 1 by omega] at h
+    rw [show n + (m + 1) = n + m + 1 by omega,
+      show 2 * (m + 1) = 2 * m + 2 by omega] at h
+    simpa only [Nat.add_assoc, mul_assoc, mul_left_comm, mul_comm] using h.symm
   refine ⟨(Nat.choose (n + m + 1) (2 * m + 2) * c : ℤ), ?_⟩
   rw [show 1 + m = m + 1 by omega]
   have hne : (2 * ((m + 1 : ℕ) : ℚ) - 1) ≠ 0 := by push_cast; linarith

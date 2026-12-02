@@ -440,25 +440,9 @@ theorem upw1052_L8_sound (P m N D : ℕ) (hL : upw1052_L8 P m N D = true)
     c2 c3 c4 c5 c6 c7 c8 w2 w3 w4 w5 w6 w7 w8
     (by rw [show N * a1 * a2 * (a3 * a4 * a5 * a6 * a7 * a8) = N * a1 * (a2 * a3 * a4 * a5 * a6 * a7 * a8) by ring, ← heq]; ring)
 
-theorem upw1052_L6_true : upw1052_L6 1 2 2 1 = true := by decide +kernel
-
 theorem upw1052_L7_true : upw1052_L7 1 2 2 1 = true := by decide +kernel
 
 theorem upw1052_L8_true : upw1052_L8 1 2 2 1 = true := by decide +kernel
-
-theorem upw1052_sorted6 (a1 a2 a3 a4 a5 a6 : ℕ) (ha : 2 ≤ a1) (o1 : a1 < a2) (o2 : a2 < a3) (o3 : a3 < a4) (o4 : a4 < a5) (o5 : a5 < a6)
-    (c1_2 : Nat.Coprime a2 a1) (c1_3 : Nat.Coprime a3 a1) (c1_4 : Nat.Coprime a4 a1) (c1_5 : Nat.Coprime a5 a1) (c1_6 : Nat.Coprime a6 a1) (c2_3 : Nat.Coprime a3 a2) (c2_4 : Nat.Coprime a4 a2) (c2_5 : Nat.Coprime a5 a2) (c2_6 : Nat.Coprime a6 a2) (c3_4 : Nat.Coprime a4 a3) (c3_5 : Nat.Coprime a5 a3) (c3_6 : Nat.Coprime a6 a3) (c4_5 : Nat.Coprime a5 a4) (c4_6 : Nat.Coprime a6 a4) (c5_6 : Nat.Coprime a6 a5)
-    (w1 : upw1052_pt a1) (w2 : upw1052_pt a2) (w3 : upw1052_pt a3) (w4 : upw1052_pt a4) (w5 : upw1052_pt a5) (w6 : upw1052_pt a6)
-    (h : (1 + a1) * (1 + a2) * (1 + a3) * (1 + a4) * (1 + a5) * (1 + a6) = 2 * (a1 * a2 * a3 * a4 * a5 * a6)) : False :=
-  upw1052_L6_sound 1 2 2 1 upw1052_L6_true (by omega) (by omega) a1 a2 a3 a4 a5 a6 ha o1 o2 o3 o4 o5
-    (Nat.coprime_one_right a1)
-    ((Nat.coprime_one_right a2).mul_right c1_2)
-    (((Nat.coprime_one_right a3).mul_right c1_3).mul_right c2_3)
-    ((((Nat.coprime_one_right a4).mul_right c1_4).mul_right c2_4).mul_right c3_4)
-    (((((Nat.coprime_one_right a5).mul_right c1_5).mul_right c2_5).mul_right c3_5).mul_right c4_5)
-    ((((((Nat.coprime_one_right a6).mul_right c1_6).mul_right c2_6).mul_right c3_6).mul_right c4_6).mul_right c5_6)
-    w1 w2 w3 w4 w5 w6
-    (by rw [show 2 * a1 * (a2 * a3 * a4 * a5 * a6) = 2 * (a1 * a2 * a3 * a4 * a5 * a6) by ring, ← h]; ring)
 
 theorem upw1052_sorted7 (a1 a2 a3 a4 a5 a6 a7 : ℕ) (ha : 2 ≤ a1) (o1 : a1 < a2) (o2 : a2 < a3) (o3 : a3 < a4) (o4 : a4 < a5) (o5 : a5 < a6) (o6 : a6 < a7)
     (c1_2 : Nat.Coprime a2 a1) (c1_3 : Nat.Coprime a3 a1) (c1_4 : Nat.Coprime a4 a1) (c1_5 : Nat.Coprime a5 a1) (c1_6 : Nat.Coprime a6 a1) (c1_7 : Nat.Coprime a7 a1) (c2_3 : Nat.Coprime a3 a2) (c2_4 : Nat.Coprime a4 a2) (c2_5 : Nat.Coprime a5 a2) (c2_6 : Nat.Coprime a6 a2) (c2_7 : Nat.Coprime a7 a2) (c3_4 : Nat.Coprime a4 a3) (c3_5 : Nat.Coprime a5 a3) (c3_6 : Nat.Coprime a6 a3) (c3_7 : Nat.Coprime a7 a3) (c4_5 : Nat.Coprime a5 a4) (c4_6 : Nat.Coprime a6 a4) (c4_7 : Nat.Coprime a7 a4) (c5_6 : Nat.Coprime a6 a5) (c5_7 : Nat.Coprime a7 a5) (c6_7 : Nat.Coprime a7 a6)
@@ -675,16 +659,6 @@ theorem upw1052_parts (n : ℕ) (hn : Erdos1052.IsUnitaryPerfect n) (k : ℕ)
   · exact fun h => hij ((S.orderEmbOfFin hS).injective h)
   · rw [h1, h2]
 
-theorem upw1052_six : ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n → n.primeFactors.card ≠ 6 := by
-  intro n hn hc
-  obtain ⟨f, hmono, hge, hcop, hpt, hprod⟩ := upw1052_parts n hn 6 hc
-  rw [Fin.prod_univ_six, Fin.prod_univ_six] at hprod
-  exact upw1052_sorted6 (f 0) (f 1) (f 2) (f 3) (f 4) (f 5) (hge 0)
-    (hmono (by decide : (0 : Fin 6) < 1)) (hmono (by decide : (1 : Fin 6) < 2)) (hmono (by decide : (2 : Fin 6) < 3)) (hmono (by decide : (3 : Fin 6) < 4)) (hmono (by decide : (4 : Fin 6) < 5))
-    (hcop 1 0 (by decide)) (hcop 2 0 (by decide)) (hcop 3 0 (by decide)) (hcop 4 0 (by decide)) (hcop 5 0 (by decide)) (hcop 2 1 (by decide)) (hcop 3 1 (by decide)) (hcop 4 1 (by decide)) (hcop 5 1 (by decide)) (hcop 3 2 (by decide)) (hcop 4 2 (by decide)) (hcop 5 2 (by decide)) (hcop 4 3 (by decide)) (hcop 5 3 (by decide)) (hcop 5 4 (by decide))
-    (hpt 0) (hpt 1) (hpt 2) (hpt 3) (hpt 4) (hpt 5)
-    hprod
-
 theorem upw1052_seven : ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n → n.primeFactors.card ≠ 7 := by
   intro n hn hc
   obtain ⟨f, hmono, hge, hcop, hpt, hprod⟩ := upw1052_parts n hn 7 hc
@@ -837,14 +811,9 @@ theorem upy_minb (S : Finset ℕ) (P m D x : ℕ) (h : upy_Inv S P m D) (hx : x 
     _ ≤ ((1 + x) ^ S.card * ∏ y ∈ S, y) * D := Nat.mul_le_mul_right _ h1
     _ = (x + 1) ^ S.card * D * ∏ y ∈ S, y := by ring
 
-theorem upy_ratio (k q x : ℕ) (h : q ≤ x) :
-    (x + 1) ^ k * q ^ k ≤ (q + 1) ^ k * x ^ k := by
-  rw [← mul_pow, ← mul_pow]
-  exact Nat.pow_le_pow_left (by nlinarith) k
-
 theorem upy_mono (k N D q x : ℕ) (hq : 1 ≤ q) (hqx : q ≤ x)
     (hc : (q + 1) ^ k * D < N * q ^ k) (hx : N * x ^ k ≤ (x + 1) ^ k * D) : False := by
-  have h1 := upy_ratio k q x hqx
+  have h1 := upw1052_ratio k q x hqx
   have hxk : 0 < x ^ k := Nat.pow_pos (by omega)
   have e1 : N * x ^ k * q ^ k ≤ (x + 1) ^ k * D * q ^ k := Nat.mul_le_mul_right _ hx
   have e2 : (x + 1) ^ k * D * q ^ k ≤ (q + 1) ^ k * D * x ^ k := by
@@ -860,14 +829,6 @@ theorem upy_blt_false {a b : ℕ} (h : ¬ a < b) : Nat.blt a b = false := by
   cases hh : Nat.blt a b
   · rfl
   · rw [Nat.blt_eq] at hh; exact absurd hh h
-
-theorem upy_blt_true {a b : ℕ} (h : a < b) : Nat.blt a b = true := by
-  rw [Nat.blt_eq]; exact h
-
-theorem upy_beq_false {a b : ℕ} (h : a ≠ b) : Nat.beq a b = false := by
-  cases hh : Nat.beq a b
-  · rfl
-  · exact absurd (Nat.eq_of_beq_eq_true hh) h
 
 theorem upy_beq_true {a b : ℕ} (h : a = b) : Nat.beq a b = true := by
   rw [h]; exact Nat.beq_refl b
@@ -981,7 +942,7 @@ theorem upy_L1_sound (P m N D : ℕ) (hL : upy_L1 P m N D = true)
   have hmod : D % (s + 1) = 0 := by rw [hDe]; exact Nat.mul_mod_right _ _
   have hc' : Nat.gcd e P = 1 := hc
   unfold upy_L1 at hL
-  rw [hs, hdiv, hmod, upy_blt_true hND, Nat.ble_eq_true_of_le hme, hc'] at hL
+  rw [hs, hdiv, hmod, upw1052_blt_true hND, Nat.ble_eq_true_of_le hme, hc'] at hL
   simp at hL
 
 /- ### Two parts left, no even part chosen -/
@@ -1017,9 +978,9 @@ theorem upy_twc_sound (P m N D T z : ℕ) (hT : upy_twc P m N D T = true) (hD : 
   have hmod : D * (1 + T) % (s + 1) = 0 := by rw [hAz]; exact Nat.mul_mod_right _ _
   have hc1' : Nat.gcd z T = 1 := hc1
   have hc2' : Nat.gcd (z * T) P = 1 := hc2
-  have hne : Nat.beq z T = false := upy_beq_false hzT
+  have hne : Nat.beq z T = false := upw1052_beq_false hzT
   unfold upy_twc at hT
-  rw [hsub, hdiv, hmod, upy_blt_true hlt, Nat.ble_eq_true_of_le hmz,
+  rw [hsub, hdiv, hmod, upw1052_blt_true hlt, Nat.ble_eq_true_of_le hmz,
     Nat.ble_eq_true_of_le hmT, hc1', hc2', hne] at hT
   simp at hT
 
@@ -1105,7 +1066,7 @@ theorem upy_tw_core (P m D T z b : ℕ) (hL : upy_tw P m D = true) (hD : 0 < D)
     have e2 : T * (D * (mm + 1)) + D * (mm + 1) = D * (1 + T) * (1 + mm) := by ring
     omega
   unfold upy_tw at hL
-  rw [upy_blt_true hND, cond_true] at hL
+  rw [upw1052_blt_true hND, cond_true] at hL
   rw [show (2 : ℕ) = 2 ^ 1 from rfl] at hL
   have hw := upy_twl_sound P m (2 * P) D _ _ 1000 1 hL b hb1 hAB
   rw [← hTb] at hw
@@ -1156,7 +1117,7 @@ theorem upy_strip_dvd (p : ℕ) : ∀ fuel C, upy_strip p fuel C ∣ C := by
       cases Nat.blt 0 C
       · exact dvd_rfl
       · exact dvd_trans (ih (C / p)) (Nat.div_dvd_of_dvd (Nat.dvd_of_mod_eq_zero hc))
-    · rw [upy_beq_false hc, Bool.false_and]
+    · rw [upw1052_beq_false hc, Bool.false_and]
       exact dvd_rfl
 
 /-- Trial division by a list: last divisor found and the cofactor. -/
@@ -1181,7 +1142,7 @@ theorem upy_td_sound (E : ℕ) : ∀ (L : List ℕ) (r C : ℕ), (∀ p ∈ L, p
     · rw [upy_beq_true hc, cond_true]
       exact ih p _ hL' (dvd_trans (upy_strip_dvd p 200 C) hC)
         (Or.inr ⟨hL p List.mem_cons_self, dvd_trans (Nat.dvd_of_mod_eq_zero hc) hC⟩)
-    · rw [upy_beq_false hc, cond_false]
+    · rw [upw1052_beq_false hc, cond_false]
       exact ih r C hL' hC hr
 
 /-- Trial-division primality test for small numbers. -/
@@ -1214,7 +1175,7 @@ theorem upy_prl_sound (C : ℕ) (hC : 2 ≤ C) : ∀ fuel d, upy_prl C fuel d = 
     · rw [upy_blt_false hc, cond_false] at h
       by_cases hm : C % d = 0
       · rw [upy_beq_true hm, cond_true] at h; exact absurd h (by simp)
-      · rw [upy_beq_false hm, cond_false] at h
+      · rw [upw1052_beq_false hm, cond_false] at h
         refine ih (d + 1) h (by omega) (fun e he1 he2 => ?_)
         rcases Nat.lt_or_ge e d with hl | hl
         · exact hlow e he1 hl
@@ -1392,7 +1353,7 @@ theorem upy_pvn_sound (j : ℕ) (g : ℕ → ℕ → ℕ → Bool)
   rcases upy_pvr_sound D (2 * P) with h0 | ⟨hr, hrd⟩
   · rw [h0] at hL
     exact upy_plain_sound j g hg hj S P m D h hc hL
-  · rw [upy_beq_false hr.ne_zero, cond_false] at hL
+  · rw [upw1052_beq_false hr.ne_zero, cond_false] at hL
     set r := upy_pvr D (2 * P)
     have hE := upy_E_dvd D (2 * P) _ _ h.hD h.eq
     obtain ⟨y, hy, hry⟩ := (Prime.dvd_finsetProd_iff hr.prime (fun x => x)).1 (dvd_trans hrd hE)
@@ -1468,35 +1429,10 @@ theorem upy_chk_sound : ∀ j P m D (S : Finset ℕ), upy_chk j P m D = true →
       rw [Finset.prod_singleton, Finset.prod_singleton] at heq
       have he := Finset.mem_singleton_self e
       exact upy_L1_sound P m (2 * P) D hL h.hD e (h.ge e he) heq (h.cop e he)
-    · rw [upy_beq_false hi, cond_false] at hL
+    · rw [upw1052_beq_false hi, cond_false] at hL
       exact upy_node_sound i (upy_chk i) ih (by omega) S P m D h hc hL
 
 /- ### From a unitary perfect number to its parts -/
-
-theorem upy_sum_all (n : ℕ) (hn : 0 < n) :
-    ∑ d ∈ n.divisors.filter (fun d => d.Coprime (n / d)), d
-      = (∑ i ∈ Erdos1052.properUnitaryDivisors n, i) + n := by
-  have hset : n.divisors.filter (fun d => d.Coprime (n / d))
-      = insert n (Erdos1052.properUnitaryDivisors n) := by
-    ext d
-    simp only [Finset.mem_filter, Nat.mem_divisors, Finset.mem_insert,
-      Erdos1052.properUnitaryDivisors, Finset.mem_Ico]
-    constructor
-    · rintro ⟨⟨hd, -⟩, hc⟩
-      rcases (Nat.le_of_dvd hn hd).lt_or_eq with h | h
-      · right; exact ⟨⟨Nat.pos_of_dvd_of_pos hd hn, h⟩, hd, hc⟩
-      · left; exact h
-    · rintro (rfl | ⟨⟨_, _⟩, hd, hc⟩)
-      · refine ⟨⟨dvd_rfl, hn.ne'⟩, ?_⟩
-        rw [Nat.div_self hn]; exact Nat.coprime_one_right _
-      · exact ⟨⟨hd, hn.ne'⟩, hc⟩
-  rw [hset, Finset.sum_insert, add_comm]
-  simp [Erdos1052.properUnitaryDivisors]
-
-theorem upy_prod_ne_zero (n : ℕ) (T : Finset ℕ) (hT : T ⊆ n.primeFactors) :
-    (∏ p ∈ T, p ^ n.factorization p) ≠ 0 :=
-  Finset.prod_ne_zero_iff.2 fun _ hp =>
-    pow_ne_zero _ (Nat.mem_primeFactors.1 (hT hp)).1.ne_zero
 
 theorem upy_sub_mem (n : ℕ) (hn : 0 < n) (T : Finset ℕ) (hT : T ⊆ n.primeFactors) :
     (∏ p ∈ T, p ^ n.factorization p) ∈ n.divisors.filter (fun d => d.Coprime (n / d)) := by
@@ -1505,7 +1441,7 @@ theorem upy_sub_mem (n : ℕ) (hn : 0 < n) (T : Finset ℕ) (hT : T ⊆ n.primeF
     rw [Finset.prod_sdiff hT]
     exact (Nat.prod_primeFactors_pow_factorization hn.ne').symm
   have hd0 : 0 < ∏ p ∈ T, p ^ n.factorization p :=
-    Nat.pos_of_ne_zero (upy_prod_ne_zero n T hT)
+    Nat.pos_of_ne_zero (upw1052_prod_ne_zero n T hT)
   have hdiv : n / (∏ p ∈ T, p ^ n.factorization p)
       = ∏ p ∈ n.primeFactors \ T, p ^ n.factorization p := by
     exact Nat.div_eq_of_eq_mul_left hd0 hn'.symm
@@ -1524,10 +1460,6 @@ theorem upy_sub_mem (n : ℕ) (hn : 0 < n) (T : Finset ℕ) (hT : T ⊆ n.primeF
   rintro rfl
   exact hq.2 hp
 
-theorem upy_fact_ne (n p : ℕ) (hp : p ∈ n.primeFactors) : n.factorization p ≠ 0 := by
-  have h := Nat.mem_primeFactors.1 hp
-  exact (Nat.Prime.factorization_pos_of_dvd h.1 h.2.2 h.2.1).ne'
-
 theorem upy_pf_prod (n : ℕ) (T : Finset ℕ) (hT : T ⊆ n.primeFactors) :
     (∏ p ∈ T, p ^ n.factorization p).primeFactors = T := by
   ext p
@@ -1540,32 +1472,9 @@ theorem upy_pf_prod (n : ℕ) (T : Finset ℕ) (hT : T ⊆ n.primeFactors) :
     exact hq
   · intro hp
     have hpP := Nat.mem_primeFactors.1 (hT hp)
-    refine ⟨hpP.1, ?_, upy_prod_ne_zero n T hT⟩
-    exact dvd_trans (dvd_pow_self p (upy_fact_ne n p (hT hp)))
+    refine ⟨hpP.1, ?_, upw1052_prod_ne_zero n T hT⟩
+    exact dvd_trans (dvd_pow_self p (upw1052_fact_ne n p (hT hp)))
       (Finset.dvd_prod_of_mem _ hp)
-
-theorem upy_right_inv (n : ℕ) (hn : 0 < n) (d : ℕ)
-    (hd : d ∈ n.divisors.filter (fun d => d.Coprime (n / d))) :
-    ∏ p ∈ d.primeFactors, p ^ n.factorization p = d := by
-  simp only [Finset.mem_filter, Nat.mem_divisors] at hd
-  obtain ⟨⟨hd, -⟩, hc⟩ := hd
-  have hd0 : d ≠ 0 := ne_zero_of_dvd_ne_zero hn.ne' hd
-  have hq0 : n / d ≠ 0 := (Nat.div_pos (Nat.le_of_dvd hn hd) (Nat.pos_of_ne_zero hd0)).ne'
-  conv_rhs => rw [Nat.prod_primeFactors_pow_factorization hd0]
-  apply Finset.prod_congr rfl
-  intro p hp
-  have hp' := Nat.mem_primeFactors.1 hp
-  have hnd : n = d * (n / d) := (Nat.mul_div_cancel' hd).symm
-  have hz : (n / d).factorization p = 0 := by
-    apply Nat.factorization_eq_zero_of_not_dvd
-    intro h
-    have := Nat.dvd_gcd hp'.2.1 h
-    rw [Nat.Coprime.gcd_eq_one hc] at this
-    exact hp'.1.not_dvd_one this
-  have h2 : n.factorization p = d.factorization p := by
-    conv_lhs => rw [hnd]
-    rw [Nat.factorization_mul hd0 hq0, Finsupp.add_apply, hz, add_zero]
-  rw [h2]
 
 theorem upy_sum_eq_prod (n : ℕ) (hn : 0 < n) :
     ∑ d ∈ n.divisors.filter (fun d => d.Coprime (n / d)), d
@@ -1584,24 +1493,19 @@ theorem upy_sum_eq_prod (n : ℕ) (hn : 0 < n) :
     rw [Finset.mem_powerset] at hT
     exact upy_pf_prod n T hT
   · intro d hd
-    exact upy_right_inv n hn d hd
+    exact upw1052_right_inv n hn d hd
   · intro T _
     rfl
 
 theorem upy_formula (n : ℕ) (h : Erdos1052.IsUnitaryPerfect n) :
     ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) = 2 * n := by
-  rw [← upy_sum_eq_prod n h.2, upy_sum_all n h.2, h.1]
+  rw [← upy_sum_eq_prod n h.2, upw1052_sum_all n h.2, h.1]
   ring
 
 theorem upy_part_ge (n p : ℕ) (hp : p ∈ n.primeFactors) : 2 ≤ p ^ n.factorization p := by
-  have h1 := Nat.one_lt_pow (upy_fact_ne n p hp) (Nat.mem_primeFactors.1 hp).1.one_lt
+  have h1 := Nat.one_lt_pow (upw1052_fact_ne n p hp) (Nat.mem_primeFactors.1 hp).1.one_lt
   omega
 
-theorem upy_part_cop (n p q : ℕ) (hp : p ∈ n.primeFactors) (hq : q ∈ n.primeFactors)
-    (hne : p ≠ q) : Nat.Coprime (p ^ n.factorization p) (q ^ n.factorization q) :=
-  Nat.coprime_pow_primes _ _ (Nat.mem_primeFactors.1 hp).1 (Nat.mem_primeFactors.1 hq).1 hne
-
-/-- A unitary perfect number with `k` distinct prime factors gives a set of `k` parts. -/
 theorem upy_parts (n : ℕ) (hn : Erdos1052.IsUnitaryPerfect n) :
     ∃ S : Finset ℕ, upy_Inv S 1 2 1 ∧ S.card = n.primeFactors.card := by
   have hf := upy_formula n hn
@@ -1609,7 +1513,7 @@ theorem upy_parts (n : ℕ) (hn : Erdos1052.IsUnitaryPerfect n) :
   have hinj : Set.InjOn (fun p => p ^ n.factorization p) (n.primeFactors : Set ℕ) := by
     intro p hp q hq hpq
     by_contra hne
-    have hcop := upy_part_cop n p q hp hq hne
+    have hcop := upw1052_part_cop n p q hp hq hne
     simp only at hpq
     rw [hpq, Nat.coprime_self] at hcop
     have := upy_part_ge n q hq
@@ -1624,11 +1528,11 @@ theorem upy_parts (n : ℕ) (hn : Erdos1052.IsUnitaryPerfect n) :
   · intro x hx y hy hxy
     obtain ⟨p, hp, rfl⟩ := Finset.mem_image.1 hx
     obtain ⟨q, hq, rfl⟩ := Finset.mem_image.1 hy
-    exact upy_part_cop n p q hp hq (fun h => hxy (by rw [h]))
+    exact upw1052_part_cop n p q hp hq (fun h => hxy (by rw [h]))
   · intro x hx
     obtain ⟨p, hp, rfl⟩ := Finset.mem_image.1 hx
     exact (isPrimePow_nat_iff _).2 ⟨p, n.factorization p, (Nat.mem_primeFactors.1 hp).1,
-      Nat.pos_of_ne_zero (upy_fact_ne n p hp), rfl⟩
+      Nat.pos_of_ne_zero (upw1052_fact_ne n p hp), rfl⟩
   · rw [Finset.prod_image hinj, Finset.prod_image hinj, hf]
     rw [hnp]
     ring
@@ -1639,12 +1543,7 @@ theorem upy_no (k : ℕ) (hk : upy_chk k 1 2 1 = true) :
   obtain ⟨S, hS, hcard⟩ := upy_parts n hn
   exact upy_chk_sound k 1 2 1 S hk hS (by rw [hcard, hc])
 
-theorem upy_chk8 : upy_chk 8 1 2 1 = true := by decide +kernel
-
 theorem upy_chk9 : upy_chk 9 1 2 1 = true := by decide +kernel
-
-theorem upy_eight : ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n → n.primeFactors.card ≠ 8 :=
-  upy_no 8 upy_chk8
 
 theorem upy_nine : ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n → n.primeFactors.card ≠ 9 :=
   upy_no 9 upy_chk9

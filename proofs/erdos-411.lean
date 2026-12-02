@@ -30,12 +30,8 @@ private theorem orbit (k : ℕ) :
 private theorem doubles (k : ℕ) : g (g (g^[k] 24)) = 2 * g^[k] 24 := by
   rcases orbit k with ⟨l, h⟩ | ⟨l, h⟩
   · rw [h, from_three, from_power]
-    simp only [pow_add]
-    norm_num
     ring
   · rw [h, from_power, from_three (l + 1)]
-    simp only [pow_add]
-    norm_num
     ring
 
 theorem eventual_double : ∀ᶠ k in atTop, g^[k + 2] 18 = 2 * g^[k] 18 := by
@@ -53,13 +49,6 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_erdos_411.main) := by
   obtain ⟨_, l, p, hl, hp, he⟩ := (h 18 2 (by decide) (by decide)).1 TotientDoubling.eventual_double
   simp only [Finset.mem_insert, Finset.mem_singleton] at hp
   have hp₀ : 0 < p := by omega
-  have he₁ : 2 ^ l ≤ 18 := by
-    calc
-      2 ^ l ≤ 2 ^ l * p := Nat.le_mul_of_pos_right _ hp₀
-      _ = 18 := he.symm
-  have hle : l ≤ 4 := by
-    by_contra hgt
-    have hpw := Nat.pow_le_pow_right (by decide : 0 < 2) (show 5 ≤ l by omega)
-    norm_num at hpw
-    omega
+  have hle : l < 5 := (pow_lt_pow_iff_right₀ (by decide : 1 < 2)).1
+    (((Nat.le_mul_of_pos_right _ hp₀).trans he.ge).trans_lt (by decide))
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> interval_cases l <;> norm_num at he

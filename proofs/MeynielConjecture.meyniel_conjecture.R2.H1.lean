@@ -11,13 +11,12 @@ closed walk to that edge and insert an outward step and a return step. Each new
 vertex adds exactly two steps, giving a tour of length 2(n − 1) for n ≥ 2.
 -/
 
-namespace OMA.MeynielHamiltonian
 
 open MeynielConjecture SimpleGraph
 
 /-- Each new vertex costs one outward step and one return step. Rotating the old closed walk
 to the attachment vertex preserves its length and all previously visited vertices. -/
-private lemma partial_tour {V : Type} [Fintype V] (G : SimpleGraph V) (hG : G.Connected) :
+lemma partial_tour {V : Type} [Fintype V] (G : SimpleGraph V) (hG : G.Connected) :
     ∀ k : ℕ, k < Fintype.card V →
       ∃ (s : Finset V) (x : V) (p : G.Walk x x),
         s.card = k + 1 ∧ x ∈ s ∧ p.length = 2 * k ∧ ∀ v ∈ s, v ∈ p.support := by
@@ -85,9 +84,4 @@ theorem short_tour {V : Type} [Fintype V] (G : SimpleGraph V) (hG : G.Connected)
       simpa only [Fin.val_last, Walk.getVert_zero, p.getVert_of_length_le hlen] using next (m+1)
     · exact next _
 
-theorem tour_exists : OMA.R_MeynielConjecture_meyniel_conjecture_R2.H1 := fun _ _ => short_tour
-
-end OMA.MeynielHamiltonian
-
-theorem OMA.solution : OMA.R_MeynielConjecture_meyniel_conjecture_R2.H1 := by
-  exact OMA.MeynielHamiltonian.tour_exists
+theorem OMA.solution : OMA.R_MeynielConjecture_meyniel_conjecture_R2.H1 := fun _ _ => short_tour

@@ -222,19 +222,20 @@ private theorem checkWit_sound {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
 
 private theorem cert_step {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
     {c M : ℕ} {excl forc hits : List ℕ} (ws : List Wit) (B : ℕ) {β : ℕ → ℚ} {val : ℚ}
-    (hc : c.Prime) (hc2 : c ≠ 2) (hB2 : 2 ≤ B)
+    (hdata : c.Prime ∧ c ≠ 2 ∧ 2 ≤ B)
     (hF : ∀ f ∈ forc, f ∈ P) (hM : ∀ p ∈ P, p ∉ forc → M < p) (hE : ∀ y ∈ excl, y ∉ P)
     (hLen : B ≤ 2 * c * (ws.length + 1) - 1)
     (hChk : checkAux c M excl forc hits 1 ws = true)
-    (hBeta : ∀ p ∈ P, β p ≤ ((p : ℚ) + 1) / ((p : ℚ) - 1))
+    (hBeta : ∀ p ∈ P, 1 + 1 / (p : ℚ) ≤ β p ∧ β p ≤ ((p : ℚ) + 1) / ((p : ℚ) - 1))
     (hTail : (1 + 1 / (c : ℚ)) * (((B : ℚ) + 1) / ((B : ℚ) - 1)) ≤ val)
     (hHits : ∀ h ∈ hits, (1 + 1 / (c : ℚ)) * β h ≤ val)
     {p : ℕ} (hp : p ∈ P) (hd : c ∣ p + 1)
     (hl : ∀ r : ℕ, r.Prime → r ≠ 2 → r ∉ ({257} : Finset ℕ) → r ∣ p + 1 → c ≤ r) :
     (1 + 1 / (c : ℚ)) * β p ≤ val := by
+  obtain ⟨hc, hc2, hB2⟩ := hdata
   by_cases hbig : B ≤ p
   · have hb1 : β p ≤ ((B : ℚ) + 1) / ((B : ℚ) - 1) :=
-      (hBeta p hp).trans (B_anti hB2 hbig)
+      (hBeta p hp).2.trans (B_anti hB2 hbig)
     exact (mul_le_mul_of_nonneg_left hb1 (by positivity)).trans hTail
   · have h2 : 2 ∣ p + 1 := by
       rcases (ctx.hP p hp).1.eq_two_or_odd with h | h
@@ -825,18 +826,18 @@ private theorem kill_L4 {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
   have hFn : ([3, 5, 7, 13] : List ℕ).Nodup := by decide
   have hFP : ∀ f ∈ ([3, 5, 7, 13] : List ℕ), f ∈ P := by
     intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-    rcases hf with rfl | rfl | rfl | rfl <;> first | exact h3P | exact h5P | exact h7P | exact h13P
+    simp at hf
+    rcases hf with rfl | rfl | rfl | rfl <;> assumption
   have hEnP : ∀ y ∈ ([19, 79, 103, 127] : List ℕ), y ∉ P := by
     intro y hy
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hy
-    rcases hy with rfl | rfl | rfl | rfl <;> first | exact h19nP | exact h79nP | exact h103nP | exact h127nP
+    simp at hy
+    rcases hy with rfl | rfl | rfl | rfl <;> assumption
   have hM : ∀ q ∈ P, q ∉ ([3, 5, 7, 13] : List ℕ) → 64 < q := by
     refine not_mem_of_M_up ctx [3, 5, 7, 13] hFn hFP 64 (by norm_num) ?_
     norm_num
   let β : ℕ → ℚ := fun p =>
-    if p = 31 then (1 : ℚ) else
-    if p = 127 then (1 : ℚ) else
+    if p = 31 then 1 else
+    if p = 127 then 1 else
     if p = 5 then (71 / 59 : ℚ) else
     if p = 3 then (284 / 177 : ℚ) else
     if p = 13 then (896 / 831 : ℚ) else
@@ -856,7 +857,7 @@ private theorem kill_L4 {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
     · subst p; norm_num [β]
     by_cases hp7 : p = 7
     · subst p; norm_num [β]
-    have hdef : β p = ((p : ℚ) + 1) / ((p : ℚ) - 1) := by simp [β, hp31, hp127, hp5, hp3, hp13, hp7]
+    have hdef : β p = ((p : ℚ) + 1) / ((p : ℚ) - 1) := by simp [β, *]
     rw [hdef]
     exact ⟨one_add_le_B (ctx.hP p hp).1.two_le, le_rfl⟩
   have h4 : ∀ p ∈ P, ∀ c ∈ P, c ∣ p + 1 →
@@ -869,10 +870,9 @@ private theorem kill_L4 {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
     · exfalso; exact h127nP (hc127 ▸ hc)
     by_cases hc5 : c = 5
     · subst c
-      refine cert_step ctx w_L4_5 709 (by norm_num) (by decide) (by norm_num) hFP hM hEnP w_L4_5_len w_L4_5_ok (fun q hq => (hβ q hq).2) ?_ ?_ hp hd hl
+      refine cert_step ctx w_L4_5 709 (by norm_num) hFP hM hEnP w_L4_5_len w_L4_5_ok hβ ?_ ?_ hp hd hl
       · norm_num [β]
-      · intro hh hmem
-        simp at hmem
+      · simp
     by_cases hc3 : c = 3
     · subst c
       have hpf : p = 5 := ctx.hS3 3 (by norm_num) (by decide) (by decide) p hp 5 h5P hd (by norm_num)
@@ -880,10 +880,9 @@ private theorem kill_L4 {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
       norm_num [β]
     by_cases hc13 : c = 13
     · subst c
-      refine cert_step ctx w_L4_13 1663 (by norm_num) (by decide) (by norm_num) hFP hM hEnP w_L4_13_len w_L4_13_ok (fun q hq => (hβ q hq).2) ?_ ?_ hp hd hl
+      refine cert_step ctx w_L4_13 1663 (by norm_num) hFP hM hEnP w_L4_13_len w_L4_13_ok hβ ?_ ?_ hp hd hl
       · norm_num [β]
-      · intro hh hmem
-        simp at hmem
+      · simp
     by_cases hc7 : c = 7
     · subst c
       have hpf : p = 13 := ctx.hS3 7 (by norm_num) (by decide) (by decide) p hp 13 h13P hd (by norm_num)
@@ -897,17 +896,17 @@ private theorem kill_L5 {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
   have hFn : ([3, 5, 7, 13, 127] : List ℕ).Nodup := by decide
   have hFP : ∀ f ∈ ([3, 5, 7, 13, 127] : List ℕ), f ∈ P := by
     intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-    rcases hf with rfl | rfl | rfl | rfl | rfl <;> first | exact h3P | exact h5P | exact h7P | exact h13P | exact h127P
+    simp at hf
+    rcases hf with rfl | rfl | rfl | rfl | rfl <;> assumption
   have hEnP : ∀ y ∈ ([19, 79, 103] : List ℕ), y ∉ P := by
     intro y hy
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hy
-    rcases hy with rfl | rfl | rfl <;> first | exact h19nP | exact h79nP | exact h103nP
+    simp at hy
+    rcases hy with rfl | rfl | rfl <;> assumption
   have hM : ∀ q ∈ P, q ∉ ([3, 5, 7, 13, 127] : List ℕ) → 130 < q := by
     refine not_mem_of_M_up ctx [3, 5, 7, 13, 127] hFn hFP 130 (by norm_num) ?_
     norm_num
   let β : ℕ → ℚ := fun p =>
-    if p = 31 then (1 : ℚ) else
+    if p = 31 then 1 else
     if p = 5 then (208 / 173 : ℚ) else
     if p = 3 then (832 / 519 : ℚ) else
     if p = 13 then (896 / 831 : ℚ) else
@@ -928,7 +927,7 @@ private theorem kill_L5 {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
     · subst p; norm_num [β]
     by_cases hp127 : p = 127
     · subst p; norm_num [β]
-    have hdef : β p = ((p : ℚ) + 1) / ((p : ℚ) - 1) := by simp [β, hp31, hp5, hp3, hp13, hp7, hp127]
+    have hdef : β p = ((p : ℚ) + 1) / ((p : ℚ) - 1) := by simp [β, *]
     rw [hdef]
     exact ⟨one_add_le_B (ctx.hP p hp).1.two_le, le_rfl⟩
   have h4 : ∀ p ∈ P, ∀ c ∈ P, c ∣ p + 1 →
@@ -939,10 +938,9 @@ private theorem kill_L5 {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
     · exfalso; have hlt := hM c hc (by simp [hc31]); omega
     by_cases hc5 : c = 5
     · subst c
-      refine cert_step ctx w_L5_5 1039 (by norm_num) (by decide) (by norm_num) hFP hM hEnP w_L5_5_len w_L5_5_ok (fun q hq => (hβ q hq).2) ?_ ?_ hp hd hl
+      refine cert_step ctx w_L5_5 1039 (by norm_num) hFP hM hEnP w_L5_5_len w_L5_5_ok hβ ?_ ?_ hp hd hl
       · norm_num [β]
-      · intro hh hmem
-        simp at hmem
+      · simp
     by_cases hc3 : c = 3
     · subst c
       have hpf : p = 5 := ctx.hS3 3 (by norm_num) (by decide) (by decide) p hp 5 h5P hd (by norm_num)
@@ -950,10 +948,9 @@ private theorem kill_L5 {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
       norm_num [β]
     by_cases hc13 : c = 13
     · subst c
-      refine cert_step ctx w_L5_13 1663 (by norm_num) (by decide) (by norm_num) hFP hM hEnP w_L5_13_len w_L5_13_ok (fun q hq => (hβ q hq).2) ?_ ?_ hp hd hl
+      refine cert_step ctx w_L5_13 1663 (by norm_num) hFP hM hEnP w_L5_13_len w_L5_13_ok hβ ?_ ?_ hp hd hl
       · norm_num [β]
-      · intro hh hmem
-        simp at hmem
+      · simp
     by_cases hc7 : c = 7
     · subst c
       have hpf : p = 13 := ctx.hS3 7 (by norm_num) (by decide) (by decide) p hp 13 h13P hd (by norm_num)
@@ -961,10 +958,9 @@ private theorem kill_L5 {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
       norm_num [β]
     by_cases hc127 : c = 127
     · subst c
-      refine cert_step ctx w_L5_127 3001 (by norm_num) (by decide) (by norm_num) hFP hM hEnP w_L5_127_len w_L5_127_ok (fun q hq => (hβ q hq).2) ?_ ?_ hp hd hl
+      refine cert_step ctx w_L5_127 3001 (by norm_num) hFP hM hEnP w_L5_127_len w_L5_127_ok hβ ?_ ?_ hp hd hl
       · norm_num [β]
-      · intro hh hmem
-        simp at hmem
+      · simp
     exact (hne (by simp [β, hc31, hc5, hc3, hc13, hc7, hc127])).elim
   exact kill_simple ctx β hβ h4 (by norm_num [β]) (by norm_num [β])
 
@@ -973,18 +969,18 @@ private theorem kill_L6 {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
   have hFn : ([3, 5, 7, 13, 103] : List ℕ).Nodup := by decide
   have hFP : ∀ f ∈ ([3, 5, 7, 13, 103] : List ℕ), f ∈ P := by
     intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-    rcases hf with rfl | rfl | rfl | rfl | rfl <;> first | exact h3P | exact h5P | exact h7P | exact h13P | exact h103P
+    simp at hf
+    rcases hf with rfl | rfl | rfl | rfl | rfl <;> assumption
   have hEnP : ∀ y ∈ ([19, 79] : List ℕ), y ∉ P := by
     intro y hy
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hy
-    rcases hy with rfl | rfl <;> first | exact h19nP | exact h79nP
+    simp at hy
+    rcases hy with rfl | rfl <;> assumption
   have hM : ∀ q ∈ P, q ∉ ([3, 5, 7, 13, 103] : List ℕ) → 170 < q := by
     refine not_mem_of_M_up ctx [3, 5, 7, 13, 103] hFn hFP 170 (by norm_num) ?_
     norm_num
   let β : ℕ → ℚ := fun p =>
-    if p = 31 then (1 : ℚ) else
-    if p = 127 then (1 : ℚ) else
+    if p = 31 then 1 else
+    if p = 127 then 1 else
     if p = 5 then (256 / 213 : ℚ) else
     if p = 3 then (1024 / 639 : ℚ) else
     if p = 103 then (416 / 411 : ℚ) else
@@ -1007,7 +1003,7 @@ private theorem kill_L6 {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
     · subst p; norm_num [β]
     by_cases hp7 : p = 7
     · subst p; norm_num [β]
-    have hdef : β p = ((p : ℚ) + 1) / ((p : ℚ) - 1) := by simp [β, hp31, hp127, hp5, hp3, hp103, hp13, hp7]
+    have hdef : β p = ((p : ℚ) + 1) / ((p : ℚ) - 1) := by simp [β, *]
     rw [hdef]
     exact ⟨one_add_le_B (ctx.hP p hp).1.two_le, le_rfl⟩
   have h4 : ∀ p ∈ P, ∀ c ∈ P, c ∣ p + 1 →
@@ -1020,10 +1016,9 @@ private theorem kill_L6 {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
     · exfalso; have hlt := hM c hc (by simp [hc127]); omega
     by_cases hc5 : c = 5
     · subst c
-      refine cert_step ctx w_L6_5 1279 (by norm_num) (by decide) (by norm_num) hFP hM hEnP w_L6_5_len w_L6_5_ok (fun q hq => (hβ q hq).2) ?_ ?_ hp hd hl
+      refine cert_step ctx w_L6_5 1279 (by norm_num) hFP hM hEnP w_L6_5_len w_L6_5_ok hβ ?_ ?_ hp hd hl
       · norm_num [β]
-      · intro hh hmem
-        simp at hmem
+      · simp
     by_cases hc3 : c = 3
     · subst c
       have hpf : p = 5 := ctx.hS3 3 (by norm_num) (by decide) (by decide) p hp 5 h5P hd (by norm_num)
@@ -1031,10 +1026,9 @@ private theorem kill_L6 {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
       norm_num [β]
     by_cases hc103 : c = 103
     · subst c
-      refine cert_step ctx w_L6_103 823 (by norm_num) (by decide) (by norm_num) hFP hM hEnP w_L6_103_len w_L6_103_ok (fun q hq => (hβ q hq).2) ?_ ?_ hp hd hl
+      refine cert_step ctx w_L6_103 823 (by norm_num) hFP hM hEnP w_L6_103_len w_L6_103_ok hβ ?_ ?_ hp hd hl
       · norm_num [β]
-      · intro hh hmem
-        simp at hmem
+      · simp
     by_cases hc13 : c = 13
     · subst c
       have hpf : p = 103 := ctx.hS3 13 (by norm_num) (by decide) (by decide) p hp 103 h103P hd (by norm_num)
@@ -1053,18 +1047,18 @@ private theorem kill_L7 {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
   have hFn : ([3, 5, 7, 13, 79] : List ℕ).Nodup := by decide
   have hFP : ∀ f ∈ ([3, 5, 7, 13, 79] : List ℕ), f ∈ P := by
     intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-    rcases hf with rfl | rfl | rfl | rfl | rfl <;> first | exact h3P | exact h5P | exact h7P | exact h13P | exact h79P
+    simp at hf
+    rcases hf with rfl | rfl | rfl | rfl | rfl <;> assumption
   have hEnP : ∀ y ∈ ([19, 631] : List ℕ), y ∉ P := by
     intro y hy
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hy
-    rcases hy with rfl | rfl <;> first | exact h19nP | exact h631nP
+    simp at hy
+    rcases hy with rfl | rfl <;> assumption
   have hM : ∀ q ∈ P, q ∉ ([3, 5, 7, 13, 79] : List ℕ) → 341 < q := by
     refine not_mem_of_M_up ctx [3, 5, 7, 13, 79] hFn hFP 341 (by norm_num) ?_
     norm_num
   let β : ℕ → ℚ := fun p =>
-    if p = 31 then (1 : ℚ) else
-    if p = 127 then (1 : ℚ) else
+    if p = 31 then 1 else
+    if p = 127 then 1 else
     if p = 79 then (1024 / 1011 : ℚ) else
     if p = 5 then (2048 / 1685 : ℚ) else
     if p = 3 then (8192 / 5055 : ℚ) else
@@ -1087,7 +1081,7 @@ private theorem kill_L7 {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
     · subst p; norm_num [β]
     by_cases hp7 : p = 7
     · subst p; norm_num [β]
-    have hdef : β p = ((p : ℚ) + 1) / ((p : ℚ) - 1) := by simp [β, hp31, hp127, hp79, hp5, hp3, hp13, hp7]
+    have hdef : β p = ((p : ℚ) + 1) / ((p : ℚ) - 1) := by simp [β, *]
     rw [hdef]
     exact ⟨one_add_le_B (ctx.hP p hp).1.two_le, le_rfl⟩
   have h4 : ∀ p ∈ P, ∀ c ∈ P, c ∣ p + 1 →
@@ -1100,10 +1094,9 @@ private theorem kill_L7 {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
     · exfalso; have hlt := hM c hc (by simp [hc127]); omega
     by_cases hc79 : c = 79
     · subst c
-      refine cert_step ctx w_L7_79 10111 (by norm_num) (by decide) (by norm_num) hFP hM hEnP w_L7_79_len w_L7_79_ok (fun q hq => (hβ q hq).2) ?_ ?_ hp hd hl
+      refine cert_step ctx w_L7_79 10111 (by norm_num) hFP hM hEnP w_L7_79_len w_L7_79_ok hβ ?_ ?_ hp hd hl
       · norm_num [β]
-      · intro hh hmem
-        simp at hmem
+      · simp
     by_cases hc5 : c = 5
     · subst c
       have hpf : p = 79 := ctx.hS3 5 (by norm_num) (by decide) (by decide) p hp 79 h79P hd (by norm_num)
@@ -1116,10 +1109,9 @@ private theorem kill_L7 {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
       norm_num [β]
     by_cases hc13 : c = 13
     · subst c
-      refine cert_step ctx w_L7_13 1663 (by norm_num) (by decide) (by norm_num) hFP hM hEnP w_L7_13_len w_L7_13_ok (fun q hq => (hβ q hq).2) ?_ ?_ hp hd hl
+      refine cert_step ctx w_L7_13 1663 (by norm_num) hFP hM hEnP w_L7_13_len w_L7_13_ok hβ ?_ ?_ hp hd hl
       · norm_num [β]
-      · intro hh hmem
-        simp at hmem
+      · simp
     by_cases hc7 : c = 7
     · subst c
       have hpf : p = 13 := ctx.hS3 7 (by norm_num) (by decide) (by decide) p hp 13 h13P hd (by norm_num)
@@ -1133,18 +1125,18 @@ private theorem kill_L8a {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
   have hFn : ([3, 5, 7, 13, 79, 631] : List ℕ).Nodup := by decide
   have hFP : ∀ f ∈ ([3, 5, 7, 13, 79, 631] : List ℕ), f ∈ P := by
     intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-    rcases hf with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact h3P | exact h5P | exact h7P | exact h13P | exact h79P | exact h631P
+    simp at hf
+    rcases hf with rfl | rfl | rfl | rfl | rfl | rfl <;> assumption
   have hEnP : ∀ y ∈ ([19, 1663] : List ℕ), y ∉ P := by
     intro y hy
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hy
-    rcases hy with rfl | rfl <;> first | exact h19nP | exact h1663nP
+    simp at hy
+    rcases hy with rfl | rfl <;> assumption
   have hM : ∀ q ∈ P, q ∉ ([3, 5, 7, 13, 79, 631] : List ℕ) → 744 < q := by
     refine not_mem_of_M_up ctx [3, 5, 7, 13, 79, 631] hFn hFP 744 (by norm_num) ?_
     norm_num
   let β : ℕ → ℚ := fun p =>
-    if p = 31 then (1 : ℚ) else
-    if p = 127 then (1 : ℚ) else
+    if p = 31 then 1 else
+    if p = 127 then 1 else
     if p = 631 then (1185158 / 1183125 : ℚ) else
     if p = 79 then (240032 / 236625 : ℚ) else
     if p = 5 then (480064 / 394375 : ℚ) else
@@ -1188,15 +1180,15 @@ private theorem kill_L8a {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
     · subst p; norm_num [β]
     by_cases hp16447 : p = 16447
     · subst p; norm_num [β]
-    have hdef : β p = ((p : ℚ) + 1) / ((p : ℚ) - 1) := by simp [β, hp31, hp127, hp631, hp79, hp5, hp3, hp13, hp7, hp8221, hp32887, hp4111, hp16381, hp8191, hp16447]
+    have hdef : β p = ((p : ℚ) + 1) / ((p : ℚ) - 1) := by simp [β, *]
     rw [hdef]
     exact ⟨one_add_le_B (ctx.hP p hp).1.two_le, le_rfl⟩
   have hFn744 : ([3, 5, 7, 13, 79, 631] : List ℕ).Nodup := by decide
   have hFP744 : ∀ f ∈ ([3, 5, 7, 13, 79, 631] : List ℕ), f ∈ P := by
-    intro f hf; simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-    rcases hf with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact h3P | exact h5P | exact h7P | exact h13P | exact h79P | exact h631P
+    intro f hf; simp at hf
+    rcases hf with rfl | rfl | rfl | rfl | rfl | rfl <;> assumption
   have hEnP19 : ∀ y ∈ ([19] : List ℕ), y ∉ P := by
-    intro y hy; simp only [List.mem_cons, List.not_mem_nil, or_false] at hy; subst hy; exact h19nP
+    intro y hy; simp at hy; subst hy; exact h19nP
   have hM744 : ∀ q ∈ P, q ∉ ([3, 5, 7, 13, 79, 631] : List ℕ) → 744 < q := by
     refine not_mem_of_M_up ctx [3, 5, 7, 13, 79, 631] hFn744 hFP744 744 (by norm_num) ?_
     norm_num
@@ -1210,10 +1202,9 @@ private theorem kill_L8a {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
     · exfalso; have hlt := hM c hc (by simp [hc127]); omega
     by_cases hc631 : c = 631
     · subst c
-      refine cert_step ctx w_L8a_631 15001 (by norm_num) (by decide) (by norm_num) hFP hM hEnP w_L8a_631_len w_L8a_631_ok (fun q hq => (hβ q hq).2) ?_ ?_ hp hd hl
+      refine cert_step ctx w_L8a_631 15001 (by norm_num) hFP hM hEnP w_L8a_631_len w_L8a_631_ok hβ ?_ ?_ hp hd hl
       · norm_num [β]
-      · intro hh hmem
-        simp at hmem
+      · simp
     by_cases hc79 : c = 79
     · subst c
       have hpf : p = 631 := ctx.hS3 79 (by norm_num) (by decide) (by decide) p hp 631 h631P hd (by norm_num)
@@ -1231,10 +1222,9 @@ private theorem kill_L8a {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
       norm_num [β]
     by_cases hc13 : c = 13
     · subst c
-      refine cert_step ctx w_L8a_13 4001 (by norm_num) (by decide) (by norm_num) hFP hM hEnP w_L8a_13_len w_L8a_13_ok (fun q hq => (hβ q hq).2) ?_ ?_ hp hd hl
+      refine cert_step ctx w_L8a_13 4001 (by norm_num) hFP hM hEnP w_L8a_13_len w_L8a_13_ok hβ ?_ ?_ hp hd hl
       · norm_num [β]
-      · intro hh hmem
-        simp at hmem
+      · simp
     by_cases hc7 : c = 7
     · subst c
       have hpf : p = 13 := ctx.hS3 7 (by norm_num) (by decide) (by decide) p hp 13 h13P hd (by norm_num)
@@ -1242,42 +1232,36 @@ private theorem kill_L8a {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
       norm_num [β]
     by_cases hc8221 : c = 8221
     · subst c
-      refine cert_step ctx w_8221 250001 (by norm_num) (by decide) (by norm_num) hFP744 hM744 hEnP19 w_8221_len w_8221_ok (fun q hq => (hβ q hq).2) ?_ ?_ hp hd hl
+      refine cert_step ctx w_8221 250001 (by norm_num) hFP744 hM744 hEnP19 w_8221_len w_8221_ok hβ ?_ ?_ hp hd hl
       · norm_num [β]
-      · intro hh hmem
-        simp at hmem
+      · simp
     by_cases hc32887 : c = 32887
     · subst c
-      refine cert_step ctx w_32887 250001 (by norm_num) (by decide) (by norm_num) hFP744 hM744 hEnP19 w_32887_len w_32887_ok (fun q hq => (hβ q hq).2) ?_ ?_ hp hd hl
+      refine cert_step ctx w_32887 250001 (by norm_num) hFP744 hM744 hEnP19 w_32887_len w_32887_ok hβ ?_ ?_ hp hd hl
       · norm_num [β]
-      · intro hh hmem
-        simp at hmem
+      · simp
     by_cases hc4111 : c = 4111
     · subst c
-      refine cert_step ctx w_4111 200001 (by norm_num) (by decide) (by norm_num) hFP744 hM744 hEnP19 w_4111_len w_4111_ok (fun q hq => (hβ q hq).2) ?_ ?_ hp hd hl
+      refine cert_step ctx w_4111 200001 (by norm_num) hFP744 hM744 hEnP19 w_4111_len w_4111_ok hβ ?_ ?_ hp hd hl
       · norm_num [β]
-      · intro hh hmem
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
+      · intro hh hmem; simp at hmem
         rcases hmem with rfl | rfl <;> norm_num [β]
     by_cases hc16381 : c = 16381
     · subst c
-      refine cert_step ctx w_16381 250001 (by norm_num) (by decide) (by norm_num) hFP744 hM744 hEnP19 w_16381_len w_16381_ok (fun q hq => (hβ q hq).2) ?_ ?_ hp hd hl
+      refine cert_step ctx w_16381 250001 (by norm_num) hFP744 hM744 hEnP19 w_16381_len w_16381_ok hβ ?_ ?_ hp hd hl
       · norm_num [β]
-      · intro hh hmem
-        simp at hmem
+      · simp
     by_cases hc8191 : c = 8191
     · subst c
-      refine cert_step ctx w_8191 200001 (by norm_num) (by decide) (by norm_num) hFP744 hM744 hEnP19 w_8191_len w_8191_ok (fun q hq => (hβ q hq).2) ?_ ?_ hp hd hl
+      refine cert_step ctx w_8191 200001 (by norm_num) hFP744 hM744 hEnP19 w_8191_len w_8191_ok hβ ?_ ?_ hp hd hl
       · norm_num [β]
-      · intro hh hmem
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
+      · intro hh hmem; simp at hmem
         rcases hmem with rfl <;> norm_num [β]
     by_cases hc16447 : c = 16447
     · subst c
-      refine cert_step ctx w_16447 250001 (by norm_num) (by decide) (by norm_num) hFP744 hM744 hEnP19 w_16447_len w_16447_ok (fun q hq => (hβ q hq).2) ?_ ?_ hp hd hl
+      refine cert_step ctx w_16447 250001 (by norm_num) hFP744 hM744 hEnP19 w_16447_len w_16447_ok hβ ?_ ?_ hp hd hl
       · norm_num [β]
-      · intro hh hmem
-        simp at hmem
+      · simp
     exact (hne (by simp [β, hc31, hc127, hc631, hc79, hc5, hc3, hc13, hc7, hc8221, hc32887, hc4111, hc16381, hc8191, hc16447])).elim
   have h31nP : 31 ∉ P := fun h => by have := hM 31 h (by simp); omega
   have h127nP : 127 ∉ P := fun h => by have := hM 127 h (by simp); omega
@@ -1288,18 +1272,18 @@ private theorem kill_L8b {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
   have hFn : ([3, 5, 7, 13, 79, 631, 1663] : List ℕ).Nodup := by decide
   have hFP : ∀ f ∈ ([3, 5, 7, 13, 79, 631, 1663] : List ℕ), f ∈ P := by
     intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-    rcases hf with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact h3P | exact h5P | exact h7P | exact h13P | exact h79P | exact h631P | exact h1663P
+    simp at hf
+    rcases hf with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> assumption
   have hEnP : ∀ y ∈ ([19] : List ℕ), y ∉ P := by
     intro y hy
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hy
+    simp at hy
     subst hy; exact h19nP
   have hM : ∀ q ∈ P, q ∉ ([3, 5, 7, 13, 79, 631, 1663] : List ℕ) → 1349 < q := by
     refine not_mem_of_M_up ctx [3, 5, 7, 13, 79, 631, 1663] hFn hFP 1349 (by norm_num) ?_
     norm_num
   let β : ℕ → ℚ := fun p =>
-    if p = 31 then (1 : ℚ) else
-    if p = 127 then (1 : ℚ) else
+    if p = 31 then 1 else
+    if p = 127 then 1 else
     if p = 631 then (5925079 / 5915625 : ℚ) else
     if p = 79 then (1200016 / 1183125 : ℚ) else
     if p = 5 then (2400032 / 1971875 : ℚ) else
@@ -1346,15 +1330,15 @@ private theorem kill_L8b {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
     · subst p; norm_num [β]
     by_cases hp16447 : p = 16447
     · subst p; norm_num [β]
-    have hdef : β p = ((p : ℚ) + 1) / ((p : ℚ) - 1) := by simp [β, hp31, hp127, hp631, hp79, hp5, hp3, hp1663, hp13, hp7, hp8221, hp32887, hp4111, hp16381, hp8191, hp16447]
+    have hdef : β p = ((p : ℚ) + 1) / ((p : ℚ) - 1) := by simp [β, *]
     rw [hdef]
     exact ⟨one_add_le_B (ctx.hP p hp).1.two_le, le_rfl⟩
   have hFn744 : ([3, 5, 7, 13, 79, 631] : List ℕ).Nodup := by decide
   have hFP744 : ∀ f ∈ ([3, 5, 7, 13, 79, 631] : List ℕ), f ∈ P := by
-    intro f hf; simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-    rcases hf with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact h3P | exact h5P | exact h7P | exact h13P | exact h79P | exact h631P
+    intro f hf; simp at hf
+    rcases hf with rfl | rfl | rfl | rfl | rfl | rfl <;> assumption
   have hEnP19 : ∀ y ∈ ([19] : List ℕ), y ∉ P := by
-    intro y hy; simp only [List.mem_cons, List.not_mem_nil, or_false] at hy; subst hy; exact h19nP
+    intro y hy; simp at hy; subst hy; exact h19nP
   have hM744 : ∀ q ∈ P, q ∉ ([3, 5, 7, 13, 79, 631] : List ℕ) → 744 < q := by
     refine not_mem_of_M_up ctx [3, 5, 7, 13, 79, 631] hFn744 hFP744 744 (by norm_num) ?_
     norm_num
@@ -1368,10 +1352,9 @@ private theorem kill_L8b {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
     · exfalso; have hlt := hM c hc (by simp [hc127]); omega
     by_cases hc631 : c = 631
     · subst c
-      refine cert_step ctx w_L8b_631 150001 (by norm_num) (by decide) (by norm_num) hFP hM hEnP w_L8b_631_len w_L8b_631_ok (fun q hq => (hβ q hq).2) ?_ ?_ hp hd hl
+      refine cert_step ctx w_L8b_631 150001 (by norm_num) hFP hM hEnP w_L8b_631_len w_L8b_631_ok hβ ?_ ?_ hp hd hl
       · norm_num [β]
-      · intro hh hmem
-        simp at hmem
+      · simp
     by_cases hc79 : c = 79
     · subst c
       have hpf : p = 631 := ctx.hS3 79 (by norm_num) (by decide) (by decide) p hp 631 h631P hd (by norm_num)
@@ -1389,10 +1372,9 @@ private theorem kill_L8b {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
       norm_num [β]
     by_cases hc1663 : c = 1663
     · subst c
-      refine cert_step ctx w_L8b_1663 150001 (by norm_num) (by decide) (by norm_num) hFP hM hEnP w_L8b_1663_len w_L8b_1663_ok (fun q hq => (hβ q hq).2) ?_ ?_ hp hd hl
+      refine cert_step ctx w_L8b_1663 150001 (by norm_num) hFP hM hEnP w_L8b_1663_len w_L8b_1663_ok hβ ?_ ?_ hp hd hl
       · norm_num [β]
-      · intro hh hmem
-        simp at hmem
+      · simp
     by_cases hc13 : c = 13
     · subst c
       have hpf : p = 1663 := ctx.hS3 13 (by norm_num) (by decide) (by decide) p hp 1663 h1663P hd (by norm_num)
@@ -1405,42 +1387,36 @@ private theorem kill_L8b {P : Finset ℕ} {a e : ℕ} (ctx : Ctx P a e)
       norm_num [β]
     by_cases hc8221 : c = 8221
     · subst c
-      refine cert_step ctx w_8221 250001 (by norm_num) (by decide) (by norm_num) hFP744 hM744 hEnP19 w_8221_len w_8221_ok (fun q hq => (hβ q hq).2) ?_ ?_ hp hd hl
+      refine cert_step ctx w_8221 250001 (by norm_num) hFP744 hM744 hEnP19 w_8221_len w_8221_ok hβ ?_ ?_ hp hd hl
       · norm_num [β]
-      · intro hh hmem
-        simp at hmem
+      · simp
     by_cases hc32887 : c = 32887
     · subst c
-      refine cert_step ctx w_32887 250001 (by norm_num) (by decide) (by norm_num) hFP744 hM744 hEnP19 w_32887_len w_32887_ok (fun q hq => (hβ q hq).2) ?_ ?_ hp hd hl
+      refine cert_step ctx w_32887 250001 (by norm_num) hFP744 hM744 hEnP19 w_32887_len w_32887_ok hβ ?_ ?_ hp hd hl
       · norm_num [β]
-      · intro hh hmem
-        simp at hmem
+      · simp
     by_cases hc4111 : c = 4111
     · subst c
-      refine cert_step ctx w_4111 200001 (by norm_num) (by decide) (by norm_num) hFP744 hM744 hEnP19 w_4111_len w_4111_ok (fun q hq => (hβ q hq).2) ?_ ?_ hp hd hl
+      refine cert_step ctx w_4111 200001 (by norm_num) hFP744 hM744 hEnP19 w_4111_len w_4111_ok hβ ?_ ?_ hp hd hl
       · norm_num [β]
-      · intro hh hmem
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
+      · intro hh hmem; simp at hmem
         rcases hmem with rfl | rfl <;> norm_num [β]
     by_cases hc16381 : c = 16381
     · subst c
-      refine cert_step ctx w_16381 250001 (by norm_num) (by decide) (by norm_num) hFP744 hM744 hEnP19 w_16381_len w_16381_ok (fun q hq => (hβ q hq).2) ?_ ?_ hp hd hl
+      refine cert_step ctx w_16381 250001 (by norm_num) hFP744 hM744 hEnP19 w_16381_len w_16381_ok hβ ?_ ?_ hp hd hl
       · norm_num [β]
-      · intro hh hmem
-        simp at hmem
+      · simp
     by_cases hc8191 : c = 8191
     · subst c
-      refine cert_step ctx w_8191 200001 (by norm_num) (by decide) (by norm_num) hFP744 hM744 hEnP19 w_8191_len w_8191_ok (fun q hq => (hβ q hq).2) ?_ ?_ hp hd hl
+      refine cert_step ctx w_8191 200001 (by norm_num) hFP744 hM744 hEnP19 w_8191_len w_8191_ok hβ ?_ ?_ hp hd hl
       · norm_num [β]
-      · intro hh hmem
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
+      · intro hh hmem; simp at hmem
         rcases hmem with rfl <;> norm_num [β]
     by_cases hc16447 : c = 16447
     · subst c
-      refine cert_step ctx w_16447 250001 (by norm_num) (by decide) (by norm_num) hFP744 hM744 hEnP19 w_16447_len w_16447_ok (fun q hq => (hβ q hq).2) ?_ ?_ hp hd hl
+      refine cert_step ctx w_16447 250001 (by norm_num) hFP744 hM744 hEnP19 w_16447_len w_16447_ok hβ ?_ ?_ hp hd hl
       · norm_num [β]
-      · intro hh hmem
-        simp at hmem
+      · simp
     exact (hne (by simp [β, hc31, hc127, hc631, hc79, hc5, hc3, hc1663, hc13, hc7, hc8221, hc32887, hc4111, hc16381, hc8191, hc16447])).elim
   have h31nP : 31 ∉ P := fun h => by have := hM 31 h (by simp); omega
   have h127nP : 127 ∉ P := fun h => by have := hM 127 h (by simp); omega

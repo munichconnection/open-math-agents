@@ -2,46 +2,24 @@ import OMAStatements.S_mo_453902
 
 open OMA.S_mo_453902
 
-theorem unitaryProductEstimate {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    (P : Set ℂ) (hunit : ∀ z ∈ P, ‖z‖ = 1) (hmul : ∀ z ∈ P, ∀ w ∈ P, z*w ∈ P) :
-    locallyUniformMul H P := by
-  refine ⟨1,zero_lt_one,?_⟩
-  intro ε hε
-  refine ⟨ε/2,by positivity,?_⟩
-  intro a a' b b' _ _ _ _ ha hb
-  obtain ⟨z,hz,ha⟩ := ha
-  obtain ⟨w,hw,hb⟩ := hb
-  refine ⟨z*w,hmul z hz w hw,?_⟩
-  let op (u : H ≃ₗᵢ[ℂ] H) := u.toLinearIsometry.toContinuousLinearMap
-  let C := z • op a'
-  let D := w • op b'
-  have hC : ‖C‖ ≤ 1 := by
-    dsimp only [C]
-    rw [norm_smul,hunit _ hz,one_mul]
-    exact a'.toLinearIsometry.norm_toContinuousLinearMap_le
-  have hB : ‖op b‖ ≤ 1 := b.toLinearIsometry.norm_toContinuousLinearMap_le
-  change ‖op a*op b - (z*w) • (op a'*op b')‖ < ε
-  have he : (z*w) • (op a'*op b') = C*D := by
-    simp only [C,D,smul_mul_assoc,mul_smul_comm,smul_smul]
-    rw [mul_comm z w]
-  rw [he,show op a*op b-C*D = (op a-C)*op b + C*(op b-D) by noncomm_ring]
-  calc
-    _ ≤ ‖(op a-C)*op b‖ + ‖C*(op b-D)‖ := norm_add_le _ _
-    _ ≤ ‖op a-C‖ * ‖op b‖ + ‖C‖ * ‖op b-D‖ := add_le_add (norm_mul_le _ _) (norm_mul_le _ _)
-    _ ≤ ‖op a-C‖ * 1 + 1 * ‖op b-D‖ := by gcongr
-    _ < ε := by
-      change ‖op a-C‖ < ε/2 at ha
-      change ‖op b-D‖ < ε/2 at hb
-      linarith
-
 theorem OMA.solution : type_of% @OMA.S_mo_453902.main := by
   intro H _ _ _
-  constructor
-  · apply unitaryProductEstimate
-    · simp
-    · simp
-  · apply unitaryProductEstimate
-    · exact fun _ h => h
-    · intro z hz w hw
-      change ‖z*w‖ = 1
-      rw [norm_mul,show ‖z‖ = 1 from hz,show ‖w‖ = 1 from hw,one_mul]
+  have h (P : Set ℂ) (hu : ∀ z ∈ P, ‖z‖ = 1) (hm : ∀ z ∈ P, ∀ w ∈ P, z * w ∈ P) :
+      locallyUniformMul H P := by
+    refine ⟨1, one_pos, fun ε hε => ⟨ε / 2, half_pos hε, ?_⟩⟩
+    rintro a a' b b' - - - - ⟨z, hz, ha⟩ ⟨w, hw, hb⟩
+    refine ⟨z * w, hm z hz w hw, ?_⟩
+    let o (u : H ≃ₗᵢ[ℂ] H) := u.toLinearIsometry.toContinuousLinearMap
+    have h1 : o a * o b - (z * w) • (o a' * o b') =
+        (o a - z • o a') * o b + z • (o a' * (o b - w • o b')) := by
+      simp [sub_mul, mul_sub, smul_sub, smul_smul]
+    have h2 : ‖(o a - z • o a') * o b + z • (o a' * (o b - w • o b'))‖ ≤
+        ‖o a - z • o a'‖ * ‖o b‖ + ‖o a'‖ * ‖o b - w • o b'‖ :=
+      (norm_add_le _ _).trans (add_le_add (norm_mul_le _ _)
+        (by rw [norm_smul, hu z hz, one_mul]; exact norm_mul_le _ _))
+    have ha' := a'.toLinearIsometry.norm_toContinuousLinearMap_le
+    have hb' := b.toLinearIsometry.norm_toContinuousLinearMap_le
+    change ‖o a * o b - (z * w) • (o a' * o b')‖ < ε
+    rw [h1]
+    nlinarith [norm_nonneg (o a - z • o a'), norm_nonneg (o b - w • o b')]
+  exact ⟨h _ (by simp) (by simp), h _ (fun _ => id) fun z (hz : ‖z‖ = 1) w (hw : ‖w‖ = 1) => by simp [hz, hw]⟩

@@ -78412,6 +78412,29 @@
    "date": "2026-12-01",
    "evidence": [],
    "reason": "Known (patrol): Answered on the page: G. Edgar gives a counterexample built in a field of Hahn series."
+  },
+  "oeis-a005840": {
+   "date": "2026-12-01",
+   "pr": 42534,
+   "evidence": [
+    "https://oeis.org/A005840",
+    "https://oeis.org/A317057",
+    "https://cs.uwaterloo.ca/journals/JIS/VOL25/Galvin/galvin2.html",
+    "https://arxiv.org/abs/2110.08953",
+    "https://github.com/lefttosolve2/open-math-agents/issues/120784"
+   ],
+   "reason": "The statement is Mathar's 2019 comment in A005840 that A285868(n-1) counts the connected labeled threshold graphs on n vertices, and the disproof exhibits 23 such graphs at n = 4 against A285868(3) = 20. This was already settled: the entry itself records (David Galvin, Oct 18 2021) that the count is A317057 = 1, 1, 4, 23, 166, ..., and Galvin, Wesley and Zacovic, J. Integer Seq. 25 (2022), Article 22.2.7 (arXiv:2110.08953), prove that for n >= 2 exactly half of all labeled threshold graphs are connected and call the A005840 conjecture incorrect. A brute-force count for n <= 5 (1, 1, 4, 23, 166) agrees, so the Lean disproof formalizes a known counterexample (community report, issue 120784)."
+  },
+  "oeis-a007059": {
+   "date": "2026-12-01",
+   "pr": 43748,
+   "evidence": [
+    "https://oeis.org/A007059",
+    "https://oeis.org/A079500",
+    "https://cs.uwaterloo.ca/journals/JIS/VOL9/Frosini/fros2.html",
+    "https://github.com/lefttosolve2/open-math-agents/issues/116912"
+   ],
+   "reason": "The statement is Layman's 2001 conjecture in A007059 that, for n > 0, a(n+1) is the number of numbral divisors of (4^n-1)/3. Frosini and Rinaldi, J. Integer Seq. 9 (2006), Article 06.3.1, prove that the numbral divisors of 2^n-1 are counted by f_n = A079500(n) = A007059(n+1) (Lemma 3.1 and the bijection of Section 3.3; LeBrun's conjecture, confirmed by Schroeppel in 2001), and their Proposition 2.3 says x1 x2 ... xk divides 2^n-1 iff x1 0 x2 0 ... 0 xk divides (4^n-1)/3. The entry notes that the conjecture 'follows immediately from Proposition 2.3 of Frosini and Rinaldi' (N. J. A. Sloane, Apr 29 2011), and the statement's own docstring says the same, so the Lean proof formalizes a known result (community report, issue 116912)."
   }
  },
  "reviewed": "2026-11-28"

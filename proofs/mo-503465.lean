@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_503465
 
+/- The Gaussian-integer counterexample and its certificate are from the existing proof. -/
 namespace DihedralExample
 open OMA.S_mo_503465 DihedralGroup
 private abbrev D := DihedralGroup 4
@@ -30,25 +31,20 @@ private abbrev F := GaussianInt.toComplex
 private noncomputable def rep : D →* Matrix idx idx ℂ :=
   (F.mapMatrix (m := idx)).toMonoidHom.comp zh
 
+private lemma rep_map (g : D) : rep g = F.mapMatrix (zr g) := rfl
+
 private theorem unitary (g : D) (i j : idx) : rep g⁻¹ j i = star (rep g i j) := by
   have h : ∀ (g : D) (i j : idx), zr g⁻¹ j i = star (zr g i j) := by decide +kernel
   exact (congrArg F (h g i j)).trans (GaussianInt.toComplex_star _)
 
 private theorem charNorm : characterNorm rep = (Fintype.card D : ℂ) := by
   have h : characterNorm zr = (Fintype.card D : Z) := by decide +kernel
-  have he := congrArg F h
-  unfold characterNorm
-  have lift (g : D) : rep g = (zr g).map F := rfl
-  simp_rw [lift]
-  simpa only [characterNorm,map_sum,map_mul,AddMonoidHom.map_trace,map_natCast] using he
-
-private theorem sum_cast : (∑ g ∈ S, rep g) = F.mapMatrix (∑ g ∈ S, zr g) := by
-  simp only [map_sum]
-  rfl
+  simpa only [characterNorm,rep_map,RingHom.mapMatrix_apply,map_sum,map_mul,AddMonoidHom.map_trace,map_natCast] using congrArg F h
 
 private theorem nonscalar (z : ℂ) : (∑ g ∈ S, rep g) ≠ z • (1 : Matrix idx idx ℂ) := by
   intro h
-  rw [sum_cast] at h
+  simp_rw [rep_map] at h
+  rw [← map_sum] at h
   have e := congrArg (fun A : Matrix idx idx ℂ => A 0 1) h
   change F ((∑ g ∈ S, zr g) 0 1) = _ at e
   have hz : (∑ g ∈ S, zr g) 0 1 = J := by decide +kernel
@@ -65,24 +61,23 @@ private theorem cubic : (total S rep * total S rep) * total S rep = 16 • total
   have lift : F.mapMatrix (total S zr) = total S rep := by
     simp only [total,map_add,map_sum,kr,map_one,tr]
     rfl
-  have he := congrArg (F.mapMatrix (m := pairIdx)) h
-  simpa only [map_mul,map_nsmul,lift] using he
+  simpa only [map_mul,map_nsmul,lift] using congrArg (F.mapMatrix (m := pairIdx)) h
 
-theorem result : ¬ (type_of% @OMA.S_mo_503465.main) := by
+end DihedralExample
+
+open DihedralExample DihedralGroup OMA.S_mo_503465
+
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_503465.main) := by
   intro law
-  have na : ∃ a b : D, a*b ≠ b*a := ⟨r 1,sr 0,by decide +kernel⟩
   have nn : ¬ H.Normal := by
     intro h
     have e := h.conj_mem (sr 0) (by decide +kernel) (r 1)
     exact (by decide +kernel : (r 1 : D) * sr 0 * (r 1)⁻¹ ∉ H) e
-  obtain ⟨z,v,hv,he,hq⟩ := law D H 2 rep na nn (by decide) unitary charNorm nonscalar
+  obtain ⟨z,v,hv,he,hq⟩ := law D H 2 rep ⟨r 1, sr 0, by decide +kernel⟩ nn (by decide) unitary charNorm nonscalar
   change (total S rep).mulVec v = z • v at he
   have hz := congrArg (fun A : Matrix pairIdx pairIdx ℂ => A.mulVec v) cubic
-  change ((total S rep * total S rep) * total S rep).mulVec v = (16 • total S rep).mulVec v at hz
   simp only [← Matrix.mulVec_mulVec,Matrix.smul_mulVec,he,Matrix.mulVec_smul] at hz
-  obtain ⟨i,hi⟩ : ∃ i, v i ≠ 0 := by
-    by_contra! h
-    exact hv (funext h)
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hv
   have ee := congrFun hz i
   simp only [Pi.smul_apply,smul_eq_mul,nsmul_eq_mul,Nat.cast_ofNat] at ee
   have p : z * (z-4) * (z+4) * v i = 0 := by linear_combination ee
@@ -91,8 +86,4 @@ theorem result : ¬ (type_of% @OMA.S_mo_503465.main) := by
     · exact hq 0 (by simpa using h)
     · exact hq 4 (by push_cast; linear_combination h)
   · exact hq (-4) (by push_cast; linear_combination h)
-
-end DihedralExample
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_503465.main) := DihedralExample.result
 

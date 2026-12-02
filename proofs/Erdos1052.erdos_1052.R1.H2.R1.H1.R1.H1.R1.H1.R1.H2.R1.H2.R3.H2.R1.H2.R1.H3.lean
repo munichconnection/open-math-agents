@@ -873,6 +873,15 @@ structure Reg (P : Finset ℕ) : Prop where
   o47 : 47 ∉ P
   o191 : 191 ∉ P
 
+theorem dsY {P : Finset ℕ} {X Y : List ℕ} {N : ℕ} (R : Reg P) {p : ℕ} (hp : p ∈ P) (hy : p ∈ Y) :
+    St P X Y N → False := fun h => h.2.2.1 p hy hp
+
+theorem dsX {P : Finset ℕ} {X Y : List ℕ} {N : ℕ} (R : Reg P) {p : ℕ} (hp : p ∉ P) (hx : p ∈ X) :
+    St P X Y N → False := fun h => hp (h.1 p hx)
+
+theorem dsNotX {P : Finset ℕ} {X Y : List ℕ} {N : ℕ} (R : Reg P) {p : ℕ} (hp : p ∈ P) (hlt : p < N)
+    (hx : p ∉ X) : St P X Y N → False := fun h => absurd (h.2.2.2 p hp hlt) hx
+
 -- Section 7. The pieces of the search (written by a script; each `c` theorem is one kernel evaluation).
 
 def xs_0 : List ℕ := [15583, 5503, 1783, 1531, 487, 383, 223, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
@@ -1406,14 +1415,8 @@ theorem ds_35 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) (R : Reg P) : St P xs_35 
 def xs_r0 : List ℕ := [1531, 487, 383, 223, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r0 : List ℕ := [1783, 257, 191, 167, 83, 47, 41, 13, 3]
 
-theorem ds_r0 {P : Finset ℕ} (R : Reg P) : St P xs_r0 ys_r0 1531 → False := fun h =>
-  h.2.2.1 1783 (by decide) R.i1783
-
 def xs_r1 : List ℕ := [487, 383, 223, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r1 : List ℕ := [1783, 1531, 257, 191, 167, 83, 47, 41, 13, 3]
-
-theorem ds_r1 {P : Finset ℕ} (R : Reg P) : St P xs_r1 ys_r1 973 → False := fun h =>
-  h.2.2.1 1783 (by decide) R.i1783
 
 def xs_36 : List ℕ := [487, 383, 223, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_36 : List ℕ := [257, 191, 167, 83, 47, 41, 13, 3]
@@ -1429,81 +1432,45 @@ theorem ds_36 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) (R : Reg P) : St P xs_36 
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact ds_0 C R
     · exact ds_35 C R
-    · exact ds_r0 R
-    · exact ds_r1 R
+    · exact dsY R R.i1783 (by decide)
+    · exact dsY R R.i1783 (by decide)
     ) _ _ _ _ (by norm_num) cs_36
 
 def xs_r2 : List ℕ := [487, 257, 223, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r2 : List ℕ := [1783, 191, 167, 83, 47, 41, 13, 3]
 
-theorem ds_r2 {P : Finset ℕ} (R : Reg P) : St P xs_r2 ys_r2 973 → False := fun h =>
-  h.2.2.1 1783 (by decide) R.i1783
-
 def xs_r3 : List ℕ := [257, 223, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r3 : List ℕ := [1783, 487, 191, 167, 83, 47, 41, 13, 3]
-
-theorem ds_r3 {P : Finset ℕ} (R : Reg P) : St P xs_r3 ys_r3 1025 → False := fun h =>
-  h.2.2.1 1783 (by decide) R.i1783
 
 def xs_r4 : List ℕ := [1531, 383, 223, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r4 : List ℕ := [1783, 487, 257, 191, 167, 83, 47, 41, 13, 3]
 
-theorem ds_r4 {P : Finset ℕ} (R : Reg P) : St P xs_r4 ys_r4 1531 → False := fun h =>
-  h.2.2.1 1783 (by decide) R.i1783
-
 def xs_r5 : List ℕ := [383, 223, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r5 : List ℕ := [1783, 1531, 487, 257, 191, 167, 83, 47, 41, 13, 3]
-
-theorem ds_r5 {P : Finset ℕ} (R : Reg P) : St P xs_r5 ys_r5 1529 → False := fun h =>
-  h.2.2.1 1783 (by decide) R.i1783
 
 def xs_r6 : List ℕ := [761, 487, 223, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r6 : List ℕ := [1783, 383, 257, 191, 167, 83, 47, 41, 13, 3]
 
-theorem ds_r6 {P : Finset ℕ} (R : Reg P) : St P xs_r6 ys_r6 1521 → False := fun h =>
-  h.2.2.1 1783 (by decide) R.i1783
-
 def xs_r7 : List ℕ := [1031, 487, 223, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r7 : List ℕ := [1783, 761, 383, 257, 191, 167, 83, 47, 41, 13, 3]
-
-theorem ds_r7 {P : Finset ℕ} (R : Reg P) : St P xs_r7 ys_r7 1031 → False := fun h =>
-  h.2.2.1 1783 (by decide) R.i1783
 
 def xs_r8 : List ℕ := [1523, 487, 223, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r8 : List ℕ := [1783, 1031, 761, 383, 257, 191, 167, 83, 47, 41, 13, 3]
 
-theorem ds_r8 {P : Finset ℕ} (R : Reg P) : St P xs_r8 ys_r8 1523 → False := fun h =>
-  h.2.2.1 1783 (by decide) R.i1783
-
 def xs_r9 : List ℕ := [487, 223, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r9 : List ℕ := [1783, 1523, 1031, 761, 383, 257, 191, 167, 83, 47, 41, 13, 3]
-
-theorem ds_r9 {P : Finset ℕ} (R : Reg P) : St P xs_r9 ys_r9 973 → False := fun h =>
-  h.2.2.1 1783 (by decide) R.i1783
 
 def xs_r10 : List ℕ := [761, 223, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r10 : List ℕ := [1783, 487, 383, 257, 191, 167, 83, 47, 41, 13, 3]
 
-theorem ds_r10 {P : Finset ℕ} (R : Reg P) : St P xs_r10 ys_r10 1521 → False := fun h =>
-  h.2.2.1 1783 (by decide) R.i1783
-
 def xs_r11 : List ℕ := [1031, 223, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r11 : List ℕ := [1783, 761, 487, 383, 257, 191, 167, 83, 47, 41, 13, 3]
-
-theorem ds_r11 {P : Finset ℕ} (R : Reg P) : St P xs_r11 ys_r11 1031 → False := fun h =>
-  h.2.2.1 1783 (by decide) R.i1783
 
 def xs_r12 : List ℕ := [1523, 223, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r12 : List ℕ := [1783, 1031, 761, 487, 383, 257, 191, 167, 83, 47, 41, 13, 3]
 
-theorem ds_r12 {P : Finset ℕ} (R : Reg P) : St P xs_r12 ys_r12 1523 → False := fun h =>
-  h.2.2.1 1783 (by decide) R.i1783
-
 def xs_r13 : List ℕ := [223, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r13 : List ℕ := [1783, 1523, 1031, 761, 487, 383, 257, 191, 167, 83, 47, 41, 13, 3]
-
-theorem ds_r13 {P : Finset ℕ} (R : Reg P) : St P xs_r13 ys_r13 1777 → False := fun h =>
-  h.2.2.1 1783 (by decide) R.i1783
 
 def xs_37 : List ℕ := [223, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_37 : List ℕ := [191, 167, 83, 47, 41, 13, 3]
@@ -1517,386 +1484,203 @@ theorem ds_37 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) (R : Reg P) : St P xs_37 
   chunk_sound C _ (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
-    · exact ds_r2 R
-    · exact ds_r3 R
+    · exact dsY R R.i1783 (by decide)
+    · exact dsY R R.i1783 (by decide)
     · exact ds_36 C R
-    · exact ds_r4 R
-    · exact ds_r5 R
-    · exact ds_r6 R
-    · exact ds_r7 R
-    · exact ds_r8 R
-    · exact ds_r9 R
-    · exact ds_r10 R
-    · exact ds_r11 R
-    · exact ds_r12 R
-    · exact ds_r13 R
+    · exact dsY R R.i1783 (by decide)
+    · exact dsY R R.i1783 (by decide)
+    · exact dsY R R.i1783 (by decide)
+    · exact dsY R R.i1783 (by decide)
+    · exact dsY R R.i1783 (by decide)
+    · exact dsY R R.i1783 (by decide)
+    · exact dsY R R.i1783 (by decide)
+    · exact dsY R R.i1783 (by decide)
+    · exact dsY R R.i1783 (by decide)
+    · exact dsY R R.i1783 (by decide)
     ) _ _ _ _ (by norm_num) cs_37
 
 def xs_r14 : List ℕ := [47, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r14 : List ℕ := [41, 13, 3]
 
-theorem ds_r14 {P : Finset ℕ} (R : Reg P) : St P xs_r14 ys_r14 47 → False := fun h =>
-  R.o47 (h.1 47 (by decide))
-
 def xs_r15 : List ℕ := [487, 331, 83, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r15 : List ℕ := [661, 127, 47, 41, 13, 3]
-
-theorem ds_r15 {P : Finset ℕ} (R : Reg P) : St P xs_r15 ys_r15 1945 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r16 : List ℕ := [1951, 1321, 661, 331, 83, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r16 : List ℕ := [487, 127, 47, 41, 13, 3]
 
-theorem ds_r16 {P : Finset ℕ} (R : Reg P) : St P xs_r16 ys_r16 1951 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r17 : List ℕ := [1321, 661, 331, 83, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r17 : List ℕ := [1951, 487, 127, 47, 41, 13, 3]
-
-theorem ds_r17 {P : Finset ℕ} (R : Reg P) : St P xs_r17 ys_r17 2641 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r18 : List ℕ := [1951, 661, 331, 83, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r18 : List ℕ := [1321, 487, 127, 47, 41, 13, 3]
 
-theorem ds_r18 {P : Finset ℕ} (R : Reg P) : St P xs_r18 ys_r18 1951 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r19 : List ℕ := [661, 331, 83, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r19 : List ℕ := [1951, 1321, 487, 127, 47, 41, 13, 3]
-
-theorem ds_r19 {P : Finset ℕ} (R : Reg P) : St P xs_r19 ys_r19 2641 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r20 : List ℕ := [1951, 331, 83, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r20 : List ℕ := [661, 487, 127, 47, 41, 13, 3]
 
-theorem ds_r20 {P : Finset ℕ} (R : Reg P) : St P xs_r20 ys_r20 1951 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r21 : List ℕ := [331, 83, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r21 : List ℕ := [1951, 661, 487, 127, 47, 41, 13, 3]
-
-theorem ds_r21 {P : Finset ℕ} (R : Reg P) : St P xs_r21 ys_r21 2641 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r22 : List ℕ := [1327, 487, 83, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r22 : List ℕ := [331, 127, 47, 41, 13, 3]
 
-theorem ds_r22 {P : Finset ℕ} (R : Reg P) : St P xs_r22 ys_r22 2653 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r23 : List ℕ := [487, 83, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r23 : List ℕ := [1327, 331, 127, 47, 41, 13, 3]
-
-theorem ds_r23 {P : Finset ℕ} (R : Reg P) : St P xs_r23 ys_r23 1945 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r24 : List ℕ := [1951, 1327, 83, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r24 : List ℕ := [487, 331, 127, 47, 41, 13, 3]
 
-theorem ds_r24 {P : Finset ℕ} (R : Reg P) : St P xs_r24 ys_r24 1951 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r25 : List ℕ := [1951, 83, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r25 : List ℕ := [1327, 487, 331, 127, 47, 41, 13, 3]
-
-theorem ds_r25 {P : Finset ℕ} (R : Reg P) : St P xs_r25 ys_r25 1951 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r26 : List ℕ := [487, 167, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r26 : List ℕ := [83, 47, 41, 13, 3]
 
-theorem ds_r26 {P : Finset ℕ} (R : Reg P) : St P xs_r26 ys_r26 1945 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r27 : List ℕ := [1951, 167, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r27 : List ℕ := [487, 83, 47, 41, 13, 3]
-
-theorem ds_r27 {P : Finset ℕ} (R : Reg P) : St P xs_r27 ys_r27 1951 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r28 : List ℕ := [167, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r28 : List ℕ := [1951, 487, 83, 47, 41, 13, 3]
 
-theorem ds_r28 {P : Finset ℕ} (R : Reg P) : St P xs_r28 ys_r28 2657 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r29 : List ℕ := [191, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r29 : List ℕ := [167, 83, 47, 41, 13, 3]
-
-theorem ds_r29 {P : Finset ℕ} (R : Reg P) : St P xs_r29 ys_r29 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
 
 def xs_r30 : List ℕ := [1021, 487, 257, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r30 : List ℕ := [223, 191, 167, 83, 47, 41, 13, 3]
 
-theorem ds_r30 {P : Finset ℕ} (R : Reg P) : St P xs_r30 ys_r30 2041 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r31 : List ℕ := [487, 257, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r31 : List ℕ := [1777, 1021, 223, 191, 167, 83, 47, 41, 13, 3]
-
-theorem ds_r31 {P : Finset ℕ} (R : Reg P) : St P xs_r31 ys_r31 1945 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r32 : List ℕ := [1951, 1021, 257, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r32 : List ℕ := [853, 487, 223, 191, 167, 83, 47, 41, 13, 3]
 
-theorem ds_r32 {P : Finset ℕ} (R : Reg P) : St P xs_r32 ys_r32 1951 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r33 : List ℕ := [1021, 257, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r33 : List ℕ := [1951, 853, 487, 223, 191, 167, 83, 47, 41, 13, 3]
-
-theorem ds_r33 {P : Finset ℕ} (R : Reg P) : St P xs_r33 ys_r33 2041 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r34 : List ℕ := [1951, 1777, 257, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r34 : List ℕ := [1021, 853, 487, 223, 191, 167, 83, 47, 41, 13, 3]
 
-theorem ds_r34 {P : Finset ℕ} (R : Reg P) : St P xs_r34 ys_r34 1951 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r35 : List ℕ := [1951, 257, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r35 : List ℕ := [1777, 1021, 853, 487, 223, 191, 167, 83, 47, 41, 13, 3]
-
-theorem ds_r35 {P : Finset ℕ} (R : Reg P) : St P xs_r35 ys_r35 1951 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r36 : List ℕ := [257, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r36 : List ℕ := [1951, 1777, 1021, 853, 487, 223, 191, 167, 83, 47, 41, 13, 3]
 
-theorem ds_r36 {P : Finset ℕ} (R : Reg P) : St P xs_r36 ys_r36 2049 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r37 : List ℕ := [1531, 1201, 601, 487, 383, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r37 : List ℕ := [257, 223, 191, 167, 83, 47, 41, 13, 3]
-
-theorem ds_r37 {P : Finset ℕ} (R : Reg P) : St P xs_r37 ys_r37 3061 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r38 : List ℕ := [1201, 601, 487, 383, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r38 : List ℕ := [1531, 257, 223, 191, 167, 83, 47, 41, 13, 3]
 
-theorem ds_r38 {P : Finset ℕ} (R : Reg P) : St P xs_r38 ys_r38 2401 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r39 : List ℕ := [1531, 601, 487, 383, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r39 : List ℕ := [1201, 257, 223, 191, 167, 83, 47, 41, 13, 3]
-
-theorem ds_r39 {P : Finset ℕ} (R : Reg P) : St P xs_r39 ys_r39 3061 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r40 : List ℕ := [601, 487, 383, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r40 : List ℕ := [1531, 1201, 257, 223, 191, 167, 83, 47, 41, 13, 3]
 
-theorem ds_r40 {P : Finset ℕ} (R : Reg P) : St P xs_r40 ys_r40 2401 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r41 : List ℕ := [1531, 1021, 487, 383, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r41 : List ℕ := [601, 257, 223, 191, 167, 83, 47, 41, 13, 3]
-
-theorem ds_r41 {P : Finset ℕ} (R : Reg P) : St P xs_r41 ys_r41 3061 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r42 : List ℕ := [1021, 487, 383, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r42 : List ℕ := [1531, 601, 257, 223, 191, 167, 83, 47, 41, 13, 3]
 
-theorem ds_r42 {P : Finset ℕ} (R : Reg P) : St P xs_r42 ys_r42 2041 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r43 : List ℕ := [3061, 1777, 1531, 487, 383, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r43 : List ℕ := [1021, 601, 257, 223, 191, 167, 83, 47, 41, 13, 3]
-
-theorem ds_r43 {P : Finset ℕ} (R : Reg P) : St P xs_r43 ys_r43 3061 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r44 : List ℕ := [487, 383, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r44 : List ℕ := [1777, 1531, 1021, 601, 257, 223, 191, 167, 83, 47, 41, 13, 3]
 
-theorem ds_r44 {P : Finset ℕ} (R : Reg P) : St P xs_r44 ys_r44 1945 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r45 : List ℕ := [1951, 1531, 1201, 601, 383, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r45 : List ℕ := [487, 257, 223, 191, 167, 83, 47, 41, 13, 3]
-
-theorem ds_r45 {P : Finset ℕ} (R : Reg P) : St P xs_r45 ys_r45 1951 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r46 : List ℕ := [1951, 1201, 601, 383, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r46 : List ℕ := [1531, 487, 257, 223, 191, 167, 83, 47, 41, 13, 3]
 
-theorem ds_r46 {P : Finset ℕ} (R : Reg P) : St P xs_r46 ys_r46 1951 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r47 : List ℕ := [1201, 601, 383, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r47 : List ℕ := [1951, 1531, 487, 257, 223, 191, 167, 83, 47, 41, 13, 3]
-
-theorem ds_r47 {P : Finset ℕ} (R : Reg P) : St P xs_r47 ys_r47 2401 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r48 : List ℕ := [1951, 1531, 601, 383, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r48 : List ℕ := [1201, 487, 257, 223, 191, 167, 83, 47, 41, 13, 3]
 
-theorem ds_r48 {P : Finset ℕ} (R : Reg P) : St P xs_r48 ys_r48 1951 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r49 : List ℕ := [1951, 601, 383, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r49 : List ℕ := [1531, 1201, 487, 257, 223, 191, 167, 83, 47, 41, 13, 3]
-
-theorem ds_r49 {P : Finset ℕ} (R : Reg P) : St P xs_r49 ys_r49 1951 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r50 : List ℕ := [1951, 1531, 1021, 383, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r50 : List ℕ := [853, 601, 487, 257, 223, 191, 167, 83, 47, 41, 13, 3]
 
-theorem ds_r50 {P : Finset ℕ} (R : Reg P) : St P xs_r50 ys_r50 1951 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r51 : List ℕ := [1951, 1021, 383, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r51 : List ℕ := [1531, 853, 601, 487, 257, 223, 191, 167, 83, 47, 41, 13, 3]
-
-theorem ds_r51 {P : Finset ℕ} (R : Reg P) : St P xs_r51 ys_r51 1951 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r52 : List ℕ := [1951, 1777, 1531, 383, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r52 : List ℕ := [1021, 853, 601, 487, 257, 223, 191, 167, 83, 47, 41, 13, 3]
 
-theorem ds_r52 {P : Finset ℕ} (R : Reg P) : St P xs_r52 ys_r52 1951 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r53 : List ℕ := [1951, 1531, 383, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r53 : List ℕ := [1777, 1021, 853, 601, 487, 257, 223, 191, 167, 83, 47, 41, 13, 3]
-
-theorem ds_r53 {P : Finset ℕ} (R : Reg P) : St P xs_r53 ys_r53 1951 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r54 : List ℕ := [1951, 1777, 383, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r54 : List ℕ := [1531, 1021, 853, 601, 487, 257, 223, 191, 167, 83, 47, 41, 13, 3]
 
-theorem ds_r54 {P : Finset ℕ} (R : Reg P) : St P xs_r54 ys_r54 1951 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r55 : List ℕ := [1951, 383, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r55 : List ℕ := [1777, 1531, 1021, 853, 601, 487, 257, 223, 191, 167, 83, 47, 41, 13, 3]
-
-theorem ds_r55 {P : Finset ℕ} (R : Reg P) : St P xs_r55 ys_r55 1951 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r56 : List ℕ := [1201, 761, 601, 487, 127, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r56 : List ℕ := [383, 257, 223, 191, 167, 83, 47, 41, 13, 3]
 
-theorem ds_r56 {P : Finset ℕ} (R : Reg P) : St P xs_r56 ys_r56 2401 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r57 : List ℕ := [191, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r57 : List ℕ := [167, 127, 83, 47, 41, 13, 3]
-
-theorem ds_r57 {P : Finset ℕ} (R : Reg P) : St P xs_r57 ys_r57 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
 
 def xs_r58 : List ℕ := [487, 257, 223, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r58 : List ℕ := [1783, 191, 167, 127, 83, 47, 41, 13, 3]
 
-theorem ds_r58 {P : Finset ℕ} (R : Reg P) : St P xs_r58 ys_r58 973 → False := fun h =>
-  h.2.2.1 1783 (by decide) R.i1783
-
 def xs_r59 : List ℕ := [257, 223, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r59 : List ℕ := [1783, 487, 191, 167, 127, 83, 47, 41, 13, 3]
-
-theorem ds_r59 {P : Finset ℕ} (R : Reg P) : St P xs_r59 ys_r59 1025 → False := fun h =>
-  h.2.2.1 1783 (by decide) R.i1783
 
 def xs_r60 : List ℕ := [1531, 487, 383, 223, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r60 : List ℕ := [1783, 257, 191, 167, 127, 83, 47, 41, 13, 3]
 
-theorem ds_r60 {P : Finset ℕ} (R : Reg P) : St P xs_r60 ys_r60 1531 → False := fun h =>
-  h.2.2.1 1783 (by decide) R.i1783
-
 def xs_r61 : List ℕ := [487, 383, 223, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r61 : List ℕ := [1783, 1531, 257, 191, 167, 127, 83, 47, 41, 13, 3]
-
-theorem ds_r61 {P : Finset ℕ} (R : Reg P) : St P xs_r61 ys_r61 973 → False := fun h =>
-  h.2.2.1 1783 (by decide) R.i1783
 
 def xs_r62 : List ℕ := [1031, 487, 223, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r62 : List ℕ := [1783, 383, 257, 191, 167, 127, 83, 47, 41, 13, 3]
 
-theorem ds_r62 {P : Finset ℕ} (R : Reg P) : St P xs_r62 ys_r62 1031 → False := fun h =>
-  h.2.2.1 1783 (by decide) R.i1783
-
 def xs_r63 : List ℕ := [487, 223, 73, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r63 : List ℕ := [1783, 1031, 383, 257, 191, 167, 127, 83, 47, 41, 13, 3]
-
-theorem ds_r63 {P : Finset ℕ} (R : Reg P) : St P xs_r63 ys_r63 973 → False := fun h =>
-  h.2.2.1 1783 (by decide) R.i1783
 
 def xs_r64 : List ℕ := [1321, 661, 487, 331, 127, 83, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r64 : List ℕ := [73, 47, 41, 13, 3]
 
-theorem ds_r64 {P : Finset ℕ} (R : Reg P) : St P xs_r64 ys_r64 2641 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r65 : List ℕ := [487, 331, 127, 83, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r65 : List ℕ := [661, 73, 47, 41, 13, 3]
-
-theorem ds_r65 {P : Finset ℕ} (R : Reg P) : St P xs_r65 ys_r65 1945 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r66 : List ℕ := [1951, 1321, 661, 331, 127, 83, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r66 : List ℕ := [487, 73, 47, 41, 13, 3]
 
-theorem ds_r66 {P : Finset ℕ} (R : Reg P) : St P xs_r66 ys_r66 1951 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r67 : List ℕ := [191, 127, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r67 : List ℕ := [167, 83, 73, 47, 41, 13, 3]
-
-theorem ds_r67 {P : Finset ℕ} (R : Reg P) : St P xs_r67 ys_r67 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
 
 def xs_r68 : List ℕ := [487, 257, 223, 127, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r68 : List ℕ := [1783, 191, 167, 83, 73, 47, 41, 13, 3]
 
-theorem ds_r68 {P : Finset ℕ} (R : Reg P) : St P xs_r68 ys_r68 973 → False := fun h =>
-  h.2.2.1 1783 (by decide) R.i1783
-
 def xs_r69 : List ℕ := [487, 383, 223, 127, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r69 : List ℕ := [1783, 1531, 257, 191, 167, 83, 73, 47, 41, 13, 3]
-
-theorem ds_r69 {P : Finset ℕ} (R : Reg P) : St P xs_r69 ys_r69 973 → False := fun h =>
-  h.2.2.1 1783 (by decide) R.i1783
 
 def xs_r70 : List ℕ := [191, 61, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r70 : List ℕ := [167, 127, 83, 73, 47, 41, 13, 3]
 
-theorem ds_r70 {P : Finset ℕ} (R : Reg P) : St P xs_r70 ys_r70 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
-
 def xs_r71 : List ℕ := [191, 127, 73, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r71 : List ℕ := [167, 83, 61, 47, 41, 13, 3]
-
-theorem ds_r71 {P : Finset ℕ} (R : Reg P) : St P xs_r71 ys_r71 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
 
 def xs_r72 : List ℕ := [191, 73, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r72 : List ℕ := [167, 127, 83, 61, 47, 41, 13, 3]
 
-theorem ds_r72 {P : Finset ℕ} (R : Reg P) : St P xs_r72 ys_r72 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
-
 def xs_r73 : List ℕ := [191, 127, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r73 : List ℕ := [167, 83, 73, 61, 47, 41, 13, 3]
 
-theorem ds_r73 {P : Finset ℕ} (R : Reg P) : St P xs_r73 ys_r73 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
-
 def xs_r74 : List ℕ := [191, 43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r74 : List ℕ := [167, 127, 83, 73, 61, 47, 41, 13, 3]
-
-theorem ds_r74 {P : Finset ℕ} (R : Reg P) : St P xs_r74 ys_r74 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
 
 def xs_38 : List ℕ := [43, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_38 : List ℕ := [41, 13, 3]
@@ -1910,231 +1694,150 @@ theorem ds_38 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) (R : Reg P) : St P xs_38 
   chunk_sound C _ (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
-    · exact ds_r14 R
-    · exact ds_r15 R
-    · exact ds_r16 R
-    · exact ds_r17 R
-    · exact ds_r18 R
-    · exact ds_r19 R
-    · exact ds_r20 R
-    · exact ds_r21 R
-    · exact ds_r22 R
-    · exact ds_r23 R
-    · exact ds_r24 R
-    · exact ds_r25 R
-    · exact ds_r26 R
-    · exact ds_r27 R
-    · exact ds_r28 R
-    · exact ds_r29 R
+    · exact dsX R R.o47 (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsX R R.o191 (by decide)
     · exact ds_37 C R
-    · exact ds_r30 R
-    · exact ds_r31 R
-    · exact ds_r32 R
-    · exact ds_r33 R
-    · exact ds_r34 R
-    · exact ds_r35 R
-    · exact ds_r36 R
-    · exact ds_r37 R
-    · exact ds_r38 R
-    · exact ds_r39 R
-    · exact ds_r40 R
-    · exact ds_r41 R
-    · exact ds_r42 R
-    · exact ds_r43 R
-    · exact ds_r44 R
-    · exact ds_r45 R
-    · exact ds_r46 R
-    · exact ds_r47 R
-    · exact ds_r48 R
-    · exact ds_r49 R
-    · exact ds_r50 R
-    · exact ds_r51 R
-    · exact ds_r52 R
-    · exact ds_r53 R
-    · exact ds_r54 R
-    · exact ds_r55 R
-    · exact ds_r56 R
-    · exact ds_r57 R
-    · exact ds_r58 R
-    · exact ds_r59 R
-    · exact ds_r60 R
-    · exact ds_r61 R
-    · exact ds_r62 R
-    · exact ds_r63 R
-    · exact ds_r64 R
-    · exact ds_r65 R
-    · exact ds_r66 R
-    · exact ds_r67 R
-    · exact ds_r68 R
-    · exact ds_r69 R
-    · exact ds_r70 R
-    · exact ds_r71 R
-    · exact ds_r72 R
-    · exact ds_r73 R
-    · exact ds_r74 R
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsY R R.i1783 (by decide)
+    · exact dsY R R.i1783 (by decide)
+    · exact dsY R R.i1783 (by decide)
+    · exact dsY R R.i1783 (by decide)
+    · exact dsY R R.i1783 (by decide)
+    · exact dsY R R.i1783 (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsY R R.i1783 (by decide)
+    · exact dsY R R.i1783 (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsX R R.o191 (by decide)
     ) _ _ _ _ (by norm_num) cs_38
 
 def xs_r75 : List ℕ := [127, 61, 43, 41, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r75 : List ℕ := [1951, 487, 163, 73, 13, 3]
 
-theorem ds_r75 {P : Finset ℕ} (R : Reg P) : St P xs_r75 ys_r75 2017 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r76 : List ℕ := [1951, 1303, 163, 61, 43, 41, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r76 : List ℕ := [487, 127, 73, 13, 3]
-
-theorem ds_r76 {P : Finset ℕ} (R : Reg P) : St P xs_r76 ys_r76 1951 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r77 : List ℕ := [1303, 163, 61, 43, 41, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r77 : List ℕ := [1951, 487, 127, 73, 13, 3]
 
-theorem ds_r77 {P : Finset ℕ} (R : Reg P) : St P xs_r77 ys_r77 2605 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r78 : List ℕ := [1951, 163, 61, 43, 41, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r78 : List ℕ := [1303, 487, 127, 73, 13, 3]
-
-theorem ds_r78 {P : Finset ℕ} (R : Reg P) : St P xs_r78 ys_r78 1951 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r79 : List ℕ := [163, 61, 43, 41, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r79 : List ℕ := [1951, 1303, 487, 127, 73, 13, 3]
 
-theorem ds_r79 {P : Finset ℕ} (R : Reg P) : St P xs_r79 ys_r79 2593 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r80 : List ℕ := [487, 61, 43, 41, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r80 : List ℕ := [163, 127, 73, 13, 3]
-
-theorem ds_r80 {P : Finset ℕ} (R : Reg P) : St P xs_r80 ys_r80 1945 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r81 : List ℕ := [991, 127, 73, 43, 41, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r81 : List ℕ := [163, 61, 13, 3]
 
-theorem ds_r81 {P : Finset ℕ} (R : Reg P) : St P xs_r81 ys_r81 1981 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r82 : List ℕ := [127, 73, 43, 41, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r82 : List ℕ := [991, 163, 61, 13, 3]
-
-theorem ds_r82 {P : Finset ℕ} (R : Reg P) : St P xs_r82 ys_r82 2017 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r83 : List ℕ := [1303, 991, 163, 73, 43, 41, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r83 : List ℕ := [127, 61, 13, 3]
 
-theorem ds_r83 {P : Finset ℕ} (R : Reg P) : St P xs_r83 ys_r83 2605 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r84 : List ℕ := [991, 163, 73, 43, 41, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r84 : List ℕ := [1303, 127, 61, 13, 3]
-
-theorem ds_r84 {P : Finset ℕ} (R : Reg P) : St P xs_r84 ys_r84 1981 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r85 : List ℕ := [1303, 163, 73, 43, 41, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r85 : List ℕ := [991, 127, 61, 13, 3]
 
-theorem ds_r85 {P : Finset ℕ} (R : Reg P) : St P xs_r85 ys_r85 2605 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r86 : List ℕ := [163, 73, 43, 41, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r86 : List ℕ := [1303, 991, 127, 61, 13, 3]
-
-theorem ds_r86 {P : Finset ℕ} (R : Reg P) : St P xs_r86 ys_r86 2593 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r87 : List ℕ := [1303, 487, 163, 127, 73, 61, 41, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r87 : List ℕ := [43, 13, 3]
 
-theorem ds_r87 {P : Finset ℕ} (R : Reg P) : St P xs_r87 ys_r87 2605 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r88 : List ℕ := [487, 163, 127, 73, 61, 41, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r88 : List ℕ := [1303, 43, 13, 3]
-
-theorem ds_r88 {P : Finset ℕ} (R : Reg P) : St P xs_r88 ys_r88 1945 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r89 : List ℕ := [1951, 1303, 163, 127, 73, 61, 41, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r89 : List ℕ := [487, 43, 13, 3]
 
-theorem ds_r89 {P : Finset ℕ} (R : Reg P) : St P xs_r89 ys_r89 1951 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r90 : List ℕ := [1303, 163, 127, 73, 61, 41, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r90 : List ℕ := [1951, 487, 43, 13, 3]
-
-theorem ds_r90 {P : Finset ℕ} (R : Reg P) : St P xs_r90 ys_r90 2605 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r91 : List ℕ := [1951, 163, 127, 73, 61, 41, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r91 : List ℕ := [1303, 487, 43, 13, 3]
 
-theorem ds_r91 {P : Finset ℕ} (R : Reg P) : St P xs_r91 ys_r91 1951 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
-
 def xs_r92 : List ℕ := [163, 127, 73, 61, 41, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r92 : List ℕ := [1951, 1303, 487, 43, 13, 3]
-
-theorem ds_r92 {P : Finset ℕ} (R : Reg P) : St P xs_r92 ys_r92 2593 → False := fun h =>
-  absurd (h.2.2.2 1783 R.i1783 (by decide)) (by decide)
 
 def xs_r93 : List ℕ := [47, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r93 : List ℕ := [43, 41, 13, 3]
 
-theorem ds_r93 {P : Finset ℕ} (R : Reg P) : St P xs_r93 ys_r93 47 → False := fun h =>
-  R.o47 (h.1 47 (by decide))
-
 def xs_r94 : List ℕ := [191, 127, 73, 61, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r94 : List ℕ := [167, 131, 83, 47, 43, 41, 13, 3]
-
-theorem ds_r94 {P : Finset ℕ} (R : Reg P) : St P xs_r94 ys_r94 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
 
 def xs_r95 : List ℕ := [191, 73, 61, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r95 : List ℕ := [167, 131, 127, 83, 47, 43, 41, 13, 3]
 
-theorem ds_r95 {P : Finset ℕ} (R : Reg P) : St P xs_r95 ys_r95 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
-
 def xs_r96 : List ℕ := [191, 127, 61, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r96 : List ℕ := [167, 131, 83, 73, 47, 43, 41, 13, 3]
-
-theorem ds_r96 {P : Finset ℕ} (R : Reg P) : St P xs_r96 ys_r96 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
 
 def xs_r97 : List ℕ := [191, 61, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r97 : List ℕ := [167, 131, 127, 83, 73, 47, 43, 41, 13, 3]
 
-theorem ds_r97 {P : Finset ℕ} (R : Reg P) : St P xs_r97 ys_r97 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
-
 def xs_r98 : List ℕ := [191, 127, 73, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r98 : List ℕ := [167, 131, 83, 61, 47, 43, 41, 13, 3]
-
-theorem ds_r98 {P : Finset ℕ} (R : Reg P) : St P xs_r98 ys_r98 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
 
 def xs_r99 : List ℕ := [191, 73, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r99 : List ℕ := [167, 131, 127, 83, 61, 47, 43, 41, 13, 3]
 
-theorem ds_r99 {P : Finset ℕ} (R : Reg P) : St P xs_r99 ys_r99 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
-
 def xs_r100 : List ℕ := [191, 127, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r100 : List ℕ := [167, 131, 83, 73, 61, 47, 43, 41, 13, 3]
 
-theorem ds_r100 {P : Finset ℕ} (R : Reg P) : St P xs_r100 ys_r100 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
-
 def xs_r101 : List ℕ := [191, 37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r101 : List ℕ := [167, 131, 127, 83, 73, 61, 47, 43, 41, 13, 3]
-
-theorem ds_r101 {P : Finset ℕ} (R : Reg P) : St P xs_r101 ys_r101 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
 
 def xs_39 : List ℕ := [37, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_39 : List ℕ := [13, 3]
@@ -2148,161 +1851,98 @@ theorem ds_39 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) (R : Reg P) : St P xs_39 
   chunk_sound C _ (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
-    · exact ds_r75 R
-    · exact ds_r76 R
-    · exact ds_r77 R
-    · exact ds_r78 R
-    · exact ds_r79 R
-    · exact ds_r80 R
-    · exact ds_r81 R
-    · exact ds_r82 R
-    · exact ds_r83 R
-    · exact ds_r84 R
-    · exact ds_r85 R
-    · exact ds_r86 R
-    · exact ds_r87 R
-    · exact ds_r88 R
-    · exact ds_r89 R
-    · exact ds_r90 R
-    · exact ds_r91 R
-    · exact ds_r92 R
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
+    · exact dsNotX R R.i1783 (by decide) (by decide)
     · exact ds_38 C R
-    · exact ds_r93 R
-    · exact ds_r94 R
-    · exact ds_r95 R
-    · exact ds_r96 R
-    · exact ds_r97 R
-    · exact ds_r98 R
-    · exact ds_r99 R
-    · exact ds_r100 R
-    · exact ds_r101 R
+    · exact dsX R R.o47 (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsX R R.o191 (by decide)
     ) _ _ _ _ (by norm_num) cs_39
 
 def xs_r102 : List ℕ := [47, 43, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r102 : List ℕ := [41, 37, 13, 3]
 
-theorem ds_r102 {P : Finset ℕ} (R : Reg P) : St P xs_r102 ys_r102 47 → False := fun h =>
-  R.o47 (h.1 47 (by decide))
-
 def xs_r103 : List ℕ := [191, 151, 127, 61, 43, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r103 : List ℕ := [167, 113, 83, 47, 41, 37, 13, 3]
-
-theorem ds_r103 {P : Finset ℕ} (R : Reg P) : St P xs_r103 ys_r103 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
 
 def xs_r104 : List ℕ := [191, 127, 61, 43, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r104 : List ℕ := [167, 151, 113, 83, 47, 41, 37, 13, 3]
 
-theorem ds_r104 {P : Finset ℕ} (R : Reg P) : St P xs_r104 ys_r104 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
-
 def xs_r105 : List ℕ := [191, 151, 61, 43, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r105 : List ℕ := [167, 127, 113, 83, 47, 41, 37, 13, 3]
-
-theorem ds_r105 {P : Finset ℕ} (R : Reg P) : St P xs_r105 ys_r105 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
 
 def xs_r106 : List ℕ := [191, 61, 43, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r106 : List ℕ := [167, 151, 127, 113, 83, 47, 41, 37, 13, 3]
 
-theorem ds_r106 {P : Finset ℕ} (R : Reg P) : St P xs_r106 ys_r106 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
-
 def xs_r107 : List ℕ := [191, 151, 127, 43, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r107 : List ℕ := [167, 113, 83, 61, 47, 41, 37, 13, 3]
-
-theorem ds_r107 {P : Finset ℕ} (R : Reg P) : St P xs_r107 ys_r107 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
 
 def xs_r108 : List ℕ := [191, 127, 43, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r108 : List ℕ := [167, 151, 113, 83, 61, 47, 41, 37, 13, 3]
 
-theorem ds_r108 {P : Finset ℕ} (R : Reg P) : St P xs_r108 ys_r108 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
-
 def xs_r109 : List ℕ := [191, 151, 43, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r109 : List ℕ := [167, 127, 113, 83, 61, 47, 41, 37, 13, 3]
-
-theorem ds_r109 {P : Finset ℕ} (R : Reg P) : St P xs_r109 ys_r109 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
 
 def xs_r110 : List ℕ := [191, 43, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r110 : List ℕ := [167, 151, 127, 113, 83, 61, 47, 41, 37, 13, 3]
 
-theorem ds_r110 {P : Finset ℕ} (R : Reg P) : St P xs_r110 ys_r110 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
-
 def xs_r111 : List ℕ := [47, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r111 : List ℕ := [43, 41, 37, 13, 3]
-
-theorem ds_r111 {P : Finset ℕ} (R : Reg P) : St P xs_r111 ys_r111 47 → False := fun h =>
-  R.o47 (h.1 47 (by decide))
 
 def xs_r112 : List ℕ := [191, 151, 127, 61, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r112 : List ℕ := [167, 131, 113, 83, 47, 43, 41, 37, 13, 3]
 
-theorem ds_r112 {P : Finset ℕ} (R : Reg P) : St P xs_r112 ys_r112 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
-
 def xs_r113 : List ℕ := [191, 127, 61, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r113 : List ℕ := [167, 151, 131, 113, 83, 47, 43, 41, 37, 13, 3]
-
-theorem ds_r113 {P : Finset ℕ} (R : Reg P) : St P xs_r113 ys_r113 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
 
 def xs_r114 : List ℕ := [191, 151, 61, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r114 : List ℕ := [167, 131, 127, 113, 83, 47, 43, 41, 37, 13, 3]
 
-theorem ds_r114 {P : Finset ℕ} (R : Reg P) : St P xs_r114 ys_r114 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
-
 def xs_r115 : List ℕ := [191, 151, 127, 31, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r115 : List ℕ := [167, 131, 113, 83, 61, 47, 43, 41, 37, 13, 3]
-
-theorem ds_r115 {P : Finset ℕ} (R : Reg P) : St P xs_r115 ys_r115 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
 
 def xs_r116 : List ℕ := [47, 43, 37, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r116 : List ℕ := [41, 31, 13, 3]
 
-theorem ds_r116 {P : Finset ℕ} (R : Reg P) : St P xs_r116 ys_r116 47 → False := fun h =>
-  R.o47 (h.1 47 (by decide))
-
 def xs_r117 : List ℕ := [191, 127, 73, 43, 37, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r117 : List ℕ := [167, 83, 47, 41, 31, 13, 3]
-
-theorem ds_r117 {P : Finset ℕ} (R : Reg P) : St P xs_r117 ys_r117 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
 
 def xs_r118 : List ℕ := [191, 73, 43, 37, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r118 : List ℕ := [167, 127, 83, 47, 41, 31, 13, 3]
 
-theorem ds_r118 {P : Finset ℕ} (R : Reg P) : St P xs_r118 ys_r118 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
-
 def xs_r119 : List ℕ := [191, 127, 43, 37, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r119 : List ℕ := [167, 83, 73, 47, 41, 31, 13, 3]
-
-theorem ds_r119 {P : Finset ℕ} (R : Reg P) : St P xs_r119 ys_r119 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
 
 def xs_r120 : List ℕ := [47, 37, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r120 : List ℕ := [43, 41, 31, 13, 3]
 
-theorem ds_r120 {P : Finset ℕ} (R : Reg P) : St P xs_r120 ys_r120 47 → False := fun h =>
-  R.o47 (h.1 47 (by decide))
-
 def xs_r121 : List ℕ := [47, 43, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r121 : List ℕ := [41, 37, 31, 13, 3]
 
-theorem ds_r121 {P : Finset ℕ} (R : Reg P) : St P xs_r121 ys_r121 47 → False := fun h =>
-  R.o47 (h.1 47 (by decide))
-
 def xs_r122 : List ℕ := [47, 19, 11, 7, 5, 23, 137, 547, 17]
 def ys_r122 : List ℕ := [43, 41, 37, 31, 13, 3]
-
-theorem ds_r122 {P : Finset ℕ} (R : Reg P) : St P xs_r122 ys_r122 47 → False := fun h =>
-  R.o47 (h.1 47 (by decide))
 
 def xs_40 : List ℕ := [19, 11, 7, 5, 23, 137, 547, 17]
 def ys_40 : List ℕ := [13, 3]
@@ -2317,160 +1957,94 @@ theorem ds_40 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) (R : Reg P) : St P xs_40 
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact ds_39 C R
-    · exact ds_r102 R
-    · exact ds_r103 R
-    · exact ds_r104 R
-    · exact ds_r105 R
-    · exact ds_r106 R
-    · exact ds_r107 R
-    · exact ds_r108 R
-    · exact ds_r109 R
-    · exact ds_r110 R
-    · exact ds_r111 R
-    · exact ds_r112 R
-    · exact ds_r113 R
-    · exact ds_r114 R
-    · exact ds_r115 R
-    · exact ds_r116 R
-    · exact ds_r117 R
-    · exact ds_r118 R
-    · exact ds_r119 R
-    · exact ds_r120 R
-    · exact ds_r121 R
-    · exact ds_r122 R
+    · exact dsX R R.o47 (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsX R R.o47 (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsX R R.o47 (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsX R R.o47 (by decide)
+    · exact dsX R R.o47 (by decide)
+    · exact dsX R R.o47 (by decide)
     ) _ _ _ _ (by norm_num) cs_40
 
 def xs_r123 : List ℕ := [13, 11, 7, 5, 23, 137, 547, 17]
 def ys_r123 : List ℕ := [3]
 
-theorem ds_r123 {P : Finset ℕ} (R : Reg P) : St P xs_r123 ys_r123 13 → False := fun h =>
-  R.o13 (h.1 13 (by decide))
-
 def xs_r124 : List ℕ := [47, 43, 31, 11, 7, 5, 23, 137, 547, 17]
 def ys_r124 : List ℕ := [41, 29, 19, 13, 3]
-
-theorem ds_r124 {P : Finset ℕ} (R : Reg P) : St P xs_r124 ys_r124 47 → False := fun h =>
-  R.o47 (h.1 47 (by decide))
 
 def xs_r125 : List ℕ := [191, 157, 127, 79, 61, 43, 31, 11, 7, 5, 23, 137, 547, 17]
 def ys_r125 : List ℕ := [167, 83, 59, 47, 41, 29, 19, 13, 3]
 
-theorem ds_r125 {P : Finset ℕ} (R : Reg P) : St P xs_r125 ys_r125 191 → False := fun h =>
-  R.o191 (h.1 191 (by decide))
-
 def xs_r126 : List ℕ := [47, 31, 11, 7, 5, 23, 137, 547, 17]
 def ys_r126 : List ℕ := [43, 41, 29, 19, 13, 3]
-
-theorem ds_r126 {P : Finset ℕ} (R : Reg P) : St P xs_r126 ys_r126 47 → False := fun h =>
-  R.o47 (h.1 47 (by decide))
 
 def xs_r127 : List ℕ := [47, 43, 11, 7, 5, 23, 137, 547, 17]
 def ys_r127 : List ℕ := [41, 31, 29, 19, 13, 3]
 
-theorem ds_r127 {P : Finset ℕ} (R : Reg P) : St P xs_r127 ys_r127 47 → False := fun h =>
-  R.o47 (h.1 47 (by decide))
-
 def xs_r128 : List ℕ := [47, 11, 7, 5, 23, 137, 547, 17]
 def ys_r128 : List ℕ := [43, 41, 31, 29, 19, 13, 3]
-
-theorem ds_r128 {P : Finset ℕ} (R : Reg P) : St P xs_r128 ys_r128 47 → False := fun h =>
-  R.o47 (h.1 47 (by decide))
 
 def xs_r129 : List ℕ := [13, 7, 5, 23, 137, 547, 17]
 def ys_r129 : List ℕ := [11, 3]
 
-theorem ds_r129 {P : Finset ℕ} (R : Reg P) : St P xs_r129 ys_r129 13 → False := fun h =>
-  R.o13 (h.1 13 (by decide))
-
 def xs_r130 : List ℕ := [47, 41, 37, 31, 19, 7, 5, 23, 137, 547, 17]
 def ys_r130 : List ℕ := [13, 11, 3]
-
-theorem ds_r130 {P : Finset ℕ} (R : Reg P) : St P xs_r130 ys_r130 47 → False := fun h =>
-  R.o47 (h.1 47 (by decide))
 
 def xs_r131 : List ℕ := [47, 37, 31, 19, 7, 5, 23, 137, 547, 17]
 def ys_r131 : List ℕ := [41, 13, 11, 3]
 
-theorem ds_r131 {P : Finset ℕ} (R : Reg P) : St P xs_r131 ys_r131 47 → False := fun h =>
-  R.o47 (h.1 47 (by decide))
-
 def xs_r132 : List ℕ := [47, 41, 31, 19, 7, 5, 23, 137, 547, 17]
 def ys_r132 : List ℕ := [37, 13, 11, 3]
-
-theorem ds_r132 {P : Finset ℕ} (R : Reg P) : St P xs_r132 ys_r132 47 → False := fun h =>
-  R.o47 (h.1 47 (by decide))
 
 def xs_r133 : List ℕ := [47, 31, 19, 7, 5, 23, 137, 547, 17]
 def ys_r133 : List ℕ := [41, 37, 13, 11, 3]
 
-theorem ds_r133 {P : Finset ℕ} (R : Reg P) : St P xs_r133 ys_r133 47 → False := fun h =>
-  R.o47 (h.1 47 (by decide))
-
 def xs_r134 : List ℕ := [47, 41, 37, 19, 7, 5, 23, 137, 547, 17]
 def ys_r134 : List ℕ := [31, 13, 11, 3]
-
-theorem ds_r134 {P : Finset ℕ} (R : Reg P) : St P xs_r134 ys_r134 47 → False := fun h =>
-  R.o47 (h.1 47 (by decide))
 
 def xs_r135 : List ℕ := [47, 37, 19, 7, 5, 23, 137, 547, 17]
 def ys_r135 : List ℕ := [41, 31, 13, 11, 3]
 
-theorem ds_r135 {P : Finset ℕ} (R : Reg P) : St P xs_r135 ys_r135 47 → False := fun h =>
-  R.o47 (h.1 47 (by decide))
-
 def xs_r136 : List ℕ := [47, 41, 19, 7, 5, 23, 137, 547, 17]
 def ys_r136 : List ℕ := [37, 31, 13, 11, 3]
-
-theorem ds_r136 {P : Finset ℕ} (R : Reg P) : St P xs_r136 ys_r136 47 → False := fun h =>
-  R.o47 (h.1 47 (by decide))
 
 def xs_r137 : List ℕ := [47, 19, 7, 5, 23, 137, 547, 17]
 def ys_r137 : List ℕ := [41, 37, 31, 13, 11, 3]
 
-theorem ds_r137 {P : Finset ℕ} (R : Reg P) : St P xs_r137 ys_r137 47 → False := fun h =>
-  R.o47 (h.1 47 (by decide))
-
 def xs_r138 : List ℕ := [47, 31, 29, 7, 5, 23, 137, 547, 17]
 def ys_r138 : List ℕ := [41, 19, 13, 11, 3]
-
-theorem ds_r138 {P : Finset ℕ} (R : Reg P) : St P xs_r138 ys_r138 47 → False := fun h =>
-  R.o47 (h.1 47 (by decide))
 
 def xs_r139 : List ℕ := [47, 29, 7, 5, 23, 137, 547, 17]
 def ys_r139 : List ℕ := [41, 31, 19, 13, 11, 3]
 
-theorem ds_r139 {P : Finset ℕ} (R : Reg P) : St P xs_r139 ys_r139 47 → False := fun h =>
-  R.o47 (h.1 47 (by decide))
-
 def xs_r140 : List ℕ := [47, 41, 31, 7, 5, 23, 137, 547, 17]
 def ys_r140 : List ℕ := [29, 19, 13, 11, 3]
-
-theorem ds_r140 {P : Finset ℕ} (R : Reg P) : St P xs_r140 ys_r140 47 → False := fun h =>
-  R.o47 (h.1 47 (by decide))
 
 def xs_r141 : List ℕ := [47, 31, 7, 5, 23, 137, 547, 17]
 def ys_r141 : List ℕ := [41, 29, 19, 13, 11, 3]
 
-theorem ds_r141 {P : Finset ℕ} (R : Reg P) : St P xs_r141 ys_r141 47 → False := fun h =>
-  R.o47 (h.1 47 (by decide))
-
 def xs_r142 : List ℕ := [47, 7, 5, 23, 137, 547, 17]
 def ys_r142 : List ℕ := [41, 31, 29, 19, 13, 11, 3]
-
-theorem ds_r142 {P : Finset ℕ} (R : Reg P) : St P xs_r142 ys_r142 47 → False := fun h =>
-  R.o47 (h.1 47 (by decide))
 
 def xs_r143 : List ℕ := [5, 23, 137, 547, 17]
 def ys_r143 : List ℕ := [7, 3]
 
-theorem ds_r143 {P : Finset ℕ} (R : Reg P) : St P xs_r143 ys_r143 5 → False := fun h =>
-  h.2.2.1 7 (by decide) R.i7
-
 def xs_r144 : List ℕ := [23, 137, 547, 17]
 def ys_r144 : List ℕ := [5, 3]
-
-theorem ds_r144 {P : Finset ℕ} (R : Reg P) : St P xs_r144 ys_r144 5 → False := fun h =>
-  h.2.2.1 5 (by decide) R.i5
 
 def xs_41 : List ℕ := [23, 137, 547, 17]
 def ys_41 : List ℕ := [3]
@@ -2484,29 +2058,29 @@ theorem ds_41 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) (R : Reg P) : St P xs_41 
   chunk_sound C _ (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
-    · exact ds_r123 R
+    · exact dsX R R.o13 (by decide)
     · exact ds_40 C R
-    · exact ds_r124 R
-    · exact ds_r125 R
-    · exact ds_r126 R
-    · exact ds_r127 R
-    · exact ds_r128 R
-    · exact ds_r129 R
-    · exact ds_r130 R
-    · exact ds_r131 R
-    · exact ds_r132 R
-    · exact ds_r133 R
-    · exact ds_r134 R
-    · exact ds_r135 R
-    · exact ds_r136 R
-    · exact ds_r137 R
-    · exact ds_r138 R
-    · exact ds_r139 R
-    · exact ds_r140 R
-    · exact ds_r141 R
-    · exact ds_r142 R
-    · exact ds_r143 R
-    · exact ds_r144 R
+    · exact dsX R R.o47 (by decide)
+    · exact dsX R R.o191 (by decide)
+    · exact dsX R R.o47 (by decide)
+    · exact dsX R R.o47 (by decide)
+    · exact dsX R R.o47 (by decide)
+    · exact dsX R R.o13 (by decide)
+    · exact dsX R R.o47 (by decide)
+    · exact dsX R R.o47 (by decide)
+    · exact dsX R R.o47 (by decide)
+    · exact dsX R R.o47 (by decide)
+    · exact dsX R R.o47 (by decide)
+    · exact dsX R R.o47 (by decide)
+    · exact dsX R R.o47 (by decide)
+    · exact dsX R R.o47 (by decide)
+    · exact dsX R R.o47 (by decide)
+    · exact dsX R R.o47 (by decide)
+    · exact dsX R R.o47 (by decide)
+    · exact dsX R R.o47 (by decide)
+    · exact dsX R R.o47 (by decide)
+    · exact dsY R R.i7 (by decide)
+    · exact dsY R R.i5 (by decide)
     ) _ _ _ _ (by norm_num) cs_41
 
 -- Section 8. The step.

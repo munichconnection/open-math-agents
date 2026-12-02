@@ -55,14 +55,10 @@ lemma coeff_mul_fact (P Q : PowerSeries A) (n : ℕ) :
 
 lemma h_succ (k n : ℕ) :
     h k (n + 1) = h (k + 1) n - ∑ i ∈ range (n + 1), (n.choose i : ℚ) • (h k i * h 1 (n - i)) := by
-  have e : coeff (n + 1) (G k) = ((n + 1 : ℕ) : ℚ)⁻¹ • coeff n (d⁄dX A (G k)) := by
-    rw [coeff_derivative]
-    rw [show ((n : A) + 1) = ((n + 1 : ℕ) : ℚ) • (1 : A) by
-      rw [Nat.cast_smul_eq_nsmul, nsmul_eq_mul, mul_one]; push_cast; ring]
-    rw [mul_smul_comm, mul_one, smul_smul, inv_mul_cancel₀ (by positivity), one_smul]
-  have hf : ((n + 1).factorial : ℚ) * ((n + 1 : ℕ) : ℚ)⁻¹ = n.factorial := by
-    rw [Nat.factorial_succ]; push_cast; field_simp
-  rw [h, e, smul_smul, hf, dG, map_sub, smul_sub, coeff_mul_fact]
+  have e : h k (n + 1) = (n.factorial : ℚ) • coeff n (d⁄dX A (G k)) := by
+    simp [h, coeff_derivative, Nat.factorial_succ, Algebra.smul_def]
+    ring
+  rw [e, dG, map_sub, smul_sub, coeff_mul_fact]
   rfl
 
 lemma h_zero (k : ℕ) (hk : 1 ≤ k) : h k 0 = MvPolynomial.X k := by

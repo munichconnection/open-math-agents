@@ -50,20 +50,13 @@ theorem scaled_cos (j : ℕ) :
     (j.factorial : ℚ) * coeff j (rescale (2 : ℚ) (cos ℚ)) = (C j : ℚ) := by
   rw [coeff_rescale, cos, coeff_mk]
   by_cases hj : Even j
-  · obtain ⟨k, hk⟩ := even_iff_two_dvd.mp hj
-    have he : 2 * (j / 2) = j := by omega
-    have hp : (2 : ℚ) ^ j = (4 : ℚ) ^ (j / 2) := calc
-      (2 : ℚ) ^ j = 2 ^ (2 * (j / 2)) := congrArg (fun e : ℕ => (2 : ℚ) ^ e) he.symm
-      _ = 4 ^ (j / 2) := by rw [pow_mul]; norm_num
-    have hf : (j.factorial : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero j
-    simp only [if_pos hj, Algebra.algebraMap_self_apply, C, Int.cast_pow, Int.cast_neg,
-      Int.cast_ofNat]
-    rw [hp]
-    calc
-      (j.factorial : ℚ) * (4 ^ (j / 2) * ((-1) ^ (j / 2) / j.factorial)) =
-          4 ^ (j / 2) * ((j.factorial : ℚ) * ((-1) ^ (j / 2) / j.factorial)) := by ring
-      _ = (-4) ^ (j / 2) := by
-        rw [mul_div_cancel₀ _ hf, ← mul_pow]; norm_num
+  · obtain ⟨k, rfl⟩ := hj
+    simp only [C, if_pos (show Even (k + k) from ⟨k, rfl⟩), show (k + k) / 2 = k by omega, Int.cast_pow,
+      Int.cast_neg, Int.cast_ofNat, Algebra.algebraMap_self_apply]
+    rw [← two_mul k, pow_mul]
+    norm_num
+    rw [show (-4 : ℚ) = 4 * (-1) by norm_num, mul_pow]
+    field_simp
   · simp [C, hj]
 
 theorem egf_cancel :
@@ -211,16 +204,10 @@ theorem B_recurrence (n : ℕ) :
       ring
     _ = _ := by
       rw [binomial_pair, binomial_pair]
-      have h12 : (1 + 2 : ZMod 5) = 3 := by decide
-      have h14 : (1 + 4 : ZMod 5) = 0 := by decide
-      have hm2 : (-1 + 2 : ZMod 5) = 1 := by decide
-      have hm4 : (-1 + 4 : ZMod 5) = 3 := by decide
-      simp only [h12, h14, hm2, hm4, one_pow]
+      change (3 : ZMod 5) ^ n + 1 ^ n - (0 ^ n + 3 ^ n) = rhs n
       by_cases hn : n = 0
-      · subst n
-        simp [rhs]
-      · rw [zero_pow hn, rhs, if_neg hn]
-        ring
+      · subst n; simp [rhs]
+      · simp [rhs, hn]
 
 theorem A_mod_five (n : ℕ) : (A n : ZMod 5) = B n := by
   induction n using Nat.strong_induction_on with

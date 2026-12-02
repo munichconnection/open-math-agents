@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a250854
 import Mathlib
 
+open OMA.S_oeis_a250854
+
 namespace OMA.S_oeis_a250854
 
 section generic
@@ -173,18 +175,18 @@ theorem closed (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = (8 * (n : ℚ) ^ 6 + 141
 end OMA.S_oeis_a250854
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a250854.main := by
-  refine ⟨OMA.S_oeis_a250854.v1, OMA.S_oeis_a250854.v2, OMA.S_oeis_a250854.v3, OMA.S_oeis_a250854.v4, OMA.S_oeis_a250854.v5, OMA.S_oeis_a250854.v6, OMA.S_oeis_a250854.v7, ?_, ?_⟩
+  refine ⟨v1, v2, v3, v4, v5, v6, v7, ?_, ?_⟩
   · intro n hn
-    have : ((OMA.S_oeis_a250854.a (n + 7) : ℤ) : ℚ) = (((7 : ℤ) * (OMA.S_oeis_a250854.a (n + 6) : ℤ) + (-21 : ℤ) * (OMA.S_oeis_a250854.a (n + 5) : ℤ) + (35 : ℤ) * (OMA.S_oeis_a250854.a (n + 4) : ℤ) + (-35 : ℤ) * (OMA.S_oeis_a250854.a (n + 3) : ℤ) + (21 : ℤ) * (OMA.S_oeis_a250854.a (n + 2) : ℤ) + (-7 : ℤ) * (OMA.S_oeis_a250854.a (n + 1) : ℤ) + (1 : ℤ) * (OMA.S_oeis_a250854.a n : ℤ) : ℤ) : ℚ) := by
+    have : ((a (n + 7) : ℤ) : ℚ) = (((7 : ℤ) * (a (n + 6) : ℤ) + (-21 : ℤ) * (a (n + 5) : ℤ) + (35 : ℤ) * (a (n + 4) : ℤ) + (-35 : ℤ) * (a (n + 3) : ℤ) + (21 : ℤ) * (a (n + 2) : ℤ) + (-7 : ℤ) * (a (n + 1) : ℤ) + (1 : ℤ) * (a n : ℤ) : ℤ) : ℚ) := by
       push_cast
-      rw [OMA.S_oeis_a250854.closed (n + 7) (by omega), OMA.S_oeis_a250854.closed (n + 6) (by omega), OMA.S_oeis_a250854.closed (n + 5) (by omega), OMA.S_oeis_a250854.closed (n + 4) (by omega), OMA.S_oeis_a250854.closed (n + 3) (by omega), OMA.S_oeis_a250854.closed (n + 2) (by omega), OMA.S_oeis_a250854.closed (n + 1) (by omega), OMA.S_oeis_a250854.closed n (by omega)]
+      rw [closed (n + 7) (by omega), closed (n + 6) (by omega), closed (n + 5) (by omega), closed (n + 4) (by omega), closed (n + 3) (by omega), closed (n + 2) (by omega), closed (n + 1) (by omega), closed n (by omega)]
       push_cast
       ring
     have h2 := (Int.cast_inj (α := ℚ)).mp this
     linarith [h2]
   · intro n hn
-    have h := OMA.S_oeis_a250854.closed n hn
-    have : ((36 * (OMA.S_oeis_a250854.a n : ℤ) : ℤ) : ℚ) = (((8 * (n : ℤ) ^ 6 + 141 * (n : ℤ) ^ 5 + 953 * (n : ℤ) ^ 4 + 3423 * (n : ℤ) ^ 3 + 6527 * (n : ℤ) ^ 2 + 6192 * (n : ℤ) + 2304) : ℤ) : ℚ) := by
+    have h := closed n hn
+    have : ((36 * (a n : ℤ) : ℤ) : ℚ) = (((8 * (n : ℤ) ^ 6 + 141 * (n : ℤ) ^ 5 + 953 * (n : ℤ) ^ 4 + 3423 * (n : ℤ) ^ 3 + 6527 * (n : ℤ) ^ 2 + 6192 * (n : ℤ) + 2304) : ℤ) : ℚ) := by
       push_cast
       rw [h]
       ring

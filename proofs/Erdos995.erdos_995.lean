@@ -125,7 +125,6 @@ def shift (A : ℕ) : ℕ → ℕ
 
 def stage (A s : ℕ) : ℕ := Nat.findGreatest (fun k => firstTrial A k ≤ s) s
 
-def trialLen (s : ℕ) : ℕ := 20 * 21 ^ s
 
 def trialStart (A : ℕ) : ℕ → ℕ
   | 0 => 0
@@ -141,8 +140,6 @@ def nSeq (A j : ℕ) : ℕ := 2 ^ mExp A j
 noncomputable def blk (A k : ℕ) (x : (AddCircle (1 : ℝ))) : ℝ :=
   block (lam A k) (blockLen A k) (depth A k) (spacing A k) (shift A k) x
 
-noncomputable def atom (A k q : ℕ) (x : (AddCircle (1 : ℝ))) : ℝ :=
-  spike (depth A k) ((2 ^ (shift A k + q * spacing A k) : ℕ) • x)
 
 noncomputable def floorC (A k : ℕ) : ℝ := lam A k / 100
 
@@ -156,12 +153,7 @@ def spikeSet (d : ℕ) : Set (AddCircle (1 : ℝ)) := QuotientAddGroup.mk '' Set
 
 def hitSet (d v : ℕ) : Set (AddCircle (1 : ℝ)) := {x | (2 ^ v : ℕ) • x ∈ spikeSet d}
 
-def goodSet (A s : ℕ) : Set (AddCircle (1 : ℝ)) :=
-  ⋃ h ∈ Finset.Icc (trialLen s + 1) (blockLen A (stage A s) + 1),
-    hitSet (depth A (stage A s)) (shift A (stage A s) + trialStart A s + h * spacing A (stage A s))
 
-def stageGood (A k : ℕ) : Set (AddCircle (1 : ℝ)) :=
-  ⋃ s ∈ Finset.Ico (firstTrial A k) (firstTrial A (k + 1)), goodSet A s
 
 end Asm
 end OMA996
@@ -1532,90 +1524,19 @@ open scoped ENNReal
 namespace OMA996
 namespace Asm
 
-lemma lam_pos (A k : ℕ) : 0 < lam A k := by
-  unfold lam; positivity
 
-lemma lam_le_one (A k : ℕ) : lam A k ≤ 1 := by
-  unfold lam; exact pow_le_one₀ (by norm_num) (by norm_num)
 
-lemma lam_le (A : ℕ) (hA : 1 ≤ A) (k : ℕ) : lam A k ≤ (2 : ℝ)⁻¹ ^ (k + 1) := by
-  unfold lam aExp
-  exact pow_le_pow_of_le_one (by norm_num) (by norm_num) (by nlinarith)
 
-lemma geomSucc_summable : Summable (fun k : ℕ => (2 : ℝ)⁻¹ ^ (k + 1)) := by
-  have := (summable_geometric_of_lt_one (by norm_num : (0 : ℝ) ≤ 2⁻¹) (by norm_num)).mul_right (2⁻¹)
-  exact this.congr (fun k => (pow_succ _ _).symm)
 
-lemma geomSucc_tsum : ∑' k : ℕ, (2 : ℝ)⁻¹ ^ (k + 1) = 1 := by
-  simp_rw [pow_succ]
-  rw [tsum_mul_right, tsum_geometric_of_lt_one (by norm_num) (by norm_num)]
-  norm_num
 
-lemma summable_lam (A : ℕ) (hA : 1 ≤ A) : Summable (lam A) := by
-  exact Summable.of_nonneg_of_le (fun k => (lam_pos A k).le) (lam_le A hA) geomSucc_summable
 
-lemma tsum_lam_le_one (A : ℕ) (hA : 1 ≤ A) : ∑' k, lam A k ≤ 1 := by
-  calc ∑' k, lam A k ≤ ∑' k : ℕ, (2 : ℝ)⁻¹ ^ (k + 1) :=
-        Summable.tsum_le_tsum (lam_le A hA) (summable_lam A hA) geomSucc_summable
-    _ = 1 := geomSucc_tsum
 
-lemma floorC_nonneg (A k : ℕ) : 0 ≤ floorC A k := by
-  unfold floorC; exact div_nonneg (lam_pos A k).le (by norm_num)
 
-lemma summable_floorC (A : ℕ) (hA : 1 ≤ A) : Summable (floorC A) := by
-  exact (summable_lam A hA).div_const 100
 
-lemma tsum_floorC_le (A : ℕ) (hA : 1 ≤ A) : ∑' k, floorC A k ≤ 1 / 100 := by
-  show ∑' k, lam A k / 100 ≤ 1 / 100
-  rw [tsum_div_const]
-  have := tsum_lam_le_one A hA
-  linarith
 
-lemma one_le_blockLen (A k : ℕ) : 1 ≤ blockLen A k := by
-  unfold blockLen
-  have : 0 < 21 ^ firstTrial A (k + 1) := by positivity
-  omega
 
-lemma depth_nat (A k : ℕ) :
-    640000 * blockLen A k * 2 ^ aExp A k ≤ 2 ^ depth A k ∧
-      2 ^ depth A k < 2 * (640000 * blockLen A k * 2 ^ aExp A k) := by
-  have hN1 : 1 < 640000 * blockLen A k * 2 ^ aExp A k := by
-    have := one_le_blockLen A k
-    have : 0 < 2 ^ aExp A k := by positivity
-    nlinarith
-  have hd : depth A k = Nat.clog 2 (640000 * blockLen A k * 2 ^ aExp A k) := rfl
-  rw [hd]
-  refine ⟨Nat.le_pow_clog (by norm_num) _, ?_⟩
-  have hpos := Nat.clog_pos (b := 2) (by norm_num) hN1
-  have hlt := Nat.pow_pred_clog_lt_self (b := 2) (by norm_num) hN1
-  have e : 2 ^ Nat.clog 2 (640000 * blockLen A k * 2 ^ aExp A k) =
-      2 * 2 ^ (Nat.clog 2 (640000 * blockLen A k * 2 ^ aExp A k)).pred := by
-    rw [← pow_succ']
-    exact congrArg _ (Nat.succ_pred_eq_of_pos hpos).symm
-  omega
 
-lemma one_le_depth (A k : ℕ) : 1 ≤ depth A k := by
-  obtain ⟨h1, _⟩ := depth_nat A k
-  rcases Nat.eq_zero_or_pos (depth A k) with h | h
-  · rw [h] at h1
-    have := one_le_blockLen A k
-    have : 0 < 2 ^ aExp A k := by positivity
-    nlinarith
-  · exact h
 
-lemma depth_spec (A k : ℕ) :
-    64 * (100 : ℝ) ^ 2 * (blockLen A k : ℝ) / lam A k ≤ 2 ^ depth A k ∧
-      (2 : ℝ) ^ depth A k < 128 * (100 : ℝ) ^ 2 * (blockLen A k : ℝ) / lam A k := by
-  obtain ⟨h1, h2⟩ := depth_nat A k
-  have hlam : (lam A k)⁻¹ = (2 : ℝ) ^ aExp A k := by unfold lam; rw [inv_pow, inv_inv]
-  have e1 : 64 * (100 : ℝ) ^ 2 * (blockLen A k : ℝ) / lam A k =
-      ((640000 * blockLen A k * 2 ^ aExp A k : ℕ) : ℝ) := by
-    rw [div_eq_mul_inv, hlam]; push_cast; ring
-  have e2 : 128 * (100 : ℝ) ^ 2 * (blockLen A k : ℝ) / lam A k =
-      ((2 * (640000 * blockLen A k * 2 ^ aExp A k) : ℕ) : ℝ) := by
-    rw [div_eq_mul_inv, hlam]; push_cast; ring
-  rw [e1, e2]
-  exact ⟨by exact_mod_cast h1, by exact_mod_cast h2⟩
 
 lemma firstTrial_strictMono (A : ℕ) : StrictMono (firstTrial A) := by
   refine strictMono_nat_of_lt_succ (fun k => ?_)
@@ -1646,23 +1567,8 @@ lemma stage_eq (A s k : ℕ) (h1 : firstTrial A k ≤ s) (h2 : s < firstTrial A 
   · exact h
   · have := hm (show k + 1 ≤ stage A s from h); omega
 
-lemma trialLen_le (A s : ℕ) : 8 * trialLen s ≤ blockLen A (stage A s) := by
-  unfold trialLen blockLen
-  have h1 : s + 1 ≤ firstTrial A (stage A s + 1) := Nat.succ_le_of_lt (stage_spec A s).2
-  have h2 : 21 ^ (s + 1) ≤ 21 ^ firstTrial A (stage A s + 1) := Nat.pow_le_pow_right (by norm_num) h1
-  rw [pow_succ] at h2
-  omega
 
-lemma trialStart_mono (A : ℕ) : Monotone (trialStart A) := by
-  refine monotone_nat_of_le_succ (fun k => ?_)
-  show trialStart A k ≤ trialStart A k + (blockLen A (stage A k) + 2) * spacing A (stage A k)
-  omega
 
-lemma blk_floor (A k : ℕ) (x : (AddCircle (1 : ℝ))) : -(floorC A k) ≤ blk A k x := by
-  have := block_lower_floor (lam A k) 100 (blockLen A k) (depth A k) (spacing A k) (shift A k)
-    (lam_pos A k) (by norm_num) (one_le_blockLen A k) (depth_spec A k).1 x
-  unfold blk floorC
-  exact this
 
 end Asm
 end OMA996
@@ -1676,29 +1582,8 @@ open scoped ENNReal
 namespace OMA996
 namespace Asm
 
-lemma alt_shift_mono (A : ℕ) : Monotone (shift A) := by
-  refine monotone_nat_of_le_succ (fun n => ?_)
-  show shift A n ≤ shift A n + blockLen A n * spacing A n + depth A n
-  exact le_trans (Nat.le_add_right _ _) (Nat.le_add_right _ _)
 
-lemma alt_band_sep (A k k' q q' : ℕ) (hk : k < k') (hq : q ≤ blockLen A k) :
-    shift A k + q * spacing A k + depth A k ≤ shift A k' + q' * spacing A k' := by
-  have h1 : shift A (k + 1) ≤ shift A k' := alt_shift_mono A (by omega)
-  have h2 : shift A (k + 1) = shift A k + blockLen A k * spacing A k + depth A k := rfl
-  have h3 : q * spacing A k ≤ blockLen A k * spacing A k := Nat.mul_le_mul_right _ hq
-  generalize q * spacing A k = a at *
-  generalize blockLen A k * spacing A k = b at *
-  generalize q' * spacing A k' = c at *
-  omega
 
-lemma alt_band_sep_same (A k q q' : ℕ) (hq : q < q') :
-    shift A k + q * spacing A k + depth A k ≤ shift A k + q' * spacing A k := by
-  have h1 : (q + 1) * spacing A k ≤ q' * spacing A k := Nat.mul_le_mul_right _ hq
-  have h2 : (q + 1) * spacing A k = q * spacing A k + (depth A k + 2) := by
-    rw [add_mul, one_mul]; rfl
-  generalize q * spacing A k = a at *
-  generalize q' * spacing A k = c at *
-  omega
 
 lemma alt_integrable_spike (d : ℕ) : Integrable (fun y : (AddCircle (1 : ℝ)) => (spike d y : ℂ)) (haarAddCircle (T := 1)) := by
   have h : Integrable (spike d) (haarAddCircle (T := 1)) := by
@@ -1707,17 +1592,6 @@ lemma alt_integrable_spike (d : ℕ) : Integrable (fun y : (AddCircle (1 : ℝ))
       (integrable_const _)).div_const _
   exact h.ofReal
 
-lemma alt_integrable_atom (A k q : ℕ) : Integrable (fun x : (AddCircle (1 : ℝ)) => (atom A k q x : ℂ)) (haarAddCircle (T := 1)) := by
-  have hn : ((2 ^ (shift A k + q * spacing A k) : ℕ) : ℤ) ≠ 0 := by positivity
-  have hmp : MeasurePreserving (fun x : (AddCircle (1 : ℝ)) => ((2 ^ (shift A k + q * spacing A k) : ℕ) : ℤ) • x)
-      (haarAddCircle (T := 1)) (haarAddCircle (T := 1)) := Measure.measurePreserving_zsmul (haarAddCircle (T := 1)) hn
-  have e : (fun x : (AddCircle (1 : ℝ)) => (atom A k q x : ℂ)) = (fun y : (AddCircle (1 : ℝ)) => (spike (depth A k) y : ℂ)) ∘
-      (fun x : (AddCircle (1 : ℝ)) => ((2 ^ (shift A k + q * spacing A k) : ℕ) : ℤ) • x) := by
-    funext x
-    simp only [Function.comp, atom, natCast_zsmul]
-  rw [e]
-  exact Integrable.comp_measurable (by rw [hmp.map_eq]; exact alt_integrable_spike _)
-    hmp.measurable
 
 lemma alt_fourierCoeff_spike_zero (d : ℕ) :
     fourierCoeff (fun x : (AddCircle (1 : ℝ)) => (spike d x : ℂ)) 0 = 0 := by
@@ -1768,62 +1642,9 @@ lemma alt_fourierCoeff_spike_zero (d : ℕ) :
   push_cast
   ring
 
-lemma blk_eq_sum_atom (A k : ℕ) (x : (AddCircle (1 : ℝ))) :
-    blk A k x = Real.sqrt (lam A k / blockLen A k) *
-      ∑ q ∈ Finset.Icc 1 (blockLen A k), atom A k q x := by
-  rfl
 
-lemma fourierCoeff_blk (A k : ℕ) (r : ℤ) :
-    fourierCoeff (fun x => (blk A k x : ℂ)) r =
-      (Real.sqrt (lam A k / blockLen A k) : ℂ) *
-        ∑ q ∈ Finset.Icc 1 (blockLen A k), fourierCoeff (fun x => (atom A k q x : ℂ)) r := by
-  have hfun : (fun x => (blk A k x : ℂ)) = fun x => (Real.sqrt (lam A k / blockLen A k) : ℂ) *
-      (∑ q ∈ Finset.Icc 1 (blockLen A k), fun x : (AddCircle (1 : ℝ)) => (atom A k q x : ℂ)) x := by
-    funext x
-    rw [blk_eq_sum_atom, Finset.sum_apply]
-    push_cast
-    rfl
-  rw [hfun, fourierCoeff.const_mul,
-    fourierCoeff.sum _ _ (fun q _ => alt_integrable_atom A k q), Finset.sum_apply]
 
-lemma fourierCoeff_atom_zero (A k q : ℕ) : fourierCoeff (fun x => (atom A k q x : ℂ)) 0 = 0 := by
-  have hmeas : AEStronglyMeasurable (fun y : (AddCircle (1 : ℝ)) => (spike (depth A k) y : ℂ)) (haarAddCircle (T := 1)) :=
-    (Complex.measurable_ofReal.comp (OMA996.measurable_spike _)).aestronglyMeasurable
-  have h := fourierCoeff_nsmul_comp_mul (2 ^ (shift A k + q * spacing A k)) (by positivity)
-    (fun y : (AddCircle (1 : ℝ)) => (spike (depth A k) y : ℂ)) hmeas 0
-  rw [mul_zero] at h
-  exact h.trans (alt_fourierCoeff_spike_zero _)
 
-lemma fourierCoeff_atom_disjoint (A k q k' q' : ℕ) (r : ℤ)
-    (hq : q ∈ Finset.Icc 1 (blockLen A k)) (hq' : q' ∈ Finset.Icc 1 (blockLen A k'))
-    (hne : (k, q) ≠ (k', q')) :
-    fourierCoeff (fun x => (atom A k q x : ℂ)) r = 0 ∨
-      fourierCoeff (fun x => (atom A k' q' x : ℂ)) r = 0 := by
-  by_cases hr : r = 0
-  · subst hr; left; exact fourierCoeff_atom_zero A k q
-  by_contra hcon
-  obtain ⟨h1, h2⟩ := not_or.mp hcon
-  have e1 : (2 : ℤ) ^ (shift A k + q * spacing A k) ∣ r ∧
-      ¬ (2 : ℤ) ^ (shift A k + q * spacing A k + depth A k) ∣ r := by
-    by_contra h
-    exact h1 (fourierCoeff_spike_dilate_eq_zero _ _ r hr h)
-  have e2 : (2 : ℤ) ^ (shift A k' + q' * spacing A k') ∣ r ∧
-      ¬ (2 : ℤ) ^ (shift A k' + q' * spacing A k' + depth A k') ∣ r := by
-    by_contra h
-    exact h2 (fourierCoeff_spike_dilate_eq_zero _ _ r hr h)
-  rw [Finset.mem_Icc] at hq hq'
-  have sep : shift A k + q * spacing A k + depth A k ≤ shift A k' + q' * spacing A k' ∨
-      shift A k' + q' * spacing A k' + depth A k' ≤ shift A k + q * spacing A k := by
-    rcases lt_trichotomy k k' with hk | rfl | hk
-    · exact Or.inl (alt_band_sep A k k' q q' hk hq.2)
-    · have hqq : q ≠ q' := fun h => hne (by rw [h])
-      rcases lt_or_gt_of_ne hqq with h | h
-      · exact Or.inl (alt_band_sep_same A k q q' h)
-      · exact Or.inr (alt_band_sep_same A k q' q h)
-    · exact Or.inr (alt_band_sep A k' k q' q hk hq'.2)
-  rcases sep with h | h
-  · exact e1.2 (dvd_trans (pow_dvd_pow 2 h) e2.1)
-  · exact e2.2 (dvd_trans (pow_dvd_pow 2 h) e1.1)
 
 end Asm
 end OMA996

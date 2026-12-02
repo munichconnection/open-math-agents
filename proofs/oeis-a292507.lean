@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a292507
 import Mathlib
+open Finset Nat Real
 
 /-
 The section AnalyticCombinatorics.Ch8.Partitions is adapted from UpperBound.lean
@@ -231,15 +232,15 @@ lemma A_pos : 0 < A := by
 lemma A_nonneg : 0 ≤ A := A_pos.le
 
 lemma log_one_div_le_self {u : ℝ} (hu : 0 < u) :
-    Real.log (1 + 1 / u) ≤ 1 / u := by
+    log (1 + 1 / u) ≤ 1 / u := by
   have hpos : 0 < 1 + 1 / u := by positivity
-  have := Real.log_le_sub_one_of_pos hpos
+  have := log_le_sub_one_of_pos hpos
   linarith
 
 lemma neg_log_one_sub_le_tsum {y : ℝ} (hy0 : 0 ≤ y) (hy1 : y < 1) :
-    -Real.log (1 - y) = ∑' j : ℕ, y ^ (j + 1) / ((j : ℝ) + 1) := by
+    -log (1 - y) = ∑' j : ℕ, y ^ (j + 1) / ((j : ℝ) + 1) := by
   have habs : |y| < 1 := by simpa [abs_of_nonneg hy0] using hy1
-  exact (Real.hasSum_pow_div_log_of_abs_lt_one habs).tsum_eq.symm
+  exact (hasSum_pow_div_log_of_abs_lt_one habs).tsum_eq.symm
 
 lemma hasSum_one_div_nat_succ_sq :
     HasSum (fun j : ℕ => (1 : ℝ) / (((j : ℝ) + 1) ^ 2)) (Real.pi ^ 2 / 6) := by
@@ -258,19 +259,19 @@ lemma geom_ratio_le {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) {m : ℕ} (hm : 0 < m)
   have hpow_lt_one : x ^ m < 1 := pow_lt_one₀ hx0' hx1 hm.ne'
   have hden_pos : 0 < 1 - x ^ m := sub_pos.mpr hpow_lt_one
   have hsmall_pos : 0 < (m : ℝ) * x ^ (m - 1) * (1 - x) := by
-    have hmR : 0 < (m : ℝ) := Nat.cast_pos.mpr hm
+    have hmR : 0 < (m : ℝ) := cast_pos.mpr hm
     have hxpow : 0 < x ^ (m - 1) := pow_pos hx0 _
     have hxden : 0 < 1 - x := sub_pos.mpr hx1
     positivity
   have hsum_lower :
-      (m : ℝ) * x ^ (m - 1) ≤ ∑ i ∈ Finset.range m, x ^ i := by
+      (m : ℝ) * x ^ (m - 1) ≤ ∑ i ∈ range m, x ^ i := by
     calc
-      (m : ℝ) * x ^ (m - 1) = ∑ i ∈ Finset.range m, x ^ (m - 1) := by
-        simp [Finset.sum_const, nsmul_eq_mul]
-      _ ≤ ∑ i ∈ Finset.range m, x ^ i := by
-        refine Finset.sum_le_sum ?_
+      (m : ℝ) * x ^ (m - 1) = ∑ i ∈ range m, x ^ (m - 1) := by
+        simp [sum_const, nsmul_eq_mul]
+      _ ≤ ∑ i ∈ range m, x ^ i := by
+        refine sum_le_sum ?_
         intro i hi
-        have hi_le : i ≤ m - 1 := Nat.le_pred_of_lt (Finset.mem_range.mp hi)
+        have hi_le : i ≤ m - 1 := le_pred_of_lt (mem_range.mp hi)
         exact pow_le_pow_of_le_one hx0' hx1' hi_le
   have hden_lower : (m : ℝ) * x ^ (m - 1) * (1 - x) ≤ 1 - x ^ m := by
     have hmul := mul_le_mul_of_nonneg_right hsum_lower (sub_nonneg.mpr hx1')
@@ -281,29 +282,29 @@ lemma geom_ratio_le {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) {m : ℕ} (hm : 0 < m)
     _ = x / ((m : ℝ) * (1 - x)) := by
       rw [show x ^ m = x ^ (m - 1) * x by
         rw [← pow_succ, Nat.sub_add_cancel hm]]
-      field_simp [hx0.ne', (Nat.cast_pos.mpr hm).ne', sub_ne_zero.mpr hx1.ne]
+      field_simp [hx0.ne', (cast_pos.mpr hm).ne', sub_ne_zero.mpr hx1.ne]
 
 lemma finite_partition_log_product_bound {n : ℕ} {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) :
-    (∑ i ∈ Finset.range n, -Real.log (1 - x ^ (i + 1))) ≤ A * x / (1 - x) := by
+    (∑ i ∈ range n, -log (1 - x ^ (i + 1))) ≤ A * x / (1 - x) := by
   classical
   let f : ℕ → ℕ → ℝ := fun i j =>
     (x ^ (i + 1)) ^ (j + 1) / ((j : ℝ) + 1)
   have hx0' : 0 ≤ x := hx0.le
   have hx1' : x ≤ 1 := hx1.le
-  have hf_sum : ∀ i ∈ Finset.range n, Summable (f i) := by
+  have hf_sum : ∀ i ∈ range n, Summable (f i) := by
     intro i hi
     have hpow_nonneg : 0 ≤ x ^ (i + 1) := pow_nonneg hx0' _
-    have hpow_lt : x ^ (i + 1) < 1 := pow_lt_one₀ hx0' hx1 (Nat.succ_ne_zero i)
-    exact (Real.hasSum_pow_div_log_of_abs_lt_one
+    have hpow_lt : x ^ (i + 1) < 1 := pow_lt_one₀ hx0' hx1 (succ_ne_zero i)
+    exact (hasSum_pow_div_log_of_abs_lt_one
       (by simpa [abs_of_nonneg hpow_nonneg] using hpow_lt)).summable
   have hlog_eq :
-      (∑ i ∈ Finset.range n, -Real.log (1 - x ^ (i + 1)))
-        = ∑' j : ℕ, ∑ i ∈ Finset.range n, f i j := by
+      (∑ i ∈ range n, -log (1 - x ^ (i + 1)))
+        = ∑' j : ℕ, ∑ i ∈ range n, f i j := by
     rw [Summable.tsum_finsetSum hf_sum]
-    refine Finset.sum_congr rfl ?_
+    refine sum_congr rfl ?_
     intro i hi
     have hpow_nonneg : 0 ≤ x ^ (i + 1) := pow_nonneg hx0' _
-    have hpow_lt : x ^ (i + 1) < 1 := pow_lt_one₀ hx0' hx1 (Nat.succ_ne_zero i)
+    have hpow_lt : x ^ (i + 1) < 1 := pow_lt_one₀ hx0' hx1 (succ_ne_zero i)
     exact neg_log_one_sub_le_tsum hpow_nonneg hpow_lt
   have hmajor_hasSum :
       HasSum (fun j : ℕ => x / (((j : ℝ) + 1) ^ 2 * (1 - x)))
@@ -317,10 +318,10 @@ lemma finite_partition_log_product_bound {n : ℕ} {x : ℝ} (hx0 : 0 < x) (hx1 
     exact h
   rw [hlog_eq]
   have hbound :
-      ∀ j : ℕ, (∑ i ∈ Finset.range n, f i j)
+      ∀ j : ℕ, (∑ i ∈ range n, f i j)
         ≤ x / (((j : ℝ) + 1) ^ 2 * (1 - x)) := by
     intro j
-    have hm_pos : 0 < j + 1 := Nat.succ_pos j
+    have hm_pos : 0 < j + 1 := succ_pos j
     have hpowm_lt : x ^ (j + 1) < 1 := pow_lt_one₀ hx0' hx1 hm_pos.ne'
     have hgeom :
         HasSum (fun i : ℕ => (x ^ (j + 1)) ^ (i + 1) / ((j : ℝ) + 1))
@@ -336,7 +337,7 @@ lemma finite_partition_log_product_bound {n : ℕ} {x : ℝ} (hx0 : 0 < x) (hx1 
           (hasSum_geometric_of_lt_one hr_nonneg hr_lt)
         have hgeo' : HasSum (fun i : ℕ => r ^ (i + 1)) (r / (1 - r)) := by
           have hden : 1 - r ≠ 0 := by linarith
-          simpa only [Finset.sum_range_one, pow_zero,
+          simpa only [sum_range_one, pow_zero,
             show (1-r)⁻¹ - 1 = r/(1-r) by field_simp [hden]; ring] using hgeo
         simpa [r] using hgeo'
       simpa [div_eq_mul_inv, mul_assoc] using hbase.mul_right (((j : ℝ) + 1)⁻¹)
@@ -346,11 +347,11 @@ lemma finite_partition_log_product_bound {n : ℕ} {x : ℝ} (hx0 : 0 < x) (hx1 
       convert hgeom using 1
       funext i
       dsimp [f]
-      rw [← pow_mul, ← pow_mul, Nat.mul_comm]
+      rw [← pow_mul, ← pow_mul, mul_comm]
     calc
-      (∑ i ∈ Finset.range n, f i j)
+      (∑ i ∈ range n, f i j)
           ≤ x ^ (j + 1) / (1 - x ^ (j + 1)) / ((j : ℝ) + 1) := by
-        refine sum_le_hasSum (Finset.range n) ?_ hgeom_f
+        refine sum_le_hasSum (range n) ?_ hgeom_f
         intro i hi
         dsimp [f]
         positivity
@@ -369,10 +370,10 @@ lemma finite_partition_log_product_bound {n : ℕ} {x : ℝ} (hx0 : 0 < x) (hx1 
                 exact mul_le_mul_of_nonneg_right hratio' hden_nonneg
           _ = x / (((j : ℝ) + 1) ^ 2 * (1 - x)) := by
                 field_simp [pow_two]
-  have hsumm_left : Summable (fun j : ℕ => ∑ i ∈ Finset.range n, f i j) :=
+  have hsumm_left : Summable (fun j : ℕ => ∑ i ∈ range n, f i j) :=
     Summable.of_nonneg_of_le
       (fun j => by
-        refine Finset.sum_nonneg ?_
+        refine sum_nonneg ?_
         intro i hi
         dsimp [f]
         positivity)
@@ -381,72 +382,72 @@ lemma finite_partition_log_product_bound {n : ℕ} {x : ℝ} (hx0 : 0 < x) (hx1 
   exact hasSum_le hbound hsumm_left.hasSum hmajor_hasSum
 
 lemma partition_range_count_sum (n : ℕ) (p : Nat.Partition n) :
-    (∑ i ∈ Finset.range n, p.parts.count (i + 1) * (i + 1)) = n := by
+    (∑ i ∈ range n, p.parts.count (i + 1) * (i + 1)) = n := by
   have hIcc :
       (∑ m ∈ Finset.Icc 1 n, p.parts.count m * m) = n := by
     have hmem := Nat.Partition.toFinsuppAntidiag_mem_finsuppAntidiag (p := p)
-    have hsum := (Finset.mem_finsuppAntidiag.mp hmem).1
+    have hsum := (mem_finsuppAntidiag.mp hmem).1
     simpa [Nat.Partition.toFinsuppAntidiag, mul_comm] using hsum
   calc
-    (∑ i ∈ Finset.range n, p.parts.count (i + 1) * (i + 1))
+    (∑ i ∈ range n, p.parts.count (i + 1) * (i + 1))
         = ∑ m ∈ Finset.Icc 1 n, p.parts.count m * m := by
-      refine Finset.sum_bij (fun i hi => i + 1) ?_ ?_ ?_ ?_
+      refine sum_bij (fun i hi => i + 1) ?_ ?_ ?_ ?_
       · intro i hi
-        rw [Finset.mem_Icc]
+        rw [mem_Icc]
         constructor
-        · exact Nat.succ_pos i
-        · exact Finset.mem_range.mp hi
+        · exact succ_pos i
+        · exact mem_range.mp hi
       · intro a ha b hb h
-        exact Nat.succ.inj h
+        exact succ.inj h
       · intro b hb
-        rw [Finset.mem_Icc] at hb
+        rw [mem_Icc] at hb
         refine ⟨b - 1, ?_, ?_⟩
-        · rw [Finset.mem_range]
+        · rw [mem_range]
           omega
         · exact Nat.sub_add_cancel hb.1
       · intro i hi
         rfl
     _ = n := hIcc
 
-lemma partition_count_le_n {n i : ℕ} (p : Nat.Partition n) (hi : i ∈ Finset.range n) :
+lemma partition_count_le_n {n i : ℕ} (p : Nat.Partition n) (hi : i ∈ range n) :
     p.parts.count (i + 1) ≤ n := by
   have hterm :
       p.parts.count (i + 1) * (i + 1) ≤ n := by
     have hsingle :
         p.parts.count (i + 1) * (i + 1)
-          ≤ ∑ k ∈ Finset.range n, p.parts.count (k + 1) * (k + 1) := by
-      exact Finset.single_le_sum
-        (s := Finset.range n)
+          ≤ ∑ k ∈ range n, p.parts.count (k + 1) * (k + 1) := by
+      exact single_le_sum
+        (s := range n)
         (f := fun k => p.parts.count (k + 1) * (k + 1))
-        (fun k hk => Nat.zero_le _) hi
+        (fun k hk => zero_le _) hi
     simpa [partition_range_count_sum n p] using hsingle
   have hcount_le :
       p.parts.count (i + 1) ≤ p.parts.count (i + 1) * (i + 1) := by
-    nth_rewrite 1 [← Nat.mul_one (p.parts.count (i + 1))]
-    exact Nat.mul_le_mul_left _ (Nat.succ_pos i)
+    nth_rewrite 1 [← mul_one (p.parts.count (i + 1))]
+    exact mul_le_mul_left _ (succ_pos i)
   exact hcount_le.trans hterm
 
 lemma partition_product_term_eq {n : ℕ} (z : ℝ) (p : Nat.Partition n) :
-    (∏ a ∈ (Finset.range n).attach,
+    (∏ a ∈ (range n).attach,
         z ^ ((a.1 + 1) * p.parts.count (a.1 + 1))) = z ^ n := by
   calc
-    (∏ a ∈ (Finset.range n).attach,
+    (∏ a ∈ (range n).attach,
         z ^ ((a.1 + 1) * p.parts.count (a.1 + 1)))
-        = ∏ i ∈ Finset.range n, z ^ ((i + 1) * p.parts.count (i + 1)) := by
+        = ∏ i ∈ range n, z ^ ((i + 1) * p.parts.count (i + 1)) := by
       simpa using
-        (Finset.prod_attach (Finset.range n)
+        (prod_attach (range n)
           (fun i => z ^ ((i + 1) * p.parts.count (i + 1))))
-    _ = z ^ (∑ i ∈ Finset.range n, (i + 1) * p.parts.count (i + 1)) := by
-      exact Finset.prod_pow_eq_pow_sum (Finset.range n)
+    _ = z ^ (∑ i ∈ range n, (i + 1) * p.parts.count (i + 1)) := by
+      exact prod_pow_eq_pow_sum (range n)
         (fun i => (i + 1) * p.parts.count (i + 1)) z
     _ = z ^ n := by
       congr 1
-      simpa [Nat.mul_comm] using partition_range_count_sum n p
+      simpa [mul_comm] using partition_range_count_sum n p
 
 lemma partition_multiplicity_injective (n : ℕ) :
     Function.Injective
       (fun p : Nat.Partition n =>
-        fun i : ℕ => fun _hi : i ∈ Finset.range n => p.parts.count (i + 1)) := by
+        fun i : ℕ => fun _hi : i ∈ range n => p.parts.count (i + 1)) := by
   intro p q h
   apply Nat.Partition.ext
   apply Multiset.ext.mpr
@@ -455,15 +456,15 @@ lemma partition_multiplicity_injective (n : ℕ) :
   · subst hm0
     have hp0 : 0 ∉ p.parts := by
       intro hp
-      exact (Nat.not_lt_zero _) (p.parts_pos hp)
+      exact (not_lt_zero _) (p.parts_pos hp)
     have hq0 : 0 ∉ q.parts := by
       intro hq
-      exact (Nat.not_lt_zero _) (q.parts_pos hq)
+      exact (not_lt_zero _) (q.parts_pos hq)
     simp [Multiset.count_eq_zero_of_notMem hp0, Multiset.count_eq_zero_of_notMem hq0]
-  · have hmpos : 0 < m := Nat.pos_of_ne_zero hm0
+  · have hmpos : 0 < m := pos_of_ne_zero hm0
     by_cases hmn : m ≤ n
-    · have hi : m - 1 ∈ Finset.range n := by
-        rw [Finset.mem_range]
+    · have hi : m - 1 ∈ range n := by
+        rw [mem_range]
         omega
       have hval := congr_fun (congr_fun h (m - 1)) hi
       simpa [Nat.sub_add_cancel hmpos] using hval
@@ -477,20 +478,20 @@ lemma partition_multiplicity_injective (n : ℕ) :
 
 lemma partition_le_truncated_product {n : ℕ} {z : ℝ} (hz0 : 0 ≤ z) :
     part n * z ^ n
-      ≤ ∏ i ∈ Finset.range n, ∑ j ∈ Finset.range (n + 1), z ^ ((i + 1) * j) := by
+      ≤ ∏ i ∈ range n, ∑ j ∈ range (n + 1), z ^ ((i + 1) * j) := by
   classical
-  let enc : Nat.Partition n → (i : ℕ) → i ∈ Finset.range n → ℕ :=
+  let enc : Nat.Partition n → (i : ℕ) → i ∈ range n → ℕ :=
     fun p i _hi => p.parts.count (i + 1)
-  let term : ((i : ℕ) → i ∈ Finset.range n → ℕ) → ℝ :=
-    fun q => ∏ a ∈ (Finset.range n).attach, z ^ ((a.1 + 1) * q a.1 a.2)
+  let term : ((i : ℕ) → i ∈ range n → ℕ) → ℝ :=
+    fun q => ∏ a ∈ (range n).attach, z ^ ((a.1 + 1) * q a.1 a.2)
   have henc_mem :
-      ∀ p : Nat.Partition n, enc p ∈ (Finset.range n).pi (fun _ => Finset.range (n + 1)) := by
+      ∀ p : Nat.Partition n, enc p ∈ (range n).pi (fun _ => range (n + 1)) := by
     intro p
-    rw [Finset.mem_pi]
+    rw [mem_pi]
     intro i hi
-    rw [Finset.mem_range]
+    rw [mem_range]
     exact Nat.lt_succ_iff.mpr (partition_count_le_n p hi)
-  have henc_inj : Set.InjOn enc (Finset.univ : Finset (Nat.Partition n)) := by
+  have henc_inj : Set.InjOn enc (univ : Finset (Nat.Partition n)) := by
     intro p _ q _ hpq
     exact partition_multiplicity_injective n hpq
   have hterm_enc : ∀ p : Nat.Partition n, term (enc p) = z ^ n := by
@@ -499,95 +500,95 @@ lemma partition_le_truncated_product {n : ℕ} {z : ℝ} (hz0 : 0 ≤ z) :
     exact partition_product_term_eq z p
   have hleft :
       part n * z ^ n = ∑ p : Nat.Partition n, term (enc p) := by
-    simp [part, hterm_enc, Finset.sum_const, nsmul_eq_mul, mul_comm]
+    simp [part, hterm_enc, sum_const, nsmul_eq_mul, mul_comm]
   have himage_subset :
-      Finset.image enc (Finset.univ : Finset (Nat.Partition n))
-        ⊆ (Finset.range n).pi (fun _ => Finset.range (n + 1)) := by
+      image enc (univ : Finset (Nat.Partition n))
+        ⊆ (range n).pi (fun _ => range (n + 1)) := by
     intro q hq
-    rw [Finset.mem_image] at hq
+    rw [mem_image] at hq
     rcases hq with ⟨p, _hp, rfl⟩
     exact henc_mem p
   calc
     part n * z ^ n = ∑ p : Nat.Partition n, term (enc p) := hleft
-    _ = ∑ q ∈ Finset.image enc (Finset.univ : Finset (Nat.Partition n)), term q := by
-      exact (Finset.sum_image henc_inj).symm
-    _ ≤ ∑ q ∈ (Finset.range n).pi (fun _ => Finset.range (n + 1)), term q := by
-      exact Finset.sum_le_sum_of_subset_of_nonneg himage_subset
+    _ = ∑ q ∈ image enc (univ : Finset (Nat.Partition n)), term q := by
+      exact (sum_image henc_inj).symm
+    _ ≤ ∑ q ∈ (range n).pi (fun _ => range (n + 1)), term q := by
+      exact sum_le_sum_of_subset_of_nonneg himage_subset
         (fun q _hq _hnot => by
           dsimp [term]
-          exact Finset.prod_nonneg (fun a _ha => pow_nonneg hz0 _))
-    _ = ∏ i ∈ Finset.range n, ∑ j ∈ Finset.range (n + 1), z ^ ((i + 1) * j) := by
-      rw [Finset.prod_sum]
+          exact prod_nonneg (fun a _ha => pow_nonneg hz0 _))
+    _ = ∏ i ∈ range n, ∑ j ∈ range (n + 1), z ^ ((i + 1) * j) := by
+      rw [prod_sum]
 
 lemma partition_log_bound_x (n : ℕ) {z : ℝ} (hz0 : 0 < z) (hz1 : z < 1) :
-    Real.log (part n) ≤ -((n : ℝ) * Real.log z) + A * z / (1 - z) := by
+    log (part n) ≤ -((n : ℝ) * log z) + A * z / (1 - z) := by
   classical
   have hz0' : 0 ≤ z := hz0.le
   have hcomb := partition_le_truncated_product (n := n) (z := z) hz0'
-  let trunc : ℝ := ∏ i ∈ Finset.range n,
-    ∑ j ∈ Finset.range (n + 1), z ^ ((i + 1) * j)
-  let euler : ℝ := ∏ i ∈ Finset.range n, (1 - z ^ (i + 1))⁻¹
+  let trunc : ℝ := ∏ i ∈ range n,
+    ∑ j ∈ range (n + 1), z ^ ((i + 1) * j)
+  let euler : ℝ := ∏ i ∈ range n, (1 - z ^ (i + 1))⁻¹
   have hleft_pos : 0 < part n * z ^ n := mul_pos (part_pos n) (pow_pos hz0 n)
   have htrunc_pos : 0 < trunc := by
     dsimp [trunc]
-    refine Finset.prod_pos ?_
+    refine prod_pos ?_
     intro i hi
-    refine Finset.sum_pos' ?_ ?_
+    refine sum_pos' ?_ ?_
     · intro j hj
       exact pow_nonneg hz0' _
     · refine ⟨0, by simp, ?_⟩
       simp
   have htrunc_le_euler : trunc ≤ euler := by
     dsimp [trunc, euler]
-    refine Finset.prod_le_prod ?_ ?_
+    refine prod_le_prod ?_ ?_
     · intro i hi
-      refine Finset.sum_nonneg ?_
+      refine sum_nonneg ?_
       intro j hj
       exact pow_nonneg hz0' _
     · intro i hi
       have hbase_lt : z ^ (i + 1) < 1 :=
-        pow_lt_one₀ hz0' hz1 (Nat.succ_ne_zero i)
+        pow_lt_one₀ hz0' hz1 (succ_ne_zero i)
       have hgeom := hasSum_geometric_of_lt_one (pow_nonneg hz0' _) hbase_lt
       have hsumle :
-          (∑ j ∈ Finset.range (n + 1), (z ^ (i + 1)) ^ j)
+          (∑ j ∈ range (n + 1), (z ^ (i + 1)) ^ j)
             ≤ (1 - z ^ (i + 1))⁻¹ := by
-        exact sum_le_hasSum (Finset.range (n + 1))
+        exact sum_le_hasSum (range (n + 1))
           (fun j hj => pow_nonneg (pow_nonneg hz0' _) _) hgeom
       simpa [pow_mul] using hsumle
   have hlog_comb :
-      Real.log (part n * z ^ n) ≤ Real.log trunc :=
-    Real.log_le_log hleft_pos (by simpa [trunc] using hcomb)
-  have hlog_trunc_euler : Real.log trunc ≤ Real.log euler :=
-    Real.log_le_log htrunc_pos htrunc_le_euler
+      log (part n * z ^ n) ≤ log trunc :=
+    log_le_log hleft_pos (by simpa [trunc] using hcomb)
+  have hlog_trunc_euler : log trunc ≤ log euler :=
+    log_le_log htrunc_pos htrunc_le_euler
   have hlog_euler :
-      Real.log euler = ∑ i ∈ Finset.range n, -Real.log (1 - z ^ (i + 1)) := by
+      log euler = ∑ i ∈ range n, -log (1 - z ^ (i + 1)) := by
     dsimp [euler]
-    rw [Real.log_prod]
-    · refine Finset.sum_congr rfl ?_
+    rw [log_prod]
+    · refine sum_congr rfl ?_
       intro i hi
-      rw [Real.log_inv]
+      rw [log_inv]
     · intro i hi
       have hbase_lt : z ^ (i + 1) < 1 :=
-        pow_lt_one₀ hz0' hz1 (Nat.succ_ne_zero i)
+        pow_lt_one₀ hz0' hz1 (succ_ne_zero i)
       exact inv_ne_zero (by linarith)
   have hlog_left :
-      Real.log (part n * z ^ n) = Real.log (part n) + (n : ℝ) * Real.log z := by
-    rw [Real.log_mul (part_pos n).ne' (pow_pos hz0 n).ne']
+      log (part n * z ^ n) = log (part n) + (n : ℝ) * log z := by
+    rw [log_mul (part_pos n).ne' (pow_pos hz0 n).ne']
     rw [Real.log_pow]
   have hmain :
-      Real.log (part n) + (n : ℝ) * Real.log z ≤ A * z / (1 - z) := by
+      log (part n) + (n : ℝ) * log z ≤ A * z / (1 - z) := by
     calc
-      Real.log (part n) + (n : ℝ) * Real.log z
-          = Real.log (part n * z ^ n) := hlog_left.symm
-      _ ≤ Real.log trunc := hlog_comb
-      _ ≤ Real.log euler := hlog_trunc_euler
-      _ = ∑ i ∈ Finset.range n, -Real.log (1 - z ^ (i + 1)) := hlog_euler
+      log (part n) + (n : ℝ) * log z
+          = log (part n * z ^ n) := hlog_left.symm
+      _ ≤ log trunc := hlog_comb
+      _ ≤ log euler := hlog_trunc_euler
+      _ = ∑ i ∈ range n, -log (1 - z ^ (i + 1)) := hlog_euler
       _ ≤ A * z / (1 - z) := finite_partition_log_product_bound hz0 hz1
   linarith
 
 theorem partition_log_upper (n : ℕ) (hn : 0 < n) :
-    Real.log (part n) ≤ 2 * Real.sqrt (A * n) := by
-  let s : ℝ := Real.sqrt (A * (n : ℝ))
+    log (part n) ≤ 2 * sqrt (A * n) := by
+  let s : ℝ := sqrt (A * (n : ℝ))
   let y : ℝ := (n : ℝ) / s
   let z : ℝ := y / (1 + y)
   have hnR_pos : 0 < (n : ℝ) := by exact_mod_cast hn
@@ -595,10 +596,10 @@ theorem partition_log_upper (n : ℕ) (hn : 0 < n) :
   have hs_arg_nonneg : 0 ≤ A * (n : ℝ) := mul_nonneg A_nonneg hnR_nonneg
   have hs_pos : 0 < s := by
     dsimp [s]
-    exact Real.sqrt_pos_of_pos (mul_pos A_pos hnR_pos)
+    exact sqrt_pos_of_pos (mul_pos A_pos hnR_pos)
   have hs_sq : s ^ 2 = A * (n : ℝ) := by
     dsimp [s]
-    exact Real.sq_sqrt hs_arg_nonneg
+    exact sq_sqrt hs_arg_nonneg
   have hy_pos : 0 < y := by
     dsimp [y]
     exact div_pos hnR_pos hs_pos
@@ -617,9 +618,9 @@ theorem partition_log_upper (n : ℕ) (hn : 0 < n) :
     dsimp [z]
     field_simp [hy_pos.ne', show 1 + y ≠ 0 by positivity]
     ring
-  have hneglog : -Real.log z = Real.log (1 + 1 / y) := by
-    rw [← Real.log_inv, hzinv]
-  have hneglog_le : -Real.log z ≤ 1 / y := by
+  have hneglog : -log z = log (1 + 1 / y) := by
+    rw [← log_inv, hzinv]
+  have hneglog_le : -log z ≤ 1 / y := by
     rw [hneglog]
     exact log_one_div_le_self hy_pos
   have hny : (n : ℝ) / y = s := by
@@ -630,9 +631,9 @@ theorem partition_log_upper (n : ℕ) (hn : 0 < n) :
     field_simp [hs_pos.ne']
     rw [← hs_sq]
   have hopt :
-      -((n : ℝ) * Real.log z) + A * z / (1 - z) ≤ 2 * s := by
+      -((n : ℝ) * log z) + A * z / (1 - z) ≤ 2 * s := by
     calc
-      -((n : ℝ) * Real.log z) + A * z / (1 - z)
+      -((n : ℝ) * log z) + A * z / (1 - z)
           = (n : ℝ) * (-Real.log z) + A * (z / (1 - z)) := by ring
       _ ≤ (n : ℝ) * (1 / y) + A * y := by
         rw [hz_ratio]
@@ -646,14 +647,14 @@ theorem partition_log_upper (n : ℕ) (hn : 0 < n) :
 theorem two_sqrt_A_eq (n : ℕ) :
     2 * Real.sqrt (A * n) = Real.pi * Real.sqrt (2 * n / 3) := by
   have hn_nonneg : 0 ≤ (n : ℝ) := by positivity
-  have hleft_nonneg : 0 ≤ 2 * Real.sqrt (A * n) := by positivity
+  have hleft_nonneg : 0 ≤ 2 * sqrt (A * n) := by positivity
   have hright_nonneg : 0 ≤ Real.pi * Real.sqrt (2 * n / 3) := by positivity
   have harg_right : 0 ≤ (2 : ℝ) * n / 3 := by positivity
   have hsq :
       (2 * Real.sqrt (A * n)) ^ 2
         = (Real.pi * Real.sqrt (2 * n / 3)) ^ 2 := by
-    rw [mul_pow, Real.sq_sqrt (mul_nonneg A_nonneg hn_nonneg)]
-    rw [mul_pow, Real.sq_sqrt harg_right]
+    rw [mul_pow, sq_sqrt (mul_nonneg A_nonneg hn_nonneg)]
+    rw [mul_pow, sq_sqrt harg_right]
     simp [A]
     ring
   have habs := (sq_eq_sq_iff_abs_eq_abs
@@ -665,8 +666,8 @@ theorem partition_upper_exp (n : ℕ) :
     part n ≤ Real.exp (Real.pi * Real.sqrt (2 * n / 3)) := by
   by_cases hn : 0 < n
   · have hlog := partition_log_upper n hn
-    have hexp : part n ≤ Real.exp (2 * Real.sqrt (A * n)) :=
-      (Real.log_le_iff_le_exp (part_pos n)).mp hlog
+    have hexp : part n ≤ exp (2 * sqrt (A * n)) :=
+      (log_le_iff_le_exp (part_pos n)).mp hlog
     rw [two_sqrt_A_eq n] at hexp
     exact hexp
   · have hn0 : n = 0 := by omega
@@ -684,8 +685,8 @@ namespace ColoredProof
 
 private theorem noOne_pos {k : ℕ} (hk : 2 ≤ k) : 0 < withoutOnes k := by
   classical
-  apply Finset.card_pos.mpr
-  refine ⟨Nat.Partition.indiscrete k, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩
+  apply card_pos.mpr
+  refine ⟨Nat.Partition.indiscrete k, mem_filter.mpr ⟨mem_univ _, ?_⟩⟩
   simp [Nat.Partition.indiscrete_parts (show k ≠ 0 by omega), show 1 ≠ k by omega]
 
 private theorem central_le {n : ℕ} (hn : 4 ≤ n) :
@@ -694,13 +695,13 @@ private theorem central_le {n : ℕ} (hn : 4 ≤ n) :
   have kpos := noOne_pos (k:=n/2) (by omega)
   have hterm : n.choose (n/2) ≤ colored n := calc
     _ ≤ n.choose (n/2) * withoutOnes (n/2) := Nat.le_mul_of_pos_right _ kpos
-    _ ≤ _ := Finset.single_le_sum (f:=fun k => n.choose k * withoutOnes k)
-      (fun _ _ => Nat.zero_le _) (Finset.mem_range.mpr (by omega))
+    _ ≤ _ := single_le_sum (f:=fun k => n.choose k * withoutOnes k)
+      (fun _ _ => zero_le _) (mem_range.mpr (by omega))
   calc
-    2 ^ n = ∑ k ∈ range (n+1), n.choose k := (Nat.sum_range_choose n).symm
+    2 ^ n = ∑ k ∈ range (n+1), n.choose k := (sum_range_choose n).symm
     _ ≤ ∑ _k ∈ range (n+1), colored n := by
       gcongr with k
-      exact (Nat.choose_le_middle k n).trans hterm
+      exact (choose_le_middle k n).trans hterm
     _ = _ := by simp
 
 private theorem upper (partBound : ∀ n : ℕ, (Fintype.card (Nat.Partition n) : ℝ) ≤
@@ -709,7 +710,7 @@ private theorem upper (partBound : ∀ n : ℕ, (Fintype.card (Nat.Partition n) 
   classical
   have one (k : ℕ) (hk : k ∈ range (n+1)) :
       (withoutOnes k : ℝ) ≤ Real.exp (Real.pi * Real.sqrt (2*n/3)) := by
-    have h : withoutOnes k ≤ Fintype.card (Nat.Partition k) := Finset.card_le_univ _
+    have h : withoutOnes k ≤ Fintype.card (Nat.Partition k) := card_le_univ _
     calc
       (withoutOnes k : ℝ) ≤ Fintype.card (Nat.Partition k) := by exact_mod_cast h
       _ ≤ _ := (partBound k).trans (by
@@ -720,7 +721,7 @@ private theorem upper (partBound : ∀ n : ℕ, (Fintype.card (Nat.Partition n) 
   calc
     _ ≤ ∑ k ∈ range (n+1), (n.choose k : ℝ) * Real.exp (Real.pi * Real.sqrt (2*n/3)) := by
       exact sum_le_sum fun k hk => mul_le_mul_of_nonneg_left (one k hk) (by positivity)
-    _ = _ := by rw [←sum_mul]; congr 1; exact_mod_cast Nat.sum_range_choose n
+    _ = _ := by rw [←sum_mul]; congr 1; exact_mod_cast sum_range_choose n
 
 theorem result (partBound : ∀ n : ℕ, (Fintype.card (Nat.Partition n) : ℝ) ≤
       Real.exp (Real.pi * Real.sqrt (2*n/3))) :
@@ -731,18 +732,18 @@ theorem result (partBound : ∀ n : ℕ, (Fintype.card (Nat.Partition n) : ℝ) 
   have invh : Tendsto (fun n : ℕ => (n:ℝ)⁻¹) atTop (𝓝 0) :=
     tendsto_inv_atTop_zero.comp nh
   have logh : Tendsto (fun n : ℕ => Real.log n / (n:ℝ)) atTop (𝓝 0) := by
-    simpa [Function.comp_def] using (Real.tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero).comp nh
-  have sqh : Tendsto (fun n : ℕ => Real.sqrt (n:ℝ) / n) atTop (𝓝 0) := by
-    apply (tendsto_inv_atTop_zero.comp (Real.tendsto_sqrt_atTop.comp nh)).congr'
+    simpa [Function.comp_def] using (tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero).comp nh
+  have sqh : Tendsto (fun n : ℕ => sqrt (n:ℝ) / n) atTop (𝓝 0) := by
+    apply (tendsto_inv_atTop_zero.comp (tendsto_sqrt_atTop.comp nh)).congr'
     filter_upwards [eventually_ge_atTop 1] with n hn
     have h : (0:ℝ)<n := by exact_mod_cast (show 0<n by omega)
-    have hs := Real.sq_sqrt h.le
-    have hp := Real.sqrt_pos.mpr h
+    have hs := sq_sqrt h.le
+    have hp := sqrt_pos.mpr h
     dsimp [Function.comp_def]
     field_simp
     nlinarith
   have low : Tendsto (fun n : ℕ => Real.log 2 - (Real.log 2*(n:ℝ)⁻¹+Real.log n/n))
-      atTop (𝓝 (Real.log 2)) := by
+      atTop (𝓝 (log 2)) := by
     simpa using (tendsto_const_nhds (x:=Real.log 2)).sub
       (((tendsto_const_nhds (x:=Real.log 2)).mul invh).add logh)
   have high : Tendsto (fun n : ℕ => Real.log 2 +
@@ -758,14 +759,14 @@ theorem result (partBound : ∀ n : ℕ, (Fintype.card (Nat.Partition n) : ℝ) 
         have : 0 < colored n := by
           by_contra! h
           have := central_le hn
-          simp [Nat.eq_zero_of_le_zero h] at this
+          simp [eq_zero_of_le_zero h] at this
         exact_mod_cast this
-      have small := Real.log_le_log (by positivity : 0<(2:ℝ)^n) bound
+      have small := log_le_log (by positivity : 0<(2:ℝ)^n) bound
       rw [Real.log_pow,Real.log_mul (by positivity) posa.ne'] at small
       have hn4 : (4:ℝ) ≤ n := by exact_mod_cast hn
-      have big := Real.log_le_log (by positivity : 0<(n:ℝ)+1)
+      have big := log_le_log (by positivity : 0<(n:ℝ)+1)
         (show (n:ℝ)+1≤2*n by linarith)
-      rw [Real.log_mul (by norm_num) posn.ne'] at big
+      rw [log_mul (by norm_num) posn.ne'] at big
       field_simp [posn.ne']
       linarith
     · filter_upwards [eventually_ge_atTop 4] with n hn
@@ -773,10 +774,10 @@ theorem result (partBound : ∀ n : ℕ, (Fintype.card (Nat.Partition n) : ℝ) 
       have hp : 0 < colored n := by
         by_contra! h
         have := central_le hn
-        simp [Nat.eq_zero_of_le_zero h] at this
-      have bound := Real.log_le_log (by exact_mod_cast hp : (0:ℝ)<colored n) (upper partBound n)
+        simp [eq_zero_of_le_zero h] at this
+      have bound := log_le_log (by exact_mod_cast hp : (0:ℝ)<colored n) (upper partBound n)
       rw [Real.log_mul (by positivity) (by positivity),Real.log_pow,Real.log_exp,
-        show 2*(n:ℝ)/3=(2/3)*n by ring,Real.sqrt_mul (by norm_num)] at bound
+        show 2*(n:ℝ)/3=(2/3)*n by ring,sqrt_mul (by norm_num)] at bound
       field_simp [posn.ne']
       nlinarith
   have den : Tendsto (fun n : ℕ => (Real.log 2*n+Real.pi*Real.sqrt ((n:ℝ)/3)-
@@ -787,14 +788,14 @@ theorem result (partBound : ∀ n : ℕ, (Fintype.card (Nat.Partition n) : ℝ) 
     apply (show Tendsto _ _ (𝓝 (Real.log 2)) from by simpa using alt).congr'
     filter_upwards [eventually_ge_atTop 1] with n hn
     have h : (0:ℝ)<n := by exact_mod_cast (show 0<n by omega)
-    rw [Real.sqrt_div h.le]
+    rw [sqrt_div h.le]
     field_simp <;> ring
-  have nz := (Real.log_pos (by norm_num : (1:ℝ)<2)).ne'
+  have nz := (log_pos (by norm_num : (1:ℝ)<2)).ne'
   apply (show Tendsto _ _ (𝓝 (1:ℝ)) from by simpa [nz] using sandwich.div den nz).congr'
   filter_upwards [eventually_ge_atTop 1] with n hn
   have h : (n:ℝ) ≠ 0 := by exact_mod_cast (show n≠0 by omega)
-  simpa only [Pi.div_apply, Real.sqrt_div (show 0 ≤ (n:ℝ) by positivity)] using
-    div_div_div_cancel_right₀ h (Real.log (colored n))
+  simpa only [Pi.div_apply, sqrt_div (show 0 ≤ (n:ℝ) by positivity)] using
+    div_div_div_cancel_right₀ h (log (colored n))
       (Real.log 2 * n + Real.pi * Real.sqrt ((n:ℝ)/3) - 3*Real.log n/2)
 
 end ColoredProof

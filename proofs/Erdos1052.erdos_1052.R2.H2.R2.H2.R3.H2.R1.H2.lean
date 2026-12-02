@@ -1,30 +1,16 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R2_H2_R3_H2_R1
 import Mathlib
--- Erdos1052.erdos_1052.R2.H2.R2.H2.R3.H2.R1.H2: shorter proof (unused auxiliary lemmas removed)
--- Credit: @yongukpark
+
+/-!
+# Erdos1052.erdos_1052.R2.H2.R2.H2.R3.H2.R1.H2
+
+Shortened from the previously accepted proof by removing declarations it does not use.
+-/
 
 namespace Scratch1052R3H2
 
 open scoped BigOperators ArithmeticFunction.Omega
 open ArithmeticFunction
-
-private lemma odd_prime_factor_of_ordCompl_ne_one {t Y : ℕ}
-    (hoc : ordCompl[2] (1 + t) ≠ 1)
-    (hrough : ¬ ∃ v ∈ Finset.Icc 3 Y, v.Prime ∧ v ∣ 1 + t) :
-    let v := (ordCompl[2] (1 + t)).minFac
-    v.Prime ∧ 3 ≤ v ∧ Y < v ∧ v ∣ ordCompl[2] (1 + t) ∧ v ∣ 1 + t := by
-  intro v
-  have hvP : v.Prime := Nat.minFac_prime hoc
-  have hv_oc : v ∣ ordCompl[2] (1 + t) := Nat.minFac_dvd _
-  have hv_1t : v ∣ 1 + t := dvd_trans hv_oc (Nat.ordCompl_dvd (1 + t) 2)
-  have hnot2 : ¬ 2 ∣ ordCompl[2] (1 + t) := Nat.not_dvd_ordCompl Nat.prime_two (by omega)
-  have hv_ne2 : v ≠ 2 := fun h => hnot2 (h ▸ hv_oc)
-  have hv3 : 3 ≤ v := by have := hvP.two_le; omega
-  have hvY : Y < v := by
-    by_contra hle
-    push Not at hle
-    exact hrough ⟨v, Finset.mem_Icc.mpr ⟨hv3, hle⟩, hvP, hv_1t⟩
-  exact ⟨hvP, hv3, hvY, hv_oc, hv_1t⟩
 
 private lemma prime_dvd_support_of_gt {c a q p : ℕ} {S : Finset ℕ}
     (hc : Odd c) (hq : q ∈ S) (hp : p.Prime) (hgt : max 2 c < p)

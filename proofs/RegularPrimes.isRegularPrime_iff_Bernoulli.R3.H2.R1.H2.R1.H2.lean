@@ -1,22 +1,20 @@
 import OMAReductions.R_RegularPrimes_isRegularPrime_iff_Bernoulli_R3_H2_R1_H2_R1
 
-namespace OMA.RPVander
-
-theorem sq_inj (p : ℕ) [Fact p.Prime] (c d : ℕ) (h1 : c + d < p) (h2 : 0 < c + d)
+theorem q (p : ℕ) [Fact p.Prime] (c d : ℕ) (h1 : c + d < p)
     (h : (c : ZMod p) ^ 2 = (d : ZMod p) ^ 2) : c = d := by
   rcases sq_eq_sq_iff_eq_or_eq_neg.mp h with h | h
   · rw [ZMod.natCast_eq_natCast_iff'] at h
     rwa [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at h
   · have h0 : ((c + d : ℕ) : ZMod p) = 0 := by push_cast; rw [h]; ring
     rw [ZMod.natCast_eq_zero_iff] at h0
-    have := Nat.le_of_dvd h2 h0
+    have := Nat.eq_zero_of_dvd_of_lt h0 h1
     omega
 
-theorem target : ∀ (p : ℕ) [Fact p.Prime], 3 ≤ p →
+theorem t : ∀ (p : ℕ) [Fact p.Prime], 3 ≤ p →
     (Matrix.det (fun j a : Fin ((p - 3) / 2) =>
       ((a.val + 2 : ℕ) : ZMod p) ^ (2 * (j.val + 1)) - 1)) ≠ 0 := by
   intro p _ hp3 hdet
-  set m := (p - 3) / 2 with hm
+  set m := (p - 3) / 2
   obtain ⟨c, hc0, hc⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdet
   let x : Fin m → ZMod p := fun a => ((a.val + 2 : ℕ) : ZMod p) ^ 2
   let w : Fin (m + 1) → ZMod p := Fin.cons 1 x
@@ -26,10 +24,10 @@ theorem target : ∀ (p : ℕ) [Fact p.Prime], 3 ≤ p →
     · rintro ⟨a, ha⟩
       have h1 : ((a.val + 2 : ℕ) : ZMod p) ^ 2 = ((1 : ℕ) : ZMod p) ^ 2 := by
         simpa [x] using ha
-      have := sq_inj p _ _ (by have := a.isLt; omega) (by omega) h1
+      have := q p _ _ (by have := a.isLt; omega) h1
       omega
     · intro a b hab
-      have := sq_inj p _ _ (by have := a.isLt; have := b.isLt; omega) (by omega) hab
+      have := q p _ _ (by have := a.isLt; have := b.isLt; omega) hab
       exact Fin.ext (by omega)
   have hsum : ∀ i : Fin (m + 1), (∑ k : Fin (m + 1), c' k * w k ^ (i : ℕ)) = 0 := by
     intro i
@@ -50,7 +48,5 @@ theorem target : ∀ (p : ℕ) [Fact p.Prime], 3 ≤ p →
   have := congr_fun h0 a.succ
   simpa [c'] using this
 
-end OMA.RPVander
-
 theorem OMA.solution : OMA.R_RegularPrimes_isRegularPrime_iff_Bernoulli_R3_H2_R1_H2_R1.H2 :=
-  OMA.RPVander.target
+  t

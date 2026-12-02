@@ -3,6 +3,7 @@ import Mathlib.Algebra.Polynomial.Degree.Operations
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Data.Nat.Factorial.Basic
+import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Tactic
 
 namespace OMA.P_oeis_a301432
@@ -406,10 +407,8 @@ private lemma hasSum_eulerVal (p : ℕ) :
     have hmul := hgeom.mul_left ((f 0 : ℝ) / ((p : ℝ) + 1))
     have hval : (f 0 : ℝ) / ((p : ℝ) + 1) * (1 - (p : ℝ) / ((p : ℝ) + 1))⁻¹ =
         (eulerVal p 0 f : ℝ) := by
-      have he0 : eulerVal p 0 f = f 0 := by simp [eulerVal, fwdDiff]
-      rw [he0]
-      have h1 : 1 - (p : ℝ) / ((p : ℝ) + 1) = 1 / ((p : ℝ) + 1) := by field_simp; ring
-      rw [h1, one_div, inv_inv, div_mul_cancel₀ _ (ne_of_gt hq)]
+      simp [eulerVal, fwdDiff]
+      field_simp <;> ring
     rw [hval] at hmul
     refine hmul.congr_fun (fun n => ?_)
     rw [hconst n, div_pow, pow_succ]
@@ -428,17 +427,9 @@ private lemma hasSum_eulerVal (p : ℕ) :
       simpa using h
     have hcomb := htele.add (hΔ.mul_left (p : ℝ))
     have hsum_eq : a 0 + (p : ℝ) * (eulerVal p d (Δ f) : ℝ) = (eulerVal p (d + 1) f : ℝ) := by
-      have hrec := eulerVal_rec (p := p) hf
-      have hrec' : eulerVal p (d + 1) f = f 0 + (p : ℝ) * eulerVal p d (Δ f) := by
-        have := eulerVal_succ_of_zero (p := p) (d := d) (f := Δ f) hf
-        -- Directly from `eulerVal_rec` at `d + 1`:
-        have hstep := congr_arg (Int.cast (R := ℝ)) hrec
-        push_cast at hstep
-        rw [this] at hstep
-        exact hstep
-      dsimp [a]
-      simp only [pow_zero, mul_one]
-      exact hrec'.symm
+      have hrec := congrArg (Int.cast (R := ℝ)) (eulerVal_rec (p := p) hf)
+      rw [eulerVal_succ_of_zero (p := p) (d := d) (f := Δ f) hf] at hrec
+      simpa [a] using hrec.symm
     rw [hsum_eq] at hcomb
     refine hcomb.congr_fun (fun n => ?_)
     dsimp [a, Δ]
@@ -457,33 +448,15 @@ private lemma choose_sq_fwdDiff_zero (m : ℕ) :
       _ ≤ ∑ _j ∈ Finset.range m, 2 := by
           refine Finset.sum_le_sum (fun j _ => ?_)
           exact le_trans (Polynomial.natDegree_sub_le _ _) (by simp)
-      _ = 2 * m := by rw [Finset.sum_const, Finset.card_range, smul_eq_mul]; ring
+      _ = 2 * m := by simp [mul_comm]
   have hmul : (fun z : ℤ => (m.factorial : ℤ) * (Nat.choose (z.natAbs ^ 2) m : ℤ)) =
       fun z : ℤ => P.eval z := by
     ext z
     dsimp [P]
     rw [Polynomial.eval_prod]
-    have hnat : (m.factorial : ℤ) * (Nat.choose (z.natAbs ^ 2) m : ℤ) =
-        ((z.natAbs ^ 2).descFactorial m : ℤ) := by
-      exact_mod_cast (Nat.descFactorial_eq_factorial_mul_choose (z.natAbs ^ 2) m).symm
-    rw [hnat]
-    have hdesc : ∀ k : ℕ, ((z.natAbs ^ 2).descFactorial k : ℤ) =
-        ∏ j ∈ Finset.range k, ((z ^ 2 : ℤ) - (j : ℤ)) := by
-      intro k
-      induction k with
-      | zero => simp
-      | succ k ih =>
-        by_cases hle : k ≤ z.natAbs ^ 2
-        · rw [Nat.descFactorial_succ, Finset.prod_range_succ, Nat.cast_mul, ← ih, mul_comm]
-          congr 1
-          rw [Nat.cast_sub hle]; simp
-        · have hzero : (z.natAbs ^ 2).descFactorial (k + 1) = 0 :=
-            Nat.descFactorial_eq_zero_iff_lt.mpr (by omega)
-          rw [hzero, Nat.cast_zero]
-          symm
-          refine Finset.prod_eq_zero (Finset.mem_range.mpr (by omega : z.natAbs ^ 2 < k + 1)) ?_
-          simp
-    simpa [Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C] using hdesc m
+    rw [← Nat.cast_mul, ← Nat.descFactorial_eq_factorial_mul_choose,
+      ← descPochhammer_eval_eq_descFactorial (R := ℤ), descPochhammer_eval_eq_prod_range]
+    simp [Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C]
   have h0 : fwdDiff (2 * m + 1) (fun z : ℤ => (m.factorial : ℤ) * (Nat.choose (z.natAbs ^ 2) m : ℤ)) =
       fun _ => 0 := by
     rw [hmul]; exact fwdDiff_poly_eq_zero P (2 * m) hdeg

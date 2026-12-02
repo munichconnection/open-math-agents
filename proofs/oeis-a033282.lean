@@ -342,27 +342,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a033282.main := by
   intro n k hn hk hkn
   obtain ⟨n', rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
   obtain ⟨k', rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
-  have hchoose_nat :
-      (n' + k' + 2).choose k' * k'.factorial * (n' + 2).factorial =
-        (n' + k' + 2).factorial := by
-    have h := Nat.choose_mul_factorial_mul_factorial (show k' ≤ n' + k' + 2 by omega)
-    rwa [show n' + k' + 2 - k' = n' + 2 by omega] at h
-  have hne1 : ((k' + 1 : ℕ) : ℚ) ≠ 0 := by positivity
-  have hne2 : ((n' + 2).factorial : ℚ) ≠ 0 := by
-    exact_mod_cast Nat.factorial_ne_zero (n' + 2)
-  have hne3 : ((k' + 1).factorial : ℚ) ≠ 0 := by
-    exact_mod_cast Nat.factorial_ne_zero (k' + 1)
   have hchoose_q :
       ((n' + k' + 2).choose k' : ℚ) / ((k' + 1 : ℕ) : ℚ) =
         ((n' + k' + 2).factorial : ℚ) /
           (((n' + 2).factorial : ℚ) * ((k' + 1).factorial : ℚ)) := by
-    have h1 :
-        ((n' + k' + 2).choose k' : ℚ) * (k'.factorial : ℚ) * ((n' + 2).factorial : ℚ) =
-          ((n' + k' + 2).factorial : ℚ) := by exact_mod_cast hchoose_nat
-    have h2 : ((k' + 1).factorial : ℚ) = ((k' + 1 : ℕ) : ℚ) * (k'.factorial : ℚ) := by
-      exact_mod_cast Nat.factorial_succ k'
-    rw [div_eq_div_iff hne1 (mul_ne_zero hne2 hne3), h2]
-    linear_combination ((k' + 1 : ℕ) : ℚ) * h1
+    rw [Nat.cast_choose ℚ (show k' ≤ n' + k' + 2 by omega),
+      show n' + k' + 2 - k' = n' + 2 by omega, Nat.factorial_succ k']
+    push_cast
+    field_simp <;> ring
   let C : ℚ :=
     (-1 : ℚ) ^ (k' + 1) * ((n' + k' + 2).factorial : ℚ) /
       (((n' + 2).factorial : ℚ) * ((k' + 1).factorial : ℚ))
@@ -388,25 +375,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a033282.main := by
         (∏ i ∈ p.parts.toFinset, ((p.parts.count i).factorial : ℚ)) =
           (OMA.S_oeis_a033282_proof.multFact p.parts : ℚ) := by
       simp [OMA.S_oeis_a033282_proof.multFact]
-    have hdiv :
-        (1 : ℚ) / (OMA.S_oeis_a033282_proof.multFact p.parts : ℚ) =
-          ((OMA.S_oeis_a033282_proof.permsOf p.parts).card : ℚ) / ((k' + 1).factorial : ℚ) := by
-      rw [div_eq_div_iff hmf_ne hne3]
-      linarith [hperm_q]
     simp only [OMA.S_oeis_a033282.rev, hcard, hmf_cast,
       show n' + 1 + (k' + 1) = n' + k' + 2 by omega,
       show n' + 1 + 1 = n' + 2 by omega]
-    calc
-      (-1 : ℚ) ^ (k' + 1) * ((n' + k' + 2).factorial : ℚ) /
-          (((n' + 2).factorial : ℚ) * (OMA.S_oeis_a033282_proof.multFact p.parts : ℚ))
-        = ((-1 : ℚ) ^ (k' + 1) * ((n' + k' + 2).factorial : ℚ) / ((n' + 2).factorial : ℚ)) *
-            (1 / (OMA.S_oeis_a033282_proof.multFact p.parts : ℚ)) := by ring
-      _ = ((-1 : ℚ) ^ (k' + 1) * ((n' + k' + 2).factorial : ℚ) / ((n' + 2).factorial : ℚ)) *
-            (((OMA.S_oeis_a033282_proof.permsOf p.parts).card : ℚ) /
-              ((k' + 1).factorial : ℚ)) := by rw [hdiv]
-      _ = C * ((OMA.S_oeis_a033282_proof.permsOf p.parts).card : ℚ) := by
-            dsimp only [C]
-            ring
+    dsimp only [C]
+    field_simp
+    linear_combination -hperm_q
   rw [Finset.sum_congr rfl hrev_eq, ← Finset.mul_sum, ← Nat.cast_sum,
     ← OMA.S_oeis_a033282_proof.card_compList_eq_sum_permsOf,
     OMA.S_oeis_a033282_proof.card_compList_succ]

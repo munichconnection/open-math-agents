@@ -1,13 +1,11 @@
 import OMAStatements.S_mo_435850
 
--- Same recurrence; simplify both equal-value indices at their point of use.
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_435850.main) := by
   intro h
-  let a (i : ℕ) : ℤ := (i / 2 : ℕ)
-  obtain ⟨M, r, _, ⟨i, hi⟩, hs⟩ := h 3 ![-1, 1, 1] a (by decide) (Or.inr rfl)
-    (by intro i; simp [Fin.sum_univ_succ, a]; omega) 2 (by decide)
-  have := hs (2 * (i / 2)) (2 * (i / 2) + 1)
-    (by convert hi using 1; dsimp [a]; omega)
-    (by convert hi using 1; dsimp [a]; omega)
-  unfold Nat.ModEq at this
+  obtain ⟨M, r, _, ⟨i, hi⟩, hf⟩ :=
+    h 2 ![1, 0] (fun i => (i % 2 : ℕ)) (by decide) (Or.inl rfl)
+      (fun i => by simp [Fin.sum_univ_two, Nat.add_mod]) 3 (by decide)
+  have hj : Int.ModEq (M : ℤ) ((i + 2) % 2 : ℕ) r := by simpa [Nat.add_mod] using hi
+  have e := hf i (i + 2) hi hj
+  unfold Nat.ModEq at e
   omega

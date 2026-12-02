@@ -3,6 +3,8 @@ import Mathlib
 import Mathlib.RingTheory.PowerSeries.Derivative
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.Tactic
+-- oeis-a155858: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 /-!
 # A factorial-binomial recurrence
@@ -246,60 +248,6 @@ def pascalKernel (a : ℕ) : ℤ → ℤ
   | Int.ofNat k => ((a+k).choose k : ℤ)
   | Int.negSucc _ => 0
 
-theorem pascal_back (a : ℕ) (k : ℤ) :
-    pascalKernel (a+1) k - pascalKernel (a+1) (k-1) = pascalKernel a k := by
-  cases k with
-  | negSucc k => rfl
-  | ofNat k =>
-    cases k with
-    | zero => rw [show Int.ofNat 0 - 1 = Int.negSucc 0 by decide]; simp [pascalKernel]
-    | succ k =>
-      rw [show Int.ofNat (k+1) - 1 = Int.ofNat k by change ((k+1 : ℕ):ℤ)-1 = (k:ℤ); omega]
-      change (((a+1+(k+1)).choose (k+1) : ℕ) : ℤ) - ((a+1+k).choose k : ℕ) = ((a+(k+1)).choose (k+1) : ℕ)
-      rw [show a+1+(k+1) = (a+1+k)+1 by omega, Nat.choose_succ_succ, Nat.cast_add,
-        show a+(k+1) = a+1+k by omega]
-      ring
-
-theorem pascal_moment (a : ℕ) (k : ℤ) :
-    k * pascalKernel a k = (a+k)*pascalKernel a (k-1) := by
-  cases k with
-  | negSucc k => change _ * 0 = _ * 0; simp
-  | ofNat k =>
-    cases k with
-    | zero => rw [show Int.ofNat 0 - 1 = Int.negSucc 0 by decide]; simp [pascalKernel]
-    | succ k =>
-      rw [show Int.ofNat (k+1) - 1 = Int.ofNat k by change ((k+1 : ℕ):ℤ)-1 = (k:ℤ); omega]
-      change ((k+1 : ℕ) : ℤ)*((a+(k+1)).choose (k+1) : ℕ) =
-        ((a:ℤ)+(k+1 : ℕ))*((a+k).choose k : ℕ)
-      exact_mod_cast (show (k+1)*(a+(k+1)).choose (k+1) = (a+(k+1))*(a+k).choose k by
-        simpa only [Nat.add_assoc, Nat.mul_comm] using (Nat.add_one_mul_choose_eq (a+k) k).symm)
-
-theorem pascal_second (a : ℕ) (k : ℤ) :
-    pascalKernel (a+2) k - 2*pascalKernel (a+2) (k-1) + pascalKernel (a+2) (k-2) =
-    pascalKernel a k := by
-  have h1 := pascal_back (a+1) k
-  have h2 := pascal_back (a+1) (k-1)
-  have h3 := pascal_back a k
-  rw [show k-1-1 = k-2 by ring] at h2
-  linarith
-
-/-- Pointwise cancellation for the sixth-order recurrence, after extracting the
-common factorial. Here the factorial index in its even shifts is `b+1`. -/
-theorem pascal_local (b : ℕ) (k : ℤ) :
-    (b+1 : ℤ)*(pascalKernel (2*b+2) k + pascalKernel (2*b+2) (k-1)
-      -5*pascalKernel (2*b+2) (k-2) +3*pascalKernel (2*b+2) (k-3)) =
-    (b+1+2*k)*pascalKernel (2*b) k - (b+1+2*k-4)*pascalKernel (2*b) (k-1) := by
-  have h0 := pascal_second (2*b) k
-  have h1 := pascal_second (2*b) (k-1)
-  rw [show k-1-1 = k-2 by ring, show k-1-2 = k-3 by ring] at h1
-  have hb := pascal_moment (2*b) k
-  push_cast at hb
-  calc
-    _ = (b+1 : ℤ)*(pascalKernel (2*b) k + 3*pascalKernel (2*b) (k-1)) := by
-      congr 1
-      linarith
-    _ = _ := by linear_combination -2 * hb
-
 end Fact155
 
 namespace Fact155
@@ -311,114 +259,10 @@ def factorialBlock : ℤ → ℤ → ℤ
 
 def diagonalTerm (v k : ℤ) := factorialBlock (v-2*k) k
 
-theorem kernel_zero_row (k : ℤ) (hk : 0 ≤ k) : pascalKernel 0 k = 1 := by
-  cases k with
-  | ofNat k => simp [pascalKernel]
-  | negSucc k => omega
-
-theorem factorial_local (j k : ℤ) (hn : 6 ≤ j+2*k) :
-    factorialBlock j k + factorialBlock j (k-1) - 5*factorialBlock j (k-2) + 3*factorialBlock j (k-3) =
-    (j+2*k)*factorialBlock (j-1) k - (j+2*k-4)*factorialBlock (j-1) (k-1) := by
-  cases j with
-  | negSucc j => change 0+0-5*0+3*0 = _*0-_*0; ring
-  | ofNat j =>
-    cases j with
-    | zero =>
-      rw [show Int.ofNat 0 - 1 = Int.negSucc 0 by decide]
-      change 6 ≤ 0+2*k at hn
-      have hk : 3 ≤ k := by omega
-      simp only [factorialBlock, Nat.factorial_zero, Nat.cast_one, one_mul,
-        kernel_zero_row k (by omega),kernel_zero_row (k-1) (by omega),
-        kernel_zero_row (k-2) (by omega),kernel_zero_row (k-3) (by omega),mul_zero]
-      norm_num
-    | succ b =>
-      rw [show Int.ofNat (b+1)-1 = Int.ofNat b by change ((b+1 : ℕ):ℤ)-1 = (b:ℤ); omega]
-      simp only [factorialBlock, Nat.mul_succ, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one, Int.ofNat_eq_natCast]
-      linear_combination (b.factorial : ℤ) * pascal_local b k
-
-theorem diagonal_local (v k : ℤ) (hv : 6 ≤ v) :
-    diagonalTerm v k - v*diagonalTerm (v-1) k + diagonalTerm (v-2) (k-1) +
-    (v-4)*diagonalTerm (v-3) (k-1) - 5*diagonalTerm (v-4) (k-2) +
-    3*diagonalTerm (v-6) (k-3) = 0 := by
-  have h := factorial_local (v-2*k) k (by omega)
-  unfold diagonalTerm
-  rw [show v-2-2*(k-1) = v-2*k by ring, show v-4-2*(k-2) = v-2*k by ring,
-    show v-6-2*(k-3) = v-2*k by ring, show v-1-2*k=v-2*k-1 by ring,
-    show v-3-2*(k-1)=v-2*k-1 by ring]
-  linear_combination h
-
-theorem diagonal_low (v k : ℤ) (hk : k < 0) : diagonalTerm v k = 0 := by
-  unfold diagonalTerm
-  cases v-2*k with
-  | negSucc j => rfl
-  | ofNat j => cases k with
-    | ofNat z => change (z:ℤ) < 0 at hk; omega
-    | negSucc z => simp [factorialBlock,pascalKernel]
-
-theorem diagonal_high (v k : ℕ) (hk : v < 2*k) : diagonalTerm v k = 0 := by
-  unfold diagonalTerm
-  obtain ⟨j,hj⟩ : ∃ j, (v:ℤ)-2*k = Int.negSucc j := by
-    cases h : (v:ℤ)-2*k with
-    | negSucc j => exact ⟨j,rfl⟩
-    | ofNat j => change (v:ℤ)-2*k=(j:ℤ) at h; omega
-  rw [hj]
-  rfl
-
-theorem diagonal_in_range (v k : ℕ) (hk : 2*k ≤ v) :
-    diagonalTerm v k = ((2*v-3*k).choose k : ℤ) * ((v-2*k).factorial : ℤ) := by
-  unfold diagonalTerm
-  rw [show (v:ℤ)-2*k = Int.ofNat (v-2*k) by change _ = ((v-2*k : ℕ):ℤ); omega]
-  change ((v-2*k).factorial : ℤ) * ((2*(v-2*k)+k).choose k : ℤ) = _
-  rw [show 2*(v-2*k)+k = 2*v-3*k by omega, mul_comm]
-
-theorem sum_diagonal (v M s : ℕ) (hh : v/2+s ≤ M) :
-    (∑ k ∈ Finset.range (M+1), diagonalTerm v ((k:ℤ)-s)) = OMA.S_oeis_a155858.a v := by
-  rw [show M+1 = s+(M+1-s) by omega, Finset.sum_range_add]
-  have hz : (∑ k ∈ Finset.range s, diagonalTerm v ((k:ℤ)-s)) = 0 := by
-    apply Finset.sum_eq_zero
-    intro k hk
-    exact diagonal_low _ _ (by have := Finset.mem_range.mp hk; omega)
-  simp only [hz, zero_add, Nat.cast_add, add_sub_cancel_left]
-  unfold OMA.S_oeis_a155858.a
-  calc
-    _ = ∑ k ∈ Finset.range (v/2+1), diagonalTerm v k := by
-      symm
-      apply Finset.sum_subset (Finset.range_mono (by omega))
-      intro k _ hk
-      exact diagonal_high _ _ (by have := Finset.mem_range.not.mp hk; omega)
-    _ = _ := Finset.sum_congr rfl (fun k hk => diagonal_in_range _ _ (by have := Finset.mem_range.mp hk; omega))
-
 end Fact155
 
 namespace Fact155
 open OMA.S_oeis_a155858
-
-/-- Pascal cancellation gives a sixth-order homogeneous recurrence. -/
-theorem six (v : ℕ) (hv : 6 ≤ v) :
-    a v - (v:ℤ)*a (v-1) + a (v-2) + ((v:ℤ)-4)*a (v-3) -5*a (v-4)+3*a (v-6) = 0 := by
-  have h := Finset.sum_eq_zero (s:=Finset.range (v+1))
-    (fun (k : ℕ) _ => diagonal_local (v:ℤ) (k:ℤ) (by exact_mod_cast hv))
-  simp only [Finset.sum_add_distrib,Finset.sum_sub_distrib,← Finset.mul_sum] at h
-  have h0 := sum_diagonal v v 0 (by omega)
-  have h1 := sum_diagonal (v-1) v 0 (by omega)
-  simp only [Nat.cast_zero,sub_zero] at h0 h1
-  have h2 := sum_diagonal (v-2) v 1 (by omega)
-  have h3 := sum_diagonal (v-3) v 1 (by omega)
-  have h4 := sum_diagonal (v-4) v 2 (by omega)
-  have h6 := sum_diagonal (v-6) v 3 (by omega)
-  norm_num only [Nat.cast_one, Nat.cast_ofNat] at h2 h3 h4 h6
-  rw [show (v:ℤ)-1 = ((v-1:ℕ):ℤ) by omega, show (v:ℤ)-2 = ((v-2:ℕ):ℤ) by omega,
-    show (v:ℤ)-3 = ((v-3:ℕ):ℤ) by omega, show (v:ℤ)-4 = ((v-4:ℕ):ℤ) by omega,
-    show (v:ℤ)-6 = ((v-6:ℕ):ℤ) by omega,
-    h0,h1,h2,h3,h4,h6] at h
-  simpa only [Nat.cast_sub (by omega : 4≤v), Nat.cast_ofNat] using h
-
-theorem seven (v : ℕ) (hv : 7 ≤ v) :
-    a v - ((v:ℤ)-1)*a (v-1) - ((v:ℤ)-2)*a (v-2) + ((v:ℤ)-3)*a (v-3) +
-    ((v:ℤ)-10)*a (v-4)-5*a (v-5)+3*a (v-6)+3*a (v-7)=0 := by
-  have lo := six (v-1) (by omega)
-  simp only [Nat.sub_sub, Nat.cast_sub (by omega : 1≤v), Nat.cast_one] at lo
-  linear_combination six v (by omega) + lo
 
 end Fact155
 

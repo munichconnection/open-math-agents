@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a282031
 import Mathlib
 
+open OMA.S_oeis_a282031
+
 namespace OMA.S_oeis_a282031
 
 theorem key (d : ℕ) :
@@ -21,12 +23,12 @@ end OMA.S_oeis_a282031
 theorem OMA.solution : type_of% @OMA.S_oeis_a282031.main := by
   intro n
   by_cases hn : n = 0
-  · subst hn; simp [OMA.S_oeis_a282031.A122858, OMA.S_oeis_a282031.A229616, OMA.S_oeis_a282031.A282031]
-  · simp only [OMA.S_oeis_a282031.A122858, OMA.S_oeis_a282031.A229616, OMA.S_oeis_a282031.A282031, hn, if_false]
+  · subst hn; simp [A122858, A229616, A282031]
+  · simp only [A122858, A229616, A282031, hn, if_false]
     have : ∀ d ∈ n.divisors,
-        -3 * (-8 * ((-1 : ℤ) ^ d * (d : ℤ))) - (-12 * (OMA.S_oeis_a282031.weight229616 d * (d : ℤ))) +
+        -3 * (-8 * ((-1 : ℤ) ^ d * (d : ℤ))) - (-12 * (weight229616 d * (d : ℤ))) +
         4 * (3 * ((if d % 3 = 0 then (-2 : ℤ) else 1) * (d : ℤ))) = 0 :=
-      fun d _ => OMA.S_oeis_a282031.key d
+      fun d _ => key d
     have h := Finset.sum_eq_zero this
     simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum] at h
     linarith

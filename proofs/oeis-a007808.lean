@@ -25,161 +25,45 @@ private lemma a007808_closed_form :
       (a007808 n : ℝ) = (n.factorial : ℝ) * (n : ℝ) * (partialExp n - 2) + 1 := by
   have hboth : ∀ n : ℕ, 1 ≤ n →
       (a007808 n : ℝ) = (n.factorial : ℝ) * (n : ℝ) * (partialExp n - 2) + 1 ∧
-      (∑ j ∈ Finset.Icc 1 n, (a007808 j : ℝ)) =
+      (∑ j ∈ Finset.range n, (a007808 (j + 1) : ℝ)) =
         ((n + 1).factorial : ℝ) * (partialExp n - 2) + 1 := by
     intro n hn
     induction n with
     | zero => omega
     | succ k ih =>
       cases k with
-      | zero =>
-        constructor
-        · simp [a007808, partialExp, Finset.sum_range_succ, Nat.factorial]; norm_num
-        · simp [a007808, partialExp, Finset.sum_range_succ, Nat.factorial]; norm_num
+      | zero => norm_num [a007808, partialExp, Finset.sum_range_succ]
       | succ m =>
         obtain ⟨iha, ihs⟩ := ih (by omega)
-        have hrec : (a007808 (m + 2) : ℝ) =
-            ((m + 2 : ℕ) : ℝ) * (a007808 (m + 1) : ℝ) + ∑ j ∈ Finset.Icc 1 (m + 1), (a007808 j : ℝ) := by
-          have hsum_fin : (∑ j : Fin (m + 1), a007808 (j.val + 1)) =
-              ∑ j ∈ Finset.Icc 1 (m + 1), a007808 j := by
-            refine Finset.sum_bij (fun j _ => j.val + 1) ?_ ?_ ?_ ?_
-            · intro j _
-              simp only [Finset.mem_Icc]
-              have := j.isLt; omega
-            · intro j₁ _ j₂ _ h
-              ext; omega
-            · intro b hb
-              simp only [Finset.mem_Icc] at hb
-              exact ⟨⟨b - 1, by omega⟩, Finset.mem_univ _, by dsimp; omega⟩
-            · intro _ _; rfl
-          have hnat : a007808 (m + 2) = (m + 2) * a007808 (m + 1) + ∑ j ∈ Finset.Icc 1 (m + 1), a007808 j := by
-            rw [a007808, hsum_fin]
-          exact_mod_cast hnat
         have ha_new : (a007808 (m + 2) : ℝ) =
             ((m + 2).factorial : ℝ) * ((m + 2 : ℕ) : ℝ) * (partialExp (m + 2) - 2) + 1 := by
-          rw [hrec, iha, ihs, partialExp_succ (m + 1)]
-          have hf : ((m + 2).factorial : ℝ) = ((m + 2 : ℕ) : ℝ) * ((m + 1).factorial : ℝ) := by
-            exact_mod_cast Nat.factorial_succ (m + 1)
-          have hfnz : ((m + 2).factorial : ℝ) ≠ 0 := by positivity
-          have hf1nz : ((m + 1).factorial : ℝ) ≠ 0 := by positivity
-          rw [hf]
-          field_simp
+          rw [a007808, Fin.sum_univ_eq_sum_range (fun j => a007808 (j + 1))]
           push_cast
+          rw [iha, ihs, partialExp_succ (m + 1), Nat.factorial_succ (m + 1)]
+          push_cast
+          field_simp
           ring
         refine ⟨ha_new, ?_⟩
-        have hIcc : Finset.Icc 1 (m + 2) = insert (m + 2) (Finset.Icc 1 (m + 1)) := by
-          ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-        rw [hIcc, Finset.sum_insert (by simp), ha_new, ihs]
-        have hf2 : ((m + 2).factorial : ℝ) = ((m + 2 : ℕ) : ℝ) * ((m + 1).factorial : ℝ) := by
-          exact_mod_cast Nat.factorial_succ (m + 1)
-        have hf3 : ((m + 3).factorial : ℝ) = ((m + 3 : ℕ) : ℝ) * ((m + 2).factorial : ℝ) := by
-          exact_mod_cast Nat.factorial_succ (m + 2)
-        have hpe : partialExp (m + 2) = partialExp (m + 1) + 1 / ((m + 2).factorial : ℝ) :=
-          partialExp_succ (m + 1)
-        rw [hf3, hpe]
-        have hfnz : ((m + 2).factorial : ℝ) ≠ 0 := by positivity
-        field_simp
+        rw [Finset.sum_range_succ, ha_new, ihs, partialExp_succ (m + 1), Nat.factorial_succ (m + 2),
+          Nat.factorial_succ (m + 1)]
         push_cast
+        field_simp
         ring
   exact fun n hn => (hboth n hn).1
 
-/-! ### Part 1: `round(n! * n * (e - 2)) = a(n)` for `n ≥ 1` -/
-
-private lemma exp_one_sub_partialExp_bounds (n : ℕ) (hn : 1 ≤ n) :
-    1 / ((n + 1).factorial : ℝ) < Real.exp 1 - partialExp n ∧
-    Real.exp 1 - partialExp n ≤ ((n + 2 : ℝ) / (n + 1 : ℝ)) * (1 / ((n + 1).factorial : ℝ)) := by
-  have hexp : HasSum (fun k : ℕ => (1 : ℝ) / (k.factorial : ℝ)) (Real.exp 1) := by
-    have h := NormedSpace.expSeries_div_hasSum_exp (𝔸 := ℝ) (1 : ℝ)
-    simpa [Real.exp_eq_exp_ℝ] using h
-  have hshift : HasSum (fun j : ℕ => (1 : ℝ) / ((n + 1 + j).factorial : ℝ))
-      (Real.exp 1 - partialExp n) := by
-    have hexp' : HasSum (fun k : ℕ => (1 : ℝ) / (k.factorial : ℝ))
-        ((Real.exp 1 - partialExp n) + ∑ i ∈ Finset.range (n + 1), (1 : ℝ) / (i.factorial : ℝ)) := by
-      simpa [partialExp] using hexp
-    exact ((hasSum_nat_add_iff (n + 1)).mpr hexp').congr_fun (fun j => by rw [Nat.add_comm])
-  constructor
-  · have h01 : (1 : ℝ) / ((n + 1).factorial : ℝ) <
-        ∑ j ∈ Finset.range 2, (1 : ℝ) / ((n + 1 + j).factorial : ℝ) := by
-      rw [Finset.sum_range_succ, Finset.sum_range_one]
-      have hpos : (0 : ℝ) < 1 / ((n + 1 + 1).factorial : ℝ) := by positivity
-      linarith
-    have hle : ∑ j ∈ Finset.range 2, (1 : ℝ) / ((n + 1 + j).factorial : ℝ) ≤
-        Real.exp 1 - partialExp n :=
-      sum_le_hasSum (Finset.range 2) (fun _ _ => by positivity) hshift
-    linarith
-  · have hterm : ∀ j : ℕ, (1 : ℝ) / ((n + 1 + j).factorial : ℝ) ≤
-        (1 / ((n + 1).factorial : ℝ)) * ((1 : ℝ) / (n + 2 : ℝ)) ^ j := by
-      intro j
-      have hfac : ((n + 1).factorial : ℝ) * (n + 2 : ℝ) ^ j ≤ ((n + 1 + j).factorial : ℝ) := by
-        induction j with
-        | zero => simp
-        | succ m ihm =>
-          rw [pow_succ, ← mul_assoc]
-          conv_rhs => rw [show n + 1 + (m + 1) = (n + 1 + m) + 1 by omega, Nat.factorial_succ, Nat.cast_mul]
-          have hle : (n + 2 : ℝ) ≤ ((n + 1 + m + 1 : ℕ) : ℝ) := by push_cast; linarith
-          calc ((n + 1).factorial : ℝ) * (n + 2 : ℝ) ^ m * (n + 2 : ℝ)
-              ≤ ((n + 1 + m).factorial : ℝ) * (n + 2 : ℝ) :=
-                mul_le_mul_of_nonneg_right ihm (by positivity)
-            _ ≤ ((n + 1 + m).factorial : ℝ) * ((n + 1 + m + 1 : ℕ) : ℝ) :=
-                mul_le_mul_of_nonneg_left hle (by positivity)
-            _ = ((n + 1 + m + 1 : ℕ) : ℝ) * ((n + 1 + m).factorial : ℝ) := mul_comm _ _
-      rw [one_div_pow, one_div_mul_one_div, div_le_div_iff₀ (by positivity) (by positivity)]
-      linarith
-    have hgeom : HasSum (fun j : ℕ => (1 / ((n + 1).factorial : ℝ)) * ((1 : ℝ) / (n + 2 : ℝ)) ^ j)
-        ((1 / ((n + 1).factorial : ℝ)) * (1 - 1 / (n + 2 : ℝ))⁻¹) := by
-      have hg := hasSum_geometric_of_lt_one (by positivity : (0 : ℝ) ≤ 1 / (n + 2 : ℝ))
-        (by rw [div_lt_one (by positivity)]; linarith)
-      exact hg.mul_left _
-    have hle := hasSum_le hterm hshift hgeom
-    have hval : (1 / ((n + 1).factorial : ℝ)) * (1 - 1 / (n + 2 : ℝ))⁻¹ =
-        ((n + 2 : ℝ) / (n + 1 : ℝ)) * (1 / ((n + 1).factorial : ℝ)) := by
-      have h1 : (n + 2 : ℝ) ≠ 0 := by positivity
-      have h1m : 1 - 1 / (n + 2 : ℝ) = (n + 1 : ℝ) / (n + 2 : ℝ) := by
-        field_simp; ring
-      rw [h1m, inv_div]; ring
-    linarith
+/-! ### Part 1: `round(n! * n * (e - 2)) = a(n)` for `n ≥ 1`, from the standard two-sided bounds
+`1/(n+1)! ≤ e - partialExp n ≤ (n+2)/((n+1)! (n+1))`. -/
 
 private lemma round_formula (n : ℕ) (hn : 1 ≤ n) :
     round ((n.factorial : ℝ) * (n : ℝ) * (Real.exp 1 - 2)) = (a007808 n : ℤ) := by
-  have hcl := a007808_closed_form n hn
-  obtain ⟨hlo, hhi⟩ := exp_one_sub_partialExp_bounds n hn
-  have hdiff : (n.factorial : ℝ) * (n : ℝ) * (Real.exp 1 - 2) - (a007808 n : ℝ) =
-      (n.factorial : ℝ) * (n : ℝ) * (Real.exp 1 - partialExp n) - 1 := by
-    rw [hcl]; ring
-  have hfac : ((n + 1).factorial : ℝ) = ((n + 1 : ℕ) : ℝ) * (n.factorial : ℝ) := by
-    exact_mod_cast Nat.factorial_succ n
-  have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
-  have hf_pos : (0 : ℝ) < (n.factorial : ℝ) := by positivity
-  have hlow_term : (n : ℝ) / ((n : ℝ) + 1) < (n.factorial : ℝ) * (n : ℝ) * (Real.exp 1 - partialExp n) := by
-    have h1 := mul_lt_mul_of_pos_left hlo (mul_pos hf_pos hn_pos)
-    have heq : (n.factorial : ℝ) * (n : ℝ) * (1 / ((n + 1).factorial : ℝ)) = (n : ℝ) / ((n : ℝ) + 1) := by
-      rw [hfac]; push_cast; field_simp
-    linarith
-  have hhigh_term : (n.factorial : ℝ) * (n : ℝ) * (Real.exp 1 - partialExp n) ≤
-      (n : ℝ) * ((n : ℝ) + 2) / ((n : ℝ) + 1) ^ 2 := by
-    have h1 := mul_le_mul_of_nonneg_left hhi (mul_pos hf_pos hn_pos).le
-    have heq : (n.factorial : ℝ) * (n : ℝ) * (((n + 2 : ℝ) / (n + 1 : ℝ)) * (1 / ((n + 1).factorial : ℝ))) =
-        (n : ℝ) * ((n : ℝ) + 2) / ((n : ℝ) + 1) ^ 2 := by
-      rw [hfac]; push_cast; field_simp
-    linarith
-  have hlt1 : (n : ℝ) * ((n : ℝ) + 2) / ((n : ℝ) + 1) ^ 2 < 1 := by
-    rw [div_lt_one (by positivity)]; nlinarith
-  have hgt_half : (1 : ℝ) / 2 < (n.factorial : ℝ) * (n : ℝ) * (Real.exp 1 - partialExp n) := by
-    by_cases hn1 : n = 1
-    · subst hn1
-      have he : (2.7182818283 : ℝ) < Real.exp 1 := Real.exp_one_gt_d9
-      have hpe1 : partialExp 1 = 2 := by simp [partialExp, Finset.sum_range_succ, Nat.factorial]; norm_num
-      rw [hpe1]; norm_num; linarith
-    · have hn2 : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast (by omega : 2 ≤ n)
-      have h23 : (1 : ℝ) / 2 < (n : ℝ) / ((n : ℝ) + 1) := by
-        rw [div_lt_div_iff₀ (by norm_num) (by positivity)]; linarith
-      linarith
-  rw [round_eq]
-  have hfl : ⌊(n.factorial : ℝ) * (n : ℝ) * (Real.exp 1 - 2) + 1 / 2⌋ = (a007808 n : ℤ) := by
-    rw [Int.floor_eq_iff]
-    push_cast
-    constructor <;> linarith
-  exact hfl
+  have h1 := Real.sum_le_exp_of_nonneg zero_le_one (n + 2)
+  have h2 := Real.exp_bound' zero_le_one le_rfl n.succ_pos
+  simp only [one_pow, Finset.sum_range_succ _ (n + 1), Nat.factorial_succ] at h1 h2
+  rw [round_eq, Int.floor_eq_iff]
+  have : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  push_cast [a007808_closed_form n hn, partialExp] at *
+  field_simp at h1 h2
+  constructor <;> nlinarith [Real.exp_pos 1, Nat.factorial_pos n]
 
 /-! ### Part 2: E.g.f. `∑ a(n)/n! * x^n = 1 + (-(x^2 + 1) * exp(-x) + 1) * exp(x) / (-1 + x)^2` -/
 
@@ -190,62 +74,23 @@ private lemma egf_formula (x : ℝ) (hx : |x| < 1) :
     have := abs_lt.mp hx; linarith
   have htarget : 1 + (-(x ^ 2 + 1) * Real.exp (-x) + 1) * Real.exp x / (-1 + x) ^ 2 =
       Real.exp x * (1 / (1 - x) ^ 2) - (1 + x ^ 2) * (1 / (1 - x) ^ 2) + 1 := by
-    have hexp_inv : Real.exp (-x) * Real.exp x = 1 := by
-      rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
-    have hsq : (-1 + x) ^ 2 = (1 - x) ^ 2 := by ring
-    rw [hsq]
-    have hne : (1 - x) ^ 2 ≠ 0 := pow_ne_zero 2 h1mx_ne
+    rw [Real.exp_neg, show (-1 + x) ^ 2 = (1 - x) ^ 2 by ring]
     field_simp
-    calc _ = (1 - x) ^ 2 - (x ^ 2 + 1) * (Real.exp (-x) * Real.exp x) + Real.exp x := by ring
-      _ = (1 - x) ^ 2 - (x ^ 2 + 1) * 1 + Real.exp x := by rw [hexp_inv]
-      _ = Real.exp x - (1 + x ^ 2) + (1 - x) ^ 2 := by ring
+    ring
   rw [htarget]
-  have hCauchyMul : ∀ {f g : ℕ → ℝ} {a b : ℝ},
-      Summable (fun k => ‖f k‖) → Summable (fun k => ‖g k‖) →
-      HasSum f a → HasSum g b →
-      HasSum (fun n => ∑ p ∈ Finset.antidiagonal n, f p.1 * g p.2) (a * b) := by
-    intro f g a b hf_abs hg_abs hf hg
-    have hs := (summable_norm_sum_mul_antidiagonal_of_summable_norm hf_abs hg_abs).of_norm
-    have heq := tsum_mul_tsum_eq_tsum_sum_antidiagonal_of_summable_norm hf_abs hg_abs
-    rw [hf.tsum_eq, hg.tsum_eq] at heq
-    rw [heq]
-    exact hs.hasSum
   have hExp : HasSum (fun k : ℕ => x ^ k / (k.factorial : ℝ)) (Real.exp x) := by
-    have h := NormedSpace.expSeries_div_hasSum_exp (𝔸 := ℝ) x
-    simpa [Real.exp_eq_exp_ℝ] using h
-  have hExp_summable : Summable (fun k : ℕ => ‖x ^ k / (k.factorial : ℝ)‖) := by
-    have h := (NormedSpace.expSeries_div_hasSum_exp (𝔸 := ℝ) |x|).summable
-    refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun k => ?_) h
-    have hkf : |(k.factorial : ℝ)| = (k.factorial : ℝ) := abs_of_nonneg (Nat.cast_nonneg _)
-    rw [norm_div, norm_pow, Real.norm_eq_abs, Real.norm_eq_abs, hkf]
-  have hGeom : HasSum (fun k : ℕ => x ^ k) (1 - x)⁻¹ := hasSum_geometric_of_abs_lt_one hx
-  have hGeom_abs : Summable (fun k : ℕ => ‖x ^ k‖) := by
-    have h := (hasSum_geometric_of_lt_one (abs_nonneg x) hx).summable
-    simpa [norm_pow, Real.norm_eq_abs] using h
+    simpa [Real.exp_eq_exp_ℝ] using NormedSpace.expSeries_div_hasSum_exp (𝔸 := ℝ) x
   have hInvSq : HasSum (fun k : ℕ => ((k + 1 : ℕ) : ℝ) * x ^ k) (1 / (1 - x) ^ 2) := by
-    have hprod := hCauchyMul hGeom_abs hGeom_abs hGeom hGeom
-    have hsum_eq : ∀ n : ℕ, ∑ p ∈ Finset.antidiagonal n, x ^ p.1 * x ^ p.2 = ((n + 1 : ℕ) : ℝ) * x ^ n := by
-      intro n
-      have h1 : ∀ p ∈ Finset.antidiagonal n, x ^ p.1 * x ^ p.2 = x ^ n := by
-        rintro ⟨a, b⟩ hab
-        rw [Finset.mem_antidiagonal] at hab
-        rw [← pow_add, hab]
-      rw [Finset.sum_congr rfl h1, Finset.sum_const, Finset.Nat.card_antidiagonal, nsmul_eq_mul]
-    simp only [hsum_eq] at hprod
-    have hval : (1 - x)⁻¹ * (1 - x)⁻¹ = 1 / (1 - x) ^ 2 := by field_simp
-    rwa [hval] at hprod
-  have hInvSq_abs : Summable (fun k : ℕ => ‖((k + 1 : ℕ) : ℝ) * x ^ k‖) := by
-    have hga := hasSum_geometric_of_lt_one (abs_nonneg x) hx
-    have hga_n : Summable (fun k : ℕ => ‖|x| ^ k‖) := by
-      simpa [Real.norm_eq_abs, abs_pow, abs_abs] using hga.summable
-    have hp := (hCauchyMul hga_n hga_n hga hga).summable
-    refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun n => ?_) hp
-    have h1 : ∑ p ∈ Finset.antidiagonal n, |x| ^ p.1 * |x| ^ p.2 = ((n + 1 : ℕ) : ℝ) * |x| ^ n := by
-      have h2 : ∀ p ∈ Finset.antidiagonal n, |x| ^ p.1 * |x| ^ p.2 = |x| ^ n := by
-        rintro ⟨a, b⟩ hab; rw [Finset.mem_antidiagonal] at hab; rw [← pow_add, hab]
-      rw [Finset.sum_congr rfl h2, Finset.sum_const, Finset.Nat.card_antidiagonal, nsmul_eq_mul]
-    rw [h1, norm_mul, norm_pow, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (Nat.cast_nonneg (n + 1))]
-  have hCauchy := hCauchyMul hExp_summable hInvSq_abs hExp hInvSq
+    have hx' : ‖x‖ < 1 := by simpa using hx
+    have h := (hasSum_coe_mul_geometric_of_norm_lt_one hx').add (hasSum_geometric_of_norm_lt_one hx')
+    rw [show x / (1 - x) ^ 2 + (1 - x)⁻¹ = 1 / (1 - x) ^ 2 by field_simp; ring] at h
+    exact h.congr_fun fun k => by push_cast; ring
+  have hExp_summable : Summable fun k => ‖x ^ k / (k.factorial : ℝ)‖ := hExp.summable.abs
+  have hInvSq_abs : Summable fun k => ‖((k + 1 : ℕ) : ℝ) * x ^ k‖ := hInvSq.summable.abs
+  have hs := summable_norm_sum_mul_antidiagonal_of_summable_norm hExp_summable hInvSq_abs
+  have hCauchy := hs.of_norm.hasSum
+  rw [← tsum_mul_tsum_eq_tsum_sum_antidiagonal_of_summable_norm hExp_summable hInvSq_abs,
+    hExp.tsum_eq, hInvSq.tsum_eq] at hCauchy
   have hCauchy_term : ∀ n : ℕ,
       (∑ p ∈ Finset.antidiagonal n, (x ^ p.1 / (p.1.factorial : ℝ)) * (((p.2 + 1 : ℕ) : ℝ) * x ^ p.2)) =
         (∑ k ∈ Finset.range (n + 1), ((n + 1 - k : ℕ) : ℝ) / (k.factorial : ℝ)) * x ^ n := by

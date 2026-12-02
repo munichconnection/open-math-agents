@@ -1,59 +1,37 @@
 import OMAStatements.S_oeis_a368749
 
-/-- Consecutive offsets dividing a factorial give a product of two coprime factors above one. -/
-private theorem factorial_block (M j : ℕ) (hj : 2 ≤ j) (hM : 0 < M) (hdiv : j ∣ M) :
-    ¬ IsPrimePow (M ^ 2 + j) := by
-  obtain ⟨k, rfl⟩ := hdiv
-  have hk : 0 < k := Nat.pos_of_mul_pos_left hM
-  let b := j * k ^ 2 + 1
-  have hb : 1 < b := by
-    dsimp [b]
-    have : 0 < j * k ^ 2 := by positivity
-    omega
-  have cop : j.Coprime b := by simp [b]
-  have he : (j * k) ^ 2 + j = j * b := by dsimp [b]; ring
-  rw [he]
-  intro h
-  rcases (cop.isPrimePow_dvd_mul h).mp (dvd_refl _) with ha | hb'
-  · have := Nat.le_of_dvd (by omega : 0 < j) ha
-    nlinarith
-  · have := Nat.le_of_dvd (by omega : 0 < b) hb'
-    nlinarith
-
+/-- A factorial prime gap contains a prescribed number of multiples of six. -/
 theorem OMA.solution : type_of% @OMA.S_oeis_a368749.main := by
   intro bound
-  let M := (bound + 2).factorial
-  let T := M ^ 2
+  let M := (6 * bound).factorial
   have hm : 0 < M := Nat.factorial_pos _
-  have ht : 0 < T := by dsimp [T]; positivity
-  have block (n : ℕ) (h₁ : T + 2 ≤ n) (h₂ : n ≤ T + bound + 1) : ¬ IsPrimePow n := by
-    let j := n - T
-    have hj : 2 ≤ j := by dsimp [j]; omega
-    have hd : j ∣ M := Nat.dvd_factorial (by omega) (by dsimp [j]; omega)
-    have e : M ^ 2 + j = n := by change T + (n - T) = n; omega
-    exact e ▸ factorial_block M j hj hm hd
-  let P := (Finset.Icc 2 (T + 1)).filter Nat.Prime
-  have hP : P.Nonempty := ⟨2, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨by decide, by omega⟩, Nat.prime_two⟩⟩
-  let p := P.max' hP
-  have pmem := Finset.mem_filter.mp (P.max'_mem hP)
-  have ple : p ≤ T + 1 := (Finset.mem_Icc.mp pmem.1).2
-  have ex := Nat.exists_infinite_primes (T + 2)
+  let p := Nat.findGreatest Nat.Prime (6 * M + 1)
+  have ple : p ≤ 6 * M + 1 := Nat.findGreatest_le _
+  have pp : p.Prime := Nat.findGreatest_spec (m := 2) (by omega) Nat.prime_two
+  have ex := Nat.exists_infinite_primes (6 * M + 2)
   let q := Nat.find ex
-  have hq : T + 2 ≤ q ∧ q.Prime := Nat.find_spec ex
-  have above : T + bound + 1 < q := by
-    by_contra! h
-    exact block q hq.1 h hq.2.isPrimePow
-  refine ⟨p, q, pmem.2, hq.2, by omega, ?_, ?_⟩
-  · intro r hpr hrq hr
-    by_cases hrT : r ≤ T + 1
-    · have hm' : r ∈ P := Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hr.two_le, hrT⟩, hr⟩
-      exact (Nat.not_le_of_lt hpr) (P.le_max' r hm')
-    · exact (Nat.not_le_of_lt hrq) (Nat.find_min' ex ⟨by omega, hr⟩)
-  · calc
-      bound = (Finset.Icc (T + 2) (T + bound + 1)).card := by
-        rw [Nat.card_Icc]
-        omega
-      _ ≤ _ := Finset.card_le_card (by
-        intro n hn
-        obtain ⟨h₁, h₂⟩ := Finset.mem_Icc.mp hn
-        exact Finset.mem_filter.mpr ⟨Finset.mem_Ioo.mpr ⟨by omega, by omega⟩, block n h₁ h₂⟩)
+  obtain ⟨qlo, qp⟩ : 6 * M + 2 ≤ q ∧ q.Prime := Nat.find_spec ex
+  have past : 6 * (M + bound) < q := by
+    by_contra! near
+    let j := q - 6 * M
+    have lo : 2 ≤ j := by dsimp [j]; omega
+    have hi : j ≤ 6 * bound := by dsimp [j]; omega
+    have d : j ∣ 6 * M := (Nat.dvd_factorial (by omega) hi).trans (dvd_mul_left _ _)
+    have eq : 6 * M + j = q := by dsimp [j]; omega
+    have div : j ∣ q := eq ▸ dvd_add d (dvd_refl j)
+    exact Nat.not_prime_of_dvd_of_lt div lo (by dsimp [j]; omega) qp
+  refine ⟨p, q, pp, qp, by omega, ?_, ?_⟩
+  · intro r hr hs prime
+    by_cases small : r ≤ 6 * M + 1
+    · exact Nat.findGreatest_is_greatest hr small prime
+    · exact (Nat.find_min' ex ⟨by omega, prime⟩).not_gt hs
+  · rw [← Finset.card_range bound]
+    apply Finset.card_le_card_of_injOn (fun i : ℕ => 6 * (M + i + 1))
+    · intro i hi
+      have := Finset.mem_range.mp hi
+      dsimp only
+      exact Finset.mem_filter.mpr ⟨Finset.mem_Ioo.mpr ⟨by omega, by omega⟩,
+        fun h => (by decide : ¬ IsPrimePow (6 : ℕ)) (h.dvd (dvd_mul_right ..) (by decide))⟩
+    · intro i _ j _ eq
+      dsimp only at eq
+      omega

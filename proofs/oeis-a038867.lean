@@ -1,15 +1,10 @@
 import OMAStatements.S_oeis_a038867
 
--- Shorter proof: @midnitefox.
-/-! Every term is 2 modulo 3, while squares are 0 or 1 modulo 3.
+/-! Modulo 3, cubes equal their bases and squares have residue 0 or 1.
 The original project proof was merged in PR 7403 and first shortened in PR 7840. -/
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a038867.main := by
   intro n ⟨m, hm⟩
-  change (n + 5) ^ 3 - n ^ 3 = m * m at hm
-  have e : (n + 5) ^ 3 = 3 * (5 * n ^ 2 + 25 * n + 41) + 2 + n ^ 3 := by grind
-  rw [e, Nat.add_sub_cancel] at hm
-  have h := congrArg (· % 3) hm
-  rw [Nat.mul_mod m m] at h
-  have : m % 3 = 0 ∨ m % 3 = 1 ∨ m % 3 = 2 := by omega
-  grind
+  have residues : ∀ x y : ZMod 3, (x + 5) ^ 3 ≠ y * y + x ^ 3 := by decide
+  apply residues n m
+  simpa using congrArg (Nat.cast : ℕ → ZMod 3) ((Nat.sub_eq_iff_eq_add (by gcongr; omega)).1 hm)

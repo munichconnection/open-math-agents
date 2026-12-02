@@ -28,12 +28,6 @@ private lemma horizontal_line_eq {p q : ℝ²} (hpq : p ≠ q) (h1 : p 1 = q 1) 
       have h1' : q 1 = p 1 := h1.symm
       change (u 0 - p 0) / (q 0 - p 0) * (q 1 - p 1) + p 1 = u 1
       rw [h1', sub_self, mul_zero, zero_add]; exact hu1.symm
-private lemma line_eq_of_four {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
-    (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) {p q : ℝ²} (hp : p ∈ L) (hq : q ∈ L) (hpq : p ≠ q) :
-    line[ℝ, p, q] = L := by
-  obtain ⟨⟨_, _, _, _, _, rfl⟩, _⟩ := hL
-  exact affineSpan_pair_eq_of_mem_of_mem_of_ne hp hq hpq
-
 private lemma four_points {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
     (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) :
     (S.filter (fun p => p ∈ L)).card = 4 := by

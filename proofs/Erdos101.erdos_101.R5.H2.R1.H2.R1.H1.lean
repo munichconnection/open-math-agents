@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos101_erdos_101_R5_H2_R1_H2_R1
-import Mathlib
 
 -- Step Erdos101.erdos_101.R5.H2.R1.H2.R1.H1: hypothesis H1 of reduction Erdos101.erdos_101.R5.H2.R1.H2.R1
 -- Credit: @futurum-dev
@@ -18,14 +17,10 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R5_H2_R1_H2_R1.H1 := by
     obtain ⟨h0, h1⟩ := hnz u hu
     simp only [Wf, Finset.mem_union, Finset.mem_filter]
     rcases lt_or_gt_of_ne h0 with a | a <;> rcases lt_or_gt_of_ne h1 with b | b
-    · right; right; right
-      exact ⟨hu, by linarith, by linarith⟩
-    · right; right; left
-      exact ⟨hu, by linarith, by linarith⟩
-    · right; left
-      exact ⟨hu, by linarith, by linarith⟩
-    · left
-      exact ⟨hu, by linarith, by linarith⟩
+    · aesop
+    · aesop
+    · aesop
+    · aesop
   have hle : W.card ≤ (Wf 1 1).card + ((Wf 1 (-1)).card + ((Wf (-1) 1).card + (Wf (-1) (-1)).card)) :=
     (Finset.card_le_card hcov).trans ((Finset.card_union_le _ _).trans (Nat.add_le_add_left
       ((Finset.card_union_le _ _).trans (Nat.add_le_add_left (Finset.card_union_le _ _) _)) _))
@@ -46,6 +41,4 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R5_H2_R1_H2_R1.H1 := by
   · exact main (-1) 1 (Or.inr rfl) (Or.inl rfl) h3
   by_cases h4 : (c / 4) * (U.card : ℝ) ≤ ((Wf (-1) (-1)).card : ℝ)
   · exact main (-1) (-1) (Or.inr rfl) (Or.inr rfl) h4
-  exfalso
-  push Not at h1 h2 h3 h4
-  linarith
+  grind

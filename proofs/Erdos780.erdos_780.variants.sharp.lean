@@ -45,21 +45,17 @@ theorem OMA.solution : type_of% @Erdos780.erdos_780.variants.sharp := by
       refine card_le_card_of_injOn (fun v => v.val - (t - 1) * (k - 1)) ?_ ?_
       · intro v hv
         obtain ⟨j, -, hj⟩ := mem_biUnion.mp (mem_coe.mp hv)
-        have h1 : (least j).val ≤ v.val :=
-          Fin.le_def.mp (min'_le _ v hj)
-        have h2 := hA j
-        have h3 := v.isLt
-        have h4 : v.val - (t - 1) * (k - 1) < k * r - 1 := by omega
-        exact mem_coe.mpr (mem_range.mpr h4)
+        have : (least j).val ≤ v.val := Fin.le_def.mp (min'_le _ v hj)
+        have := hA j
+        have := v.isLt
+        exact mem_coe.mpr (mem_range.mpr (by beta_reduce; omega))
       · intro v hv w hw hvw
         obtain ⟨j, -, hj⟩ := mem_biUnion.mp (mem_coe.mp hv)
         obtain ⟨j', -, hj'⟩ := mem_biUnion.mp (mem_coe.mp hw)
-        have h1 : (least j).val ≤ v.val :=
-          Fin.le_def.mp (min'_le _ v hj)
-        have h1' : (least j').val ≤ w.val :=
-          Fin.le_def.mp (min'_le _ w hj')
-        have h2 := hA j
-        have h2' := hA j'
+        have : (least j).val ≤ v.val := Fin.le_def.mp (min'_le _ v hj)
+        have : (least j').val ≤ w.val := Fin.le_def.mp (min'_le _ w hj')
+        have := hA j
+        have := hA j'
         have hvw' : v.val - (t - 1) * (k - 1) = w.val - (t - 1) * (k - 1) := hvw
         exact Fin.ext (by omega)
     rw [hU, card_range] at hle
@@ -68,21 +64,13 @@ theorem OMA.solution : type_of% @Erdos780.erdos_780.variants.sharp := by
   · -- Case 2: some edge starts in a block, hence all of them start in that same block.
     obtain ⟨j₀, hj₀'⟩ := not_forall.mp hA
     have hj₀ : (least j₀).val < (t - 1) * (k - 1) := not_le.mp hj₀'
-    have hq : 0 < k - 1 := by
-      rcases Nat.eq_zero_or_pos (k - 1) with h0 | h0
-      · have h5 : (t - 1) * (k - 1) = 0 := by rw [h0, Nat.mul_zero]
-        omega
-      · exact h0
+    have hq : 0 < k - 1 := Nat.pos_of_ne_zero fun h0 => by simp [h0] at hj₀
     have hi : i.val < t - 1 := by
       rw [← hval j₀]
       exact lt_of_le_of_lt (Nat.min_le_left _ _) ((Nat.div_lt_iff_lt_mul hq).mpr hj₀)
-    have hdiv : ∀ j, (least j).val / (k - 1) = i.val := by
-      intro j
-      have h := hval j
-      rcases le_total ((least j).val / (k - 1)) (t - 1) with hle | hle
-      · rwa [min_eq_left hle] at h
-      · rw [min_eq_right hle] at h
-        omega
+    have hdiv : ∀ j, (least j).val / (k - 1) = i.val := fun j => by
+      have := hval j
+      omega
     -- k least vertices, only k - 1 residues modulo k - 1: two of them agree
     obtain ⟨a, b, hab, hres⟩ := Fintype.exists_ne_map_eq_of_card_lt
       (fun j : Fin k =>

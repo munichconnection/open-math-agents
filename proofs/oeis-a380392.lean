@@ -57,23 +57,10 @@ private lemma cells_card (m : ℕ) (s : Finset ℕ) : (cells m s).card = 2 * m +
 
 private lemma card_powerset_superset {α : Type*} [DecidableEq α] {G A : Finset α} (hAG : A ⊆ G) :
     (G.powerset.filter (fun M => A ⊆ M)).card = 2 ^ (G.card - A.card) := by
-  have hbij : (G.powerset.filter (fun M => A ⊆ M)).card = (G \ A).powerset.card := by
-    refine card_bij (fun M _ => M \ A) ?_ ?_ ?_
-    · intro M hM
-      rw [mem_filter, mem_powerset] at hM
-      rw [mem_powerset]
-      exact sdiff_subset_sdiff hM.1 Subset.rfl
-    · intro M₁ hM₁ M₂ hM₂ heq
-      rw [mem_filter] at hM₁ hM₂
-      rw [← sdiff_union_of_subset hM₁.2, ← sdiff_union_of_subset hM₂.2, heq]
-    · intro B hB
-      rw [mem_powerset] at hB
-      refine ⟨B ∪ A, ?_, ?_⟩
-      · rw [mem_filter, mem_powerset]
-        exact ⟨union_subset (hB.trans sdiff_subset) hAG, subset_union_right⟩
-      · have hdisj : Disjoint B A := disjoint_of_subset_left hB sdiff_disjoint
-        exact union_sdiff_cancel_right hdisj
-  rw [hbij, card_powerset, card_sdiff_of_subset hAG]
+  convert Finset.card_Icc_finset hAG using 1
+  congr 1
+  ext M
+  simp [and_comm]
 
 private lemma sum_pathCount (m : ℕ) :
     (∑ M ∈ (grid m).powerset, pathCount m M) = m.centralBinom * 2 ^ (m * m) := by

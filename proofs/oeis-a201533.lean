@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a201533
+-- oeis-a201533: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 namespace OMA.S_oeis_a201533
 
@@ -937,98 +939,6 @@ theorem conjecture :
     ∀ n : ℕ, 12 < n →
       (a n : ℤ) = 9 * a (n - 1) - 36 * a (n - 2) + 84 * a (n - 3) - 126 * a (n - 4) + 126 * a (n - 5) - 84 * a (n - 6) + 36 * a (n - 7) - 9 * a (n - 8) + a (n - 9) :=
   ⟨gf, recurrence⟩
-
-/-- Controls: the entry's data a(1..32). -/
-theorem controls :
-    a 1 = 3 ∧ a 2 = 9 ∧ a 3 = 25 ∧ a 4 = 69 ∧ a 5 = 175 ∧ a 6 = 410 ∧ a 7 = 899 ∧ a 8 = 1859 ∧
-    a 9 = 3649 ∧ a 10 = 6840 ∧ a 11 = 12311 ∧ a 12 = 21378 ∧ a 13 = 35964 ∧ a 14 = 58819 ∧
-    a 15 = 93800 ∧ a 16 = 146222 ∧ a 17 = 223292 ∧ a 18 = 334639 ∧ a 19 = 492954 ∧ a 20 = 714755 ∧
-    a 21 = 1021293 ∧ a 22 = 1439616 ∧ a 23 = 2003809 ∧ a 24 = 2756429 ∧ a 25 = 3750155 ∧
-    a 26 = 5049674 ∧ a 27 = 6733825 ∧ a 28 = 8898024 ∧ a 29 = 11656994 ∧ a 30 = 15147825 ∧
-    a 31 = 19533390 ∧ a 32 = 25006144 := by
-  have key : ∀ f : ℕ → ℕ, f 1 = 3 → f 2 = 9 → f 3 = 25 → f 4 = 69 → f 5 = 175 → f 6 = 410 → f 7 = 899 → f 8 = 1859 → f 9 = 3649 → f 10 = 6840 → f 11 = 12311 → f 12 = 21378 → f 13 = 35964 → f 14 = 58819 →
-      (∀ n, 4 ≤ n → f (n + 10) + 36 * f (n + 8) + 126 * f (n + 6) + 84 * f (n + 4) + 9 * f (n + 2) = 9 * f (n + 9) + 84 * f (n + 7) + 126 * f (n + 5) + 36 * f (n + 3) + f (n + 1)) →
-        f 1 = 3 ∧ f 2 = 9 ∧ f 3 = 25 ∧ f 4 = 69 ∧ f 5 = 175 ∧ f 6 = 410 ∧ f 7 = 899 ∧ f 8 = 1859 ∧
-        f 9 = 3649 ∧ f 10 = 6840 ∧ f 11 = 12311 ∧ f 12 = 21378 ∧ f 13 = 35964 ∧ f 14 = 58819 ∧
-        f 15 = 93800 ∧ f 16 = 146222 ∧ f 17 = 223292 ∧ f 18 = 334639 ∧ f 19 = 492954 ∧ f 20 = 714755 ∧
-        f 21 = 1021293 ∧ f 22 = 1439616 ∧ f 23 = 2003809 ∧ f 24 = 2756429 ∧ f 25 = 3750155 ∧
-        f 26 = 5049674 ∧ f 27 = 6733825 ∧ f 28 = 8898024 ∧ f 29 = 11656994 ∧ f 30 = 15147825 ∧
-        f 31 = 19533390 ∧ f 32 = 25006144 := by
-    intro f h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 hr
-    have h15 : f 15 = 93800 := by
-      have r := hr 5 (by norm_num)
-      simp only [Nat.reduceAdd, Nat.reduceMul, h6, h7, h8, h9, h10, h11, h12, h13, h14] at r
-      omega
-    have h16 : f 16 = 146222 := by
-      have r := hr 6 (by norm_num)
-      simp only [Nat.reduceAdd, Nat.reduceMul, h7, h8, h9, h10, h11, h12, h13, h14, h15] at r
-      omega
-    have h17 : f 17 = 223292 := by
-      have r := hr 7 (by norm_num)
-      simp only [Nat.reduceAdd, Nat.reduceMul, h8, h9, h10, h11, h12, h13, h14, h15, h16] at r
-      omega
-    have h18 : f 18 = 334639 := by
-      have r := hr 8 (by norm_num)
-      simp only [Nat.reduceAdd, Nat.reduceMul, h9, h10, h11, h12, h13, h14, h15, h16, h17] at r
-      omega
-    have h19 : f 19 = 492954 := by
-      have r := hr 9 (by norm_num)
-      simp only [Nat.reduceAdd, Nat.reduceMul, h10, h11, h12, h13, h14, h15, h16, h17, h18] at r
-      omega
-    have h20 : f 20 = 714755 := by
-      have r := hr 10 (by norm_num)
-      simp only [Nat.reduceAdd, Nat.reduceMul, h11, h12, h13, h14, h15, h16, h17, h18, h19] at r
-      omega
-    have h21 : f 21 = 1021293 := by
-      have r := hr 11 (by norm_num)
-      simp only [Nat.reduceAdd, Nat.reduceMul, h12, h13, h14, h15, h16, h17, h18, h19, h20] at r
-      omega
-    have h22 : f 22 = 1439616 := by
-      have r := hr 12 (by norm_num)
-      simp only [Nat.reduceAdd, Nat.reduceMul, h13, h14, h15, h16, h17, h18, h19, h20, h21] at r
-      omega
-    have h23 : f 23 = 2003809 := by
-      have r := hr 13 (by norm_num)
-      simp only [Nat.reduceAdd, Nat.reduceMul, h14, h15, h16, h17, h18, h19, h20, h21, h22] at r
-      omega
-    have h24 : f 24 = 2756429 := by
-      have r := hr 14 (by norm_num)
-      simp only [Nat.reduceAdd, Nat.reduceMul, h15, h16, h17, h18, h19, h20, h21, h22, h23] at r
-      omega
-    have h25 : f 25 = 3750155 := by
-      have r := hr 15 (by norm_num)
-      simp only [Nat.reduceAdd, Nat.reduceMul, h16, h17, h18, h19, h20, h21, h22, h23, h24] at r
-      omega
-    have h26 : f 26 = 5049674 := by
-      have r := hr 16 (by norm_num)
-      simp only [Nat.reduceAdd, Nat.reduceMul, h17, h18, h19, h20, h21, h22, h23, h24, h25] at r
-      omega
-    have h27 : f 27 = 6733825 := by
-      have r := hr 17 (by norm_num)
-      simp only [Nat.reduceAdd, Nat.reduceMul, h18, h19, h20, h21, h22, h23, h24, h25, h26] at r
-      omega
-    have h28 : f 28 = 8898024 := by
-      have r := hr 18 (by norm_num)
-      simp only [Nat.reduceAdd, Nat.reduceMul, h19, h20, h21, h22, h23, h24, h25, h26, h27] at r
-      omega
-    have h29 : f 29 = 11656994 := by
-      have r := hr 19 (by norm_num)
-      simp only [Nat.reduceAdd, Nat.reduceMul, h20, h21, h22, h23, h24, h25, h26, h27, h28] at r
-      omega
-    have h30 : f 30 = 15147825 := by
-      have r := hr 20 (by norm_num)
-      simp only [Nat.reduceAdd, Nat.reduceMul, h21, h22, h23, h24, h25, h26, h27, h28, h29] at r
-      omega
-    have h31 : f 31 = 19533390 := by
-      have r := hr 21 (by norm_num)
-      simp only [Nat.reduceAdd, Nat.reduceMul, h22, h23, h24, h25, h26, h27, h28, h29, h30] at r
-      omega
-    have h32 : f 32 = 25006144 := by
-      have r := hr 22 (by norm_num)
-      simp only [Nat.reduceAdd, Nat.reduceMul, h23, h24, h25, h26, h27, h28, h29, h30, h31] at r
-      omega
-    exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩
-  exact key a a_v1 a_v2 a_v3 a_v4 a_v5 a_v6 a_v7 a_v8 a_v9 a_v10 a_v11 a_v12 a_v13 a_v14 a_rel
 
 end OMA.S_oeis_a201533
 

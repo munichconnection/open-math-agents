@@ -5,42 +5,41 @@ formalized by Alexeev and Kovač with Aristotle. This direct proof for squares
 colours half-unit cells periodically in each coordinate. -/
 namespace OMA
 
-noncomputable def stripe (x : ℝ) : Fin 4 :=
-  ⟨(⌊2*x⌋ % 4).toNat, by omega⟩
+noncomputable def stripe (x : ℝ) : Fin 3 :=
+  ⟨(⌊2 * x⌋ % 3).toNat, by omega⟩
 
 lemma stripe_close {x y : ℝ} (same : stripe x = stripe y)
-    (unit : (x-y)^2 ≤ 1) : (x-y)^2 < 1/4 := by
+    (unit : (x - y)^2 ≤ 1) : (x - y)^2 < 1/4 := by
   have residue := congrArg Fin.val same
-  change (⌊2*x⌋ % 4).toNat = (⌊2*y⌋ % 4).toNat at residue
-  have hx := Int.floor_le (2*x)
-  have hx' := Int.lt_floor_add_one (2*x)
-  have hy := Int.floor_le (2*y)
-  have hy' := Int.lt_floor_add_one (2*y)
+  simp only [stripe] at residue
+  have bound (a b : ℝ) (h : a - b ≤ 1) : ⌊2 * a⌋ < ⌊2 * b⌋ + 3 := by
+    rw [Int.floor_lt, Int.cast_add]
+    norm_num
+    linarith [Int.lt_floor_add_one (2 * b)]
   obtain ⟨lo, hi⟩ := abs_le.mp ((sq_le_one_iff_abs_le_one _).mp unit)
-  have upper : (⌊2*x⌋ : ℤ) < ⌊2*y⌋ + 4 := by
-    exact_mod_cast (show (⌊2*x⌋ : ℝ) < (⌊2*y⌋ : ℝ) + 4 by linarith)
-  have lower : (⌊2*y⌋ : ℤ) < ⌊2*x⌋ + 4 := by
-    exact_mod_cast (show (⌊2*y⌋ : ℝ) < (⌊2*x⌋ : ℝ) + 4 by linarith)
-  have eq : ⌊2*x⌋ = ⌊2*y⌋ := by omega
-  rw [eq] at hx hx'
-  have left : 0 < 1/2 - (x-y) := by linarith
-  have right : 0 < 1/2 + (x-y) := by linarith
-  nlinarith [mul_pos left right]
+  have eq : ⌊2 * x⌋ = ⌊2 * y⌋ := by
+    have := bound x y hi
+    have := bound y x (by linarith)
+    omega
+  have close (a b : ℝ) (h : ⌊2 * a⌋ = ⌊2 * b⌋) : a - b < 1/2 := by
+    linarith [Int.lt_floor_add_one (2 * a), Int.floor_le (2 * b), congrArg (Int.cast : ℤ → ℝ) h]
+  calc
+    (x - y)^2 < (1/2 : ℝ)^2 := sq_lt_sq' (by linarith [close y x eq.symm]) (close x y eq)
+    _ = 1/4 := by norm_num
 
 end OMA
 
 theorem OMA.solution : type_of% @Erdos189.erdos_189.variants.square := by
   classical
   intro h
-  let encode := Fintype.equivFin (Fin 2 → Fin 4)
+  let encode := Fintype.equivFin (Fin 2 → Fin 3)
   obtain ⟨k, hk⟩ := h _ (by decide) (fun x => encode (fun i => stripe (x i)))
   obtain ⟨a,b,c,d,mono,_,area,shape⟩ := hk 1 zero_lt_one
-  have ha := mono (show a ∈ ({a,b,c,d} : Set _) by simp)
-  have hb := mono (show b ∈ ({a,b,c,d} : Set _) by simp)
+  have ha := mono (show a ∈ _ by simp)
+  have hb := mono (show b ∈ _ by simp)
   have colors := encode.injective (ha.trans hb.symm)
-  have side := shape.2.2.2
   change dist a b * dist b c = 1 at area
-  rw [← side, ← sq, EuclideanSpace.dist_sq_eq] at area
+  rw [← shape.2.2.2, ← sq, EuclideanSpace.dist_sq_eq] at area
   simp only [Fin.sum_univ_two, Real.dist_eq, sq_abs] at area
   have small (i : Fin 2) (hi : (a i-b i)^2 ≤ 1) :=
     stripe_close (congrFun colors i) hi

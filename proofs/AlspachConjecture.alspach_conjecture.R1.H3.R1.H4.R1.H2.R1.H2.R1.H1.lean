@@ -23,15 +23,6 @@ open Classical in
 noncomputable def coverage (C : Multiset (Cycle G)) (e : Sym2 V) : ℕ :=
   (C.filter fun c => e ∈ c.edges).card
 
-theorem change_decomposition_instances {f₁ f₂ : Fintype V} {d₁ d₂ : DecidableEq V}
-    {r₁ r₂ : DecidableRel G.Adj} {C : Multiset (Cycle G)}
-    (h : @IsCycleDecomposition V f₁ d₁ G r₁ C) : @IsCycleDecomposition V f₂ d₂ G r₂ C := by
-  have hf : f₂ = f₁ := Subsingleton.elim _ _
-  have hd : d₂ = d₁ := Subsingleton.elim _ _
-  have hr : r₂ = r₁ := Subsingleton.elim _ _
-  subst f₂ d₂ r₂
-  exact h
-
 theorem decomposition_iff_coverage [Fintype V] [dv : DecidableEq V] [DecidableRel G.Adj]
     (C : Multiset (Cycle G)) : IsCycleDecomposition G C ↔
       ∀ e ∈ G.edgeFinset, coverage C e = 1 := by
@@ -44,10 +35,6 @@ theorem coverage_cons (c : Cycle G) (C : Multiset (Cycle G)) (e : Sym2 V) :
     coverage (c ::ₘ C) e = (if e ∈ c.edges then 1 else 0) + coverage C e := by
   classical
   by_cases h : e ∈ c.edges <;> simp [coverage, h, Nat.add_comm]
-
-theorem coverage_add (C D : Multiset (Cycle G)) (e : Sym2 V) :
-    coverage (C+D) e = coverage C e + coverage D e := by
-  classical simp [coverage]
 
 theorem coverage_lift [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
     (f : G →g H) (hf : Function.Injective f) {C : Multiset (Cycle G)}
@@ -71,20 +58,7 @@ theorem coverage_lift [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
     exact he ⟨d, c.walk.edges_subset_edgeSet hd, rfl⟩
 
 open Classical in
-noncomputable def indexedFamily {ι : Type*} [Fintype ι] (f : ι → Cycle G) :
-    Multiset (Cycle G) := Finset.univ.val.map f
-
 open Classical in
-theorem coverage_indexed {ι : Type*} [Fintype ι] (f : ι → Cycle G) (e : Sym2 V) :
-    coverage (indexedFamily f) e = (Finset.univ.filter (fun i => e ∈ (f i).edges)).card := by
-  simp [coverage, indexedFamily, Multiset.filter_map, Finset.card]
-
-theorem lengths_indexed {ι : Type*} [Fintype ι] (f : ι → Cycle G) {k : ℕ}
-    (h : ∀ i, (f i).length = k) :
-    lengths (indexedFamily f) = Multiset.replicate (Fintype.card ι) k := by
-  classical
-  simp [lengths, indexedFamily, Multiset.map_map, h]
-
 open Classical in
 theorem transport_decomposition [Fintype V] [Fintype W] [DecidableEq V] [DecidableEq W]
     [DecidableRel G.Adj] [DecidableRel H.Adj] (r : V ≃ W)
@@ -114,31 +88,11 @@ namespace BHP.Certificate
 open SimpleGraph AlspachConjecture
 variable {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
-def walkTo (base : V) : (u : V) → List V → Option (G.Walk u base)
-  | u, [] => if h : G.Adj u base then some (.cons h .nil) else none
-  | u, v :: vs => if h : G.Adj u v then (walkTo base v vs).map (.cons h) else none
-
-def readCycle : List V → Option (Cycle G)
-  | [] => none
-  | u :: vs => do
-    let w ← walkTo G u u vs
-    if h : w.edges.Nodup ∧ 0 < w.length ∧ w.support.tail.Nodup then
-      return ⟨u,w,(Walk.isCycle_def w).mpr ⟨⟨h.1⟩,fun eq => by simp [eq] at h,h.2.2⟩⟩
-    else none
-
-def family (rows : List (List V)) : Multiset (Cycle G) := ↑(rows.filterMap (readCycle G))
-
 def Covers (C : Multiset (Cycle G)) : Prop :=
   ∀ x y : V, G.Adj x y → (C.filter fun c => s(x,y) ∈ c.edges).card = 1
 
 instance [Fintype V] (C : Multiset (Cycle G)) : Decidable (Covers G C) :=
   inferInstanceAs (Decidable (∀ x y : V, G.Adj x y → (C.filter fun c => s(x,y) ∈ c.edges).card = 1))
-
-theorem decompose [Fintype V] {C : Multiset (Cycle G)} (hc : Covers G C) :
-    IsCycleDecomposition G C := by
-  intro e
-  induction e using Sym2.ind with
-  | h x y => exact fun he => hc x y (mem_edgeFinset.mp he)
 
 end BHP.Certificate
 end
@@ -158,9 +112,6 @@ def Realizes (n : ℕ) (a : Multiset ℕ) : Prop :=
     ∃ C : Multiset (Cycle (completeGraph (Fin n) \ I.spanningCoe)),
       IsCycleDecomposition _ C ∧ lengths C = a)
 
-def AlspachHolds (n : ℕ) : Prop :=
-  ∀ a : Multiset ℕ, (∀ x ∈ a, 3 ≤ x ∧ x ≤ n) → a.sum = edgeBudget n → Realizes n a
-
 structure IsAncestorList (n : ℕ) (a : Multiset ℕ) : Prop where
   bounds : ∀ x ∈ a, 3 ≤ x ∧ x ≤ n
   total : a.sum = edgeBudget n
@@ -170,34 +121,6 @@ structure IsAncestorList (n : ℕ) (a : Multiset ℕ) : Prop where
   mixed : 1 ≤ a.count 4 → 1 ≤ a.count 5 → 3 * a.count 3 + 9 ≤ n
   four_gap : 1 ≤ a.count 4 → ∀ x, n ≤ x + 2 → x < n → a.count x = 0
   five_gap : 1 ≤ a.count 5 → ∀ x, n ≤ x + 4 → x < n → a.count x = 0
-
-def middleSum (n : ℕ) (a : Multiset ℕ) :=
-  (a.filter (fun x => 6 ≤ x ∧ x < n)).sum
-
-theorem sum_by_length {n : ℕ} (hn : 6 ≤ n) (a : Multiset ℕ)
-    (hb : ∀ x ∈ a, 3 ≤ x ∧ x ≤ n) :
-    a.sum = 3*a.count 3 + 4*a.count 4 + 5*a.count 5 + middleSum n a + n*a.count n := by
-  induction a using Multiset.induction_on with
-  | empty => simp [middleSum]
-  | cons x a ih =>
-    have h := hb x (by simp)
-    have hsum := ih (fun y hy => hb y (by simp [hy]))
-    simp only [Multiset.sum_cons, middleSum, Multiset.filter_cons,
-      Multiset.count_cons] at *
-    split_ifs <;> simp_all only [Multiset.sum_add, Multiset.sum_singleton, Multiset.sum_zero, Nat.zero_add, Nat.mul_add, Nat.mul_one,
-      Nat.add_zero] <;> omega
-
-theorem middleSum_le {n : ℕ} {a : Multiset ℕ} (ha : IsAncestorList n a)
-    {d : ℕ} (hd : ∀ x ∈ a, 6 ≤ x → x < n → x ≤ d) : middleSum n a ≤ d := by
-  let s := a.filter (fun x => 6 ≤ x ∧ x < n)
-  have hs : s.card ≤ 1 := ha.middle
-  change s.sum ≤ d
-  rcases Nat.eq_zero_or_pos s.card with h | h
-  · simp [Multiset.card_eq_zero.mp h]
-  · obtain ⟨x, hx⟩ := Multiset.card_eq_one.mp (show s.card = 1 by omega)
-    have hm : x ∈ s := by simp [hx]
-    obtain ⟨hm, hl, hu⟩ := Multiset.mem_filter.mp hm
-    simpa [hx] using hd x hm hl hu
 
 end BHP
 end
@@ -234,20 +157,6 @@ theorem one_ham_shape {n : ℕ} (hn : 15 ≤ n) {a : Multiset ℕ}
     obtain ⟨hm,hl,hu⟩ := Multiset.mem_filter.mp hmem
     exact ⟨k,Or.inr ⟨hl,hu,hm⟩,by simpa [shape,hk,show k ≠ 0 by omega] using hshape⟩
 
-theorem triangles_and_one_length {n : ℕ} (hn : 15 ≤ n) {a : Multiset ℕ}
-    (ha : IsAncestorList n a) (hh : a.count n = 1) (ht : 2 ≤ a.count 3)
-    (hf : a.count 4 = 0) (hp : a.count 5 = 0) :
-    ∃ t k, 0 < t ∧ 3 ≤ k ∧ k < n ∧ a = Multiset.replicate t 3 + {k} + {n} := by
-  obtain ⟨k,hk,he⟩ := one_ham_shape hn ha hh
-  rcases hk with rfl|⟨hl,hu,_⟩
-  · refine ⟨a.count 3 - 1,3,by omega,by decide,by omega,?_⟩
-    have hc : Multiset.replicate (a.count 3) 3 = Multiset.replicate (a.count 3-1) 3 + {3} := by
-      rw [← Multiset.replicate_one (a := 3), ← Multiset.replicate_add]
-      congr 1
-      omega
-    simpa [shape,hf,hp,hc] using he
-  · exact ⟨a.count 3,k,by omega,by omega,hu,by simpa [shape,hf,hp,show k ≠ 0 by omega] using he⟩
-
 end BHP
 end
 
@@ -255,27 +164,6 @@ end
 section
 namespace BHP
 open SimpleGraph
-
-def pairMatching {m k : ℕ} (q : Fin m ≃ Fin k × Bool) :
-    (completeGraph (Fin m)).Subgraph where
-  verts := Set.univ
-  Adj x y := (q x).1 = (q y).1 ∧ (q x).2 ≠ (q y).2
-  adj_sub := by intro x y h he; subst y; exact h.2 rfl
-  edge_vert := by simp
-  symm := ⟨fun _ _ h => ⟨h.1.symm, h.2.symm⟩⟩
-
-theorem pairMatching_perfect {m k : ℕ} (q : Fin m ≃ Fin k × Bool) :
-    (pairMatching q).IsPerfectMatching := by
-  rw [Subgraph.isPerfectMatching_iff]
-  intro x
-  refine ⟨q.symm ((q x).1, !(q x).2), ?_, ?_⟩
-  · change (q x).1 = _ ∧ (q x).2 ≠ _
-    simp
-  · intro y hy
-    change (q x).1 = (q y).1 ∧ (q x).2 ≠ (q y).2 at hy
-    apply q.injective
-    rw [q.apply_symm_apply]
-    exact Prod.ext hy.1.symm (by cases h : (q x).2 <;> cases h' : (q y).2 <;> simp_all)
 
 theorem matching_coordinates {n : ℕ} (I : (completeGraph (Fin n)).Subgraph)
     (hI : I.IsPerfectMatching) :
@@ -607,116 +495,9 @@ end
 section
 namespace BHP
 
-private theorem tangent (n t : ℕ) : 2*t*n ≤ n*n + t*t := by
-  have h : 2*(t:ℤ)*n ≤ (n:ℤ)*n + (t:ℤ)*t := by nlinarith [sq_nonneg ((n:ℤ)-t)]
-  exact_mod_cast h
-
-private theorem odd_budget {n : ℕ} (h : Odd n) :
-    2 * edgeBudget n + n = n*n := by
-  obtain ⟨k, rfl⟩ := h
-  rw [edgeBudget, if_pos (show Odd (2*k+1) from ⟨k, rfl⟩), Nat.choose_two_right]
-  simp only [Nat.add_sub_cancel]
-  rw [show (2*k+1)*(2*k) = ((2*k+1)*k)*2 by ring, Nat.mul_div_cancel _ (by decide)]
-  ring
-
-private theorem even_budget {n : ℕ} (hn : 1 ≤ n) (h : Even n) :
-    2 * edgeBudget n + 2*n = n*n := by
-  obtain ⟨k, rfl⟩ := h
-  rw [edgeBudget, if_neg (show ¬ Odd (k+k) by grind), Nat.choose_two_right]
-  rw [show (k+k)*(k+k-1) = (k*(k+k-1))*2 by ring, Nat.mul_div_cancel _ (by decide)]
-  have h1 : 1 ≤ k+k-1 := by omega
-  have h2 : k ≤ k*(k+k-1) := by simpa using Nat.mul_le_mul_left k h1
-  have h3 : k*(k+k-1) + k = k*(k+k) := by
-    rw [← Nat.mul_succ]; congr 1; omega
-  have h4 : (k+k)*(k+k) = 2*(k*(k+k)) := by ring
-  omega
-
-private theorem middle_bounds {n : ℕ} {a : Multiset ℕ} (ha : IsAncestorList n a) :
-    middleSum n a ≤ n-1 ∧
-    (1 ≤ a.count 4 → middleSum n a ≤ n-3) ∧
-    (1 ≤ a.count 5 → middleSum n a ≤ n-5) := by
-  refine ⟨middleSum_le ha (by intros; omega), ?_, ?_⟩
-  · intro h
-    apply middleSum_le ha
-    intro x hx _ hu
-    have hp := Multiset.count_pos.mpr hx
-    have := ha.four_gap h x
-    omega
-  · intro h
-    apply middleSum_le ha
-    intro x hx _ hu
-    have hp := Multiset.count_pos.mpr hx
-    have := ha.five_gap h x
-    omega
-
-theorem zero_odd_threshold {n : ℕ} {a : Multiset ℕ} (hn : 15 ≤ n)
-    (ho : Odd n) (ha : IsAncestorList n a) (hh : a.count n = 0) :
-    (n-1)/2 ≤ a.count 3 ∨ (n+1)/2 ≤ a.count 4 ∨ (n-1)/2 ≤ a.count 5 := by
-  have hs := sum_by_length (by omega : 6 ≤ n) a ha.bounds
-  rw [hh, Nat.mul_zero, Nat.add_zero, ha.total] at hs
-  have he := odd_budget ho
-  have hk := (middle_bounds ha).1
-  have ht := tangent n 15
-  obtain ⟨k, hk'⟩ := ho
-  omega
-
-theorem zero_even_threshold {n : ℕ} {a : Multiset ℕ} (hn : 15 ≤ n)
-    (he : Even n) (ha : IsAncestorList n a) (hh : a.count n = 0) :
-    (n-2)/2 ≤ a.count 3 ∨ (n-2)/2 ≤ a.count 4 ∨ n-2 ≤ a.count 5 := by
-  have hs := sum_by_length (by omega : 6 ≤ n) a ha.bounds
-  rw [hh, Nat.mul_zero, Nat.add_zero, ha.total] at hs
-  have hb := even_budget (by omega) he
-  obtain ⟨hk, _, hk5⟩ := middle_bounds ha
-  have h4 := ha.fives_fours
-  have h3 := ha.fives_threes
-  have ht := tangent n 16
-  obtain ⟨k, hk'⟩ := he
-  omega
-
 def Smallish (n fours fives : ℕ) : Prop :=
   (n ∈ ([15,16,17,18,19,20,22,24,26] : List ℕ)) ∧
     3 ≤ fives ∧ (n = 24 → 2 ≤ fours)
-
-theorem one_odd_threshold {n : ℕ} {a : Multiset ℕ} (hn : 15 ≤ n)
-    (ho : Odd n) (ha : IsAncestorList n a) (hh : a.count n = 1) :
-    Smallish n (a.count 4) (a.count 5) ∨
-    (n-5)/2 ≤ a.count 3 ∨ (n-3)/2 ≤ a.count 4 ∨ (3*n-11)/2 ≤ a.count 5 := by
-  have hs := sum_by_length (by omega : 6 ≤ n) a ha.bounds
-  rw [hh, Nat.mul_one, ha.total] at hs
-  have hb := odd_budget ho
-  obtain ⟨hk, hk4, hk5⟩ := middle_bounds ha
-  have h4 := ha.fives_fours
-  have h3 := ha.fives_threes
-  have ht := tangent n 15
-  have ht' := tangent n 21
-  obtain ⟨k, hk'⟩ := ho
-  by_cases hsml : 3 ≤ a.count 5 ∧ n ≤ 19
-  · left
-    simp only [Smallish, List.mem_cons, List.not_mem_nil, or_false]
-    omega
-  · right
-    omega
-
-theorem one_even_threshold {n : ℕ} {a : Multiset ℕ} (hn : 15 ≤ n)
-    (he : Even n) (ha : IsAncestorList n a) (hh : a.count n = 1) :
-    Smallish n (a.count 4) (a.count 5) ∨
-    (3*n-14)/2 ≤ a.count 3 ∨ (n-2)/2 ≤ a.count 4 ∨ 2*n-9 ≤ a.count 5 := by
-  have hs := sum_by_length (by omega : 6 ≤ n) a ha.bounds
-  rw [hh, Nat.mul_one, ha.total] at hs
-  have hb := even_budget (by omega) he
-  obtain ⟨hk, hk4, hk5⟩ := middle_bounds ha
-  have h4 := ha.fives_fours
-  have h3 := ha.fives_threes
-  have ht := tangent n 16
-  have ht' := tangent n 24
-  have ht'' := tangent n 28
-  obtain ⟨k, hk'⟩ := he
-  by_cases hsml : 3 ≤ a.count 5 ∧ n ≤ 26 ∧ (n = 24 → 2 ≤ a.count 4)
-  · left
-    simp only [Smallish, List.mem_cons, List.not_mem_nil, or_false]
-    omega
-  · right
-    omega
 
 end BHP
 end

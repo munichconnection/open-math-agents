@@ -210,10 +210,11 @@ theorem le_EU {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) : exp t ≤ EU t := by
 def Box (z : ℝ × ℝ) (a b c d : ℝ) : Prop := a ≤ z.1 ∧ z.1 ≤ b ∧ c ≤ z.2 ∧ z.2 ≤ d
 
 theorem stepF {z : ℝ × ℝ} {a b c d a' b' c' d' : ℝ} (h : Box z a b c d)
-    (ha' : 0 ≤ a') (hb0 : 0 ≤ b') (hc : 0 ≤ c) (hd1 : d ≤ 1) (hb1 : b' ≤ 1)
-    (h1 : a' * EU d ≤ a) (h2 : b ≤ b' * EL c) (h3 : c' ≤ c * EL a') (h4 : d * EU b' ≤ d') :
+    (H : 0 ≤ a' ∧ 0 ≤ b' ∧ 0 ≤ c ∧ d ≤ 1 ∧ b' ≤ 1 ∧
+      a' * EU d ≤ a ∧ b ≤ b' * EL c ∧ c' ≤ c * EL a' ∧ d * EU b' ≤ d') :
     Box (T z) a' b' c' d' := by
   obtain ⟨hxa, hxb, hyc, hyd⟩ := h
+  obtain ⟨ha', hb0, hc, hd1, hb1, h1, h2, h3, h4⟩ := H
   have hy0 : 0 ≤ z.2 := hc.trans hyc
   have hd0 : 0 ≤ d := hy0.trans hyd
   have e1 : exp z.2 ≤ EU d := (exp_le_exp.mpr hyd).trans (le_EU hd0 hd1)
@@ -245,10 +246,11 @@ theorem stepF {z : ℝ × ℝ} {a b c d a' b' c' d' : ℝ} (h : Box z a b c d)
       _ ≤ d' := h4
 
 theorem stepB {z : ℝ × ℝ} {a b c d a' b' c' d' : ℝ} (h : Box z a b c d)
-    (hc' : 0 ≤ c') (hd0 : 0 ≤ d') (ha : 0 ≤ a) (hb1 : b ≤ 1) (hd1 : d' ≤ 1)
-    (h1 : c' * EU b ≤ c) (h2 : d ≤ d' * EL a) (h3 : a' ≤ a * EL c') (h4 : b * EU d' ≤ b') :
+    (H : 0 ≤ c' ∧ 0 ≤ d' ∧ 0 ≤ a ∧ b ≤ 1 ∧ d' ≤ 1 ∧
+      c' * EU b ≤ c ∧ d ≤ d' * EL a ∧ a' ≤ a * EL c' ∧ b * EU d' ≤ b') :
     Box (Tinv z) a' b' c' d' := by
   obtain ⟨hxa, hxb, hyc, hyd⟩ := h
+  obtain ⟨hc', hd0, ha, hb1, hd1, h1, h2, h3, h4⟩ := H
   have hx0 : 0 ≤ z.1 := ha.trans hxa
   have hb0 : 0 ≤ b := hx0.trans hxb
   have e1 : exp z.1 ≤ EU b := (exp_le_exp.mpr hxb).trans (le_EU hb0 hb1)
@@ -291,297 +293,199 @@ theorem bw0 : Box (Tinv^[0] z0) (17 / 20) (17 / 20) (1 / 10) (1 / 10) :=
 
 theorem fw1 : Box (T^[0 + 1] z0) (769111805330 / 1000000000000 : ℝ) (769111805331 / 1000000000000 : ℝ) (215784881256 / 1000000000000 : ℝ) (215784881257 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepF fw0 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepF fw0 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem fw2 : Box (T^[1 + 1] z0) (619833856181 / 1000000000000 : ℝ) (619833856183 / 1000000000000 : ℝ) (401061927277 / 1000000000000 : ℝ) (401061927280 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepF fw1 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepF fw1 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem fw3 : Box (T^[2 + 1] z0) (415046076154 / 1000000000000 : ℝ) (415046076158 / 1000000000000 : ℝ) (607384433167 / 1000000000000 : ℝ) (607384433175 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepF fw2 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepF fw2 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem fw4 : Box (T^[3 + 1] z0) (226106269497 / 1000000000000 : ℝ) (226106269502 / 1000000000000 : ℝ) (761483263030 / 1000000000000 : ℝ) (761483263045 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepF fw3 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepF fw3 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem fw5 : Box (T^[4 + 1] z0) (105585583780 / 1000000000000 : ℝ) (105585583785 / 1000000000000 : ℝ) (846282964362 / 1000000000000 : ℝ) (846282964384 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepF fw4 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepF fw4 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem fw6 : Box (T^[5 + 1] z0) (45296912812 / 1000000000000 : ℝ) (45296912816 / 1000000000000 : ℝ) (885498434891 / 1000000000000 : ℝ) (885498434918 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepF fw5 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepF fw5 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem fw7 : Box (T^[6 + 1] z0) (18685362164 / 1000000000000 : ℝ) (18685362168 / 1000000000000 : ℝ) (902199843851 / 1000000000000 : ℝ) (902199843883 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepF fw6 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepF fw6 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem fw8 : Box (T^[7 + 1] z0) (7580207708 / 1000000000000 : ℝ) (7580207711 / 1000000000000 : ℝ) (909064691676 / 1000000000000 : ℝ) (909064691712 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepF fw7 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepF fw7 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem fw9 : Box (T^[8 + 1] z0) (3054072389 / 1000000000000 : ℝ) (3054072391 / 1000000000000 : ℝ) (911845284955 / 1000000000000 : ℝ) (911845284994 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepF fw8 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepF fw8 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem fw10 : Box (T^[9 + 1] z0) (1227071731 / 1000000000000 : ℝ) (1227071732 / 1000000000000 : ℝ) (912964871293 / 1000000000000 : ℝ) (912964871334 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepF fw9 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepF fw9 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem fw11 : Box (T^[10 + 1] z0) (492463837 / 1000000000000 : ℝ) (492463839 / 1000000000000 : ℝ) (913414584201 / 1000000000000 : ℝ) (913414584244 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepF fw10 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepF fw10 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem fw12 : Box (T^[11 + 1] z0) (197552909 / 1000000000000 : ℝ) (197552911 / 1000000000000 : ℝ) (913595049734 / 1000000000000 : ℝ) (913595049780 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepF fw11 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepF fw11 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem fw13 : Box (T^[12 + 1] z0) (79234466 / 1000000000000 : ℝ) (79234468 / 1000000000000 : ℝ) (913667440817 / 1000000000000 : ℝ) (913667440866 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepF fw12 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepF fw12 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem fw14 : Box (T^[13 + 1] z0) (31777037 / 1000000000000 : ℝ) (31777039 / 1000000000000 : ℝ) (913696474922 / 1000000000000 : ℝ) (913696474974 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepF fw13 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepF fw13 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem fw15 : Box (T^[14 + 1] z0) (12743832 / 1000000000000 : ℝ) (12743834 / 1000000000000 : ℝ) (913708118990 / 1000000000000 : ℝ) (913708119045 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepF fw14 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepF fw14 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem fw16 : Box (T^[15 + 1] z0) (5110714 / 1000000000000 : ℝ) (5110716 / 1000000000000 : ℝ) (913712788702 / 1000000000000 : ℝ) (913712788760 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepF fw15 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepF fw15 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem fw17 : Box (T^[16 + 1] z0) (2049562 / 1000000000000 : ℝ) (2049564 / 1000000000000 : ℝ) (913714661414 / 1000000000000 : ℝ) (913714661475 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepF fw16 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepF fw16 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem fw18 : Box (T^[17 + 1] z0) (821939 / 1000000000000 : ℝ) (821941 / 1000000000000 : ℝ) (913715412432 / 1000000000000 : ℝ) (913715412495 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepF fw17 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepF fw17 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem fw19 : Box (T^[18 + 1] z0) (329623 / 1000000000000 : ℝ) (329625 / 1000000000000 : ℝ) (913715713613 / 1000000000000 : ℝ) (913715713679 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepF fw18 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepF fw18 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem fw20 : Box (T^[19 + 1] z0) (132189 / 1000000000000 : ℝ) (132190 / 1000000000000 : ℝ) (913715834396 / 1000000000000 : ℝ) (913715834464 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepF fw19 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepF fw19 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem fw21 : Box (T^[20 + 1] z0) (53011 / 1000000000000 : ℝ) (53013 / 1000000000000 : ℝ) (913715882832 / 1000000000000 : ℝ) (913715882903 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepF fw20 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepF fw20 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem fw22 : Box (T^[21 + 1] z0) (21259 / 1000000000000 : ℝ) (21260 / 1000000000000 : ℝ) (913715902256 / 1000000000000 : ℝ) (913715902329 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepF fw21 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepF fw21 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem fw23 : Box (T^[22 + 1] z0) (8525 / 1000000000000 : ℝ) (8526 / 1000000000000 : ℝ) (913715910045 / 1000000000000 : ℝ) (913715910120 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepF fw22 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepF fw22 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem fw24 : Box (T^[23 + 1] z0) (3418 / 1000000000000 : ℝ) (3420 / 1000000000000 : ℝ) (913715913168 / 1000000000000 : ℝ) (913715913245 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepF fw23 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepF fw23 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem fw25 : Box (T^[24 + 1] z0) (1370 / 1000000000000 : ℝ) (1372 / 1000000000000 : ℝ) (913715914419 / 1000000000000 : ℝ) (913715914499 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepF fw24 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepF fw24 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem fw26 : Box (T^[25 + 1] z0) (549 / 1000000000000 : ℝ) (551 / 1000000000000 : ℝ) (913715914920 / 1000000000000 : ℝ) (913715915003 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepF fw25 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepF fw25 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem fw27 : Box (T^[26 + 1] z0) (220 / 1000000000000 : ℝ) (221 / 1000000000000 : ℝ) (913715915121 / 1000000000000 : ℝ) (913715915205 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepF fw26 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepF fw26 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem fw28 : Box (T^[27 + 1] z0) (88 / 1000000000000 : ℝ) (89 / 1000000000000 : ℝ) (913715915201 / 1000000000000 : ℝ) (913715915287 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepF fw27 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepF fw27 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem bw1 : Box (Tinv^[0 + 1] z0) (887117854976 / 1000000000000 : ℝ) (887117854977 / 1000000000000 : ℝ) (42741493194 / 1000000000000 : ℝ) (42741493195 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepB bw0 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepB bw0 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem bw2 : Box (Tinv^[1 + 1] z0) (902871773909 / 1000000000000 : ℝ) (902871773913 / 1000000000000 : ℝ) (17602700556 / 1000000000000 : ℝ) (17602700558 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepB bw1 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepB bw1 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem bw3 : Box (Tinv^[2 + 1] z0) (909337892653 / 1000000000000 : ℝ) (909337892660 / 1000000000000 : ℝ) (7136200965 / 1000000000000 : ℝ) (7136200967 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepB bw2 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepB bw2 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem bw4 : Box (Tinv^[3 + 1] z0) (911955450259 / 1000000000000 : ℝ) (911955450269 / 1000000000000 : ℝ) (2874396284 / 1000000000000 : ℝ) (2874396286 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepB bw3 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepB bw3 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem bw5 : Box (Tinv^[4 + 1] z0) (913009142595 / 1000000000000 : ℝ) (913009142608 / 1000000000000 : ℝ) (1154753860 / 1000000000000 : ℝ) (1154753862 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepB bw4 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepB bw4 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem bw6 : Box (Tinv^[5 + 1] z0) (913432347166 / 1000000000000 : ℝ) (913432347181 / 1000000000000 : ℝ) (463419804 / 1000000000000 : ℝ) (463419806 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepB bw5 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepB bw5 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem bw7 : Box (Tinv^[6 + 1] z0) (913602168682 / 1000000000000 : ℝ) (913602168700 / 1000000000000 : ℝ) (185898532 / 1000000000000 : ℝ) (185898534 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepB bw6 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepB bw6 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem bw8 : Box (Tinv^[7 + 1] z0) (913670289034 / 1000000000000 : ℝ) (913670289055 / 1000000000000 : ℝ) (74559601 / 1000000000000 : ℝ) (74559603 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepB bw7 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepB bw7 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem bw9 : Box (Tinv^[8 + 1] z0) (913697610097 / 1000000000000 : ℝ) (913697610121 / 1000000000000 : ℝ) (29902094 / 1000000000000 : ℝ) (29902096 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepB bw8 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepB bw8 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem bw10 : Box (Tinv^[9 + 1] z0) (913708567126 / 1000000000000 : ℝ) (913708567153 / 1000000000000 : ℝ) (11991893 / 1000000000000 : ℝ) (11991895 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepB bw9 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepB bw9 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem bw11 : Box (Tinv^[10 + 1] z0) (913712961306 / 1000000000000 : ℝ) (913712961336 / 1000000000000 : ℝ) (4809159 / 1000000000000 : ℝ) (4809161 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepB bw10 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepB bw10 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem bw12 : Box (Tinv^[11 + 1] z0) (913714723520 / 1000000000000 : ℝ) (913714723552 / 1000000000000 : ℝ) (1928628 / 1000000000000 : ℝ) (1928630 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepB bw11 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepB bw11 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem bw13 : Box (Tinv^[12 + 1] z0) (913715430224 / 1000000000000 : ℝ) (913715430258 / 1000000000000 : ℝ) (773441 / 1000000000000 : ℝ) (773442 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepB bw12 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepB bw12 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem bw14 : Box (Tinv^[13 + 1] z0) (913715713634 / 1000000000000 : ℝ) (913715713670 / 1000000000000 : ℝ) (310174 / 1000000000000 : ℝ) (310175 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepB bw13 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepB bw13 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem bw15 : Box (Tinv^[14 + 1] z0) (913715827290 / 1000000000000 : ℝ) (913715827328 / 1000000000000 : ℝ) (124389 / 1000000000000 : ℝ) (124390 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepB bw14 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepB bw14 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem bw16 : Box (Tinv^[15 + 1] z0) (913715872868 / 1000000000000 : ℝ) (913715872909 / 1000000000000 : ℝ) (49883 / 1000000000000 : ℝ) (49885 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepB bw15 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepB bw15 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem bw17 : Box (Tinv^[16 + 1] z0) (913715891145 / 1000000000000 : ℝ) (913715891189 / 1000000000000 : ℝ) (20004 / 1000000000000 : ℝ) (20006 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepB bw16 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepB bw16 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem bw18 : Box (Tinv^[17 + 1] z0) (913715898474 / 1000000000000 : ℝ) (913715898521 / 1000000000000 : ℝ) (8022 / 1000000000000 : ℝ) (8024 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepB bw17 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepB bw17 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem bw19 : Box (Tinv^[18 + 1] z0) (913715901413 / 1000000000000 : ℝ) (913715901462 / 1000000000000 : ℝ) (3217 / 1000000000000 : ℝ) (3218 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepB bw18 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepB bw18 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem bw20 : Box (Tinv^[19 + 1] z0) (913715902591 / 1000000000000 : ℝ) (913715902642 / 1000000000000 : ℝ) (1290 / 1000000000000 : ℝ) (1291 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepB bw19 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepB bw19 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 theorem bw21 : Box (Tinv^[20 + 1] z0) (913715903063 / 1000000000000 : ℝ) (913715903116 / 1000000000000 : ℝ) (517 / 1000000000000 : ℝ) (518 / 1000000000000 : ℝ) := by
   rw [Function.iterate_succ_apply']
-  exact stepB bw20 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
-    (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial]) (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
+  exact stepB bw20 (by norm_num [EL, EU, Finset.sum_range_succ, Nat.factorial])
 
 /-- The certified inequalities used by the refutation: the gap, the two suprema, and the
 thresholds for the monotone bounds. -/

@@ -340,492 +340,336 @@ private lemma exp_neg_le_eight (q B U : ℝ) (hq : 0 ≤ q) (hB : 0 < B)
   rw [Real.exp_neg]
   exact (inv_anti₀ (pow_pos hB 8) hpow).trans hU
 
+private lemma exp_via (k : Fin 81) (B U : ℝ) (hq : 0 ≤ -(zVal k : ℝ) / 100) (hB : 0 < B)
+    (hsum : B ≤ ∑ m ∈ Finset.range 9, ((-(zVal k : ℝ) / 100) / 8) ^ m / (m.factorial : ℝ))
+    (hU : (B ^ 8)⁻¹ ≤ U) :
+    Real.exp ((zVal k : ℝ) / 100) ≤ U := by
+  have h := exp_neg_le_eight (-(zVal k : ℝ) / 100) B U hq hB hsum hU
+  rwa [show -(-(zVal k : ℝ) / 100) = (zVal k : ℝ) / 100 by ring] at h
+
 private lemma exp_ub_0 : Real.exp ((zVal 0 : ℝ) / 100) ≤ (ubInt 0 : ℝ) / 10000000 := by
-  rw [show ((zVal 0 : ℝ) / 100) = -((766 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 0 : ℝ) / 10000000) = (4714 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((766 : ℝ) / 100) ((2605173 : ℝ) / 1000000) ((4714 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 0 ((2605173 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_1 : Real.exp ((zVal 1 : ℝ) / 100) ≤ (ubInt 1 : ℝ) / 10000000 := by
-  rw [show ((zVal 1 : ℝ) / 100) = -((762 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 1 : ℝ) / 10000000) = (4906 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((762 : ℝ) / 100) ((2592180 : ℝ) / 1000000) ((4906 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 1 ((2592180 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_2 : Real.exp ((zVal 2 : ℝ) / 100) ≤ (ubInt 2 : ℝ) / 10000000 := by
-  rw [show ((zVal 2 : ℝ) / 100) = -((750 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 2 : ℝ) / 10000000) = (5531 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((750 : ℝ) / 100) ((2553587 : ℝ) / 1000000) ((5531 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 2 ((2553587 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_3 : Real.exp ((zVal 3 : ℝ) / 100) ≤ (ubInt 3 : ℝ) / 10000000 := by
-  rw [show ((zVal 3 : ℝ) / 100) = -((746 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 3 : ℝ) / 10000000) = (5757 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((746 : ℝ) / 100) ((2540851 : ℝ) / 1000000) ((5757 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 3 ((2540851 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_4 : Real.exp ((zVal 4 : ℝ) / 100) ≤ (ubInt 4 : ℝ) / 10000000 := by
-  rw [show ((zVal 4 : ℝ) / 100) = -((744 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 4 : ℝ) / 10000000) = (5873 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((744 : ℝ) / 100) ((2534507 : ℝ) / 1000000) ((5873 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 4 ((2534507 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_5 : Real.exp ((zVal 5 : ℝ) / 100) ≤ (ubInt 5 : ℝ) / 10000000 := by
-  rw [show ((zVal 5 : ℝ) / 100) = -((740 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 5 : ℝ) / 10000000) = (6113 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((740 : ℝ) / 100) ((2521866 : ℝ) / 1000000) ((6113 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 5 ((2521866 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_6 : Real.exp ((zVal 6 : ℝ) / 100) ≤ (ubInt 6 : ℝ) / 10000000 := by
-  rw [show ((zVal 6 : ℝ) / 100) = -((736 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 6 : ℝ) / 10000000) = (6363 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((736 : ℝ) / 100) ((2509288 : ℝ) / 1000000) ((6363 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 6 ((2509288 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_7 : Real.exp ((zVal 7 : ℝ) / 100) ≤ (ubInt 7 : ℝ) / 10000000 := by
-  rw [show ((zVal 7 : ℝ) / 100) = -((734 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 7 : ℝ) / 10000000) = (6491 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((734 : ℝ) / 100) ((2503023 : ℝ) / 1000000) ((6491 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 7 ((2503023 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_8 : Real.exp ((zVal 8 : ℝ) / 100) ≤ (ubInt 8 : ℝ) / 10000000 := by
-  rw [show ((zVal 8 : ℝ) / 100) = -((733 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 8 : ℝ) / 10000000) = (6556 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((733 : ℝ) / 100) ((2499896 : ℝ) / 1000000) ((6556 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 8 ((2499896 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_9 : Real.exp ((zVal 9 : ℝ) / 100) ≤ (ubInt 9 : ℝ) / 10000000 := by
-  rw [show ((zVal 9 : ℝ) / 100) = -((732 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 9 : ℝ) / 10000000) = (6622 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((732 : ℝ) / 100) ((2496773 : ℝ) / 1000000) ((6622 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 9 ((2496773 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_10 : Real.exp ((zVal 10 : ℝ) / 100) ≤ (ubInt 10 : ℝ) / 10000000 := by
-  rw [show ((zVal 10 : ℝ) / 100) = -((729 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 10 : ℝ) / 10000000) = (6824 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((729 : ℝ) / 100) ((2487428 : ℝ) / 1000000) ((6824 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 10 ((2487428 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_11 : Real.exp ((zVal 11 : ℝ) / 100) ≤ (ubInt 11 : ℝ) / 10000000 := by
-  rw [show ((zVal 11 : ℝ) / 100) = -((728 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 11 : ℝ) / 10000000) = (6892 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((728 : ℝ) / 100) ((2484321 : ℝ) / 1000000) ((6892 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 11 ((2484321 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_12 : Real.exp ((zVal 12 : ℝ) / 100) ≤ (ubInt 12 : ℝ) / 10000000 := by
-  rw [show ((zVal 12 : ℝ) / 100) = -((727 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 12 : ℝ) / 10000000) = (6962 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((727 : ℝ) / 100) ((2481217 : ℝ) / 1000000) ((6962 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 12 ((2481217 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_13 : Real.exp ((zVal 13 : ℝ) / 100) ≤ (ubInt 13 : ℝ) / 10000000 := by
-  rw [show ((zVal 13 : ℝ) / 100) = -((726 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 13 : ℝ) / 10000000) = (7032 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((726 : ℝ) / 100) ((2478118 : ℝ) / 1000000) ((7032 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 13 ((2478118 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_14 : Real.exp ((zVal 14 : ℝ) / 100) ≤ (ubInt 14 : ℝ) / 10000000 := by
-  rw [show ((zVal 14 : ℝ) / 100) = -((724 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 14 : ℝ) / 10000000) = (7174 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((724 : ℝ) / 100) ((2471930 : ℝ) / 1000000) ((7174 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 14 ((2471930 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_15 : Real.exp ((zVal 15 : ℝ) / 100) ≤ (ubInt 15 : ℝ) / 10000000 := by
-  rw [show ((zVal 15 : ℝ) / 100) = -((722 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 15 : ℝ) / 10000000) = (7319 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((722 : ℝ) / 100) ((2465758 : ℝ) / 1000000) ((7319 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 15 ((2465758 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_16 : Real.exp ((zVal 16 : ℝ) / 100) ≤ (ubInt 16 : ℝ) / 10000000 := by
-  rw [show ((zVal 16 : ℝ) / 100) = -((721 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 16 : ℝ) / 10000000) = (7392 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((721 : ℝ) / 100) ((2462678 : ℝ) / 1000000) ((7392 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 16 ((2462678 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_17 : Real.exp ((zVal 17 : ℝ) / 100) ≤ (ubInt 17 : ℝ) / 10000000 := by
-  rw [show ((zVal 17 : ℝ) / 100) = -((720 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 17 : ℝ) / 10000000) = (7466 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((720 : ℝ) / 100) ((2459601 : ℝ) / 1000000) ((7466 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 17 ((2459601 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_18 : Real.exp ((zVal 18 : ℝ) / 100) ≤ (ubInt 18 : ℝ) / 10000000 := by
-  rw [show ((zVal 18 : ℝ) / 100) = -((719 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 18 : ℝ) / 10000000) = (7541 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((719 : ℝ) / 100) ((2456529 : ℝ) / 1000000) ((7541 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 18 ((2456529 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_19 : Real.exp ((zVal 19 : ℝ) / 100) ≤ (ubInt 19 : ℝ) / 10000000 := by
-  rw [show ((zVal 19 : ℝ) / 100) = -((718 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 19 : ℝ) / 10000000) = (7617 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((718 : ℝ) / 100) ((2453460 : ℝ) / 1000000) ((7617 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 19 ((2453460 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_20 : Real.exp ((zVal 20 : ℝ) / 100) ≤ (ubInt 20 : ℝ) / 10000000 := by
-  rw [show ((zVal 20 : ℝ) / 100) = -((717 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 20 : ℝ) / 10000000) = (7694 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((717 : ℝ) / 100) ((2450395 : ℝ) / 1000000) ((7694 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 20 ((2450395 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_21 : Real.exp ((zVal 21 : ℝ) / 100) ≤ (ubInt 21 : ℝ) / 10000000 := by
-  rw [show ((zVal 21 : ℝ) / 100) = -((716 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 21 : ℝ) / 10000000) = (7771 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((716 : ℝ) / 100) ((2447334 : ℝ) / 1000000) ((7771 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 21 ((2447334 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_22 : Real.exp ((zVal 22 : ℝ) / 100) ≤ (ubInt 22 : ℝ) / 10000000 := by
-  rw [show ((zVal 22 : ℝ) / 100) = -((715 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 22 : ℝ) / 10000000) = (7849 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((715 : ℝ) / 100) ((2444277 : ℝ) / 1000000) ((7849 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 22 ((2444277 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_23 : Real.exp ((zVal 23 : ℝ) / 100) ≤ (ubInt 23 : ℝ) / 10000000 := by
-  rw [show ((zVal 23 : ℝ) / 100) = -((714 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 23 : ℝ) / 10000000) = (7928 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((714 : ℝ) / 100) ((2441224 : ℝ) / 1000000) ((7928 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 23 ((2441224 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_24 : Real.exp ((zVal 24 : ℝ) / 100) ≤ (ubInt 24 : ℝ) / 10000000 := by
-  rw [show ((zVal 24 : ℝ) / 100) = -((713 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 24 : ℝ) / 10000000) = (8008 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((713 : ℝ) / 100) ((2438174 : ℝ) / 1000000) ((8008 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 24 ((2438174 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_25 : Real.exp ((zVal 25 : ℝ) / 100) ≤ (ubInt 25 : ℝ) / 10000000 := by
-  rw [show ((zVal 25 : ℝ) / 100) = -((712 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 25 : ℝ) / 10000000) = (8088 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((712 : ℝ) / 100) ((2435128 : ℝ) / 1000000) ((8088 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 25 ((2435128 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_26 : Real.exp ((zVal 26 : ℝ) / 100) ≤ (ubInt 26 : ℝ) / 10000000 := by
-  rw [show ((zVal 26 : ℝ) / 100) = -((711 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 26 : ℝ) / 10000000) = (8169 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((711 : ℝ) / 100) ((2432086 : ℝ) / 1000000) ((8169 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 26 ((2432086 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_27 : Real.exp ((zVal 27 : ℝ) / 100) ≤ (ubInt 27 : ℝ) / 10000000 := by
-  rw [show ((zVal 27 : ℝ) / 100) = -((710 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 27 : ℝ) / 10000000) = (8252 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((710 : ℝ) / 100) ((2429048 : ℝ) / 1000000) ((8252 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 27 ((2429048 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_28 : Real.exp ((zVal 28 : ℝ) / 100) ≤ (ubInt 28 : ℝ) / 10000000 := by
-  rw [show ((zVal 28 : ℝ) / 100) = -((709 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 28 : ℝ) / 10000000) = (8335 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((709 : ℝ) / 100) ((2426013 : ℝ) / 1000000) ((8335 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 28 ((2426013 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_29 : Real.exp ((zVal 29 : ℝ) / 100) ≤ (ubInt 29 : ℝ) / 10000000 := by
-  rw [show ((zVal 29 : ℝ) / 100) = -((708 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 29 : ℝ) / 10000000) = (8418 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((708 : ℝ) / 100) ((2422983 : ℝ) / 1000000) ((8418 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 29 ((2422983 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_30 : Real.exp ((zVal 30 : ℝ) / 100) ≤ (ubInt 30 : ℝ) / 10000000 := by
-  rw [show ((zVal 30 : ℝ) / 100) = -((707 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 30 : ℝ) / 10000000) = (8503 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((707 : ℝ) / 100) ((2419956 : ℝ) / 1000000) ((8503 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 30 ((2419956 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_31 : Real.exp ((zVal 31 : ℝ) / 100) ≤ (ubInt 31 : ℝ) / 10000000 := by
-  rw [show ((zVal 31 : ℝ) / 100) = -((706 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 31 : ℝ) / 10000000) = (8588 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((706 : ℝ) / 100) ((2416933 : ℝ) / 1000000) ((8588 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 31 ((2416933 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_32 : Real.exp ((zVal 32 : ℝ) / 100) ≤ (ubInt 32 : ℝ) / 10000000 := by
-  rw [show ((zVal 32 : ℝ) / 100) = -((705 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 32 : ℝ) / 10000000) = (8675 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((705 : ℝ) / 100) ((2413914 : ℝ) / 1000000) ((8675 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 32 ((2413914 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_33 : Real.exp ((zVal 33 : ℝ) / 100) ≤ (ubInt 33 : ℝ) / 10000000 := by
-  rw [show ((zVal 33 : ℝ) / 100) = -((704 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 33 : ℝ) / 10000000) = (8762 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((704 : ℝ) / 100) ((2410898 : ℝ) / 1000000) ((8762 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 33 ((2410898 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_34 : Real.exp ((zVal 34 : ℝ) / 100) ≤ (ubInt 34 : ℝ) / 10000000 := by
-  rw [show ((zVal 34 : ℝ) / 100) = -((702 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 34 : ℝ) / 10000000) = (8939 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((702 : ℝ) / 100) ((2404879 : ℝ) / 1000000) ((8939 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 34 ((2404879 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_35 : Real.exp ((zVal 35 : ℝ) / 100) ≤ (ubInt 35 : ℝ) / 10000000 := by
-  rw [show ((zVal 35 : ℝ) / 100) = -((701 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 35 : ℝ) / 10000000) = (9029 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((701 : ℝ) / 100) ((2401874 : ℝ) / 1000000) ((9029 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 35 ((2401874 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_36 : Real.exp ((zVal 36 : ℝ) / 100) ≤ (ubInt 36 : ℝ) / 10000000 := by
-  rw [show ((zVal 36 : ℝ) / 100) = -((700 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 36 : ℝ) / 10000000) = (9119 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((700 : ℝ) / 100) ((2398874 : ℝ) / 1000000) ((9119 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 36 ((2398874 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_37 : Real.exp ((zVal 37 : ℝ) / 100) ≤ (ubInt 37 : ℝ) / 10000000 := by
-  rw [show ((zVal 37 : ℝ) / 100) = -((699 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 37 : ℝ) / 10000000) = (9211 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((699 : ℝ) / 100) ((2395877 : ℝ) / 1000000) ((9211 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 37 ((2395877 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_38 : Real.exp ((zVal 38 : ℝ) / 100) ≤ (ubInt 38 : ℝ) / 10000000 := by
-  rw [show ((zVal 38 : ℝ) / 100) = -((698 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 38 : ℝ) / 10000000) = (9304 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((698 : ℝ) / 100) ((2392884 : ℝ) / 1000000) ((9304 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 38 ((2392884 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_39 : Real.exp ((zVal 39 : ℝ) / 100) ≤ (ubInt 39 : ℝ) / 10000000 := by
-  rw [show ((zVal 39 : ℝ) / 100) = -((697 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 39 : ℝ) / 10000000) = (9397 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((697 : ℝ) / 100) ((2389895 : ℝ) / 1000000) ((9397 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 39 ((2389895 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_40 : Real.exp ((zVal 40 : ℝ) / 100) ≤ (ubInt 40 : ℝ) / 10000000 := by
-  rw [show ((zVal 40 : ℝ) / 100) = -((696 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 40 : ℝ) / 10000000) = (9492 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((696 : ℝ) / 100) ((2386909 : ℝ) / 1000000) ((9492 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 40 ((2386909 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_41 : Real.exp ((zVal 41 : ℝ) / 100) ≤ (ubInt 41 : ℝ) / 10000000 := by
-  rw [show ((zVal 41 : ℝ) / 100) = -((695 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 41 : ℝ) / 10000000) = (9587 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((695 : ℝ) / 100) ((2383928 : ℝ) / 1000000) ((9587 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 41 ((2383928 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_42 : Real.exp ((zVal 42 : ℝ) / 100) ≤ (ubInt 42 : ℝ) / 10000000 := by
-  rw [show ((zVal 42 : ℝ) / 100) = -((694 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 42 : ℝ) / 10000000) = (9683 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((694 : ℝ) / 100) ((2380950 : ℝ) / 1000000) ((9683 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 42 ((2380950 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_43 : Real.exp ((zVal 43 : ℝ) / 100) ≤ (ubInt 43 : ℝ) / 10000000 := by
-  rw [show ((zVal 43 : ℝ) / 100) = -((693 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 43 : ℝ) / 10000000) = (9781 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((693 : ℝ) / 100) ((2377975 : ℝ) / 1000000) ((9781 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 43 ((2377975 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_44 : Real.exp ((zVal 44 : ℝ) / 100) ≤ (ubInt 44 : ℝ) / 10000000 := by
-  rw [show ((zVal 44 : ℝ) / 100) = -((692 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 44 : ℝ) / 10000000) = (9879 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((692 : ℝ) / 100) ((2375005 : ℝ) / 1000000) ((9879 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 44 ((2375005 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_45 : Real.exp ((zVal 45 : ℝ) / 100) ≤ (ubInt 45 : ℝ) / 10000000 := by
-  rw [show ((zVal 45 : ℝ) / 100) = -((691 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 45 : ℝ) / 10000000) = (9978 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((691 : ℝ) / 100) ((2372038 : ℝ) / 1000000) ((9978 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 45 ((2372038 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_46 : Real.exp ((zVal 46 : ℝ) / 100) ≤ (ubInt 46 : ℝ) / 10000000 := by
-  rw [show ((zVal 46 : ℝ) / 100) = -((690 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 46 : ℝ) / 10000000) = (10078 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((690 : ℝ) / 100) ((2369075 : ℝ) / 1000000) ((10078 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 46 ((2369075 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_47 : Real.exp ((zVal 47 : ℝ) / 100) ≤ (ubInt 47 : ℝ) / 10000000 := by
-  rw [show ((zVal 47 : ℝ) / 100) = -((688 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 47 : ℝ) / 10000000) = (10282 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((688 : ℝ) / 100) ((2363159 : ℝ) / 1000000) ((10282 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 47 ((2363159 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_48 : Real.exp ((zVal 48 : ℝ) / 100) ≤ (ubInt 48 : ℝ) / 10000000 := by
-  rw [show ((zVal 48 : ℝ) / 100) = -((687 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 48 : ℝ) / 10000000) = (10385 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((687 : ℝ) / 100) ((2360207 : ℝ) / 1000000) ((10385 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 48 ((2360207 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_49 : Real.exp ((zVal 49 : ℝ) / 100) ≤ (ubInt 49 : ℝ) / 10000000 := by
-  rw [show ((zVal 49 : ℝ) / 100) = -((686 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 49 : ℝ) / 10000000) = (10490 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((686 : ℝ) / 100) ((2357259 : ℝ) / 1000000) ((10490 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 49 ((2357259 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_50 : Real.exp ((zVal 50 : ℝ) / 100) ≤ (ubInt 50 : ℝ) / 10000000 := by
-  rw [show ((zVal 50 : ℝ) / 100) = -((685 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 50 : ℝ) / 10000000) = (10595 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((685 : ℝ) / 100) ((2354314 : ℝ) / 1000000) ((10595 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 50 ((2354314 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_51 : Real.exp ((zVal 51 : ℝ) / 100) ≤ (ubInt 51 : ℝ) / 10000000 := by
-  rw [show ((zVal 51 : ℝ) / 100) = -((684 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 51 : ℝ) / 10000000) = (10702 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((684 : ℝ) / 100) ((2351373 : ℝ) / 1000000) ((10702 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 51 ((2351373 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_52 : Real.exp ((zVal 52 : ℝ) / 100) ≤ (ubInt 52 : ℝ) / 10000000 := by
-  rw [show ((zVal 52 : ℝ) / 100) = -((682 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 52 : ℝ) / 10000000) = (10918 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((682 : ℝ) / 100) ((2345502 : ℝ) / 1000000) ((10918 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 52 ((2345502 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_53 : Real.exp ((zVal 53 : ℝ) / 100) ≤ (ubInt 53 : ℝ) / 10000000 := by
-  rw [show ((zVal 53 : ℝ) / 100) = -((681 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 53 : ℝ) / 10000000) = (11027 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((681 : ℝ) / 100) ((2342572 : ℝ) / 1000000) ((11027 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 53 ((2342572 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_54 : Real.exp ((zVal 54 : ℝ) / 100) ≤ (ubInt 54 : ℝ) / 10000000 := by
-  rw [show ((zVal 54 : ℝ) / 100) = -((680 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 54 : ℝ) / 10000000) = (11138 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((680 : ℝ) / 100) ((2339646 : ℝ) / 1000000) ((11138 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 54 ((2339646 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_55 : Real.exp ((zVal 55 : ℝ) / 100) ≤ (ubInt 55 : ℝ) / 10000000 := by
-  rw [show ((zVal 55 : ℝ) / 100) = -((679 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 55 : ℝ) / 10000000) = (11250 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((679 : ℝ) / 100) ((2336723 : ℝ) / 1000000) ((11250 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 55 ((2336723 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_56 : Real.exp ((zVal 56 : ℝ) / 100) ≤ (ubInt 56 : ℝ) / 10000000 := by
-  rw [show ((zVal 56 : ℝ) / 100) = -((677 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 56 : ℝ) / 10000000) = (11478 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((677 : ℝ) / 100) ((2330888 : ℝ) / 1000000) ((11478 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 56 ((2330888 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_57 : Real.exp ((zVal 57 : ℝ) / 100) ≤ (ubInt 57 : ℝ) / 10000000 := by
-  rw [show ((zVal 57 : ℝ) / 100) = -((676 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 57 : ℝ) / 10000000) = (11593 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((676 : ℝ) / 100) ((2327977 : ℝ) / 1000000) ((11593 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 57 ((2327977 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_58 : Real.exp ((zVal 58 : ℝ) / 100) ≤ (ubInt 58 : ℝ) / 10000000 := by
-  rw [show ((zVal 58 : ℝ) / 100) = -((675 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 58 : ℝ) / 10000000) = (11709 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((675 : ℝ) / 100) ((2325069 : ℝ) / 1000000) ((11709 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 58 ((2325069 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_59 : Real.exp ((zVal 59 : ℝ) / 100) ≤ (ubInt 59 : ℝ) / 10000000 := by
-  rw [show ((zVal 59 : ℝ) / 100) = -((672 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 59 : ℝ) / 10000000) = (12066 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((672 : ℝ) / 100) ((2316366 : ℝ) / 1000000) ((12066 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 59 ((2316366 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_60 : Real.exp ((zVal 60 : ℝ) / 100) ≤ (ubInt 60 : ℝ) / 10000000 := by
-  rw [show ((zVal 60 : ℝ) / 100) = -((671 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 60 : ℝ) / 10000000) = (12187 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((671 : ℝ) / 100) ((2313472 : ℝ) / 1000000) ((12187 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 60 ((2313472 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_61 : Real.exp ((zVal 61 : ℝ) / 100) ≤ (ubInt 61 : ℝ) / 10000000 := by
-  rw [show ((zVal 61 : ℝ) / 100) = -((669 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 61 : ℝ) / 10000000) = (12433 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((669 : ℝ) / 100) ((2307696 : ℝ) / 1000000) ((12433 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 61 ((2307696 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_62 : Real.exp ((zVal 62 : ℝ) / 100) ≤ (ubInt 62 : ℝ) / 10000000 := by
-  rw [show ((zVal 62 : ℝ) / 100) = -((664 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 62 : ℝ) / 10000000) = (13071 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((664 : ℝ) / 100) ((2293318 : ℝ) / 1000000) ((13071 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 62 ((2293318 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_63 : Real.exp ((zVal 63 : ℝ) / 100) ≤ (ubInt 63 : ℝ) / 10000000 := by
-  rw [show ((zVal 63 : ℝ) / 100) = -((661 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 63 : ℝ) / 10000000) = (13469 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((661 : ℝ) / 100) ((2284734 : ℝ) / 1000000) ((13469 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 63 ((2284734 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_64 : Real.exp ((zVal 64 : ℝ) / 100) ≤ (ubInt 64 : ℝ) / 10000000 := by
-  rw [show ((zVal 64 : ℝ) / 100) = -((455 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 64 : ℝ) / 10000000) = (105673 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((455 : ℝ) / 100) ((1766058 : ℝ) / 1000000) ((105673 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 64 ((1766058 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_65 : Real.exp ((zVal 65 : ℝ) / 100) ≤ (ubInt 65 : ℝ) / 10000000 := by
-  rw [show ((zVal 65 : ℝ) / 100) = -((451 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 65 : ℝ) / 10000000) = (109986 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((451 : ℝ) / 100) ((1757249 : ℝ) / 1000000) ((109986 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 65 ((1757249 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_66 : Real.exp ((zVal 66 : ℝ) / 100) ≤ (ubInt 66 : ℝ) / 10000000 := by
-  rw [show ((zVal 66 : ℝ) / 100) = -((444 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 66 : ℝ) / 10000000) = (117960 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((444 : ℝ) / 100) ((1741940 : ℝ) / 1000000) ((117960 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 66 ((1741940 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_67 : Real.exp ((zVal 67 : ℝ) / 100) ≤ (ubInt 67 : ℝ) / 10000000 := by
-  rw [show ((zVal 67 : ℝ) / 100) = -((436 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 67 : ℝ) / 10000000) = (127785 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((436 : ℝ) / 100) ((1724608 : ℝ) / 1000000) ((127785 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 67 ((1724608 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_68 : Real.exp ((zVal 68 : ℝ) / 100) ≤ (ubInt 68 : ℝ) / 10000000 := by
-  rw [show ((zVal 68 : ℝ) / 100) = -((425 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 68 : ℝ) / 10000000) = (142643 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((425 : ℝ) / 100) ((1701057 : ℝ) / 1000000) ((142643 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 68 ((1701057 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_69 : Real.exp ((zVal 69 : ℝ) / 100) ≤ (ubInt 69 : ℝ) / 10000000 := by
-  rw [show ((zVal 69 : ℝ) / 100) = -((413 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 69 : ℝ) / 10000000) = (160830 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((413 : ℝ) / 100) ((1675731 : ℝ) / 1000000) ((160830 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 69 ((1675731 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_70 : Real.exp ((zVal 70 : ℝ) / 100) ≤ (ubInt 70 : ℝ) / 10000000 := by
-  rw [show ((zVal 70 : ℝ) / 100) = -((400 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 70 : ℝ) / 10000000) = (183157 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((400 : ℝ) / 100) ((1648721 : ℝ) / 1000000) ((183157 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 70 ((1648721 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_71 : Real.exp ((zVal 71 : ℝ) / 100) ≤ (ubInt 71 : ℝ) / 10000000 := by
-  rw [show ((zVal 71 : ℝ) / 100) = -((385 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 71 : ℝ) / 10000000) = (212799 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((385 : ℝ) / 100) ((1618095 : ℝ) / 1000000) ((212799 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 71 ((1618095 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_72 : Real.exp ((zVal 72 : ℝ) / 100) ≤ (ubInt 72 : ℝ) / 10000000 := by
-  rw [show ((zVal 72 : ℝ) / 100) = -((369 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 72 : ℝ) / 10000000) = (249721 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((369 : ℝ) / 100) ((1586055 : ℝ) / 1000000) ((249721 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 72 ((1586055 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_73 : Real.exp ((zVal 73 : ℝ) / 100) ≤ (ubInt 73 : ℝ) / 10000000 := by
-  rw [show ((zVal 73 : ℝ) / 100) = -((354 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 73 : ℝ) / 10000000) = (290135 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((354 : ℝ) / 100) ((1556593 : ℝ) / 1000000) ((290135 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 73 ((1556593 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_74 : Real.exp ((zVal 74 : ℝ) / 100) ≤ (ubInt 74 : ℝ) / 10000000 := by
-  rw [show ((zVal 74 : ℝ) / 100) = -((339 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 74 : ℝ) / 10000000) = (337088 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((339 : ℝ) / 100) ((1527679 : ℝ) / 1000000) ((337088 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 74 ((1527679 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_75 : Real.exp ((zVal 75 : ℝ) / 100) ≤ (ubInt 75 : ℝ) / 10000000 := by
-  rw [show ((zVal 75 : ℝ) / 100) = -((325 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 75 : ℝ) / 10000000) = (387744 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((325 : ℝ) / 100) ((1501177 : ℝ) / 1000000) ((387744 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 75 ((1501177 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_76 : Real.exp ((zVal 76 : ℝ) / 100) ≤ (ubInt 76 : ℝ) / 10000000 := by
-  rw [show ((zVal 76 : ℝ) / 100) = -((313 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 76 : ℝ) / 10000000) = (437179 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((313 : ℝ) / 100) ((1478828 : ℝ) / 1000000) ((437179 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 76 ((1478828 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_77 : Real.exp ((zVal 77 : ℝ) / 100) ≤ (ubInt 77 : ℝ) / 10000000 := by
-  rw [show ((zVal 77 : ℝ) / 100) = -((303 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 77 : ℝ) / 10000000) = (483159 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((303 : ℝ) / 100) ((1460457 : ℝ) / 1000000) ((483159 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 77 ((1460457 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_78 : Real.exp ((zVal 78 : ℝ) / 100) ≤ (ubInt 78 : ℝ) / 10000000 := by
-  rw [show ((zVal 78 : ℝ) / 100) = -((295 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 78 : ℝ) / 10000000) = (523398 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((295 : ℝ) / 100) ((1445926 : ℝ) / 1000000) ((523398 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 78 ((1445926 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_79 : Real.exp ((zVal 79 : ℝ) / 100) ≤ (ubInt 79 : ℝ) / 10000000 := by
-  rw [show ((zVal 79 : ℝ) / 100) = -((289 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 79 : ℝ) / 10000000) = (555763 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((289 : ℝ) / 100) ((1435122 : ℝ) / 1000000) ((555763 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 79 ((1435122 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
+
 private lemma exp_ub_80 : Real.exp ((zVal 80 : ℝ) / 100) ≤ (ubInt 80 : ℝ) / 10000000 := by
-  rw [show ((zVal 80 : ℝ) / 100) = -((285 : ℝ) / 100) by norm_num [zVal],
-      show ((ubInt 80 : ℝ) / 10000000) = (578445 : ℝ) / 10000000 by norm_num [ubInt]]
-  refine exp_neg_le_eight ((285 : ℝ) / 100) ((1427964 : ℝ) / 1000000) ((578445 : ℝ) / 10000000)
-    (by norm_num) (by norm_num) ?_ (by norm_num)
-  norm_num [Finset.sum_range_succ]
+  refine exp_via 80 ((1427964 : ℝ) / 1000000) _ (by norm_num [zVal]) (by norm_num) ?_ (by norm_num [ubInt])
+  norm_num [Finset.sum_range_succ, zVal]
 
 private lemma exp_zVal_le (k : Fin 81) : Real.exp ((zVal k : ℝ) / 100) ≤ (ubInt k : ℝ) / 10000000 := by
   fin_cases k
@@ -1867,4 +1711,3 @@ theorem OMA.solution : OMA.R_Green97_green_97_variants_simkin_R2.H2 := by
     linarith [hyR]
   linarith [hcell_div, hd_false, hd_true, hbool_sum, hB_cancel, hexp_bound, hy_const,
             Real.log_two_gt_d9, SimkinUpper.log_seventeen_gt]
-

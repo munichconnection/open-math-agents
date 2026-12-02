@@ -1,6 +1,7 @@
 import OMAReductions.R_Erdos40_erdos_40_variants_weaker_R4
 import Mathlib
 
+-- Shortened from the existing proof of this reduction.
 open Filter Asymptotics AdditiveCombinatorics
 open scoped Classical
 
@@ -8,14 +9,10 @@ theorem OMA.solution : OMA.R_Erdos40_erdos_40_variants_weaker_R4.H1 := by
   rintro ⟨g, hg1, hgM, hA⟩
   refine ⟨fun n => (g n : ℝ), ?_, ?_⟩
   · rw [tendsto_natCast_atTop_iff, tendsto_atTop_atTop]
-    intro M
-    obtain ⟨N, hN⟩ := hgM M
-    exact ⟨N, hN⟩
+    exact hgM
   · intro A hbig
-    rw [isBigO_iff] at hbig
-    obtain ⟨c, hc⟩ := hbig
-    rw [eventually_atTop] at hc
-    obtain ⟨N₀, hN₀⟩ := hc
+    obtain ⟨c, hc⟩ := isBigO_iff.mp hbig
+    obtain ⟨N₀, hN₀⟩ := eventually_atTop.mp hc
     have hcount : ∀ N : ℕ, ((A ∩ Set.Icc 1 N).ncard : ℝ) =
         (((Finset.Icc 1 N).filter (· ∈ A)).card : ℝ) := by
       intro N
@@ -31,26 +28,19 @@ theorem OMA.solution : OMA.R_Erdos40_erdos_40_variants_weaker_R4.H1 := by
       have h := hN₀ N hN
       rw [hcount] at h
       have hg0 : (0:ℝ) < g N := by exact_mod_cast hg1 N
-      have hs : (0:ℝ) ≤ Real.sqrt N / g N := by positivity
-      rw [Real.norm_of_nonneg hs, Real.norm_of_nonneg (Nat.cast_nonneg _)] at h
-      generalize (((Finset.Icc 1 N).filter (· ∈ A)).card) = k at h ⊢
-      have hk0 : (0:ℝ) ≤ k := Nat.cast_nonneg _
-      have hcC : c ≤ ((⌈c⌉₊ + 1 : ℕ) : ℝ) := by
+      rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (Nat.cast_nonneg _),
+        div_le_iff₀ hg0] at h
+      generalize ((Finset.Icc 1 N).filter (· ∈ A)).card = k at h ⊢
+      have hbound : Real.sqrt N ≤ ((⌈c⌉₊ + 1 : ℕ) : ℝ) * g N * k := by
         push_cast
-        linarith [Nat.le_ceil c]
-      have h1 : Real.sqrt N ≤ c * k * g N := by
-        rw [div_le_iff₀ hg0] at h
-        linarith
-      have h2 : Real.sqrt N ≤ ((⌈c⌉₊ + 1 : ℕ) : ℝ) * g N * k := by
-        have : c * k * g N ≤ ((⌈c⌉₊ + 1 : ℕ) : ℝ) * k * g N := by
-          apply mul_le_mul_of_nonneg_right _ hg0.le
-          exact mul_le_mul_of_nonneg_right hcC hk0
-        linarith
-      have h3 : (N : ℝ) ≤ (((⌈c⌉₊ + 1 : ℕ) : ℝ) * g N * k) ^ 2 := by
-        have := Real.sq_sqrt (Nat.cast_nonneg N : (0:ℝ) ≤ N)
-        rw [← this]
-        exact pow_le_pow_left₀ (Real.sqrt_nonneg _) h2 2
-      exact_mod_cast h3
+        calc Real.sqrt N ≤ c * k * g N := h
+          _ ≤ (↑⌈c⌉₊ + 1) * k * g N := by
+            gcongr
+            linarith [Nat.le_ceil c]
+          _ = _ := by ring
+      have hs := pow_le_pow_left₀ (Real.sqrt_nonneg _) hbound 2
+      rw [Real.sq_sqrt (Nat.cast_nonneg _)] at hs
+      exact_mod_cast hs
     have hunb := hA A hcond
     have hrep : ∀ n, sumRep A n =
         ((Finset.range (n + 1)).filter fun a => a ∈ A ∧ n - a ∈ A).card := by

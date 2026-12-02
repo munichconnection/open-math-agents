@@ -32,18 +32,8 @@ lemma gcd_sum_dvd_fin (n d : ℕ) :
 lemma gcd_sum_pair_dvd (n d : ℕ) :
     (∑ x : Fin n, ∑ y : Fin n,
       if d ∣ x.val + 1 ∧ d ∣ y.val + 1 then 1 else 0) = (n / d)^2 := by
-  calc
-    _ = ∑ x : Fin n, ∑ y : Fin n,
-          (if d ∣ x.val + 1 then 1 else 0) * (if d ∣ y.val + 1 then 1 else 0) := by
-      apply Finset.sum_congr rfl
-      intro x hx
-      apply Finset.sum_congr rfl
-      intro y hy
-      by_cases hx : d ∣ x.val + 1 <;> by_cases hy : d ∣ y.val + 1 <;> simp [hx, hy]
-    _ = (∑ x : Fin n, if d ∣ x.val + 1 then 1 else 0) *
-          (∑ y : Fin n, if d ∣ y.val + 1 then 1 else 0) := by
-      simp only [← Finset.mul_sum, ← Finset.sum_mul]
-    _ = (n / d)^2 := by rw [gcd_sum_dvd_fin]; ring
+  rw [← gcd_sum_dvd_fin n d, pow_two, Finset.sum_mul_sum, Finset.sum_comm]
+  simp only [ite_and, mul_ite, ite_mul, one_mul, zero_mul, ite_self]
 
 lemma gcd_factorization_sum {n p b : ℕ} (hp : p.Prime)
     (hb : Nat.log p n < b) (x y : Fin n) :
@@ -86,13 +76,8 @@ lemma oma_sq_mod_two (n : ℕ) : n ^ 2 % 2 = n % 2 := by
 
 lemma oma_sum_sq_mod_two {α : Type*} (s : Finset α) (f : α → ℕ) :
     (∑ i ∈ s, f i ^ 2) % 2 = (∑ i ∈ s, f i) % 2 := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert a s ha ih =>
-    simp only [Finset.sum_insert ha]
-    rw [Nat.add_mod (f a ^ 2) (∑ i ∈ s, f i ^ 2) 2,
-      Nat.add_mod (f a) (∑ i ∈ s, f i) 2, oma_sq_mod_two, ih]
+  rw [Finset.sum_nat_mod s 2 (fun i => f i ^ 2), Finset.sum_nat_mod s 2 f]
+  simp_rw [oma_sq_mod_two]
 
 lemma oma_choose_factorization_balance (n k p b : ℕ) (hkn : k ≤ n)
     (hp : p.Prime) (hb : Nat.log p n < b) :

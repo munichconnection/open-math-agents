@@ -1,29 +1,16 @@
 import OMAStatements.S_mo_131170
 
-/-!
-Disproof for mo-131170. Take the polynomial ring over the integers in no variables, with its
-grading by degree, and A = 0. Every homogeneous element of positive degree is 0, so there is no
-relevant prime. Hence 1 vanishes at every point of V(A), and I(V(A)) contains 1, while A does not.
--/
-
+/- The irrelevant ideal is a prime in this grading, and no relevant prime contains it. -/
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_131170.main) := by
   intro h
-  let _ : GradedRing (MvPolynomial.homogeneousSubmodule Empty ℤ) := MvPolynomial.gradedAlgebra
-  have hrad : ((⊥ : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule Empty ℤ)).toIdeal).radical =
-      (⊥ : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule Empty ℤ)).toIdeal := by
-    rw [HomogeneousIdeal.toIdeal_bot]
-    exact Ideal.radical_bot_of_isReduced
-  have heq := h (MvPolynomial Empty ℤ) (MvPolynomial.homogeneousSubmodule Empty ℤ) ⊥ hrad
-  have h1 : (1 : MvPolynomial Empty ℤ) ∈
-      (⊥ : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule Empty ℤ)).toIdeal := by
-    rw [← heq]
-    refine Ideal.subset_span ⟨⟨0, SetLike.one_mem_graded _⟩, ?_⟩
-    rintro P - ⟨i, y, hi, hy, hyP⟩ -
-    exfalso
-    apply hyP
-    have hy' : y.IsHomogeneous i := hy
-    have hc : y.coeff 0 = 0 := hy'.coeff_eq_zero (d := 0) (by simpa using hi.ne)
-    rw [MvPolynomial.eq_C_of_isEmpty y, hc, map_zero]
-    exact zero_mem _
-  rw [HomogeneousIdeal.toIdeal_bot, Ideal.mem_bot] at h1
-  exact one_ne_zero h1
+  let 𝒜 := MvPolynomial.homogeneousSubmodule (Fin 2) ℤ
+  let _ : GradedRing 𝒜 := MvPolynomial.gradedAlgebra
+  let A := HomogeneousIdeal.irrelevant 𝒜
+  have hp : A.toIdeal.IsPrime := RingHom.ker_isPrime (GradedRing.projZeroRingHom 𝒜)
+  apply hp.ne_top
+  rw [← h _ 𝒜 A hp.radical]
+  apply (Ideal.eq_top_iff_one _).mpr
+  apply Ideal.subset_span
+  refine ⟨⟨0, SetLike.GradedOne.one_mem⟩, ?_⟩
+  rintro P _ ⟨i, y, hi, hy, hout⟩ hAP
+  exact (hout (hAP (HomogeneousIdeal.mem_irrelevant_of_mem 𝒜 hi hy))).elim

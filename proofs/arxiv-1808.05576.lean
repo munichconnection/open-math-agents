@@ -17,6 +17,12 @@ a lower bound for the number of failures with that trace. Summing over
 disjoint traces and checking the bounded degree offsets proves the result.
 The finite inequalities are certified by ordinary kernel computation.
 -/
+private abbrev F5 : Type := Fin 5
+private abbrev F4 : Type := Fin 4
+private abbrev F6 : Type := Fin 6
+private abbrev FS5 : Type := Finset F5
+private abbrev FS6 : Type := Finset F6
+
 
 
 section
@@ -375,9 +381,9 @@ private theorem ksVecPath {V : Type*} {G : SimpleGraph V} {a b c d : V}
     (ac : a ≠ c) (ad : a ≠ d) (bd : b ≠ d)
     (ab : G.Adj a b) (bc : G.Adj b c) (cd : G.Adj c d)
     (nac : ¬G.Adj a c) (nad : ¬G.Adj a d) (nbd : ¬G.Adj b d) :
-    ∃ f : Fin 4 ↪ V, ∀ i j, G.Adj (f i) (f j) ↔
+    ∃ f : F4 ↪ V, ∀ i j, G.Adj (f i) (f j) ↔
       (i.val + 1 = j.val ∨ j.val + 1 = i.val) := by
-  let f : Fin 4 → V := ![a,b,c,d]
+  let f : F4 → V := ![a,b,c,d]
   have eqs : Function.Injective f := by
     intro i j hij
     fin_cases i <;> fin_cases j <;> simp_all [f, ab.ne, bc.ne, cd.ne]
@@ -389,7 +395,7 @@ private theorem ksVecPath {V : Type*} {G : SimpleGraph V} {a b c d : V}
 /-- Seinsche's induced-path theorem for a connected and co-connected finite graph. -/
 theorem ksSeinsche {n : ℕ} (hn : 2 ≤ n) (G : SimpleGraph (Fin n))
     (hG : G.Connected) (hB : Gᶜ.Connected) :
-    ∃ f : Fin 4 ↪ Fin n, ∀ i j, G.Adj (f i) (f j) ↔
+    ∃ f : F4 ↪ Fin n, ∀ i j, G.Adj (f i) (f j) ↔
       (i.val + 1 = j.val ∨ j.val + 1 = i.val) := by
   classical
   let : Nontrivial (Fin n) := Fin.nontrivial_iff_two_le.mpr hn
@@ -442,7 +448,7 @@ def traceScore {m : ℕ} (r : Fin m → Finset (Fin m)) (a : Fin m → ℕ) : �
   ∑ T : Finset (Fin m), univ.sup (fun i : Fin m =>
     if T ⊆ r i then 2^(5 + a i - (r i).card) else 0)
 
-def otherRows {m : ℕ} (r : Fin m → Finset (Fin m)) (i : Fin m) : Finset (Fin m) :=
+def oR {m : ℕ} (r : Fin m → Finset (Fin m)) (i : Fin m) : Finset (Fin m) :=
   (univ.erase i) \ r i
 
 end KeoughShane
@@ -497,11 +503,11 @@ theorem count_complement {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj
   simp
 
 theorem graphRows_compl {n m : ℕ} (G : SimpleGraph (Fin n)) (f : Fin m ↪ Fin n) :
-    graphRows Gᶜ f = otherRows (graphRows G f) := by
+    graphRows Gᶜ f = oR (graphRows G f) := by
   classical
   funext i
   ext j
-  simp [graphRows,otherRows,restrictSet,ne_comm]
+  simp [graphRows,oR,restrictSet,ne_comm]
 
 theorem trace_inside {n m : ℕ} (f : Fin m ↪ Fin n) (N : Finset (Fin n)) :
     (restrictSet f N).map f = (univ.map f) ∩ N := by
@@ -618,10 +624,12 @@ def extensionRow (m fifth sixth : ℕ) (i : Fin m) : Finset (Fin m) := univ.filt
     else if max i.val j.val = 4 then fifth.testBit (min i.val j.val) = true
     else sixth.testBit (min i.val j.val) = true)
 
-private theorem ksBits4 : ∀ f : Fin 4 → Bool, ∃ a : Fin 16, ∀ i : Fin 4,
+private theorem ksBits4 : ∀ f : F4 → Bool, ∃ a : Fin 16, ∀ i : F4,
     a.val.testBit i.val = f i := by decide +kernel
-private theorem ksBits5 : ∀ f : Fin 5 → Bool, ∃ a : Fin 32, ∀ i : Fin 5,
+private theorem ksBits5 : ∀ f : F5 → Bool, ∃ a : Fin 32, ∀ i : F5,
     a.val.testBit i.val = f i := by decide +kernel
+
+private abbrev e5 (k : ℕ) : F5 → FS5 := extensionRow 5 k 0
 
 private theorem extensionRow_eq {m : ℕ} (r : Fin m → Finset (Fin m))
     (hdiag : ∀ i, i ∉ r i) (hsym : ∀ i j, j ∈ r i ↔ i ∈ r j)
@@ -648,36 +656,36 @@ private theorem extensionRow_eq {m : ℕ} (r : Fin m → Finset (Fin m))
   · rw [hsym i j, upper j i h]
     simp [extensionRow, max_comm, min_comm, ne_comm, or_comm, and_comm]
 
-theorem extensionFive (r : Fin 5 → Finset (Fin 5)) (hdiag : ∀ i, i ∉ r i)
+theorem extensionFive (r : F5 → FS5) (hdiag : ∀ i, i ∉ r i)
     (hsym : ∀ i j, j ∈ r i ↔ i ∈ r j)
-    (hp : ∀ i j : Fin 5, i.val < 4 → j.val < 4 →
+    (hp : ∀ i j : F5, i.val < 4 → j.val < 4 →
       (j ∈ r i ↔ i.val + 1 = j.val ∨ j.val + 1 = i.val)) :
     ∃ a : Fin 16, r = extensionRow 5 a.val 0 := by
-  obtain ⟨a,ha⟩ := ksBits4 (fun i => decide ((4 : Fin 5) ∈ r i.castSucc))
+  obtain ⟨a,ha⟩ := ksBits4 (fun i => decide ((4 : F5) ∈ r i.castSucc))
   refine ⟨a,extensionRow_eq r hdiag hsym hp (by decide) _ _ ?_ ?_⟩
   · intro i j hi hj
     have h := ha ⟨i.val, hi⟩
-    have he : (⟨i.val,hi⟩ : Fin 4).castSucc = i := Fin.ext rfl
+    have he : (⟨i.val,hi⟩ : F4).castSucc = i := Fin.ext rfl
     have je : j = 4 := Fin.ext hj
     simpa [he, je] using congrArg (· = true) h
   · intro i j _ hj
     have := j.isLt
     omega
 
-theorem extensionSix (r : Fin 6 → Finset (Fin 6)) (hdiag : ∀ i, i ∉ r i)
+theorem extensionSix (r : F6 → FS6) (hdiag : ∀ i, i ∉ r i)
     (hsym : ∀ i j, j ∈ r i ↔ i ∈ r j)
-    (hp : ∀ i j : Fin 6, i.val < 4 → j.val < 4 →
+    (hp : ∀ i j : F6, i.val < 4 → j.val < 4 →
       (j ∈ r i ↔ i.val + 1 = j.val ∨ j.val + 1 = i.val)) :
     ∃ a : Fin 16, ∃ b : Fin 32, r = extensionRow 6 a.val b.val := by
-  obtain ⟨a,ha⟩ := ksBits4 (fun i => decide ((4 : Fin 6) ∈ r i.castSucc.castSucc))
-  obtain ⟨b,hb⟩ := ksBits5 (fun i => decide ((5 : Fin 6) ∈ r i.castSucc))
+  obtain ⟨a,ha⟩ := ksBits4 (fun i => decide ((4 : F6) ∈ r i.castSucc.castSucc))
+  obtain ⟨b,hb⟩ := ksBits5 (fun i => decide ((5 : F6) ∈ r i.castSucc))
   refine ⟨a,b,extensionRow_eq r hdiag hsym hp (by decide) _ _ ?_ ?_⟩
   · intro i j hi hj
-    have he : (⟨i.val,hi⟩ : Fin 4).castSucc.castSucc = i := Fin.ext rfl
+    have he : (⟨i.val,hi⟩ : F4).castSucc.castSucc = i := Fin.ext rfl
     have je : j = 4 := Fin.ext hj
     simpa [he, je] using congrArg (· = true) (ha ⟨i.val,hi⟩)
   · intro i j hi hj
-    have he : (⟨i.val,hi⟩ : Fin 5).castSucc = i := Fin.ext rfl
+    have he : (⟨i.val,hi⟩ : F5).castSucc = i := Fin.ext rfl
     have je : j = 5 := Fin.ext hj
     simpa [he, je] using congrArg (· = true) (hb ⟨i.val,hi⟩)
 
@@ -702,49 +710,49 @@ private theorem ksExpand {m : ℕ} (r : Fin m → Finset (Fin m)) (a : Fin m →
   rw [Finset.sup_ite]
   simp
 
-private theorem ksTypes_r0 : ksTypes (extensionRow 5 0 0) =
-    (([{0,1,2,3,4},{1},{1},{0,2},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{1,3},{2},{2}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_r0 : ksTypes (e5 0) =
+    (([{0,1,2,3,4},{1},{1},{0,2},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{1,3},{2},{2}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_r0 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (2 * w1) + (max w0 w2) + (max w1 w3) + (2 * w2)
-private theorem ksFormEq_r0 (a : Fin 5 → ℕ) : traceScore (extensionRow 5 0 0) a =
+private theorem ksFormEq_r0 (a : F5 → ℕ) : traceScore (e5 0) a =
     ksForm_r0 (2 ^ (5 + a 0 - 1)) (2 ^ (5 + a 1 - 2)) (2 ^ (5 + a 2 - 2)) (2 ^ (5 + a 3 - 1)) (2 ^ (5 + a 4 - 0)) := by
   rw [ksExpand, ksTypes_r0]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_r0, show ((extensionRow 5 0 0) 0).card = 1 by decide +kernel, show ((extensionRow 5 0 0) 1).card = 2 by decide +kernel, show ((extensionRow 5 0 0) 2).card = 2 by decide +kernel, show ((extensionRow 5 0 0) 3).card = 1 by decide +kernel, show ((extensionRow 5 0 0) 4).card = 0 by decide +kernel]
+  simp only [ksForm_r0, show ((e5 0) 0).card = 1 by decide +kernel, show ((e5 0) 1).card = 2 by decide +kernel, show ((e5 0) 2).card = 2 by decide +kernel, show ((e5 0) 3).card = 1 by decide +kernel, show ((e5 0) 4).card = 0 by decide +kernel]
   ring
 
-private theorem ksTypes_b0 : ksTypes (otherRows (extensionRow 5 0 0)) =
-    (([{0,1,2,3,4},{2,3,4},{3,4},{3,4},{0,4},{0,4},{4},{4},{4},{4},{4},{4},{4},{4},{4},{0,1,4},{0,1,2,3},{2,3},{3},{3},{0},{0},∅,∅,∅,∅,∅,∅,∅,∅,∅,{0,1}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_b0 : ksTypes (oR (e5 0)) =
+    (([{0,1,2,3,4},{2,3,4},{3,4},{3,4},{0,4},{0,4},{4},{4},{4},{4},{4},{4},{4},{4},{4},{0,1,4},{0,1,2,3},{2,3},{3},{3},{0},{0},∅,∅,∅,∅,∅,∅,∅,∅,∅,{0,1}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_b0 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (max w2 (max w3 w4)) + (2 * (max w3 w4)) + (2 * (max w0 w4)) + (9 * w4) + (max w0 (max w1 w4)) + (max w0 (max w1 (max w2 w3))) + (max w2 w3) + (2 * w3) + (2 * w0) + (max w0 w1)
-private theorem ksFormEq_b0 (a : Fin 5 → ℕ) : traceScore (otherRows (extensionRow 5 0 0)) a =
+private theorem ksFormEq_b0 (a : F5 → ℕ) : traceScore (oR (e5 0)) a =
     ksForm_b0 (2 ^ (5 + a 0 - 3)) (2 ^ (5 + a 1 - 2)) (2 ^ (5 + a 2 - 2)) (2 ^ (5 + a 3 - 3)) (2 ^ (5 + a 4 - 4)) := by
   rw [ksExpand, ksTypes_b0]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_b0, show ((otherRows (extensionRow 5 0 0)) 0).card = 3 by decide +kernel, show ((otherRows (extensionRow 5 0 0)) 1).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 0 0)) 2).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 0 0)) 3).card = 3 by decide +kernel, show ((otherRows (extensionRow 5 0 0)) 4).card = 4 by decide +kernel]
+  simp only [ksForm_b0, show ((oR (e5 0)) 0).card = 3 by decide +kernel, show ((oR (e5 0)) 1).card = 2 by decide +kernel, show ((oR (e5 0)) 2).card = 2 by decide +kernel, show ((oR (e5 0)) 3).card = 3 by decide +kernel, show ((oR (e5 0)) 4).card = 4 by decide +kernel]
   ring
 
-private theorem ksCheck_0_0 : ∀ d0 d1 d2 d3 d4 : Fin 4,
+private theorem ksCheck_0_0 : ∀ d0 d1 d2 d3 d4 : F4,
   512 ≤ ksForm_r0 (2 ^ (5 + d0.val - 1)) (2 ^ (5 + d1.val - 2)) (2 ^ (5 + d2.val - 2)) (2 ^ (5 + d3.val - 1)) (2 ^ (5 + d4.val - 0)) + ksForm_b0 (2 ^ (5 + (3 - d0.val) - 3)) (2 ^ (5 + (3 - d1.val) - 2)) (2 ^ (5 + (3 - d2.val) - 2)) (2 ^ (5 + (3 - d3.val) - 3)) (2 ^ (5 + (3 - d4.val) - 4)) := by decide +kernel
 
-private theorem ksCheck_0_1 : ∀ d0 d1 d2 d3 d4 : Fin 5,
+private theorem ksCheck_0_1 : ∀ d0 d1 d2 d3 d4 : F5,
   (d0.val = 2 ∧ d1.val = 2 ∧ d2.val = 2 ∧ d3.val = 2 ∧ d4.val = 2) ∨ 768 ≤ ksForm_r0 (2 ^ (5 + d0.val - 1)) (2 ^ (5 + d1.val - 2)) (2 ^ (5 + d2.val - 2)) (2 ^ (5 + d3.val - 1)) (2 ^ (5 + d4.val - 0)) + ksForm_b0 (2 ^ (5 + (4 - d0.val) - 3)) (2 ^ (5 + (4 - d1.val) - 2)) (2 ^ (5 + (4 - d2.val) - 2)) (2 ^ (5 + (4 - d3.val) - 3)) (2 ^ (5 + (4 - d4.val) - 4)) := by decide +kernel
 
-private theorem ksFive_0 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
+private theorem ksFive_0 (a : F5 → ℕ) (e : ℕ) (he : e ≤ 1)
     (hd : ∀ i, a i ≤ 3 + e) (hn : e = 0 ∨ ∃ i, a i ≠ 2) :
-    128 * (4 + 2 * e) ≤ traceScore (extensionRow 5 0 0) a +
-    traceScore (otherRows (extensionRow 5 0 0)) (fun i => 3+e-a i) := by
+    128 * (4 + 2 * e) ≤ traceScore (e5 0) a +
+    traceScore (oR (e5 0)) (fun i => 3+e-a i) := by
   have D0 := hd 0
   have D1 := hd 1
   have D2 := hd 2
   have D3 := hd 3
   have D4 := hd 4
   rw [ksFormEq_r0, ksFormEq_b0]
-  rcases (show e = 0 ∨ e = 1 by omega) with rfl|rfl
+  interval_cases e
   · exact ksCheck_0_0 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩
   · have hm : ¬(a 0 = 2 ∧ a 1 = 2 ∧ a 2 = 2 ∧ a 3 = 2 ∧ a 4 = 2) := by
       obtain ⟨i,hi⟩ := hn.resolve_left (by decide)
@@ -752,49 +760,49 @@ private theorem ksFive_0 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
       fin_cases i <;> simp_all
     exact (ksCheck_0_1 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩).resolve_left hm
 
-private theorem ksTypes_r1 : ksTypes (extensionRow 5 1 0) =
-    (([{0,1,2,3,4},{1,4},{0,2},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{1,3},{1},{2},{2},{0},{0}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_r1 : ksTypes (e5 1) =
+    (([{0,1,2,3,4},{1,4},{0,2},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{1,3},{1},{2},{2},{0},{0}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_r1 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (max w1 w4) + (max w0 w2) + (max w1 w3) + w1 + (2 * w2) + (2 * w0)
-private theorem ksFormEq_r1 (a : Fin 5 → ℕ) : traceScore (extensionRow 5 1 0) a =
+private theorem ksFormEq_r1 (a : F5 → ℕ) : traceScore (e5 1) a =
     ksForm_r1 (2 ^ (5 + a 0 - 2)) (2 ^ (5 + a 1 - 2)) (2 ^ (5 + a 2 - 2)) (2 ^ (5 + a 3 - 1)) (2 ^ (5 + a 4 - 1)) := by
   rw [ksExpand, ksTypes_r1]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_r1, show ((extensionRow 5 1 0) 0).card = 2 by decide +kernel, show ((extensionRow 5 1 0) 1).card = 2 by decide +kernel, show ((extensionRow 5 1 0) 2).card = 2 by decide +kernel, show ((extensionRow 5 1 0) 3).card = 1 by decide +kernel, show ((extensionRow 5 1 0) 4).card = 1 by decide +kernel]
+  simp only [ksForm_r1, show ((e5 1) 0).card = 2 by decide +kernel, show ((e5 1) 1).card = 2 by decide +kernel, show ((e5 1) 2).card = 2 by decide +kernel, show ((e5 1) 3).card = 1 by decide +kernel, show ((e5 1) 4).card = 1 by decide +kernel]
   ring
 
-private theorem ksTypes_b1 : ksTypes (otherRows (extensionRow 5 1 0)) =
-    (([{0,1,2,3,4},{2,3},{2,3},{3,4},{3},{3},{3},{0,4},{0,4},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{4},{4},{4},{0,1,4},{1,2,3},{1}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_b1 : ksTypes (oR (e5 1)) =
+    (([{0,1,2,3,4},{2,3},{2,3},{3,4},{3},{3},{3},{0,4},{0,4},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{4},{4},{4},{0,1,4},{1,2,3},{1}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_b1 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (2 * (max w2 w3)) + (max w3 w4) + (3 * w3) + (2 * (max w0 w4)) + (3 * w4) + (max w0 (max w1 w4)) + (max w1 (max w2 w3)) + w1
-private theorem ksFormEq_b1 (a : Fin 5 → ℕ) : traceScore (otherRows (extensionRow 5 1 0)) a =
+private theorem ksFormEq_b1 (a : F5 → ℕ) : traceScore (oR (e5 1)) a =
     ksForm_b1 (2 ^ (5 + a 0 - 2)) (2 ^ (5 + a 1 - 2)) (2 ^ (5 + a 2 - 2)) (2 ^ (5 + a 3 - 3)) (2 ^ (5 + a 4 - 3)) := by
   rw [ksExpand, ksTypes_b1]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_b1, show ((otherRows (extensionRow 5 1 0)) 0).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 1 0)) 1).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 1 0)) 2).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 1 0)) 3).card = 3 by decide +kernel, show ((otherRows (extensionRow 5 1 0)) 4).card = 3 by decide +kernel]
+  simp only [ksForm_b1, show ((oR (e5 1)) 0).card = 2 by decide +kernel, show ((oR (e5 1)) 1).card = 2 by decide +kernel, show ((oR (e5 1)) 2).card = 2 by decide +kernel, show ((oR (e5 1)) 3).card = 3 by decide +kernel, show ((oR (e5 1)) 4).card = 3 by decide +kernel]
   ring
 
-private theorem ksCheck_1_0 : ∀ d0 d1 d2 d3 d4 : Fin 4,
+private theorem ksCheck_1_0 : ∀ d0 d1 d2 d3 d4 : F4,
   512 ≤ ksForm_r1 (2 ^ (5 + d0.val - 2)) (2 ^ (5 + d1.val - 2)) (2 ^ (5 + d2.val - 2)) (2 ^ (5 + d3.val - 1)) (2 ^ (5 + d4.val - 1)) + ksForm_b1 (2 ^ (5 + (3 - d0.val) - 2)) (2 ^ (5 + (3 - d1.val) - 2)) (2 ^ (5 + (3 - d2.val) - 2)) (2 ^ (5 + (3 - d3.val) - 3)) (2 ^ (5 + (3 - d4.val) - 3)) := by decide +kernel
 
-private theorem ksCheck_1_1 : ∀ d0 d1 d2 d3 d4 : Fin 5,
+private theorem ksCheck_1_1 : ∀ d0 d1 d2 d3 d4 : F5,
   (d0.val = 2 ∧ d1.val = 2 ∧ d2.val = 2 ∧ d3.val = 2 ∧ d4.val = 2) ∨ 768 ≤ ksForm_r1 (2 ^ (5 + d0.val - 2)) (2 ^ (5 + d1.val - 2)) (2 ^ (5 + d2.val - 2)) (2 ^ (5 + d3.val - 1)) (2 ^ (5 + d4.val - 1)) + ksForm_b1 (2 ^ (5 + (4 - d0.val) - 2)) (2 ^ (5 + (4 - d1.val) - 2)) (2 ^ (5 + (4 - d2.val) - 2)) (2 ^ (5 + (4 - d3.val) - 3)) (2 ^ (5 + (4 - d4.val) - 3)) := by decide +kernel
 
-private theorem ksFive_1 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
+private theorem ksFive_1 (a : F5 → ℕ) (e : ℕ) (he : e ≤ 1)
     (hd : ∀ i, a i ≤ 3 + e) (hn : e = 0 ∨ ∃ i, a i ≠ 2) :
-    128 * (4 + 2 * e) ≤ traceScore (extensionRow 5 1 0) a +
-    traceScore (otherRows (extensionRow 5 1 0)) (fun i => 3+e-a i) := by
+    128 * (4 + 2 * e) ≤ traceScore (e5 1) a +
+    traceScore (oR (e5 1)) (fun i => 3+e-a i) := by
   have D0 := hd 0
   have D1 := hd 1
   have D2 := hd 2
   have D3 := hd 3
   have D4 := hd 4
   rw [ksFormEq_r1, ksFormEq_b1]
-  rcases (show e = 0 ∨ e = 1 by omega) with rfl|rfl
+  interval_cases e
   · exact ksCheck_1_0 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩
   · have hm : ¬(a 0 = 2 ∧ a 1 = 2 ∧ a 2 = 2 ∧ a 3 = 2 ∧ a 4 = 2) := by
       obtain ⟨i,hi⟩ := hn.resolve_left (by decide)
@@ -802,49 +810,49 @@ private theorem ksFive_1 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
       fin_cases i <;> simp_all
     exact (ksCheck_1_1 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩).resolve_left hm
 
-private theorem ksTypes_r2 : ksTypes (extensionRow 5 2 0) =
-    (([{0,1,2,3,4},{1},{1},{1},{1},{1},{1},{0,2,4},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{1,3},{2},{2}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_r2 : ksTypes (e5 2) =
+    (([{0,1,2,3,4},{1},{1},{1},{1},{1},{1},{0,2,4},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{1,3},{2},{2}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_r2 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (6 * w1) + (max w0 (max w2 w4)) + (max w1 w3) + (2 * w2)
-private theorem ksFormEq_r2 (a : Fin 5 → ℕ) : traceScore (extensionRow 5 2 0) a =
+private theorem ksFormEq_r2 (a : F5 → ℕ) : traceScore (e5 2) a =
     ksForm_r2 (2 ^ (5 + a 0 - 1)) (2 ^ (5 + a 1 - 3)) (2 ^ (5 + a 2 - 2)) (2 ^ (5 + a 3 - 1)) (2 ^ (5 + a 4 - 1)) := by
   rw [ksExpand, ksTypes_r2]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_r2, show ((extensionRow 5 2 0) 0).card = 1 by decide +kernel, show ((extensionRow 5 2 0) 1).card = 3 by decide +kernel, show ((extensionRow 5 2 0) 2).card = 2 by decide +kernel, show ((extensionRow 5 2 0) 3).card = 1 by decide +kernel, show ((extensionRow 5 2 0) 4).card = 1 by decide +kernel]
+  simp only [ksForm_r2, show ((e5 2) 0).card = 1 by decide +kernel, show ((e5 2) 1).card = 3 by decide +kernel, show ((e5 2) 2).card = 2 by decide +kernel, show ((e5 2) 3).card = 1 by decide +kernel, show ((e5 2) 4).card = 1 by decide +kernel]
   ring
 
-private theorem ksTypes_b2 : ksTypes (otherRows (extensionRow 5 2 0)) =
-    (([{0,1,2,3,4},{2,3,4},{3},{3},{3},{3},{0,4},{0,4},{4},{4},{4},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{0,1,4},{0,2,3},{2,3},{0},{0},{0}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_b2 : ksTypes (oR (e5 2)) =
+    (([{0,1,2,3,4},{2,3,4},{3},{3},{3},{3},{0,4},{0,4},{4},{4},{4},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{0,1,4},{0,2,3},{2,3},{0},{0},{0}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_b2 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (max w2 (max w3 w4)) + (4 * w3) + (2 * (max w0 w4)) + (3 * w4) + (max w0 (max w1 w4)) + (max w0 (max w2 w3)) + (max w2 w3) + (3 * w0)
-private theorem ksFormEq_b2 (a : Fin 5 → ℕ) : traceScore (otherRows (extensionRow 5 2 0)) a =
+private theorem ksFormEq_b2 (a : F5 → ℕ) : traceScore (oR (e5 2)) a =
     ksForm_b2 (2 ^ (5 + a 0 - 3)) (2 ^ (5 + a 1 - 1)) (2 ^ (5 + a 2 - 2)) (2 ^ (5 + a 3 - 3)) (2 ^ (5 + a 4 - 3)) := by
   rw [ksExpand, ksTypes_b2]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_b2, show ((otherRows (extensionRow 5 2 0)) 0).card = 3 by decide +kernel, show ((otherRows (extensionRow 5 2 0)) 1).card = 1 by decide +kernel, show ((otherRows (extensionRow 5 2 0)) 2).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 2 0)) 3).card = 3 by decide +kernel, show ((otherRows (extensionRow 5 2 0)) 4).card = 3 by decide +kernel]
+  simp only [ksForm_b2, show ((oR (e5 2)) 0).card = 3 by decide +kernel, show ((oR (e5 2)) 1).card = 1 by decide +kernel, show ((oR (e5 2)) 2).card = 2 by decide +kernel, show ((oR (e5 2)) 3).card = 3 by decide +kernel, show ((oR (e5 2)) 4).card = 3 by decide +kernel]
   ring
 
-private theorem ksCheck_2_0 : ∀ d0 d1 d2 d3 d4 : Fin 4,
+private theorem ksCheck_2_0 : ∀ d0 d1 d2 d3 d4 : F4,
   512 ≤ ksForm_r2 (2 ^ (5 + d0.val - 1)) (2 ^ (5 + d1.val - 3)) (2 ^ (5 + d2.val - 2)) (2 ^ (5 + d3.val - 1)) (2 ^ (5 + d4.val - 1)) + ksForm_b2 (2 ^ (5 + (3 - d0.val) - 3)) (2 ^ (5 + (3 - d1.val) - 1)) (2 ^ (5 + (3 - d2.val) - 2)) (2 ^ (5 + (3 - d3.val) - 3)) (2 ^ (5 + (3 - d4.val) - 3)) := by decide +kernel
 
-private theorem ksCheck_2_1 : ∀ d0 d1 d2 d3 d4 : Fin 5,
+private theorem ksCheck_2_1 : ∀ d0 d1 d2 d3 d4 : F5,
   (d0.val = 2 ∧ d1.val = 2 ∧ d2.val = 2 ∧ d3.val = 2 ∧ d4.val = 2) ∨ 768 ≤ ksForm_r2 (2 ^ (5 + d0.val - 1)) (2 ^ (5 + d1.val - 3)) (2 ^ (5 + d2.val - 2)) (2 ^ (5 + d3.val - 1)) (2 ^ (5 + d4.val - 1)) + ksForm_b2 (2 ^ (5 + (4 - d0.val) - 3)) (2 ^ (5 + (4 - d1.val) - 1)) (2 ^ (5 + (4 - d2.val) - 2)) (2 ^ (5 + (4 - d3.val) - 3)) (2 ^ (5 + (4 - d4.val) - 3)) := by decide +kernel
 
-private theorem ksFive_2 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
+private theorem ksFive_2 (a : F5 → ℕ) (e : ℕ) (he : e ≤ 1)
     (hd : ∀ i, a i ≤ 3 + e) (hn : e = 0 ∨ ∃ i, a i ≠ 2) :
-    128 * (4 + 2 * e) ≤ traceScore (extensionRow 5 2 0) a +
-    traceScore (otherRows (extensionRow 5 2 0)) (fun i => 3+e-a i) := by
+    128 * (4 + 2 * e) ≤ traceScore (e5 2) a +
+    traceScore (oR (e5 2)) (fun i => 3+e-a i) := by
   have D0 := hd 0
   have D1 := hd 1
   have D2 := hd 2
   have D3 := hd 3
   have D4 := hd 4
   rw [ksFormEq_r2, ksFormEq_b2]
-  rcases (show e = 0 ∨ e = 1 by omega) with rfl|rfl
+  interval_cases e
   · exact ksCheck_2_0 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩
   · have hm : ¬(a 0 = 2 ∧ a 1 = 2 ∧ a 2 = 2 ∧ a 3 = 2 ∧ a 4 = 2) := by
       obtain ⟨i,hi⟩ := hn.resolve_left (by decide)
@@ -852,49 +860,49 @@ private theorem ksFive_2 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
       fin_cases i <;> simp_all
     exact (ksCheck_2_1 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩).resolve_left hm
 
-private theorem ksTypes_r3 : ksTypes (extensionRow 5 3 0) =
-    (([{0,1,2,3,4},{1,4},{0,2,4},{4},{1,3},{1},{1},{1},{1},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{2},{2},{0,1},{0}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_r3 : ksTypes (e5 3) =
+    (([{0,1,2,3,4},{1,4},{0,2,4},{4},{1,3},{1},{1},{1},{1},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{2},{2},{0,1},{0}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_r3 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (max w1 w4) + (max w0 (max w2 w4)) + w4 + (max w1 w3) + (4 * w1) + (2 * w2) + (max w0 w1) + w0
-private theorem ksFormEq_r3 (a : Fin 5 → ℕ) : traceScore (extensionRow 5 3 0) a =
+private theorem ksFormEq_r3 (a : F5 → ℕ) : traceScore (e5 3) a =
     ksForm_r3 (2 ^ (5 + a 0 - 2)) (2 ^ (5 + a 1 - 3)) (2 ^ (5 + a 2 - 2)) (2 ^ (5 + a 3 - 1)) (2 ^ (5 + a 4 - 2)) := by
   rw [ksExpand, ksTypes_r3]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_r3, show ((extensionRow 5 3 0) 0).card = 2 by decide +kernel, show ((extensionRow 5 3 0) 1).card = 3 by decide +kernel, show ((extensionRow 5 3 0) 2).card = 2 by decide +kernel, show ((extensionRow 5 3 0) 3).card = 1 by decide +kernel, show ((extensionRow 5 3 0) 4).card = 2 by decide +kernel]
+  simp only [ksForm_r3, show ((e5 3) 0).card = 2 by decide +kernel, show ((e5 3) 1).card = 3 by decide +kernel, show ((e5 3) 2).card = 2 by decide +kernel, show ((e5 3) 3).card = 1 by decide +kernel, show ((e5 3) 4).card = 2 by decide +kernel]
   ring
 
-private theorem ksTypes_b3 : ksTypes (otherRows (extensionRow 5 3 0)) =
-    (([{0,1,2,3,4},{2,3},{2,3},{2,3},{3},{3},{3},{3},{0,4},{0,4},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{0,1,4}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_b3 : ksTypes (oR (e5 3)) =
+    (([{0,1,2,3,4},{2,3},{2,3},{2,3},{3},{3},{3},{3},{0,4},{0,4},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{0,1,4}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_b3 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (3 * (max w2 w3)) + (4 * w3) + (2 * (max w0 w4)) + (max w0 (max w1 w4))
-private theorem ksFormEq_b3 (a : Fin 5 → ℕ) : traceScore (otherRows (extensionRow 5 3 0)) a =
+private theorem ksFormEq_b3 (a : F5 → ℕ) : traceScore (oR (e5 3)) a =
     ksForm_b3 (2 ^ (5 + a 0 - 2)) (2 ^ (5 + a 1 - 1)) (2 ^ (5 + a 2 - 2)) (2 ^ (5 + a 3 - 3)) (2 ^ (5 + a 4 - 2)) := by
   rw [ksExpand, ksTypes_b3]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_b3, show ((otherRows (extensionRow 5 3 0)) 0).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 3 0)) 1).card = 1 by decide +kernel, show ((otherRows (extensionRow 5 3 0)) 2).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 3 0)) 3).card = 3 by decide +kernel, show ((otherRows (extensionRow 5 3 0)) 4).card = 2 by decide +kernel]
+  simp only [ksForm_b3, show ((oR (e5 3)) 0).card = 2 by decide +kernel, show ((oR (e5 3)) 1).card = 1 by decide +kernel, show ((oR (e5 3)) 2).card = 2 by decide +kernel, show ((oR (e5 3)) 3).card = 3 by decide +kernel, show ((oR (e5 3)) 4).card = 2 by decide +kernel]
   ring
 
-private theorem ksCheck_3_0 : ∀ d0 d1 d2 d3 d4 : Fin 4,
+private theorem ksCheck_3_0 : ∀ d0 d1 d2 d3 d4 : F4,
   512 ≤ ksForm_r3 (2 ^ (5 + d0.val - 2)) (2 ^ (5 + d1.val - 3)) (2 ^ (5 + d2.val - 2)) (2 ^ (5 + d3.val - 1)) (2 ^ (5 + d4.val - 2)) + ksForm_b3 (2 ^ (5 + (3 - d0.val) - 2)) (2 ^ (5 + (3 - d1.val) - 1)) (2 ^ (5 + (3 - d2.val) - 2)) (2 ^ (5 + (3 - d3.val) - 3)) (2 ^ (5 + (3 - d4.val) - 2)) := by decide +kernel
 
-private theorem ksCheck_3_1 : ∀ d0 d1 d2 d3 d4 : Fin 5,
+private theorem ksCheck_3_1 : ∀ d0 d1 d2 d3 d4 : F5,
   (d0.val = 2 ∧ d1.val = 2 ∧ d2.val = 2 ∧ d3.val = 2 ∧ d4.val = 2) ∨ 768 ≤ ksForm_r3 (2 ^ (5 + d0.val - 2)) (2 ^ (5 + d1.val - 3)) (2 ^ (5 + d2.val - 2)) (2 ^ (5 + d3.val - 1)) (2 ^ (5 + d4.val - 2)) + ksForm_b3 (2 ^ (5 + (4 - d0.val) - 2)) (2 ^ (5 + (4 - d1.val) - 1)) (2 ^ (5 + (4 - d2.val) - 2)) (2 ^ (5 + (4 - d3.val) - 3)) (2 ^ (5 + (4 - d4.val) - 2)) := by decide +kernel
 
-private theorem ksFive_3 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
+private theorem ksFive_3 (a : F5 → ℕ) (e : ℕ) (he : e ≤ 1)
     (hd : ∀ i, a i ≤ 3 + e) (hn : e = 0 ∨ ∃ i, a i ≠ 2) :
-    128 * (4 + 2 * e) ≤ traceScore (extensionRow 5 3 0) a +
-    traceScore (otherRows (extensionRow 5 3 0)) (fun i => 3+e-a i) := by
+    128 * (4 + 2 * e) ≤ traceScore (e5 3) a +
+    traceScore (oR (e5 3)) (fun i => 3+e-a i) := by
   have D0 := hd 0
   have D1 := hd 1
   have D2 := hd 2
   have D3 := hd 3
   have D4 := hd 4
   rw [ksFormEq_r3, ksFormEq_b3]
-  rcases (show e = 0 ∨ e = 1 by omega) with rfl|rfl
+  interval_cases e
   · exact ksCheck_3_0 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩
   · have hm : ¬(a 0 = 2 ∧ a 1 = 2 ∧ a 2 = 2 ∧ a 3 = 2 ∧ a 4 = 2) := by
       obtain ⟨i,hi⟩ := hn.resolve_left (by decide)
@@ -902,49 +910,49 @@ private theorem ksFive_3 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
       fin_cases i <;> simp_all
     exact (ksCheck_3_1 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩).resolve_left hm
 
-private theorem ksTypes_r4 : ksTypes (extensionRow 5 4 0) =
-    (([{0,1,2,3,4},{1},{1},{0,2},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{1,3,4},{2},{2},{2},{2},{2},{2}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_r4 : ksTypes (e5 4) =
+    (([{0,1,2,3,4},{1},{1},{0,2},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{1,3,4},{2},{2},{2},{2},{2},{2}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_r4 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (2 * w1) + (max w0 w2) + (max w1 (max w3 w4)) + (6 * w2)
-private theorem ksFormEq_r4 (a : Fin 5 → ℕ) : traceScore (extensionRow 5 4 0) a =
+private theorem ksFormEq_r4 (a : F5 → ℕ) : traceScore (e5 4) a =
     ksForm_r4 (2 ^ (5 + a 0 - 1)) (2 ^ (5 + a 1 - 2)) (2 ^ (5 + a 2 - 3)) (2 ^ (5 + a 3 - 1)) (2 ^ (5 + a 4 - 1)) := by
   rw [ksExpand, ksTypes_r4]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_r4, show ((extensionRow 5 4 0) 0).card = 1 by decide +kernel, show ((extensionRow 5 4 0) 1).card = 2 by decide +kernel, show ((extensionRow 5 4 0) 2).card = 3 by decide +kernel, show ((extensionRow 5 4 0) 3).card = 1 by decide +kernel, show ((extensionRow 5 4 0) 4).card = 1 by decide +kernel]
+  simp only [ksForm_r4, show ((e5 4) 0).card = 1 by decide +kernel, show ((e5 4) 1).card = 2 by decide +kernel, show ((e5 4) 2).card = 3 by decide +kernel, show ((e5 4) 3).card = 1 by decide +kernel, show ((e5 4) 4).card = 1 by decide +kernel]
   ring
 
-private theorem ksTypes_b4 : ksTypes (otherRows (extensionRow 5 4 0)) =
-    (([{0,1,2,3,4},{2,3,4},{3,4},{3,4},{0},{0},{0},{0},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{0,1,4},{4},{4},{4},{0,1,3},{3},{3},{3},{0,1}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_b4 : ksTypes (oR (e5 4)) =
+    (([{0,1,2,3,4},{2,3,4},{3,4},{3,4},{0},{0},{0},{0},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{0,1,4},{4},{4},{4},{0,1,3},{3},{3},{3},{0,1}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_b4 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (max w2 (max w3 w4)) + (2 * (max w3 w4)) + (4 * w0) + (max w0 (max w1 w4)) + (3 * w4) + (max w0 (max w1 w3)) + (3 * w3) + (max w0 w1)
-private theorem ksFormEq_b4 (a : Fin 5 → ℕ) : traceScore (otherRows (extensionRow 5 4 0)) a =
+private theorem ksFormEq_b4 (a : F5 → ℕ) : traceScore (oR (e5 4)) a =
     ksForm_b4 (2 ^ (5 + a 0 - 3)) (2 ^ (5 + a 1 - 2)) (2 ^ (5 + a 2 - 1)) (2 ^ (5 + a 3 - 3)) (2 ^ (5 + a 4 - 3)) := by
   rw [ksExpand, ksTypes_b4]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_b4, show ((otherRows (extensionRow 5 4 0)) 0).card = 3 by decide +kernel, show ((otherRows (extensionRow 5 4 0)) 1).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 4 0)) 2).card = 1 by decide +kernel, show ((otherRows (extensionRow 5 4 0)) 3).card = 3 by decide +kernel, show ((otherRows (extensionRow 5 4 0)) 4).card = 3 by decide +kernel]
+  simp only [ksForm_b4, show ((oR (e5 4)) 0).card = 3 by decide +kernel, show ((oR (e5 4)) 1).card = 2 by decide +kernel, show ((oR (e5 4)) 2).card = 1 by decide +kernel, show ((oR (e5 4)) 3).card = 3 by decide +kernel, show ((oR (e5 4)) 4).card = 3 by decide +kernel]
   ring
 
-private theorem ksCheck_4_0 : ∀ d0 d1 d2 d3 d4 : Fin 4,
+private theorem ksCheck_4_0 : ∀ d0 d1 d2 d3 d4 : F4,
   512 ≤ ksForm_r4 (2 ^ (5 + d0.val - 1)) (2 ^ (5 + d1.val - 2)) (2 ^ (5 + d2.val - 3)) (2 ^ (5 + d3.val - 1)) (2 ^ (5 + d4.val - 1)) + ksForm_b4 (2 ^ (5 + (3 - d0.val) - 3)) (2 ^ (5 + (3 - d1.val) - 2)) (2 ^ (5 + (3 - d2.val) - 1)) (2 ^ (5 + (3 - d3.val) - 3)) (2 ^ (5 + (3 - d4.val) - 3)) := by decide +kernel
 
-private theorem ksCheck_4_1 : ∀ d0 d1 d2 d3 d4 : Fin 5,
+private theorem ksCheck_4_1 : ∀ d0 d1 d2 d3 d4 : F5,
   (d0.val = 2 ∧ d1.val = 2 ∧ d2.val = 2 ∧ d3.val = 2 ∧ d4.val = 2) ∨ 768 ≤ ksForm_r4 (2 ^ (5 + d0.val - 1)) (2 ^ (5 + d1.val - 2)) (2 ^ (5 + d2.val - 3)) (2 ^ (5 + d3.val - 1)) (2 ^ (5 + d4.val - 1)) + ksForm_b4 (2 ^ (5 + (4 - d0.val) - 3)) (2 ^ (5 + (4 - d1.val) - 2)) (2 ^ (5 + (4 - d2.val) - 1)) (2 ^ (5 + (4 - d3.val) - 3)) (2 ^ (5 + (4 - d4.val) - 3)) := by decide +kernel
 
-private theorem ksFive_4 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
+private theorem ksFive_4 (a : F5 → ℕ) (e : ℕ) (he : e ≤ 1)
     (hd : ∀ i, a i ≤ 3 + e) (hn : e = 0 ∨ ∃ i, a i ≠ 2) :
-    128 * (4 + 2 * e) ≤ traceScore (extensionRow 5 4 0) a +
-    traceScore (otherRows (extensionRow 5 4 0)) (fun i => 3+e-a i) := by
+    128 * (4 + 2 * e) ≤ traceScore (e5 4) a +
+    traceScore (oR (e5 4)) (fun i => 3+e-a i) := by
   have D0 := hd 0
   have D1 := hd 1
   have D2 := hd 2
   have D3 := hd 3
   have D4 := hd 4
   rw [ksFormEq_r4, ksFormEq_b4]
-  rcases (show e = 0 ∨ e = 1 by omega) with rfl|rfl
+  interval_cases e
   · exact ksCheck_4_0 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩
   · have hm : ¬(a 0 = 2 ∧ a 1 = 2 ∧ a 2 = 2 ∧ a 3 = 2 ∧ a 4 = 2) := by
       obtain ⟨i,hi⟩ := hn.resolve_left (by decide)
@@ -952,49 +960,49 @@ private theorem ksFive_4 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
       fin_cases i <;> simp_all
     exact (ksCheck_4_1 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩).resolve_left hm
 
-private theorem ksTypes_r5 : ksTypes (extensionRow 5 5 0) =
-    (([{0,1,2,3,4},{1,4},{1,4},{0,2},{0,2},{0,2},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{1,3,4},{2},{2},{2},{2}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_r5 : ksTypes (e5 5) =
+    (([{0,1,2,3,4},{1,4},{1,4},{0,2},{0,2},{0,2},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{1,3,4},{2},{2},{2},{2}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_r5 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (2 * (max w1 w4)) + (3 * (max w0 w2)) + (max w1 (max w3 w4)) + (4 * w2)
-private theorem ksFormEq_r5 (a : Fin 5 → ℕ) : traceScore (extensionRow 5 5 0) a =
+private theorem ksFormEq_r5 (a : F5 → ℕ) : traceScore (e5 5) a =
     ksForm_r5 (2 ^ (5 + a 0 - 2)) (2 ^ (5 + a 1 - 2)) (2 ^ (5 + a 2 - 3)) (2 ^ (5 + a 3 - 1)) (2 ^ (5 + a 4 - 2)) := by
   rw [ksExpand, ksTypes_r5]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_r5, show ((extensionRow 5 5 0) 0).card = 2 by decide +kernel, show ((extensionRow 5 5 0) 1).card = 2 by decide +kernel, show ((extensionRow 5 5 0) 2).card = 3 by decide +kernel, show ((extensionRow 5 5 0) 3).card = 1 by decide +kernel, show ((extensionRow 5 5 0) 4).card = 2 by decide +kernel]
+  simp only [ksForm_r5, show ((e5 5) 0).card = 2 by decide +kernel, show ((e5 5) 1).card = 2 by decide +kernel, show ((e5 5) 2).card = 3 by decide +kernel, show ((e5 5) 3).card = 1 by decide +kernel, show ((e5 5) 4).card = 2 by decide +kernel]
   ring
 
-private theorem ksTypes_b5 : ksTypes (otherRows (extensionRow 5 5 0)) =
-    (([{0,1,2,3,4},{2,3},{3,4},{3},{3},{3},{3},{0},{0},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{0,1,4},{4},{1,3},{1}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_b5 : ksTypes (oR (e5 5)) =
+    (([{0,1,2,3,4},{2,3},{3,4},{3},{3},{3},{3},{0},{0},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{0,1,4},{4},{1,3},{1}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_b5 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (max w2 w3) + (max w3 w4) + (4 * w3) + (2 * w0) + (max w0 (max w1 w4)) + w4 + (max w1 w3) + w1
-private theorem ksFormEq_b5 (a : Fin 5 → ℕ) : traceScore (otherRows (extensionRow 5 5 0)) a =
+private theorem ksFormEq_b5 (a : F5 → ℕ) : traceScore (oR (e5 5)) a =
     ksForm_b5 (2 ^ (5 + a 0 - 2)) (2 ^ (5 + a 1 - 2)) (2 ^ (5 + a 2 - 1)) (2 ^ (5 + a 3 - 3)) (2 ^ (5 + a 4 - 2)) := by
   rw [ksExpand, ksTypes_b5]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_b5, show ((otherRows (extensionRow 5 5 0)) 0).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 5 0)) 1).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 5 0)) 2).card = 1 by decide +kernel, show ((otherRows (extensionRow 5 5 0)) 3).card = 3 by decide +kernel, show ((otherRows (extensionRow 5 5 0)) 4).card = 2 by decide +kernel]
+  simp only [ksForm_b5, show ((oR (e5 5)) 0).card = 2 by decide +kernel, show ((oR (e5 5)) 1).card = 2 by decide +kernel, show ((oR (e5 5)) 2).card = 1 by decide +kernel, show ((oR (e5 5)) 3).card = 3 by decide +kernel, show ((oR (e5 5)) 4).card = 2 by decide +kernel]
   ring
 
-private theorem ksCheck_5_0 : ∀ d0 d1 d2 d3 d4 : Fin 4,
+private theorem ksCheck_5_0 : ∀ d0 d1 d2 d3 d4 : F4,
   512 ≤ ksForm_r5 (2 ^ (5 + d0.val - 2)) (2 ^ (5 + d1.val - 2)) (2 ^ (5 + d2.val - 3)) (2 ^ (5 + d3.val - 1)) (2 ^ (5 + d4.val - 2)) + ksForm_b5 (2 ^ (5 + (3 - d0.val) - 2)) (2 ^ (5 + (3 - d1.val) - 2)) (2 ^ (5 + (3 - d2.val) - 1)) (2 ^ (5 + (3 - d3.val) - 3)) (2 ^ (5 + (3 - d4.val) - 2)) := by decide +kernel
 
-private theorem ksCheck_5_1 : ∀ d0 d1 d2 d3 d4 : Fin 5,
+private theorem ksCheck_5_1 : ∀ d0 d1 d2 d3 d4 : F5,
   (d0.val = 2 ∧ d1.val = 2 ∧ d2.val = 2 ∧ d3.val = 2 ∧ d4.val = 2) ∨ 768 ≤ ksForm_r5 (2 ^ (5 + d0.val - 2)) (2 ^ (5 + d1.val - 2)) (2 ^ (5 + d2.val - 3)) (2 ^ (5 + d3.val - 1)) (2 ^ (5 + d4.val - 2)) + ksForm_b5 (2 ^ (5 + (4 - d0.val) - 2)) (2 ^ (5 + (4 - d1.val) - 2)) (2 ^ (5 + (4 - d2.val) - 1)) (2 ^ (5 + (4 - d3.val) - 3)) (2 ^ (5 + (4 - d4.val) - 2)) := by decide +kernel
 
-private theorem ksFive_5 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
+private theorem ksFive_5 (a : F5 → ℕ) (e : ℕ) (he : e ≤ 1)
     (hd : ∀ i, a i ≤ 3 + e) (hn : e = 0 ∨ ∃ i, a i ≠ 2) :
-    128 * (4 + 2 * e) ≤ traceScore (extensionRow 5 5 0) a +
-    traceScore (otherRows (extensionRow 5 5 0)) (fun i => 3+e-a i) := by
+    128 * (4 + 2 * e) ≤ traceScore (e5 5) a +
+    traceScore (oR (e5 5)) (fun i => 3+e-a i) := by
   have D0 := hd 0
   have D1 := hd 1
   have D2 := hd 2
   have D3 := hd 3
   have D4 := hd 4
   rw [ksFormEq_r5, ksFormEq_b5]
-  rcases (show e = 0 ∨ e = 1 by omega) with rfl|rfl
+  interval_cases e
   · exact ksCheck_5_0 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩
   · have hm : ¬(a 0 = 2 ∧ a 1 = 2 ∧ a 2 = 2 ∧ a 3 = 2 ∧ a 4 = 2) := by
       obtain ⟨i,hi⟩ := hn.resolve_left (by decide)
@@ -1002,49 +1010,49 @@ private theorem ksFive_5 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
       fin_cases i <;> simp_all
     exact (ksCheck_5_1 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩).resolve_left hm
 
-private theorem ksTypes_r6 : ksTypes (extensionRow 5 6 0) =
-    (([{0,1,2,3,4},{1},{1},{1},{1},{1},{0,2,4},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{1,3,4},{4},{2},{2},{2},{2},{2},{1,2}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_r6 : ksTypes (e5 6) =
+    (([{0,1,2,3,4},{1},{1},{1},{1},{1},{0,2,4},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{1,3,4},{4},{2},{2},{2},{2},{2},{1,2}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_r6 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (5 * w1) + (max w0 (max w2 w4)) + (max w1 (max w3 w4)) + w4 + (5 * w2) + (max w1 w2)
-private theorem ksFormEq_r6 (a : Fin 5 → ℕ) : traceScore (extensionRow 5 6 0) a =
+private theorem ksFormEq_r6 (a : F5 → ℕ) : traceScore (e5 6) a =
     ksForm_r6 (2 ^ (5 + a 0 - 1)) (2 ^ (5 + a 1 - 3)) (2 ^ (5 + a 2 - 3)) (2 ^ (5 + a 3 - 1)) (2 ^ (5 + a 4 - 2)) := by
   rw [ksExpand, ksTypes_r6]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_r6, show ((extensionRow 5 6 0) 0).card = 1 by decide +kernel, show ((extensionRow 5 6 0) 1).card = 3 by decide +kernel, show ((extensionRow 5 6 0) 2).card = 3 by decide +kernel, show ((extensionRow 5 6 0) 3).card = 1 by decide +kernel, show ((extensionRow 5 6 0) 4).card = 2 by decide +kernel]
+  simp only [ksForm_r6, show ((e5 6) 0).card = 1 by decide +kernel, show ((e5 6) 1).card = 3 by decide +kernel, show ((e5 6) 2).card = 3 by decide +kernel, show ((e5 6) 3).card = 1 by decide +kernel, show ((e5 6) 4).card = 2 by decide +kernel]
   ring
 
-private theorem ksTypes_b6 : ksTypes (otherRows (extensionRow 5 6 0)) =
-    (([{0,1,2,3,4},{2,3,4},{3},{3},{3},{3},{3},{0},{0},{0},{0},{0},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{0,1,4},{4},{0,3}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_b6 : ksTypes (oR (e5 6)) =
+    (([{0,1,2,3,4},{2,3,4},{3},{3},{3},{3},{3},{0},{0},{0},{0},{0},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{0,1,4},{4},{0,3}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_b6 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (max w2 (max w3 w4)) + (5 * w3) + (5 * w0) + (max w0 (max w1 w4)) + w4 + (max w0 w3)
-private theorem ksFormEq_b6 (a : Fin 5 → ℕ) : traceScore (otherRows (extensionRow 5 6 0)) a =
+private theorem ksFormEq_b6 (a : F5 → ℕ) : traceScore (oR (e5 6)) a =
     ksForm_b6 (2 ^ (5 + a 0 - 3)) (2 ^ (5 + a 1 - 1)) (2 ^ (5 + a 2 - 1)) (2 ^ (5 + a 3 - 3)) (2 ^ (5 + a 4 - 2)) := by
   rw [ksExpand, ksTypes_b6]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_b6, show ((otherRows (extensionRow 5 6 0)) 0).card = 3 by decide +kernel, show ((otherRows (extensionRow 5 6 0)) 1).card = 1 by decide +kernel, show ((otherRows (extensionRow 5 6 0)) 2).card = 1 by decide +kernel, show ((otherRows (extensionRow 5 6 0)) 3).card = 3 by decide +kernel, show ((otherRows (extensionRow 5 6 0)) 4).card = 2 by decide +kernel]
+  simp only [ksForm_b6, show ((oR (e5 6)) 0).card = 3 by decide +kernel, show ((oR (e5 6)) 1).card = 1 by decide +kernel, show ((oR (e5 6)) 2).card = 1 by decide +kernel, show ((oR (e5 6)) 3).card = 3 by decide +kernel, show ((oR (e5 6)) 4).card = 2 by decide +kernel]
   ring
 
-private theorem ksCheck_6_0 : ∀ d0 d1 d2 d3 d4 : Fin 4,
+private theorem ksCheck_6_0 : ∀ d0 d1 d2 d3 d4 : F4,
   512 ≤ ksForm_r6 (2 ^ (5 + d0.val - 1)) (2 ^ (5 + d1.val - 3)) (2 ^ (5 + d2.val - 3)) (2 ^ (5 + d3.val - 1)) (2 ^ (5 + d4.val - 2)) + ksForm_b6 (2 ^ (5 + (3 - d0.val) - 3)) (2 ^ (5 + (3 - d1.val) - 1)) (2 ^ (5 + (3 - d2.val) - 1)) (2 ^ (5 + (3 - d3.val) - 3)) (2 ^ (5 + (3 - d4.val) - 2)) := by decide +kernel
 
-private theorem ksCheck_6_1 : ∀ d0 d1 d2 d3 d4 : Fin 5,
+private theorem ksCheck_6_1 : ∀ d0 d1 d2 d3 d4 : F5,
   (d0.val = 2 ∧ d1.val = 2 ∧ d2.val = 2 ∧ d3.val = 2 ∧ d4.val = 2) ∨ 768 ≤ ksForm_r6 (2 ^ (5 + d0.val - 1)) (2 ^ (5 + d1.val - 3)) (2 ^ (5 + d2.val - 3)) (2 ^ (5 + d3.val - 1)) (2 ^ (5 + d4.val - 2)) + ksForm_b6 (2 ^ (5 + (4 - d0.val) - 3)) (2 ^ (5 + (4 - d1.val) - 1)) (2 ^ (5 + (4 - d2.val) - 1)) (2 ^ (5 + (4 - d3.val) - 3)) (2 ^ (5 + (4 - d4.val) - 2)) := by decide +kernel
 
-private theorem ksFive_6 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
+private theorem ksFive_6 (a : F5 → ℕ) (e : ℕ) (he : e ≤ 1)
     (hd : ∀ i, a i ≤ 3 + e) (hn : e = 0 ∨ ∃ i, a i ≠ 2) :
-    128 * (4 + 2 * e) ≤ traceScore (extensionRow 5 6 0) a +
-    traceScore (otherRows (extensionRow 5 6 0)) (fun i => 3+e-a i) := by
+    128 * (4 + 2 * e) ≤ traceScore (e5 6) a +
+    traceScore (oR (e5 6)) (fun i => 3+e-a i) := by
   have D0 := hd 0
   have D1 := hd 1
   have D2 := hd 2
   have D3 := hd 3
   have D4 := hd 4
   rw [ksFormEq_r6, ksFormEq_b6]
-  rcases (show e = 0 ∨ e = 1 by omega) with rfl|rfl
+  interval_cases e
   · exact ksCheck_6_0 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩
   · have hm : ¬(a 0 = 2 ∧ a 1 = 2 ∧ a 2 = 2 ∧ a 3 = 2 ∧ a 4 = 2) := by
       obtain ⟨i,hi⟩ := hn.resolve_left (by decide)
@@ -1052,49 +1060,49 @@ private theorem ksFive_6 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
       fin_cases i <;> simp_all
     exact (ksCheck_6_1 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩).resolve_left hm
 
-private theorem ksTypes_r7 : ksTypes (extensionRow 5 7 0) =
-    (([{0,1,2,3,4},{1,4},{1,4},{0,2,4},{4},{4},{4},{1,3,4},{2},{2},{2},{2},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{0,1,2},{1},{1},{1},{0,2}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_r7 : ksTypes (e5 7) =
+    (([{0,1,2,3,4},{1,4},{1,4},{0,2,4},{4},{4},{4},{1,3,4},{2},{2},{2},{2},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{0,1,2},{1},{1},{1},{0,2}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_r7 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (2 * (max w1 w4)) + (max w0 (max w2 w4)) + (3 * w4) + (max w1 (max w3 w4)) + (4 * w2) + (max w0 (max w1 w2)) + (3 * w1) + (max w0 w2)
-private theorem ksFormEq_r7 (a : Fin 5 → ℕ) : traceScore (extensionRow 5 7 0) a =
+private theorem ksFormEq_r7 (a : F5 → ℕ) : traceScore (e5 7) a =
     ksForm_r7 (2 ^ (5 + a 0 - 2)) (2 ^ (5 + a 1 - 3)) (2 ^ (5 + a 2 - 3)) (2 ^ (5 + a 3 - 1)) (2 ^ (5 + a 4 - 3)) := by
   rw [ksExpand, ksTypes_r7]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_r7, show ((extensionRow 5 7 0) 0).card = 2 by decide +kernel, show ((extensionRow 5 7 0) 1).card = 3 by decide +kernel, show ((extensionRow 5 7 0) 2).card = 3 by decide +kernel, show ((extensionRow 5 7 0) 3).card = 1 by decide +kernel, show ((extensionRow 5 7 0) 4).card = 3 by decide +kernel]
+  simp only [ksForm_r7, show ((e5 7) 0).card = 2 by decide +kernel, show ((e5 7) 1).card = 3 by decide +kernel, show ((e5 7) 2).card = 3 by decide +kernel, show ((e5 7) 3).card = 1 by decide +kernel, show ((e5 7) 4).card = 3 by decide +kernel]
   ring
 
-private theorem ksTypes_b7 : ksTypes (otherRows (extensionRow 5 7 0)) =
-    (([{0,1,2,3,4},{2,3},{3},{3},{3},{3},{3},{3},{0},{0},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{0,1,4}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_b7 : ksTypes (oR (e5 7)) =
+    (([{0,1,2,3,4},{2,3},{3},{3},{3},{3},{3},{3},{0},{0},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{0,1,4}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_b7 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (max w2 w3) + (6 * w3) + (2 * w0) + (max w0 (max w1 w4))
-private theorem ksFormEq_b7 (a : Fin 5 → ℕ) : traceScore (otherRows (extensionRow 5 7 0)) a =
+private theorem ksFormEq_b7 (a : F5 → ℕ) : traceScore (oR (e5 7)) a =
     ksForm_b7 (2 ^ (5 + a 0 - 2)) (2 ^ (5 + a 1 - 1)) (2 ^ (5 + a 2 - 1)) (2 ^ (5 + a 3 - 3)) (2 ^ (5 + a 4 - 1)) := by
   rw [ksExpand, ksTypes_b7]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_b7, show ((otherRows (extensionRow 5 7 0)) 0).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 7 0)) 1).card = 1 by decide +kernel, show ((otherRows (extensionRow 5 7 0)) 2).card = 1 by decide +kernel, show ((otherRows (extensionRow 5 7 0)) 3).card = 3 by decide +kernel, show ((otherRows (extensionRow 5 7 0)) 4).card = 1 by decide +kernel]
+  simp only [ksForm_b7, show ((oR (e5 7)) 0).card = 2 by decide +kernel, show ((oR (e5 7)) 1).card = 1 by decide +kernel, show ((oR (e5 7)) 2).card = 1 by decide +kernel, show ((oR (e5 7)) 3).card = 3 by decide +kernel, show ((oR (e5 7)) 4).card = 1 by decide +kernel]
   ring
 
-private theorem ksCheck_7_0 : ∀ d0 d1 d2 d3 d4 : Fin 4,
+private theorem ksCheck_7_0 : ∀ d0 d1 d2 d3 d4 : F4,
   512 ≤ ksForm_r7 (2 ^ (5 + d0.val - 2)) (2 ^ (5 + d1.val - 3)) (2 ^ (5 + d2.val - 3)) (2 ^ (5 + d3.val - 1)) (2 ^ (5 + d4.val - 3)) + ksForm_b7 (2 ^ (5 + (3 - d0.val) - 2)) (2 ^ (5 + (3 - d1.val) - 1)) (2 ^ (5 + (3 - d2.val) - 1)) (2 ^ (5 + (3 - d3.val) - 3)) (2 ^ (5 + (3 - d4.val) - 1)) := by decide +kernel
 
-private theorem ksCheck_7_1 : ∀ d0 d1 d2 d3 d4 : Fin 5,
+private theorem ksCheck_7_1 : ∀ d0 d1 d2 d3 d4 : F5,
   (d0.val = 2 ∧ d1.val = 2 ∧ d2.val = 2 ∧ d3.val = 2 ∧ d4.val = 2) ∨ 768 ≤ ksForm_r7 (2 ^ (5 + d0.val - 2)) (2 ^ (5 + d1.val - 3)) (2 ^ (5 + d2.val - 3)) (2 ^ (5 + d3.val - 1)) (2 ^ (5 + d4.val - 3)) + ksForm_b7 (2 ^ (5 + (4 - d0.val) - 2)) (2 ^ (5 + (4 - d1.val) - 1)) (2 ^ (5 + (4 - d2.val) - 1)) (2 ^ (5 + (4 - d3.val) - 3)) (2 ^ (5 + (4 - d4.val) - 1)) := by decide +kernel
 
-private theorem ksFive_7 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
+private theorem ksFive_7 (a : F5 → ℕ) (e : ℕ) (he : e ≤ 1)
     (hd : ∀ i, a i ≤ 3 + e) (hn : e = 0 ∨ ∃ i, a i ≠ 2) :
-    128 * (4 + 2 * e) ≤ traceScore (extensionRow 5 7 0) a +
-    traceScore (otherRows (extensionRow 5 7 0)) (fun i => 3+e-a i) := by
+    128 * (4 + 2 * e) ≤ traceScore (e5 7) a +
+    traceScore (oR (e5 7)) (fun i => 3+e-a i) := by
   have D0 := hd 0
   have D1 := hd 1
   have D2 := hd 2
   have D3 := hd 3
   have D4 := hd 4
   rw [ksFormEq_r7, ksFormEq_b7]
-  rcases (show e = 0 ∨ e = 1 by omega) with rfl|rfl
+  interval_cases e
   · exact ksCheck_7_0 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩
   · have hm : ¬(a 0 = 2 ∧ a 1 = 2 ∧ a 2 = 2 ∧ a 3 = 2 ∧ a 4 = 2) := by
       obtain ⟨i,hi⟩ := hn.resolve_left (by decide)
@@ -1102,49 +1110,49 @@ private theorem ksFive_7 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
       fin_cases i <;> simp_all
     exact (ksCheck_7_1 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩).resolve_left hm
 
-private theorem ksTypes_r8 : ksTypes (extensionRow 5 8 0) =
-    (([{0,1,2,3,4},{1},{1},{0,2},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{1,3},{2,4},{2},{3},{3}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_r8 : ksTypes (e5 8) =
+    (([{0,1,2,3,4},{1},{1},{0,2},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{1,3},{2,4},{2},{3},{3}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_r8 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (2 * w1) + (max w0 w2) + (max w1 w3) + (max w2 w4) + w2 + (2 * w3)
-private theorem ksFormEq_r8 (a : Fin 5 → ℕ) : traceScore (extensionRow 5 8 0) a =
+private theorem ksFormEq_r8 (a : F5 → ℕ) : traceScore (e5 8) a =
     ksForm_r8 (2 ^ (5 + a 0 - 1)) (2 ^ (5 + a 1 - 2)) (2 ^ (5 + a 2 - 2)) (2 ^ (5 + a 3 - 2)) (2 ^ (5 + a 4 - 1)) := by
   rw [ksExpand, ksTypes_r8]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_r8, show ((extensionRow 5 8 0) 0).card = 1 by decide +kernel, show ((extensionRow 5 8 0) 1).card = 2 by decide +kernel, show ((extensionRow 5 8 0) 2).card = 2 by decide +kernel, show ((extensionRow 5 8 0) 3).card = 2 by decide +kernel, show ((extensionRow 5 8 0) 4).card = 1 by decide +kernel]
+  simp only [ksForm_r8, show ((e5 8) 0).card = 1 by decide +kernel, show ((e5 8) 1).card = 2 by decide +kernel, show ((e5 8) 2).card = 2 by decide +kernel, show ((e5 8) 3).card = 2 by decide +kernel, show ((e5 8) 4).card = 1 by decide +kernel]
   ring
 
-private theorem ksTypes_b8 : ksTypes (otherRows (extensionRow 5 8 0)) =
-    (([{0,1,2,3,4},{2,3,4},{3,4},{3,4},{0,4},{4},{4},{4},{0,1},{0,1},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{0},{0},{0},{0,1,2},{2}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_b8 : ksTypes (oR (e5 8)) =
+    (([{0,1,2,3,4},{2,3,4},{3,4},{3,4},{0,4},{4},{4},{4},{0,1},{0,1},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{0},{0},{0},{0,1,2},{2}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_b8 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (max w2 (max w3 w4)) + (2 * (max w3 w4)) + (max w0 w4) + (3 * w4) + (2 * (max w0 w1)) + (3 * w0) + (max w0 (max w1 w2)) + w2
-private theorem ksFormEq_b8 (a : Fin 5 → ℕ) : traceScore (otherRows (extensionRow 5 8 0)) a =
+private theorem ksFormEq_b8 (a : F5 → ℕ) : traceScore (oR (e5 8)) a =
     ksForm_b8 (2 ^ (5 + a 0 - 3)) (2 ^ (5 + a 1 - 2)) (2 ^ (5 + a 2 - 2)) (2 ^ (5 + a 3 - 2)) (2 ^ (5 + a 4 - 3)) := by
   rw [ksExpand, ksTypes_b8]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_b8, show ((otherRows (extensionRow 5 8 0)) 0).card = 3 by decide +kernel, show ((otherRows (extensionRow 5 8 0)) 1).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 8 0)) 2).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 8 0)) 3).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 8 0)) 4).card = 3 by decide +kernel]
+  simp only [ksForm_b8, show ((oR (e5 8)) 0).card = 3 by decide +kernel, show ((oR (e5 8)) 1).card = 2 by decide +kernel, show ((oR (e5 8)) 2).card = 2 by decide +kernel, show ((oR (e5 8)) 3).card = 2 by decide +kernel, show ((oR (e5 8)) 4).card = 3 by decide +kernel]
   ring
 
-private theorem ksCheck_8_0 : ∀ d0 d1 d2 d3 d4 : Fin 4,
+private theorem ksCheck_8_0 : ∀ d0 d1 d2 d3 d4 : F4,
   512 ≤ ksForm_r8 (2 ^ (5 + d0.val - 1)) (2 ^ (5 + d1.val - 2)) (2 ^ (5 + d2.val - 2)) (2 ^ (5 + d3.val - 2)) (2 ^ (5 + d4.val - 1)) + ksForm_b8 (2 ^ (5 + (3 - d0.val) - 3)) (2 ^ (5 + (3 - d1.val) - 2)) (2 ^ (5 + (3 - d2.val) - 2)) (2 ^ (5 + (3 - d3.val) - 2)) (2 ^ (5 + (3 - d4.val) - 3)) := by decide +kernel
 
-private theorem ksCheck_8_1 : ∀ d0 d1 d2 d3 d4 : Fin 5,
+private theorem ksCheck_8_1 : ∀ d0 d1 d2 d3 d4 : F5,
   (d0.val = 2 ∧ d1.val = 2 ∧ d2.val = 2 ∧ d3.val = 2 ∧ d4.val = 2) ∨ 768 ≤ ksForm_r8 (2 ^ (5 + d0.val - 1)) (2 ^ (5 + d1.val - 2)) (2 ^ (5 + d2.val - 2)) (2 ^ (5 + d3.val - 2)) (2 ^ (5 + d4.val - 1)) + ksForm_b8 (2 ^ (5 + (4 - d0.val) - 3)) (2 ^ (5 + (4 - d1.val) - 2)) (2 ^ (5 + (4 - d2.val) - 2)) (2 ^ (5 + (4 - d3.val) - 2)) (2 ^ (5 + (4 - d4.val) - 3)) := by decide +kernel
 
-private theorem ksFive_8 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
+private theorem ksFive_8 (a : F5 → ℕ) (e : ℕ) (he : e ≤ 1)
     (hd : ∀ i, a i ≤ 3 + e) (hn : e = 0 ∨ ∃ i, a i ≠ 2) :
-    128 * (4 + 2 * e) ≤ traceScore (extensionRow 5 8 0) a +
-    traceScore (otherRows (extensionRow 5 8 0)) (fun i => 3+e-a i) := by
+    128 * (4 + 2 * e) ≤ traceScore (e5 8) a +
+    traceScore (oR (e5 8)) (fun i => 3+e-a i) := by
   have D0 := hd 0
   have D1 := hd 1
   have D2 := hd 2
   have D3 := hd 3
   have D4 := hd 4
   rw [ksFormEq_r8, ksFormEq_b8]
-  rcases (show e = 0 ∨ e = 1 by omega) with rfl|rfl
+  interval_cases e
   · exact ksCheck_8_0 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩
   · have hm : ¬(a 0 = 2 ∧ a 1 = 2 ∧ a 2 = 2 ∧ a 3 = 2 ∧ a 4 = 2) := by
       obtain ⟨i,hi⟩ := hn.resolve_left (by decide)
@@ -1152,49 +1160,49 @@ private theorem ksFive_8 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
       fin_cases i <;> simp_all
     exact (ksCheck_8_1 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩).resolve_left hm
 
-private theorem ksTypes_r9 : ksTypes (extensionRow 5 9 0) =
-    (([{0,1,2,3,4},{1,4},{0,2},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{1,3},{1},{2,4},{4},{2},{0,3},{0},{3}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_r9 : ksTypes (e5 9) =
+    (([{0,1,2,3,4},{1,4},{0,2},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{1,3},{1},{2,4},{4},{2},{0,3},{0},{3}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_r9 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (max w1 w4) + (max w0 w2) + (max w1 w3) + w1 + (max w2 w4) + w4 + w2 + (max w0 w3) + w0 + w3
-private theorem ksFormEq_r9 (a : Fin 5 → ℕ) : traceScore (extensionRow 5 9 0) a =
+private theorem ksFormEq_r9 (a : F5 → ℕ) : traceScore (e5 9) a =
     ksForm_r9 (2 ^ (5 + a 0 - 2)) (2 ^ (5 + a 1 - 2)) (2 ^ (5 + a 2 - 2)) (2 ^ (5 + a 3 - 2)) (2 ^ (5 + a 4 - 2)) := by
   rw [ksExpand, ksTypes_r9]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_r9, show ((extensionRow 5 9 0) 0).card = 2 by decide +kernel, show ((extensionRow 5 9 0) 1).card = 2 by decide +kernel, show ((extensionRow 5 9 0) 2).card = 2 by decide +kernel, show ((extensionRow 5 9 0) 3).card = 2 by decide +kernel, show ((extensionRow 5 9 0) 4).card = 2 by decide +kernel]
+  simp only [ksForm_r9, show ((e5 9) 0).card = 2 by decide +kernel, show ((e5 9) 1).card = 2 by decide +kernel, show ((e5 9) 2).card = 2 by decide +kernel, show ((e5 9) 3).card = 2 by decide +kernel, show ((e5 9) 4).card = 2 by decide +kernel]
   ring
 
-private theorem ksTypes_b9 : ksTypes (otherRows (extensionRow 5 9 0)) =
-    (([{0,1,2,3,4},{2,3},{3,4},{3},{0,4},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{4},{0,1},{0},{1,2},{2},{1}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_b9 : ksTypes (oR (e5 9)) =
+    (([{0,1,2,3,4},{2,3},{3,4},{3},{0,4},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{4},{0,1},{0},{1,2},{2},{1}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_b9 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (max w2 w3) + (max w3 w4) + w3 + (max w0 w4) + w4 + (max w0 w1) + w0 + (max w1 w2) + w2 + w1
-private theorem ksFormEq_b9 (a : Fin 5 → ℕ) : traceScore (otherRows (extensionRow 5 9 0)) a =
+private theorem ksFormEq_b9 (a : F5 → ℕ) : traceScore (oR (e5 9)) a =
     ksForm_b9 (2 ^ (5 + a 0 - 2)) (2 ^ (5 + a 1 - 2)) (2 ^ (5 + a 2 - 2)) (2 ^ (5 + a 3 - 2)) (2 ^ (5 + a 4 - 2)) := by
   rw [ksExpand, ksTypes_b9]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_b9, show ((otherRows (extensionRow 5 9 0)) 0).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 9 0)) 1).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 9 0)) 2).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 9 0)) 3).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 9 0)) 4).card = 2 by decide +kernel]
+  simp only [ksForm_b9, show ((oR (e5 9)) 0).card = 2 by decide +kernel, show ((oR (e5 9)) 1).card = 2 by decide +kernel, show ((oR (e5 9)) 2).card = 2 by decide +kernel, show ((oR (e5 9)) 3).card = 2 by decide +kernel, show ((oR (e5 9)) 4).card = 2 by decide +kernel]
   ring
 
-private theorem ksCheck_9_0 : ∀ d0 d1 d2 d3 d4 : Fin 4,
+private theorem ksCheck_9_0 : ∀ d0 d1 d2 d3 d4 : F4,
   512 ≤ ksForm_r9 (2 ^ (5 + d0.val - 2)) (2 ^ (5 + d1.val - 2)) (2 ^ (5 + d2.val - 2)) (2 ^ (5 + d3.val - 2)) (2 ^ (5 + d4.val - 2)) + ksForm_b9 (2 ^ (5 + (3 - d0.val) - 2)) (2 ^ (5 + (3 - d1.val) - 2)) (2 ^ (5 + (3 - d2.val) - 2)) (2 ^ (5 + (3 - d3.val) - 2)) (2 ^ (5 + (3 - d4.val) - 2)) := by decide +kernel
 
-private theorem ksCheck_9_1 : ∀ d0 d1 d2 d3 d4 : Fin 5,
+private theorem ksCheck_9_1 : ∀ d0 d1 d2 d3 d4 : F5,
   (d0.val = 2 ∧ d1.val = 2 ∧ d2.val = 2 ∧ d3.val = 2 ∧ d4.val = 2) ∨ 768 ≤ ksForm_r9 (2 ^ (5 + d0.val - 2)) (2 ^ (5 + d1.val - 2)) (2 ^ (5 + d2.val - 2)) (2 ^ (5 + d3.val - 2)) (2 ^ (5 + d4.val - 2)) + ksForm_b9 (2 ^ (5 + (4 - d0.val) - 2)) (2 ^ (5 + (4 - d1.val) - 2)) (2 ^ (5 + (4 - d2.val) - 2)) (2 ^ (5 + (4 - d3.val) - 2)) (2 ^ (5 + (4 - d4.val) - 2)) := by decide +kernel
 
-private theorem ksFive_9 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
+private theorem ksFive_9 (a : F5 → ℕ) (e : ℕ) (he : e ≤ 1)
     (hd : ∀ i, a i ≤ 3 + e) (hn : e = 0 ∨ ∃ i, a i ≠ 2) :
-    128 * (4 + 2 * e) ≤ traceScore (extensionRow 5 9 0) a +
-    traceScore (otherRows (extensionRow 5 9 0)) (fun i => 3+e-a i) := by
+    128 * (4 + 2 * e) ≤ traceScore (e5 9) a +
+    traceScore (oR (e5 9)) (fun i => 3+e-a i) := by
   have D0 := hd 0
   have D1 := hd 1
   have D2 := hd 2
   have D3 := hd 3
   have D4 := hd 4
   rw [ksFormEq_r9, ksFormEq_b9]
-  rcases (show e = 0 ∨ e = 1 by omega) with rfl|rfl
+  interval_cases e
   · exact ksCheck_9_0 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩
   · have hm : ¬(a 0 = 2 ∧ a 1 = 2 ∧ a 2 = 2 ∧ a 3 = 2 ∧ a 4 = 2) := by
       obtain ⟨i,hi⟩ := hn.resolve_left (by decide)
@@ -1202,49 +1210,49 @@ private theorem ksFive_9 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
       fin_cases i <;> simp_all
     exact (ksCheck_9_1 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩).resolve_left hm
 
-private theorem ksTypes_r10 : ksTypes (extensionRow 5 10 0) =
-    (([{0,1,2,3,4},{1},{1},{1},{1},{0,2,4},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{1,3},{1,3},{1,3},{2,4},{2,4}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_r10 : ksTypes (e5 10) =
+    (([{0,1,2,3,4},{1},{1},{1},{1},{0,2,4},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{1,3},{1,3},{1,3},{2,4},{2,4}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_r10 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (4 * w1) + (max w0 (max w2 w4)) + (3 * (max w1 w3)) + (2 * (max w2 w4))
-private theorem ksFormEq_r10 (a : Fin 5 → ℕ) : traceScore (extensionRow 5 10 0) a =
+private theorem ksFormEq_r10 (a : F5 → ℕ) : traceScore (e5 10) a =
     ksForm_r10 (2 ^ (5 + a 0 - 1)) (2 ^ (5 + a 1 - 3)) (2 ^ (5 + a 2 - 2)) (2 ^ (5 + a 3 - 2)) (2 ^ (5 + a 4 - 2)) := by
   rw [ksExpand, ksTypes_r10]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_r10, show ((extensionRow 5 10 0) 0).card = 1 by decide +kernel, show ((extensionRow 5 10 0) 1).card = 3 by decide +kernel, show ((extensionRow 5 10 0) 2).card = 2 by decide +kernel, show ((extensionRow 5 10 0) 3).card = 2 by decide +kernel, show ((extensionRow 5 10 0) 4).card = 2 by decide +kernel]
+  simp only [ksForm_r10, show ((e5 10) 0).card = 1 by decide +kernel, show ((e5 10) 1).card = 3 by decide +kernel, show ((e5 10) 2).card = 2 by decide +kernel, show ((e5 10) 3).card = 2 by decide +kernel, show ((e5 10) 4).card = 2 by decide +kernel]
   ring
 
-private theorem ksTypes_b10 : ksTypes (otherRows (extensionRow 5 10 0)) =
-    (([{0,1,2,3,4},{2,3,4},{3},{3},{0,4},{4},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{0,1},{0},{0},{0},{0},{0,2},{2}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_b10 : ksTypes (oR (e5 10)) =
+    (([{0,1,2,3,4},{2,3,4},{3},{3},{0,4},{4},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{0,1},{0},{0},{0},{0},{0,2},{2}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_b10 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (max w2 (max w3 w4)) + (2 * w3) + (max w0 w4) + w4 + (max w0 w1) + (4 * w0) + (max w0 w2) + w2
-private theorem ksFormEq_b10 (a : Fin 5 → ℕ) : traceScore (otherRows (extensionRow 5 10 0)) a =
+private theorem ksFormEq_b10 (a : F5 → ℕ) : traceScore (oR (e5 10)) a =
     ksForm_b10 (2 ^ (5 + a 0 - 3)) (2 ^ (5 + a 1 - 1)) (2 ^ (5 + a 2 - 2)) (2 ^ (5 + a 3 - 2)) (2 ^ (5 + a 4 - 2)) := by
   rw [ksExpand, ksTypes_b10]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_b10, show ((otherRows (extensionRow 5 10 0)) 0).card = 3 by decide +kernel, show ((otherRows (extensionRow 5 10 0)) 1).card = 1 by decide +kernel, show ((otherRows (extensionRow 5 10 0)) 2).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 10 0)) 3).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 10 0)) 4).card = 2 by decide +kernel]
+  simp only [ksForm_b10, show ((oR (e5 10)) 0).card = 3 by decide +kernel, show ((oR (e5 10)) 1).card = 1 by decide +kernel, show ((oR (e5 10)) 2).card = 2 by decide +kernel, show ((oR (e5 10)) 3).card = 2 by decide +kernel, show ((oR (e5 10)) 4).card = 2 by decide +kernel]
   ring
 
-private theorem ksCheck_10_0 : ∀ d0 d1 d2 d3 d4 : Fin 4,
+private theorem ksCheck_10_0 : ∀ d0 d1 d2 d3 d4 : F4,
   512 ≤ ksForm_r10 (2 ^ (5 + d0.val - 1)) (2 ^ (5 + d1.val - 3)) (2 ^ (5 + d2.val - 2)) (2 ^ (5 + d3.val - 2)) (2 ^ (5 + d4.val - 2)) + ksForm_b10 (2 ^ (5 + (3 - d0.val) - 3)) (2 ^ (5 + (3 - d1.val) - 1)) (2 ^ (5 + (3 - d2.val) - 2)) (2 ^ (5 + (3 - d3.val) - 2)) (2 ^ (5 + (3 - d4.val) - 2)) := by decide +kernel
 
-private theorem ksCheck_10_1 : ∀ d0 d1 d2 d3 d4 : Fin 5,
+private theorem ksCheck_10_1 : ∀ d0 d1 d2 d3 d4 : F5,
   (d0.val = 2 ∧ d1.val = 2 ∧ d2.val = 2 ∧ d3.val = 2 ∧ d4.val = 2) ∨ 768 ≤ ksForm_r10 (2 ^ (5 + d0.val - 1)) (2 ^ (5 + d1.val - 3)) (2 ^ (5 + d2.val - 2)) (2 ^ (5 + d3.val - 2)) (2 ^ (5 + d4.val - 2)) + ksForm_b10 (2 ^ (5 + (4 - d0.val) - 3)) (2 ^ (5 + (4 - d1.val) - 1)) (2 ^ (5 + (4 - d2.val) - 2)) (2 ^ (5 + (4 - d3.val) - 2)) (2 ^ (5 + (4 - d4.val) - 2)) := by decide +kernel
 
-private theorem ksFive_10 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
+private theorem ksFive_10 (a : F5 → ℕ) (e : ℕ) (he : e ≤ 1)
     (hd : ∀ i, a i ≤ 3 + e) (hn : e = 0 ∨ ∃ i, a i ≠ 2) :
-    128 * (4 + 2 * e) ≤ traceScore (extensionRow 5 10 0) a +
-    traceScore (otherRows (extensionRow 5 10 0)) (fun i => 3+e-a i) := by
+    128 * (4 + 2 * e) ≤ traceScore (e5 10) a +
+    traceScore (oR (e5 10)) (fun i => 3+e-a i) := by
   have D0 := hd 0
   have D1 := hd 1
   have D2 := hd 2
   have D3 := hd 3
   have D4 := hd 4
   rw [ksFormEq_r10, ksFormEq_b10]
-  rcases (show e = 0 ∨ e = 1 by omega) with rfl|rfl
+  interval_cases e
   · exact ksCheck_10_0 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩
   · have hm : ¬(a 0 = 2 ∧ a 1 = 2 ∧ a 2 = 2 ∧ a 3 = 2 ∧ a 4 = 2) := by
       obtain ⟨i,hi⟩ := hn.resolve_left (by decide)
@@ -1252,49 +1260,49 @@ private theorem ksFive_10 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
       fin_cases i <;> simp_all
     exact (ksCheck_10_1 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩).resolve_left hm
 
-private theorem ksTypes_r11 : ksTypes (extensionRow 5 11 0) =
-    (([{0,1,2,3,4},{1,4},{0,2,4},{4},{4},{4},{1,3},{1,3},{1},{1},{1},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{2,4},{2,4},{0,1,3},{0}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_r11 : ksTypes (e5 11) =
+    (([{0,1,2,3,4},{1,4},{0,2,4},{4},{4},{4},{1,3},{1,3},{1},{1},{1},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{2,4},{2,4},{0,1,3},{0}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_r11 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (max w1 w4) + (max w0 (max w2 w4)) + (3 * w4) + (2 * (max w1 w3)) + (3 * w1) + (2 * (max w2 w4)) + (max w0 (max w1 w3)) + w0
-private theorem ksFormEq_r11 (a : Fin 5 → ℕ) : traceScore (extensionRow 5 11 0) a =
+private theorem ksFormEq_r11 (a : F5 → ℕ) : traceScore (e5 11) a =
     ksForm_r11 (2 ^ (5 + a 0 - 2)) (2 ^ (5 + a 1 - 3)) (2 ^ (5 + a 2 - 2)) (2 ^ (5 + a 3 - 2)) (2 ^ (5 + a 4 - 3)) := by
   rw [ksExpand, ksTypes_r11]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_r11, show ((extensionRow 5 11 0) 0).card = 2 by decide +kernel, show ((extensionRow 5 11 0) 1).card = 3 by decide +kernel, show ((extensionRow 5 11 0) 2).card = 2 by decide +kernel, show ((extensionRow 5 11 0) 3).card = 2 by decide +kernel, show ((extensionRow 5 11 0) 4).card = 3 by decide +kernel]
+  simp only [ksForm_r11, show ((e5 11) 0).card = 2 by decide +kernel, show ((e5 11) 1).card = 3 by decide +kernel, show ((e5 11) 2).card = 2 by decide +kernel, show ((e5 11) 3).card = 2 by decide +kernel, show ((e5 11) 4).card = 3 by decide +kernel]
   ring
 
-private theorem ksTypes_b11 : ksTypes (otherRows (extensionRow 5 11 0)) =
-    (([{0,1,2,3,4},{2,3},{3},{3},{0,4},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{0,1},{0},{2},{2}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_b11 : ksTypes (oR (e5 11)) =
+    (([{0,1,2,3,4},{2,3},{3},{3},{0,4},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{0,1},{0},{2},{2}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_b11 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (max w2 w3) + (2 * w3) + (max w0 w4) + (max w0 w1) + w0 + (2 * w2)
-private theorem ksFormEq_b11 (a : Fin 5 → ℕ) : traceScore (otherRows (extensionRow 5 11 0)) a =
+private theorem ksFormEq_b11 (a : F5 → ℕ) : traceScore (oR (e5 11)) a =
     ksForm_b11 (2 ^ (5 + a 0 - 2)) (2 ^ (5 + a 1 - 1)) (2 ^ (5 + a 2 - 2)) (2 ^ (5 + a 3 - 2)) (2 ^ (5 + a 4 - 1)) := by
   rw [ksExpand, ksTypes_b11]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_b11, show ((otherRows (extensionRow 5 11 0)) 0).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 11 0)) 1).card = 1 by decide +kernel, show ((otherRows (extensionRow 5 11 0)) 2).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 11 0)) 3).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 11 0)) 4).card = 1 by decide +kernel]
+  simp only [ksForm_b11, show ((oR (e5 11)) 0).card = 2 by decide +kernel, show ((oR (e5 11)) 1).card = 1 by decide +kernel, show ((oR (e5 11)) 2).card = 2 by decide +kernel, show ((oR (e5 11)) 3).card = 2 by decide +kernel, show ((oR (e5 11)) 4).card = 1 by decide +kernel]
   ring
 
-private theorem ksCheck_11_0 : ∀ d0 d1 d2 d3 d4 : Fin 4,
+private theorem ksCheck_11_0 : ∀ d0 d1 d2 d3 d4 : F4,
   512 ≤ ksForm_r11 (2 ^ (5 + d0.val - 2)) (2 ^ (5 + d1.val - 3)) (2 ^ (5 + d2.val - 2)) (2 ^ (5 + d3.val - 2)) (2 ^ (5 + d4.val - 3)) + ksForm_b11 (2 ^ (5 + (3 - d0.val) - 2)) (2 ^ (5 + (3 - d1.val) - 1)) (2 ^ (5 + (3 - d2.val) - 2)) (2 ^ (5 + (3 - d3.val) - 2)) (2 ^ (5 + (3 - d4.val) - 1)) := by decide +kernel
 
-private theorem ksCheck_11_1 : ∀ d0 d1 d2 d3 d4 : Fin 5,
+private theorem ksCheck_11_1 : ∀ d0 d1 d2 d3 d4 : F5,
   (d0.val = 2 ∧ d1.val = 2 ∧ d2.val = 2 ∧ d3.val = 2 ∧ d4.val = 2) ∨ 768 ≤ ksForm_r11 (2 ^ (5 + d0.val - 2)) (2 ^ (5 + d1.val - 3)) (2 ^ (5 + d2.val - 2)) (2 ^ (5 + d3.val - 2)) (2 ^ (5 + d4.val - 3)) + ksForm_b11 (2 ^ (5 + (4 - d0.val) - 2)) (2 ^ (5 + (4 - d1.val) - 1)) (2 ^ (5 + (4 - d2.val) - 2)) (2 ^ (5 + (4 - d3.val) - 2)) (2 ^ (5 + (4 - d4.val) - 1)) := by decide +kernel
 
-private theorem ksFive_11 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
+private theorem ksFive_11 (a : F5 → ℕ) (e : ℕ) (he : e ≤ 1)
     (hd : ∀ i, a i ≤ 3 + e) (hn : e = 0 ∨ ∃ i, a i ≠ 2) :
-    128 * (4 + 2 * e) ≤ traceScore (extensionRow 5 11 0) a +
-    traceScore (otherRows (extensionRow 5 11 0)) (fun i => 3+e-a i) := by
+    128 * (4 + 2 * e) ≤ traceScore (e5 11) a +
+    traceScore (oR (e5 11)) (fun i => 3+e-a i) := by
   have D0 := hd 0
   have D1 := hd 1
   have D2 := hd 2
   have D3 := hd 3
   have D4 := hd 4
   rw [ksFormEq_r11, ksFormEq_b11]
-  rcases (show e = 0 ∨ e = 1 by omega) with rfl|rfl
+  interval_cases e
   · exact ksCheck_11_0 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩
   · have hm : ¬(a 0 = 2 ∧ a 1 = 2 ∧ a 2 = 2 ∧ a 3 = 2 ∧ a 4 = 2) := by
       obtain ⟨i,hi⟩ := hn.resolve_left (by decide)
@@ -1302,49 +1310,49 @@ private theorem ksFive_11 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
       fin_cases i <;> simp_all
     exact (ksCheck_11_1 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩).resolve_left hm
 
-private theorem ksTypes_r12 : ksTypes (extensionRow 5 12 0) =
-    (([{0,1,2,3,4},{1},{1},{0,2},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{1,3,4},{2,4},{2},{2},{2},{2},{4},{2,3},{3}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_r12 : ksTypes (e5 12) =
+    (([{0,1,2,3,4},{1},{1},{0,2},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{1,3,4},{2,4},{2},{2},{2},{2},{4},{2,3},{3}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_r12 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (2 * w1) + (max w0 w2) + (max w1 (max w3 w4)) + (max w2 w4) + (4 * w2) + w4 + (max w2 w3) + w3
-private theorem ksFormEq_r12 (a : Fin 5 → ℕ) : traceScore (extensionRow 5 12 0) a =
+private theorem ksFormEq_r12 (a : F5 → ℕ) : traceScore (e5 12) a =
     ksForm_r12 (2 ^ (5 + a 0 - 1)) (2 ^ (5 + a 1 - 2)) (2 ^ (5 + a 2 - 3)) (2 ^ (5 + a 3 - 2)) (2 ^ (5 + a 4 - 2)) := by
   rw [ksExpand, ksTypes_r12]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_r12, show ((extensionRow 5 12 0) 0).card = 1 by decide +kernel, show ((extensionRow 5 12 0) 1).card = 2 by decide +kernel, show ((extensionRow 5 12 0) 2).card = 3 by decide +kernel, show ((extensionRow 5 12 0) 3).card = 2 by decide +kernel, show ((extensionRow 5 12 0) 4).card = 2 by decide +kernel]
+  simp only [ksForm_r12, show ((e5 12) 0).card = 1 by decide +kernel, show ((e5 12) 1).card = 2 by decide +kernel, show ((e5 12) 2).card = 3 by decide +kernel, show ((e5 12) 3).card = 2 by decide +kernel, show ((e5 12) 4).card = 2 by decide +kernel]
   ring
 
-private theorem ksTypes_b12 : ksTypes (otherRows (extensionRow 5 12 0)) =
-    (([{0,1,2,3,4},{2,3,4},{3,4},{3,4},{0},{0},{0},{0},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{0,1},{0,1},{0,1}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_b12 : ksTypes (oR (e5 12)) =
+    (([{0,1,2,3,4},{2,3,4},{3,4},{3,4},{0},{0},{0},{0},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{0,1},{0,1},{0,1}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_b12 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (max w2 (max w3 w4)) + (2 * (max w3 w4)) + (4 * w0) + (3 * (max w0 w1))
-private theorem ksFormEq_b12 (a : Fin 5 → ℕ) : traceScore (otherRows (extensionRow 5 12 0)) a =
+private theorem ksFormEq_b12 (a : F5 → ℕ) : traceScore (oR (e5 12)) a =
     ksForm_b12 (2 ^ (5 + a 0 - 3)) (2 ^ (5 + a 1 - 2)) (2 ^ (5 + a 2 - 1)) (2 ^ (5 + a 3 - 2)) (2 ^ (5 + a 4 - 2)) := by
   rw [ksExpand, ksTypes_b12]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_b12, show ((otherRows (extensionRow 5 12 0)) 0).card = 3 by decide +kernel, show ((otherRows (extensionRow 5 12 0)) 1).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 12 0)) 2).card = 1 by decide +kernel, show ((otherRows (extensionRow 5 12 0)) 3).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 12 0)) 4).card = 2 by decide +kernel]
+  simp only [ksForm_b12, show ((oR (e5 12)) 0).card = 3 by decide +kernel, show ((oR (e5 12)) 1).card = 2 by decide +kernel, show ((oR (e5 12)) 2).card = 1 by decide +kernel, show ((oR (e5 12)) 3).card = 2 by decide +kernel, show ((oR (e5 12)) 4).card = 2 by decide +kernel]
   ring
 
-private theorem ksCheck_12_0 : ∀ d0 d1 d2 d3 d4 : Fin 4,
+private theorem ksCheck_12_0 : ∀ d0 d1 d2 d3 d4 : F4,
   512 ≤ ksForm_r12 (2 ^ (5 + d0.val - 1)) (2 ^ (5 + d1.val - 2)) (2 ^ (5 + d2.val - 3)) (2 ^ (5 + d3.val - 2)) (2 ^ (5 + d4.val - 2)) + ksForm_b12 (2 ^ (5 + (3 - d0.val) - 3)) (2 ^ (5 + (3 - d1.val) - 2)) (2 ^ (5 + (3 - d2.val) - 1)) (2 ^ (5 + (3 - d3.val) - 2)) (2 ^ (5 + (3 - d4.val) - 2)) := by decide +kernel
 
-private theorem ksCheck_12_1 : ∀ d0 d1 d2 d3 d4 : Fin 5,
+private theorem ksCheck_12_1 : ∀ d0 d1 d2 d3 d4 : F5,
   (d0.val = 2 ∧ d1.val = 2 ∧ d2.val = 2 ∧ d3.val = 2 ∧ d4.val = 2) ∨ 768 ≤ ksForm_r12 (2 ^ (5 + d0.val - 1)) (2 ^ (5 + d1.val - 2)) (2 ^ (5 + d2.val - 3)) (2 ^ (5 + d3.val - 2)) (2 ^ (5 + d4.val - 2)) + ksForm_b12 (2 ^ (5 + (4 - d0.val) - 3)) (2 ^ (5 + (4 - d1.val) - 2)) (2 ^ (5 + (4 - d2.val) - 1)) (2 ^ (5 + (4 - d3.val) - 2)) (2 ^ (5 + (4 - d4.val) - 2)) := by decide +kernel
 
-private theorem ksFive_12 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
+private theorem ksFive_12 (a : F5 → ℕ) (e : ℕ) (he : e ≤ 1)
     (hd : ∀ i, a i ≤ 3 + e) (hn : e = 0 ∨ ∃ i, a i ≠ 2) :
-    128 * (4 + 2 * e) ≤ traceScore (extensionRow 5 12 0) a +
-    traceScore (otherRows (extensionRow 5 12 0)) (fun i => 3+e-a i) := by
+    128 * (4 + 2 * e) ≤ traceScore (e5 12) a +
+    traceScore (oR (e5 12)) (fun i => 3+e-a i) := by
   have D0 := hd 0
   have D1 := hd 1
   have D2 := hd 2
   have D3 := hd 3
   have D4 := hd 4
   rw [ksFormEq_r12, ksFormEq_b12]
-  rcases (show e = 0 ∨ e = 1 by omega) with rfl|rfl
+  interval_cases e
   · exact ksCheck_12_0 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩
   · have hm : ¬(a 0 = 2 ∧ a 1 = 2 ∧ a 2 = 2 ∧ a 3 = 2 ∧ a 4 = 2) := by
       obtain ⟨i,hi⟩ := hn.resolve_left (by decide)
@@ -1352,49 +1360,49 @@ private theorem ksFive_12 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
       fin_cases i <;> simp_all
     exact (ksCheck_12_1 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩).resolve_left hm
 
-private theorem ksTypes_r13 : ksTypes (extensionRow 5 13 0) =
-    (([{0,1,2,3,4},{1,4},{1,4},{0,2},{0,2},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{1,3,4},{2,4},{4},{4},{4},{2},{2},{2},{0,2,3},{3}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_r13 : ksTypes (e5 13) =
+    (([{0,1,2,3,4},{1,4},{1,4},{0,2},{0,2},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{1,3,4},{2,4},{4},{4},{4},{2},{2},{2},{0,2,3},{3}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_r13 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (2 * (max w1 w4)) + (2 * (max w0 w2)) + (max w1 (max w3 w4)) + (max w2 w4) + (3 * w4) + (3 * w2) + (max w0 (max w2 w3)) + w3
-private theorem ksFormEq_r13 (a : Fin 5 → ℕ) : traceScore (extensionRow 5 13 0) a =
+private theorem ksFormEq_r13 (a : F5 → ℕ) : traceScore (e5 13) a =
     ksForm_r13 (2 ^ (5 + a 0 - 2)) (2 ^ (5 + a 1 - 2)) (2 ^ (5 + a 2 - 3)) (2 ^ (5 + a 3 - 2)) (2 ^ (5 + a 4 - 3)) := by
   rw [ksExpand, ksTypes_r13]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_r13, show ((extensionRow 5 13 0) 0).card = 2 by decide +kernel, show ((extensionRow 5 13 0) 1).card = 2 by decide +kernel, show ((extensionRow 5 13 0) 2).card = 3 by decide +kernel, show ((extensionRow 5 13 0) 3).card = 2 by decide +kernel, show ((extensionRow 5 13 0) 4).card = 3 by decide +kernel]
+  simp only [ksForm_r13, show ((e5 13) 0).card = 2 by decide +kernel, show ((e5 13) 1).card = 2 by decide +kernel, show ((e5 13) 2).card = 3 by decide +kernel, show ((e5 13) 3).card = 2 by decide +kernel, show ((e5 13) 4).card = 3 by decide +kernel]
   ring
 
-private theorem ksTypes_b13 : ksTypes (otherRows (extensionRow 5 13 0)) =
-    (([{0,1,2,3,4},{2,3},{3,4},{3},{0},{0},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{0,1},{1},{1}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_b13 : ksTypes (oR (e5 13)) =
+    (([{0,1,2,3,4},{2,3},{3,4},{3},{0},{0},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{0,1},{1},{1}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_b13 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (max w2 w3) + (max w3 w4) + w3 + (2 * w0) + (max w0 w1) + (2 * w1)
-private theorem ksFormEq_b13 (a : Fin 5 → ℕ) : traceScore (otherRows (extensionRow 5 13 0)) a =
+private theorem ksFormEq_b13 (a : F5 → ℕ) : traceScore (oR (e5 13)) a =
     ksForm_b13 (2 ^ (5 + a 0 - 2)) (2 ^ (5 + a 1 - 2)) (2 ^ (5 + a 2 - 1)) (2 ^ (5 + a 3 - 2)) (2 ^ (5 + a 4 - 1)) := by
   rw [ksExpand, ksTypes_b13]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_b13, show ((otherRows (extensionRow 5 13 0)) 0).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 13 0)) 1).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 13 0)) 2).card = 1 by decide +kernel, show ((otherRows (extensionRow 5 13 0)) 3).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 13 0)) 4).card = 1 by decide +kernel]
+  simp only [ksForm_b13, show ((oR (e5 13)) 0).card = 2 by decide +kernel, show ((oR (e5 13)) 1).card = 2 by decide +kernel, show ((oR (e5 13)) 2).card = 1 by decide +kernel, show ((oR (e5 13)) 3).card = 2 by decide +kernel, show ((oR (e5 13)) 4).card = 1 by decide +kernel]
   ring
 
-private theorem ksCheck_13_0 : ∀ d0 d1 d2 d3 d4 : Fin 4,
+private theorem ksCheck_13_0 : ∀ d0 d1 d2 d3 d4 : F4,
   512 ≤ ksForm_r13 (2 ^ (5 + d0.val - 2)) (2 ^ (5 + d1.val - 2)) (2 ^ (5 + d2.val - 3)) (2 ^ (5 + d3.val - 2)) (2 ^ (5 + d4.val - 3)) + ksForm_b13 (2 ^ (5 + (3 - d0.val) - 2)) (2 ^ (5 + (3 - d1.val) - 2)) (2 ^ (5 + (3 - d2.val) - 1)) (2 ^ (5 + (3 - d3.val) - 2)) (2 ^ (5 + (3 - d4.val) - 1)) := by decide +kernel
 
-private theorem ksCheck_13_1 : ∀ d0 d1 d2 d3 d4 : Fin 5,
+private theorem ksCheck_13_1 : ∀ d0 d1 d2 d3 d4 : F5,
   (d0.val = 2 ∧ d1.val = 2 ∧ d2.val = 2 ∧ d3.val = 2 ∧ d4.val = 2) ∨ 768 ≤ ksForm_r13 (2 ^ (5 + d0.val - 2)) (2 ^ (5 + d1.val - 2)) (2 ^ (5 + d2.val - 3)) (2 ^ (5 + d3.val - 2)) (2 ^ (5 + d4.val - 3)) + ksForm_b13 (2 ^ (5 + (4 - d0.val) - 2)) (2 ^ (5 + (4 - d1.val) - 2)) (2 ^ (5 + (4 - d2.val) - 1)) (2 ^ (5 + (4 - d3.val) - 2)) (2 ^ (5 + (4 - d4.val) - 1)) := by decide +kernel
 
-private theorem ksFive_13 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
+private theorem ksFive_13 (a : F5 → ℕ) (e : ℕ) (he : e ≤ 1)
     (hd : ∀ i, a i ≤ 3 + e) (hn : e = 0 ∨ ∃ i, a i ≠ 2) :
-    128 * (4 + 2 * e) ≤ traceScore (extensionRow 5 13 0) a +
-    traceScore (otherRows (extensionRow 5 13 0)) (fun i => 3+e-a i) := by
+    128 * (4 + 2 * e) ≤ traceScore (e5 13) a +
+    traceScore (oR (e5 13)) (fun i => 3+e-a i) := by
   have D0 := hd 0
   have D1 := hd 1
   have D2 := hd 2
   have D3 := hd 3
   have D4 := hd 4
   rw [ksFormEq_r13, ksFormEq_b13]
-  rcases (show e = 0 ∨ e = 1 by omega) with rfl|rfl
+  interval_cases e
   · exact ksCheck_13_0 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩
   · have hm : ¬(a 0 = 2 ∧ a 1 = 2 ∧ a 2 = 2 ∧ a 3 = 2 ∧ a 4 = 2) := by
       obtain ⟨i,hi⟩ := hn.resolve_left (by decide)
@@ -1402,49 +1410,49 @@ private theorem ksFive_13 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
       fin_cases i <;> simp_all
     exact (ksCheck_13_1 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩).resolve_left hm
 
-private theorem ksTypes_r14 : ksTypes (extensionRow 5 14 0) =
-    (([{0,1,2,3,4},{1},{1},{1},{1},{0,2,4},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{1,3,4},{4},{4},{4},{2,4},{2,4},{1,2,3},{2},{2},{2},{1,3}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_r14 : ksTypes (e5 14) =
+    (([{0,1,2,3,4},{1},{1},{1},{1},{0,2,4},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{1,3,4},{4},{4},{4},{2,4},{2,4},{1,2,3},{2},{2},{2},{1,3}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_r14 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (4 * w1) + (max w0 (max w2 w4)) + (max w1 (max w3 w4)) + (3 * w4) + (2 * (max w2 w4)) + (max w1 (max w2 w3)) + (3 * w2) + (max w1 w3)
-private theorem ksFormEq_r14 (a : Fin 5 → ℕ) : traceScore (extensionRow 5 14 0) a =
+private theorem ksFormEq_r14 (a : F5 → ℕ) : traceScore (e5 14) a =
     ksForm_r14 (2 ^ (5 + a 0 - 1)) (2 ^ (5 + a 1 - 3)) (2 ^ (5 + a 2 - 3)) (2 ^ (5 + a 3 - 2)) (2 ^ (5 + a 4 - 3)) := by
   rw [ksExpand, ksTypes_r14]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_r14, show ((extensionRow 5 14 0) 0).card = 1 by decide +kernel, show ((extensionRow 5 14 0) 1).card = 3 by decide +kernel, show ((extensionRow 5 14 0) 2).card = 3 by decide +kernel, show ((extensionRow 5 14 0) 3).card = 2 by decide +kernel, show ((extensionRow 5 14 0) 4).card = 3 by decide +kernel]
+  simp only [ksForm_r14, show ((e5 14) 0).card = 1 by decide +kernel, show ((e5 14) 1).card = 3 by decide +kernel, show ((e5 14) 2).card = 3 by decide +kernel, show ((e5 14) 3).card = 2 by decide +kernel, show ((e5 14) 4).card = 3 by decide +kernel]
   ring
 
-private theorem ksTypes_b14 : ksTypes (otherRows (extensionRow 5 14 0)) =
-    (([{0,1,2,3,4},{2,3,4},{3},{3},{0},{0},{0},{0},{0},{0},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{0,1}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_b14 : ksTypes (oR (e5 14)) =
+    (([{0,1,2,3,4},{2,3,4},{3},{3},{0},{0},{0},{0},{0},{0},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{0,1}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_b14 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (max w2 (max w3 w4)) + (2 * w3) + (6 * w0) + (max w0 w1)
-private theorem ksFormEq_b14 (a : Fin 5 → ℕ) : traceScore (otherRows (extensionRow 5 14 0)) a =
+private theorem ksFormEq_b14 (a : F5 → ℕ) : traceScore (oR (e5 14)) a =
     ksForm_b14 (2 ^ (5 + a 0 - 3)) (2 ^ (5 + a 1 - 1)) (2 ^ (5 + a 2 - 1)) (2 ^ (5 + a 3 - 2)) (2 ^ (5 + a 4 - 1)) := by
   rw [ksExpand, ksTypes_b14]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_b14, show ((otherRows (extensionRow 5 14 0)) 0).card = 3 by decide +kernel, show ((otherRows (extensionRow 5 14 0)) 1).card = 1 by decide +kernel, show ((otherRows (extensionRow 5 14 0)) 2).card = 1 by decide +kernel, show ((otherRows (extensionRow 5 14 0)) 3).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 14 0)) 4).card = 1 by decide +kernel]
+  simp only [ksForm_b14, show ((oR (e5 14)) 0).card = 3 by decide +kernel, show ((oR (e5 14)) 1).card = 1 by decide +kernel, show ((oR (e5 14)) 2).card = 1 by decide +kernel, show ((oR (e5 14)) 3).card = 2 by decide +kernel, show ((oR (e5 14)) 4).card = 1 by decide +kernel]
   ring
 
-private theorem ksCheck_14_0 : ∀ d0 d1 d2 d3 d4 : Fin 4,
+private theorem ksCheck_14_0 : ∀ d0 d1 d2 d3 d4 : F4,
   512 ≤ ksForm_r14 (2 ^ (5 + d0.val - 1)) (2 ^ (5 + d1.val - 3)) (2 ^ (5 + d2.val - 3)) (2 ^ (5 + d3.val - 2)) (2 ^ (5 + d4.val - 3)) + ksForm_b14 (2 ^ (5 + (3 - d0.val) - 3)) (2 ^ (5 + (3 - d1.val) - 1)) (2 ^ (5 + (3 - d2.val) - 1)) (2 ^ (5 + (3 - d3.val) - 2)) (2 ^ (5 + (3 - d4.val) - 1)) := by decide +kernel
 
-private theorem ksCheck_14_1 : ∀ d0 d1 d2 d3 d4 : Fin 5,
+private theorem ksCheck_14_1 : ∀ d0 d1 d2 d3 d4 : F5,
   (d0.val = 2 ∧ d1.val = 2 ∧ d2.val = 2 ∧ d3.val = 2 ∧ d4.val = 2) ∨ 768 ≤ ksForm_r14 (2 ^ (5 + d0.val - 1)) (2 ^ (5 + d1.val - 3)) (2 ^ (5 + d2.val - 3)) (2 ^ (5 + d3.val - 2)) (2 ^ (5 + d4.val - 3)) + ksForm_b14 (2 ^ (5 + (4 - d0.val) - 3)) (2 ^ (5 + (4 - d1.val) - 1)) (2 ^ (5 + (4 - d2.val) - 1)) (2 ^ (5 + (4 - d3.val) - 2)) (2 ^ (5 + (4 - d4.val) - 1)) := by decide +kernel
 
-private theorem ksFive_14 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
+private theorem ksFive_14 (a : F5 → ℕ) (e : ℕ) (he : e ≤ 1)
     (hd : ∀ i, a i ≤ 3 + e) (hn : e = 0 ∨ ∃ i, a i ≠ 2) :
-    128 * (4 + 2 * e) ≤ traceScore (extensionRow 5 14 0) a +
-    traceScore (otherRows (extensionRow 5 14 0)) (fun i => 3+e-a i) := by
+    128 * (4 + 2 * e) ≤ traceScore (e5 14) a +
+    traceScore (oR (e5 14)) (fun i => 3+e-a i) := by
   have D0 := hd 0
   have D1 := hd 1
   have D2 := hd 2
   have D3 := hd 3
   have D4 := hd 4
   rw [ksFormEq_r14, ksFormEq_b14]
-  rcases (show e = 0 ∨ e = 1 by omega) with rfl|rfl
+  interval_cases e
   · exact ksCheck_14_0 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩
   · have hm : ¬(a 0 = 2 ∧ a 1 = 2 ∧ a 2 = 2 ∧ a 3 = 2 ∧ a 4 = 2) := by
       obtain ⟨i,hi⟩ := hn.resolve_left (by decide)
@@ -1452,49 +1460,49 @@ private theorem ksFive_14 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
       fin_cases i <;> simp_all
     exact (ksCheck_14_1 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩).resolve_left hm
 
-private theorem ksTypes_r15 : ksTypes (extensionRow 5 15 0) =
-    (([{0,1,2,3,4},{1,4},{1,4},{0,2,4},{4},{4},{4},{4},{4},{4},{4},{4},{4},{1,3,4},{2,4},{2,4},{0,1,2,3},{1},{1},{0,2},∅,∅,∅,∅,∅,∅,∅,∅,∅,{1,3},{2},{2}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_r15 : ksTypes (e5 15) =
+    (([{0,1,2,3,4},{1,4},{1,4},{0,2,4},{4},{4},{4},{4},{4},{4},{4},{4},{4},{1,3,4},{2,4},{2,4},{0,1,2,3},{1},{1},{0,2},∅,∅,∅,∅,∅,∅,∅,∅,∅,{1,3},{2},{2}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_r15 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (2 * (max w1 w4)) + (max w0 (max w2 w4)) + (9 * w4) + (max w1 (max w3 w4)) + (2 * (max w2 w4)) + (max w0 (max w1 (max w2 w3))) + (2 * w1) + (max w0 w2) + (max w1 w3) + (2 * w2)
-private theorem ksFormEq_r15 (a : Fin 5 → ℕ) : traceScore (extensionRow 5 15 0) a =
+private theorem ksFormEq_r15 (a : F5 → ℕ) : traceScore (e5 15) a =
     ksForm_r15 (2 ^ (5 + a 0 - 2)) (2 ^ (5 + a 1 - 3)) (2 ^ (5 + a 2 - 3)) (2 ^ (5 + a 3 - 2)) (2 ^ (5 + a 4 - 4)) := by
   rw [ksExpand, ksTypes_r15]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_r15, show ((extensionRow 5 15 0) 0).card = 2 by decide +kernel, show ((extensionRow 5 15 0) 1).card = 3 by decide +kernel, show ((extensionRow 5 15 0) 2).card = 3 by decide +kernel, show ((extensionRow 5 15 0) 3).card = 2 by decide +kernel, show ((extensionRow 5 15 0) 4).card = 4 by decide +kernel]
+  simp only [ksForm_r15, show ((e5 15) 0).card = 2 by decide +kernel, show ((e5 15) 1).card = 3 by decide +kernel, show ((e5 15) 2).card = 3 by decide +kernel, show ((e5 15) 3).card = 2 by decide +kernel, show ((e5 15) 4).card = 4 by decide +kernel]
   ring
 
-private theorem ksTypes_b15 : ksTypes (otherRows (extensionRow 5 15 0)) =
-    (([{0,1,2,3,4},{2,3},{3},{3},{0},{0},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{0,1}] : List (Finset (Fin 5))) : Multiset (Finset (Fin 5))) := by decide +kernel
+private theorem ksTypes_b15 : ksTypes (oR (e5 15)) =
+    (([{0,1,2,3,4},{2,3},{3},{3},{0},{0},∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,∅,{0,1}] : List (FS5)) : Multiset (FS5)) := by decide +kernel
 
 private def ksForm_b15 (w0 w1 w2 w3 w4 : ℕ) : ℕ :=
   (max w0 (max w1 (max w2 (max w3 w4)))) + (max w2 w3) + (2 * w3) + (2 * w0) + (max w0 w1)
-private theorem ksFormEq_b15 (a : Fin 5 → ℕ) : traceScore (otherRows (extensionRow 5 15 0)) a =
+private theorem ksFormEq_b15 (a : F5 → ℕ) : traceScore (oR (e5 15)) a =
     ksForm_b15 (2 ^ (5 + a 0 - 2)) (2 ^ (5 + a 1 - 1)) (2 ^ (5 + a 2 - 1)) (2 ^ (5 + a 3 - 2)) (2 ^ (5 + a 4 - 0)) := by
   rw [ksExpand, ksTypes_b15]
   simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Finset.sup_insert, Finset.sup_singleton, Finset.sup_empty, Nat.bot_eq_zero]
-  simp only [ksForm_b15, show ((otherRows (extensionRow 5 15 0)) 0).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 15 0)) 1).card = 1 by decide +kernel, show ((otherRows (extensionRow 5 15 0)) 2).card = 1 by decide +kernel, show ((otherRows (extensionRow 5 15 0)) 3).card = 2 by decide +kernel, show ((otherRows (extensionRow 5 15 0)) 4).card = 0 by decide +kernel]
+  simp only [ksForm_b15, show ((oR (e5 15)) 0).card = 2 by decide +kernel, show ((oR (e5 15)) 1).card = 1 by decide +kernel, show ((oR (e5 15)) 2).card = 1 by decide +kernel, show ((oR (e5 15)) 3).card = 2 by decide +kernel, show ((oR (e5 15)) 4).card = 0 by decide +kernel]
   ring
 
-private theorem ksCheck_15_0 : ∀ d0 d1 d2 d3 d4 : Fin 4,
+private theorem ksCheck_15_0 : ∀ d0 d1 d2 d3 d4 : F4,
   512 ≤ ksForm_r15 (2 ^ (5 + d0.val - 2)) (2 ^ (5 + d1.val - 3)) (2 ^ (5 + d2.val - 3)) (2 ^ (5 + d3.val - 2)) (2 ^ (5 + d4.val - 4)) + ksForm_b15 (2 ^ (5 + (3 - d0.val) - 2)) (2 ^ (5 + (3 - d1.val) - 1)) (2 ^ (5 + (3 - d2.val) - 1)) (2 ^ (5 + (3 - d3.val) - 2)) (2 ^ (5 + (3 - d4.val) - 0)) := by decide +kernel
 
-private theorem ksCheck_15_1 : ∀ d0 d1 d2 d3 d4 : Fin 5,
+private theorem ksCheck_15_1 : ∀ d0 d1 d2 d3 d4 : F5,
   (d0.val = 2 ∧ d1.val = 2 ∧ d2.val = 2 ∧ d3.val = 2 ∧ d4.val = 2) ∨ 768 ≤ ksForm_r15 (2 ^ (5 + d0.val - 2)) (2 ^ (5 + d1.val - 3)) (2 ^ (5 + d2.val - 3)) (2 ^ (5 + d3.val - 2)) (2 ^ (5 + d4.val - 4)) + ksForm_b15 (2 ^ (5 + (4 - d0.val) - 2)) (2 ^ (5 + (4 - d1.val) - 1)) (2 ^ (5 + (4 - d2.val) - 1)) (2 ^ (5 + (4 - d3.val) - 2)) (2 ^ (5 + (4 - d4.val) - 0)) := by decide +kernel
 
-private theorem ksFive_15 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
+private theorem ksFive_15 (a : F5 → ℕ) (e : ℕ) (he : e ≤ 1)
     (hd : ∀ i, a i ≤ 3 + e) (hn : e = 0 ∨ ∃ i, a i ≠ 2) :
-    128 * (4 + 2 * e) ≤ traceScore (extensionRow 5 15 0) a +
-    traceScore (otherRows (extensionRow 5 15 0)) (fun i => 3+e-a i) := by
+    128 * (4 + 2 * e) ≤ traceScore (e5 15) a +
+    traceScore (oR (e5 15)) (fun i => 3+e-a i) := by
   have D0 := hd 0
   have D1 := hd 1
   have D2 := hd 2
   have D3 := hd 3
   have D4 := hd 4
   rw [ksFormEq_r15, ksFormEq_b15]
-  rcases (show e = 0 ∨ e = 1 by omega) with rfl|rfl
+  interval_cases e
   · exact ksCheck_15_0 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩
   · have hm : ¬(a 0 = 2 ∧ a 1 = 2 ∧ a 2 = 2 ∧ a 3 = 2 ∧ a 4 = 2) := by
       obtain ⟨i,hi⟩ := hn.resolve_left (by decide)
@@ -1502,12 +1510,12 @@ private theorem ksFive_15 (a : Fin 5 → ℕ) (e : ℕ) (he : e ≤ 1)
       fin_cases i <;> simp_all
     exact (ksCheck_15_1 ⟨a 0,by omega⟩ ⟨a 1,by omega⟩ ⟨a 2,by omega⟩ ⟨a 3,by omega⟩ ⟨a 4,by omega⟩).resolve_left hm
 
-theorem traceFive (r : Fin 5 → Finset (Fin 5)) (a : Fin 5 → ℕ) (e : ℕ)
+theorem traceFive (r : F5 → FS5) (a : F5 → ℕ) (e : ℕ)
     (he : e ≤ 1) (hd : ∀ i, a i ≤ 3+e) (hn : e = 0 ∨ ∃ i, a i ≠ 2)
     (hdiag : ∀ i, i ∉ r i) (hsym : ∀ i j, j ∈ r i ↔ i ∈ r j)
-    (hp : ∀ i j : Fin 5, i.val < 4 → j.val < 4 →
+    (hp : ∀ i j : F5, i.val < 4 → j.val < 4 →
       (j ∈ r i ↔ i.val + 1 = j.val ∨ j.val + 1 = i.val)) :
-    128 * (4 + 2 * e) ≤ traceScore r a + traceScore (otherRows r) (fun i => 3+e-a i) := by
+    128 * (4 + 2 * e) ≤ traceScore r a + traceScore (oR r) (fun i => 3+e-a i) := by
   obtain ⟨s,rfl⟩ := extensionFive r hdiag hsym hp
   fin_cases s
   · exact ksFive_0 a e he hd hn
@@ -1535,11 +1543,11 @@ section
 namespace KeoughShane
 open Finset
 
-private def maskSet6 (t : Fin 64) : Finset (Fin 6) :=
+private def maskSet6 (t : Fin 64) : FS6 :=
   univ.filter fun i => t.val.testBit i.val = true
 
 private theorem maskSet6_inj : ∀ s t, maskSet6 s = maskSet6 t → s = t := by decide +kernel
-private theorem maskSet6_onto : ∀ s : Finset (Fin 6), ∃ t, maskSet6 t = s := by decide +kernel
+private theorem maskSet6_onto : ∀ s : FS6, ∃ t, maskSet6 t = s := by decide +kernel
 
 private theorem maskSet6_subset : ∀ s t, maskSet6 s ⊆ maskSet6 t ↔ s.val &&& t.val = s.val := by
   decide +kernel
@@ -1552,21 +1560,21 @@ private def rawRed6 (a b i : ℕ) : ℕ :=
   (if i = 4 then a else (if a.testBit i then 16 else 0) +
     (if i = 0 then 2 else if i = 1 then 5 else if i = 2 then 10 else 4))
 
-private def packed6 (a : Fin 16) (b : Fin 32) (blue : Bool) (i : Fin 6) : Fin 64 :=
+private def packed6 (a : Fin 16) (b : Fin 32) (blue : Bool) (i : F6) : Fin 64 :=
   let red := rawRed6 a.val b.val i.val
   let v := if blue then (63 ^^^ (1 <<< i.val)) ^^^ red else red
   ⟨v % 64, Nat.mod_lt _ (by decide)⟩
 
-private theorem packed6_red : ∀ (a : Fin 16) (b : Fin 32) (i : Fin 6),
+private theorem packed6_red : ∀ (a : Fin 16) (b : Fin 32) (i : F6),
     extensionRow 6 a.val b.val i = maskSet6 (packed6 a b false i) := by decide +kernel
 
-private theorem packed6_blue : ∀ (a : Fin 16) (b : Fin 32) (i : Fin 6),
-    otherRows (extensionRow 6 a.val b.val) i = maskSet6 (packed6 a b true i) := by decide +kernel
+private theorem packed6_blue : ∀ (a : Fin 16) (b : Fin 32) (i : F6),
+    oR (extensionRow 6 a.val b.val) i = maskSet6 (packed6 a b true i) := by decide +kernel
 
-private def packedScore6 (p : Fin 6 → Fin 64) : ℕ :=
-  ∑ t : Fin 64, univ.sup fun i : Fin 6 => if t.val &&& (p i).val = t.val then weight6 (p i) else 0
+private def packedScore6 (p : F6 → Fin 64) : ℕ :=
+  ∑ t : Fin 64, univ.sup fun i : F6 => if t.val &&& (p i).val = t.val then weight6 (p i) else 0
 
-private theorem packedScore6_spec (r : Fin 6 → Finset (Fin 6)) (p : Fin 6 → Fin 64)
+private theorem packedScore6_spec (r : F6 → FS6) (p : F6 → Fin 64)
     (rp : ∀ i, r i = maskSet6 (p i)) : traceScore r (fun _ => 2) = packedScore6 p := by
   let E := Equiv.ofBijective maskSet6 ⟨fun _ _ => maskSet6_inj _ _,maskSet6_onto⟩
   unfold traceScore packedScore6
@@ -1612,11 +1620,11 @@ private theorem packedSixChecks (a : Fin 16) : packedSixCheck a := by
   · exact ksPacked_14
   · exact ksPacked_15
 
-theorem traceSix (r : Fin 6 → Finset (Fin 6)) (hdiag : ∀ i, i ∉ r i)
+theorem traceSix (r : F6 → FS6) (hdiag : ∀ i, i ∉ r i)
     (hsym : ∀ i j, j ∈ r i ↔ i ∈ r j)
-    (hp : ∀ i j : Fin 6, i.val < 4 → j.val < 4 →
+    (hp : ∀ i j : F6, i.val < 4 → j.val < 4 →
       (j ∈ r i ↔ i.val + 1 = j.val ∨ j.val + 1 = i.val)) :
-    768 ≤ traceScore r (fun _ => 2) + traceScore (otherRows r) (fun _ => 2) := by
+    768 ≤ traceScore r (fun _ => 2) + traceScore (oR r) (fun _ => 2) := by
   obtain ⟨a,b,rfl⟩ := extensionSix r hdiag hsym hp
   rw [packedScore6_spec _ _ (packed6_red a b),packedScore6_spec _ _ (packed6_blue a b)]
   exact packedSixChecks a b
@@ -1704,7 +1712,7 @@ private lemma numDom_equiv {n : ℕ} (H G : SimpleGraph (Fin n))
     · obtain ⟨j,rfl⟩ := e.surjective y
       exact Or.inr ⟨j,by simpa using hy,(he i j).mpr hadj⟩
 
-private lemma smallPattern : ∀ (a b c d : Bool) (n : Fin 6),
+private lemma smallPattern : ∀ (a b c d : Bool) (n : F6),
     checkSmall n ![true,false,false,a,true,false,b,true,c,d] := by decide +kernel
 
 private lemma smallLabelled {n : ℕ} (lo : 4 ≤ n) (hn : n ≤ 5)
@@ -1722,7 +1730,7 @@ private lemma smallLabelled {n : ℕ} (lo : 4 ≤ n) (hn : n ≤ 5)
   have he : ![true,false,false,bits 3,true,false,bits 6,true,bits 8,bits 9] = bits := by
     funext k
     fin_cases k <;> first | rfl | (change _ = getSmallBit H (_,_); rw [bitP _ _ (by decide) (by decide)]; rfl)
-  have hh := smallPattern (bits 3) (bits 6) (bits 8) (bits 9) (⟨n,by omega⟩ : Fin 6)
+  have hh := smallPattern (bits 3) (bits 6) (bits 8) (bits 9) (⟨n,by omega⟩ : F6)
   rw [he] at hh
   change numDom (smallGraph n bits) + numDom (smallGraph n bits)ᶜ ≤ _ at hh
   convert hh using 1 <;> simp [bits,smallGraph_encodes hn H]
@@ -1753,15 +1761,15 @@ theorem small_bound {n : ℕ} (hn : n ≤ 5) (G : SimpleGraph (Fin n)) [Decidabl
         simp only [Fintype.card_fin] at hlo
         interval_cases n
         · exact smallWithPerm (by decide) (by decide) G f (fun i j _ _ => hf i j)
-        · obtain ⟨v,hv⟩ : ∃ v : Fin 5, v ∉ Set.range f := by
+        · obtain ⟨v,hv⟩ : ∃ v : F5, v ∉ Set.range f := by
             by_contra! hh
             have hs : Function.Surjective f := hh
             have hc := Fintype.card_le_of_surjective f hs
             simp at hc
           apply smallWithPerm (by decide) (by decide) G (Fin.Embedding.snoc f hv)
           intro i j hi hj
-          let a : Fin 4 := ⟨i.val,hi⟩
-          let b : Fin 4 := ⟨j.val,hj⟩
+          let a : F4 := ⟨i.val,hi⟩
+          let b : F4 := ⟨j.val,hj⟩
           have ha : i=a.castSucc := Fin.ext rfl
           have hb' : j=b.castSucc := Fin.ext rfl
           rw [ha,hb',Fin.Embedding.snoc_castSucc,Fin.Embedding.snoc_castSucc]
@@ -1773,7 +1781,7 @@ theorem small_bound {n : ℕ} (hn : n ≤ 5) (G : SimpleGraph (Fin n)) [Decidabl
     haveI : Subsingleton (Fin n) := Fin.subsingleton_iff_le_one.mpr hn'
     let b : Fin 10 → Bool := ![true,false,false,false,true,false,false,true,false,false]
     have he : smallGraph n b = G := Subsingleton.elim _ _
-    have hw := smallPattern false false false false (⟨n,by omega⟩ : Fin 6)
+    have hw := smallPattern false false false false (⟨n,by omega⟩ : F6)
     change numDom (smallGraph n b) + numDom (smallGraph n b)ᶜ ≤ _ at hw
     convert hw using 1 <;> simp [he]
 end KeoughShane
@@ -1810,8 +1818,8 @@ private theorem existsOutside {m n : ℕ} (f : Fin m ↪ Fin n) (h : m < n) :
   omega
 
 private theorem chooseFive {n : ℕ} {G : SimpleGraph (Fin n)}
-    {f : Fin 4 ↪ Fin n} (hp : startsPath G f) (hn : 5 ≤ n) (P : Fin n → Prop) :
-    ∃ g : Fin 5 ↪ Fin n, startsPath G g ∧ ((∃ x, P x) → ∃ i, P (g i)) := by
+    {f : F4 ↪ Fin n} (hp : startsPath G f) (hn : 5 ≤ n) (P : Fin n → Prop) :
+    ∃ g : F5 ↪ Fin n, startsPath G g ∧ ((∃ x, P x) → ∃ i, P (g i)) := by
   classical
   obtain ⟨outside,hout⟩ := existsOutside f (by omega)
   by_cases already : ∃ i, P (f i)
@@ -1875,7 +1883,7 @@ private theorem fromLocal {n m k e} (G : SimpleGraph (Fin n)) [DecidableRel G.Ad
     (f : Fin m ↪ Fin n) (a b : Fin m → ℕ) (hm : m ≤ 6)
     (ha : ∀ i, 7+G.degree (f i) = k+5+a i)
     (hb : ∀ i, 7+Gᶜ.degree (f i) = k+5+b i)
-    (hs : 128*(4+2*e) ≤ traceScore (graphRows G f) a + traceScore (otherRows (graphRows G f)) b) :
+    (hs : 128*(4+2*e) ≤ traceScore (graphRows G f) a + traceScore (oR (graphRows G f)) b) :
     (4+2*e)*2^k ≤ (failures G).card+(failures Gᶜ).card := by
   have hr := graph_trace_score G f a hm ha
   have hc := graph_trace_score Gᶜ f b hm hb
@@ -1885,16 +1893,16 @@ private theorem fromLocal {n m k e} (G : SimpleGraph (Fin n)) [DecidableRel G.Ad
   nlinarith only [hr,hc,hw]
 
 def FiveBound : Prop :=
-  ∀ (r : Fin 5 → Finset (Fin 5)) (a : Fin 5 → ℕ) (e : ℕ), e ≤ 1 →
+  ∀ (r : F5 → FS5) (a : F5 → ℕ) (e : ℕ), e ≤ 1 →
   (∀ i, a i ≤ 3+e) → (e=0 ∨ ∃ i, a i ≠ 2) →
   (∀ i, i ∉ r i) → (∀ i j, j ∈ r i ↔ i ∈ r j) →
-  (∀ i j : Fin 5, i.val < 4 → j.val < 4 → (j ∈ r i ↔ i.val+1=j.val ∨ j.val+1=i.val)) →
-  128*(4+2*e) ≤ traceScore r a + traceScore (otherRows r) (fun i => 3+e-a i)
+  (∀ i j : F5, i.val < 4 → j.val < 4 → (j ∈ r i ↔ i.val+1=j.val ∨ j.val+1=i.val)) →
+  128*(4+2*e) ≤ traceScore r a + traceScore (oR r) (fun i => 3+e-a i)
 
 def SixBound : Prop :=
-  ∀ (r : Fin 6 → Finset (Fin 6)), (∀ i, i ∉ r i) → (∀ i j, j ∈ r i ↔ i ∈ r j) →
-  (∀ i j : Fin 6, i.val < 4 → j.val < 4 → (j ∈ r i ↔ i.val+1=j.val ∨ j.val+1=i.val)) →
-  768 ≤ traceScore r (fun _ => 2) + traceScore (otherRows r) (fun _ => 2)
+  ∀ (r : F6 → FS6), (∀ i, i ∉ r i) → (∀ i j, j ∈ r i ↔ i ∈ r j) →
+  (∀ i j : F6, i.val < 4 → j.val < 4 → (j ∈ r i ↔ i.val+1=j.val ∨ j.val+1=i.val)) →
+  768 ≤ traceScore r (fun _ => 2) + traceScore (oR r) (fun _ => 2)
 
 private theorem connectedLoss (five : FiveBound) (six : SixBound)
     {n k e : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
@@ -1915,9 +1923,9 @@ private theorem connectedLoss (five : FiveBound) (six : SixBound)
   have hpp : startsPath G p := fun i j _ _ => hp i j
   obtain ⟨f,hf,hw⟩ := chooseFive hpp (by omega) (fun x => G.degree x ≠ k)
   by_cases hcase : e=0 ∨ ∃ x, G.degree x ≠ k
-  · let a (i : Fin 5) := G.degree (f i)+2-k
-    have all (i : Fin 5) := degreeAndComplement G (f i)
-    have bound (i : Fin 5) : a i ≤ 3+e := by
+  · let a (i : F5) := G.degree (f i)+2-k
+    have all (i : F5) := degreeAndComplement G (f i)
+    have bound (i : F5) : a i ≤ 3+e := by
       dsimp [a]
       have := bigR (f i)
       omega
@@ -1947,7 +1955,7 @@ private theorem connectedLoss (five : FiveBound) (six : SixBound)
   · push Not at hcase
     have heq : e=1 := by omega
     obtain ⟨x,hx⟩ := existsOutside f (by omega)
-    let g : Fin 6 ↪ Fin n := Fin.Embedding.snoc f hx
+    let g : F6 ↪ Fin n := Fin.Embedding.snoc f hx
     have hg : startsPath G g := extendPath (by decide) hf hx
     obtain ⟨hd,hs,hp'⟩ := rowProps hg
     have hscore := six _ hd hs hp'

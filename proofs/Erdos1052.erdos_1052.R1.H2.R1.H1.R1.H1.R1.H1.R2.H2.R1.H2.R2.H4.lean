@@ -97,76 +97,6 @@ theorem Core.least_shift {s v B r : ℕ} {X K : Finset ℕ} (c : Core s v B X)
     rw [h30, pow_zero, mul_one]
     exact hself.symm
 
-theorem extract {p s v B : ℕ} (hodd : Odd p) (hs : s ≤ p) (hB : B < 2^p) {T : Finset ℕ}
-    (hT : ∀ r ∈ T, r.Prime ∧ 3 < r)
-    (E : (2^p+1)*(∏ r ∈ T, (r+1)) = 2^(p-s)*3^v*(∏ r ∈ T, r)) : Core s v B T := by
-  classical
-  have hpow : 2^(p+1) = 2^(p-s) * 2^(s+1) := by rw [← pow_add]; congr 1; omega
-  have E' : (2^p+1) * 2^(s+1) * ∏ r ∈ T, (r+1) = 2^(p+1) * 3^v * ∏ r ∈ T, r := by
-    rw [hpow, mul_right_comm, E]; ring
-  have hK : ∀ c : ℕ, c.Prime → c ∣ 3^v → c ∈ ({3} : Finset ℕ) := fun c hc hd =>
-    Finset.mem_singleton.mpr ((Nat.prime_dvd_prime_iff_eq hc Nat.prime_three).mp
-      (hc.dvd_of_dvd_pow hd))
-  obtain ⟨F1, -, F3, -, -, F6, -, -⟩ := OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.facts
-    (fun r hr => ⟨(hT r hr).1, by have := (hT r hr).2; omega⟩) hK E'
-  have hn3 {t : ℕ} (ht : t ≠ 3) : t ∉ ({3} : Finset ℕ) := by simpa using ht
-  obtain ⟨d, hsource, _⟩ := OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.exists_quot_mod (z := 2) hodd
-  change 1+2^p = 3*d at hsource
-  have hA0 : ∀ r ∈ T, r+1 ≠ 0 := fun _ _ => Nat.succ_ne_zero _
-  have hP0 : (∏ r ∈ T, (r+1)) ≠ 0 := Finset.prod_ne_zero_iff.mpr hA0
-  have hD0 : (∏ r ∈ T, r) ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun r hr => (hT r hr).1.ne_zero)
-  have hA3 : (∏ r ∈ T, (r+1)).factorization 3 = spent T := by
-    rw [Nat.factorization_prod hA0, Finsupp.finsetSum_apply]; rfl
-  have hD3 : (∏ r ∈ T, r).factorization 3 = 0 := by
-    apply Nat.factorization_eq_zero_of_not_dvd
-    intro h
-    obtain ⟨q, hq, hd⟩ := (Nat.prime_three.prime.dvd_finsetProd_iff _).mp h
-    have := (Nat.prime_dvd_prime_iff_eq Nat.prime_three (hT q hq).1).mp hd
-    have := (hT q hq).2
-    omega
-  have h3seed : 1 ≤ (2^p+1).factorization 3 :=
-    (Nat.prime_three.dvd_iff_one_le_factorization (by positivity)).mp
-      ⟨d, by rw [Nat.add_comm]; exact hsource⟩
-  have hcount : (2^p+1).factorization 3 + spent T = v := by
-    have h := congrArg (fun n => n.factorization 3) E
-    rw [Nat.factorization_mul (by positivity) hP0, Nat.factorization_mul (by positivity) hD0,
-      Nat.factorization_mul (by positivity) (by positivity)] at h
-    simp only [Finsupp.coe_add, Pi.add_apply, hA3, hD3, Nat.factorization_pow,
-      Nat.prime_two.factorization, Nat.prime_three.factorization, Finsupp.smul_apply,
-      Finsupp.single_apply, smul_eq_mul] at h
-    norm_num at h
-    omega
-  have hEq : ((2:ℚ)^p+1) * ∏ r ∈ T, ((r:ℚ)+1) = 2^(p-s) * 3^v * ∏ r ∈ T, (r:ℚ) := by
-    have h := congrArg (Nat.cast : ℕ → ℚ) E
-    push_cast at h
-    exact h
-  have hDpos : (0:ℚ) < ∏ r ∈ T, (r:ℚ) :=
-    Finset.prod_pos (fun r hr => by exact_mod_cast (hT r hr).1.pos)
-  have hw : weight T * ∏ r ∈ T, (r:ℚ) = ∏ r ∈ T, ((r:ℚ)+1) := by
-    rw [weight, ← Finset.prod_mul_distrib]
-    refine Finset.prod_congr rfl (fun r hr => ?_)
-    have : (r:ℚ) ≠ 0 := by exact_mod_cast (hT r hr).1.ne_zero
-    field_simp
-  have h2p : (2:ℚ)^p = 2^(p-s) * 2^s := by rw [← pow_add, Nat.sub_add_cancel hs]
-  have key : ((2:ℚ)^p+1) * weight T = target s v * 2^p := by
-    apply mul_right_cancel₀ hDpos.ne'
-    rw [mul_assoc, hw, hEq, target, h2p]
-    field_simp
-  have ht : 0 < target s v := by unfold target; positivity
-  have hBp : (B:ℚ) < 2^p := by exact_mod_cast hB
-  have h2pos : (0:ℚ) < 2^p := by positivity
-  refine ⟨hT, fun r hr t ht ht2 ht3 hd => ⟨F1 t ht ht2 (hn3 ht3) r hr hd, F6 t ht ht2 (hn3 ht3) r hr⟩,
-    fun t ht r hr u hu hd hd' => F3 t (hT t ht).1 (by have := (hT t ht).2; omega)
-      (hn3 (by have := (hT t ht).2; omega)) r hr u hu hd hd',
-    by omega, ?_, ?_⟩
-  · have hpos : 0 < ((2:ℚ)^p+1) * (((B:ℚ)+1) * weight T - B * target s v) := by
-      have e : ((2:ℚ)^p+1) * (((B:ℚ)+1) * weight T - B * target s v) = target s v * (2^p - B) := by
-        linear_combination ((B:ℚ)+1) * key
-      rw [e]
-      exact mul_pos ht (by linarith)
-    have := pos_of_mul_pos_right hpos (by positivity)
-    linarith
-  · nlinarith
 
 end Odd23Bridge
 
@@ -2118,14 +2048,7 @@ def Refuted (C : Cfg) (st : TernaryCheck.State) : Prop :=
   ∀ X : Finset ℕ, Data C.s C.v C.B X → CutOK C X →
     Inv X st.1 st.2.1 st.2.2.1 st.2.2.2.1 st.2.2.2.2 → False
 
-theorem refuted_of_run {C : Cfg} (hv : 1 ≤ C.v) {fr : SharpCheck.Frontier}
-    (hfr : ∀ st ∈ fr, Refuted C st) {st : TernaryCheck.State}
-    (h : FeCheck.run C fr 96 st.1 st.2.1 st.2.2.1 st.2.2.2.1 st.2.2.2.2 ≠ 0) : Refuted C st :=
-  fun X c cut hI => run_sound c hv cut fr (fun st' hs => hfr st' hs X c cut) 96 _ _ _ _ _ h hI
 
-theorem false_of_refuted {C : Cfg} (hcut : ∀ X, Data C.s C.v C.B X → CutOK C X)
-    (h : Refuted C FeCheck.rootState) {X : Finset ℕ} (c : Data C.s C.v C.B X) : False :=
-  h X c (hcut X c) (root_inv c)
 
 end FeCert
 
@@ -2549,10 +2472,6 @@ theorem odd_cuts {s v bits : ℕ} {X : Finset ℕ} (c : Data s v (2^bits) X) (hv
   · have := (c.prime q hq).2
     omega
 
-theorem false_of_odd {s v bits : ℕ} (hv : 1 ≤ v)
-    (hr : Refuted (oddCfg s v bits) FeCheck.rootState) {X : Finset ℕ}
-    (c : Data s v (2^bits) X) : False :=
-  false_of_refuted (C := oddCfg s v bits) (fun _ c => odd_cuts c hv) hr c
 
 end FeCert
 
@@ -3268,16 +3187,6 @@ def FrontierOK (C : Cfg) : Frontier → Prop
   | [] => True
   | st :: rest => Refuted C st ∧ FrontierOK C rest
 
-theorem forall_of_frontierOK {C : Cfg} : ∀ {fr : Frontier}, FrontierOK C fr →
-    ∀ st ∈ fr, Refuted C st := by
-  intro fr
-  induction fr with
-  | nil => intro _ st h; simp at h
-  | cons a rest ih =>
-    intro h st hs
-    rcases List.mem_cons.mp hs with rfl | hs
-    · exact h.1
-    · exact ih h.2 st hs
 
 end FeCert
 
@@ -3287,21 +3196,7 @@ namespace FeBackend
 
 open OddIndexData (weight)
 open OddIndexStructure (target)
-theorem core_mono {s v B B' : ℕ} {X : Finset ℕ} (h : B' ≤ B) (c : Odd23Bridge.Core s v B X) :
-    Odd23Bridge.Core s v B' X := by
-  refine ⟨c.prime, c.closed, c.unique, c.budget, ?_, c.window.2⟩
-  obtain ⟨hlo, hup⟩ := c.window
-  have hB : (B' : ℚ) ≤ B := by exact_mod_cast h
-  nlinarith [mul_nonneg (sub_nonneg.mpr hB) (sub_nonneg.mpr hup.le)]
 
-theorem backend_of_refuted {bits : ℕ} (hb : bits ≤ 144)
-    (hr : FeCert.Refuted (FeCert.oddCfg 7 5 bits) FeCheck.rootState) :
-    ∀ X : Finset ℕ, Odd23Bridge.Core 7 5 (2^144) X → 23 ∉ X → 137 ∉ X → 547 ∉ X → False := by
-  intro X c h23 h137 h547
-  have c' : Odd23Bridge.Core 7 5 (2^bits) X :=
-    core_mono (Nat.pow_le_pow_right (by norm_num) hb) c
-  refine FeCert.false_of_odd (by norm_num) hr (FeCert.Data.of_core c' fun r hr => ?_)
-  exact ⟨fun h => h23 (h ▸ hr), fun h => h137 (h ▸ hr), fun h => h547 (h ▸ hr)⟩
 
 end FeBackend
 
@@ -3395,17 +3290,6 @@ theorem core_of_not_gap {B : ℕ} (hB : B < 2^128) {P : Finset ℕ}
     rw [hw]
     linarith
 
-theorem H2_of_refuted {bits : ℕ} (hb : bits < 128)
-    (hroot : FeCert.Refuted (FeCert.oddCfg 7 5 bits) FeCheck.rootState) :
-    OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R2_H2_R1.H2 := by
-  intro P ⟨hP, h3, hr⟩ h23 h137 h547
-  dsimp only
-  intro hlt
-  by_contra hge
-  push Not at hge
-  have c := core_of_not_gap (Nat.pow_lt_pow_right (by norm_num) hb) hP h3 hr hlt hge
-  exact FeCert.false_of_odd (by norm_num) hroot (FeCert.Data.of_core c fun r hr =>
-    ⟨fun h => h23 (h ▸ hr), fun h => h137 (h ▸ hr), fun h => h547 (h ▸ hr)⟩)
 
 end Gap50168
 
@@ -3438,105 +3322,9 @@ theorem forall_of_frontierOKP {Q : Finset ℕ → Prop} {C : SharpCheck.Cfg} :
     · exact h.1
     · exact ih h.2 st hs
 
-theorem weight_mul_prod {X : Finset ℕ} (h : ∀ p ∈ X, 0 < p) :
-    weight X * ∏ p ∈ X, (p:ℚ) = ∏ p ∈ X, ((p:ℚ)+1) := by
-  unfold TernarySupport.weight
-  rw [← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl (fun p hp => ?_)
-  have : (p:ℚ) ≠ 0 := by exact_mod_cast (h p hp).ne'
-  field_simp
 
-theorem not_dvd_cross {A B : Finset ℕ} {q : ℕ} (hq : q.Prime) (hq3 : 3 < q)
-    (hA : ∀ p ∈ A, p.Prime ∧ 3 < p ∧ p ≤ q) (hB : ∀ p ∈ B, p.Prime ∧ p < q) :
-    ¬ q ∣ (∏ p ∈ A, (p+1)) * ∏ p ∈ B, p := by
-  intro hd
-  rcases (Nat.Prime.dvd_mul hq).mp hd with h | h
-  · obtain ⟨p, hp, hdp⟩ := (Prime.dvd_finsetProd_iff hq.prime _).mp h
-    obtain ⟨pp, p3, pq⟩ := hA p hp
-    have hpos : 0 < p+1 := by omega
-    have hle := Nat.le_of_dvd hpos hdp
-    rcases Nat.lt_or_ge p q with hlt | hge
-    · have heq : p + 1 = q := by omega
-      have hodd := pp.odd_of_ne_two (by omega)
-      have hqodd := hq.odd_of_ne_two (by omega)
-      rw [← heq] at hqodd
-      exact (Nat.not_even_iff_odd.mpr hqodd) hodd.add_one
-    · have : p = q := by omega
-      subst this
-      have := (Nat.dvd_add_right (dvd_refl p)).mp hdp
-      exact pp.one_lt.ne' (Nat.dvd_one.mp this)
-  · obtain ⟨p, hp, hdp⟩ := (Prime.dvd_finsetProd_iff hq.prime _).mp h
-    obtain ⟨pp, pq⟩ := hB p hp
-    have := (Nat.prime_dvd_prime_iff_eq hq pp).mp hdp
-    omega
 
-theorem weight_inj_aux : ∀ (n : ℕ) {A B : Finset ℕ}, (A ∪ B).card = n →
-    (∀ p ∈ A, p.Prime ∧ 3 < p) → (∀ p ∈ B, p.Prime ∧ 3 < p) → weight A = weight B → A = B := by
-  intro n
-  induction n with
-  | zero =>
-    intro A B hc _ _ _
-    have h := Finset.card_eq_zero.mp hc
-    rw [Finset.union_eq_empty] at h
-    rw [h.1, h.2]
-  | succ n ih =>
-    intro A B hc hA hB hw
-    have hne : (A ∪ B).Nonempty := by
-      rw [← Finset.card_pos, hc]; omega
-    set q := (A ∪ B).max' hne with hqdef
-    have hqm : q ∈ A ∪ B := Finset.max'_mem _ hne
-    have hle : ∀ p ∈ A ∪ B, p ≤ q := fun p hp => Finset.le_max' _ p hp
-    have hqp : q.Prime ∧ 3 < q := by
-      rcases Finset.mem_union.mp hqm with h | h
-      · exact hA q h
-      · exact hB q h
-    have hpos : ∀ p ∈ A ∪ B, 0 < p := fun p hp => by
-      rcases Finset.mem_union.mp hp with h | h
-      · exact (hA p h).1.pos
-      · exact (hB p h).1.pos
-    -- the cross-multiplied integer identity
-    have cross : (∏ p ∈ A, (p+1)) * ∏ p ∈ B, p = (∏ p ∈ B, (p+1)) * ∏ p ∈ A, p := by
-      have e1 := weight_mul_prod (X := A) (fun p hp => hpos p (Finset.mem_union_left _ hp))
-      have e2 := weight_mul_prod (X := B) (fun p hp => hpos p (Finset.mem_union_right _ hp))
-      have : ((∏ p ∈ A, (p+1) : ℕ) : ℚ) * ((∏ p ∈ B, p : ℕ) : ℚ) =
-          ((∏ p ∈ B, (p+1) : ℕ) : ℚ) * ((∏ p ∈ A, p : ℕ) : ℚ) := by
-        push_cast
-        rw [← e1, ← e2, hw]; ring
-      exact_mod_cast this
-    by_cases hqA : q ∈ A <;> by_cases hqB : q ∈ B
-    · -- in both: cancel `1 + 1/q`
-      have hwA := Finset.mul_prod_erase A (fun p => 1 + 1/(p:ℚ)) hqA
-      have hwB := Finset.mul_prod_erase B (fun p => 1 + 1/(p:ℚ)) hqB
-      have hq0 : (1 + 1/(q:ℚ)) ≠ 0 := by positivity
-      have hw' : weight (A.erase q) = weight (B.erase q) := by
-        apply mul_left_cancel₀ hq0
-        unfold TernarySupport.weight
-        rw [hwA, hwB]
-        exact hw
-      have hc' : (A.erase q ∪ B.erase q).card = n := by
-        rw [← Finset.erase_union_distrib, Finset.card_erase_of_mem hqm, hc]; rfl
-      have := ih hc' (fun p hp => hA p (Finset.mem_of_mem_erase hp))
-        (fun p hp => hB p (Finset.mem_of_mem_erase hp)) hw'
-      rw [← Finset.insert_erase hqA, ← Finset.insert_erase hqB, this]
-    · exfalso
-      apply not_dvd_cross (A := A) (B := B) hqp.1 hqp.2
-        (fun p hp => ⟨(hA p hp).1, (hA p hp).2, hle p (Finset.mem_union_left _ hp)⟩)
-        (fun p hp => ⟨(hB p hp).1, lt_of_le_of_ne (hle p (Finset.mem_union_right _ hp))
-          (fun h => hqB (h ▸ hp))⟩)
-      rw [cross]
-      exact Dvd.dvd.mul_left (Finset.dvd_prod_of_mem _ hqA) _
-    · exfalso
-      apply not_dvd_cross (A := B) (B := A) hqp.1 hqp.2
-        (fun p hp => ⟨(hB p hp).1, (hB p hp).2, hle p (Finset.mem_union_right _ hp)⟩)
-        (fun p hp => ⟨(hA p hp).1, lt_of_le_of_ne (hle p (Finset.mem_union_left _ hp))
-          (fun h => hqA (h ▸ hp))⟩)
-      rw [← cross]
-      exact Dvd.dvd.mul_left (Finset.dvd_prod_of_mem _ hqB) _
-    · exact absurd hqm (by simp [hqA, hqB])
 
-theorem weight_inj {A B : Finset ℕ} (hA : ∀ p ∈ A, p.Prime ∧ 3 < p)
-    (hB : ∀ p ∈ B, p.Prime ∧ 3 < p) (hw : weight A = weight B) : A = B :=
-  weight_inj_aux _ rfl hA hB hw
 
 theorem excl_le {Q : Finset ℕ → Prop} {H : ℕ} {K : Finset ℕ} (hQ : ∀ X, Q X → X.filter (· ≤ H) = K)
     {C : SharpCheck.Cfg} {st : TernaryCheck.State} (hle : st.2.2.2.1 ≤ H)
@@ -3562,15 +3350,6 @@ theorem excl_gt {Q : Finset ℕ → Prop} {H : ℕ} {K : Finset ℕ} (hQ : ∀ X
   rw [hQ X hX, ← hI.2.1] at this
   linarith
 
-theorem excl_ne {Q : Finset ℕ → Prop} {H : ℕ} {K : Finset ℕ} (hQ : ∀ X, Q X → X.filter (· ≤ H) ≠ K)
-    (hK : ∀ p ∈ K, p.Prime ∧ 3 < p) {C : SharpCheck.Cfg} {st : TernaryCheck.State}
-    (hH : st.2.2.2.1 = H) (hw : (st.1 : ℚ) / st.2.1 = weight K) : RefutedP Q C st := by
-  intro X hX c _ hI
-  apply hQ X hX
-  apply weight_inj (fun p hp => c.prime p (Finset.mem_filter.mp hp).1) hK
-  rw [← hH, ← hI.2.1, hw]
-
-/-- A constrained H of the #50168 shape from a refuted empty root of the constrained search. -/
 theorem gap_of_refutedP {Q : Finset ℕ → Prop}
     (hroot : RefutedP Q (FeCert.oddCfg 7 5 75) FeCheck.rootState) (P : Finset ℕ)
     (hA : (∀ p ∈ P, p.Prime ∧ 3 < p) ∧ (∑ p ∈ P, (p+1).factorization 3) ≤ 4 ∧

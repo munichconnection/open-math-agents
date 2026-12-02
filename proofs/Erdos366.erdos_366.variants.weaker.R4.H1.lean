@@ -1,11 +1,11 @@
 import OMAReductions.R_Erdos366_erdos_366_variants_weaker_R4
 
-/-! Algebraic proof via (A ^ 3 * Y ^ 2) ^ 2 = (A ^ 2 * Y) ^ 3 * Y (no prime case split). -/
--- Credit: @dynamicwebpaige
+/-! p divides A*Y, so p^2 divides A^2*Y, and A^3*Y^2 = A^2*Y*(A*Y). Earlier proof by the R4.H1 author. -/
 
 theorem OMA.solution : OMA.R_Erdos366_erdos_366_variants_weaker_R4.H1 := by
   intro A Y hA hY h p hp
-  obtain ⟨q, d, _⟩ := Nat.mem_primeFactors.mp hp
-  have h2 := h p (q.mem_primeFactors (q.dvd_of_dvd_pow (n := 2) (d.trans ⟨A, by ring⟩)) (by positivity))
-  exact (Nat.pow_dvd_pow_iff (by decide : 2 ≠ 0)).mp
-    (dvd_trans ⟨1, by ring⟩ ((pow_dvd_pow_of_dvd h2 3).trans ⟨Y, by ring⟩))
+  obtain ⟨hp, hd, -⟩ := Nat.mem_primeFactors.mp hp
+  have hy := hp.dvd_of_dvd_pow (hd.trans ⟨Y, by ring⟩ : p ∣ (A * Y) ^ 3)
+  rw [pow_succ]
+  exact (mul_dvd_mul (h p (hp.mem_primeFactors (hy.trans ⟨A, by ring⟩) (by positivity))) hy).trans
+    ⟨1, by ring⟩

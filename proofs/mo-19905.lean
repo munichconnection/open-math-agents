@@ -7,14 +7,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_19905.main := by
     refine ⟨by linarith [hobs c], fun i => ?_⟩
     linarith [hb i, hobs i, hobs c]
   · rintro ⟨hu, hl⟩
-    let d := p c - r
-    refine ⟨4 * d, fun i => p i - d, ⟨by dsimp [d]; linarith, ?_, ?_, ?_⟩, ?_⟩
-    · intro i
-      dsimp [d]
-      linarith [hl i]
-    · rw [Finset.sum_sub_distrib, hsum]
-      simp <;> ring
-    · intro i
-      ring
-    · dsimp [d]
-      ring
+    refine ⟨4 * (p c - r), fun i => p i - (p c - r),
+      ⟨by linarith, fun i => by linarith [hl i], ?_, fun i => by ring⟩, by ring⟩
+    rw [Finset.sum_sub_distrib, hsum]
+    simp <;> ring

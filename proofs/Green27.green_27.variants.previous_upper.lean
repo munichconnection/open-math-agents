@@ -5,17 +5,20 @@ import FormalConjectures.GreensOpenProblems.«27»
 -- Credit: @philipsaint (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
+/-! Use an initial interval and a progression of multiples of its step size.
+Each residue has three representations with distinct progression summands. -/
+
 open Finset
 
-def S (p k M : ℕ) : Finset (ZMod p) :=
+private def S (p k : ℕ) : Finset (ZMod p) :=
   (range (3 * k)).image (fun x : ℕ => (x : ZMod p)) ∪
-    (range (M + 1)).image (fun j : ℕ => ((j * k : ℕ) : ZMod p))
+    (range ((p + 2 * k) / k + 1)).image (fun j : ℕ => ((j * k : ℕ) : ZMod p))
 
-lemma mP {p k M x : ℕ} (h : x < 3 * k) : (x : ZMod p) ∈ S p k M :=
+private lemma mP {p k x : ℕ} (h : x < 3 * k) : (x : ZMod p) ∈ S p k :=
   mem_union_left _ (mem_image.2 ⟨x, mem_range.2 h, rfl⟩)
 
-lemma nu (p k : ℕ) [NeZero p] (hk : 0 < k) (h2k : 2 * k < p) :
-    HasNoUniqueRepresentation (S p k ((p + 2 * k) / k + 1)) := by
+private lemma nu (p k : ℕ) [NeZero p] (hk : 0 < k) (h2k : 2 * k < p) :
+    HasNoUniqueRepresentation (S p k) := by
   rw [HasNoUniqueRepresentation, Set.eq_empty_iff_forall_notMem]
   rintro n ⟨⟨a, b⟩, -, -, -, h4⟩
   set u := if 2 * k ≤ n.val then n.val else n.val + p with hu
@@ -38,46 +41,44 @@ lemma nu (p k : ℕ) [NeZero p] (hk : 0 < k) (h2k : 2 * k < p) :
     omega
   have G : ∀ i : ℕ, i ≤ j → i * k ≤ u → u - i * k < 3 * k →
       ((i * k : ℕ) : ZMod p) = a ∨ ((i * k : ℕ) : ZMod p) = b := fun i hi h1 h2 => by
-    have := h4 _ (mP h2 : _ ∈ S p k _) _ (mem_union_right _ (mem_image.2 ⟨i, mem_range.2 (by omega), rfl⟩))
+    have := h4 _ (mP h2 : _ ∈ S p k) _ (mem_union_right _ (mem_image.2 ⟨i, mem_range.2 (by omega), rfl⟩))
       (by rw [← Nat.cast_add, Nat.sub_add_cancel h1, hun])
     tauto
   have d1 := hne (j * k) ((j - 1) * k) (by omega) (by omega)
   have d2 := hne (j * k) ((j - 2) * k) (by omega) (by omega)
   have d3 := hne ((j - 1) * k) ((j - 2) * k) (by omega) (by omega)
-  rcases G j le_rfl (by omega) (by omega) with h | h <;>
-  rcases G (j - 1) (by omega) (by omega) (by omega) with h' | h' <;>
-  rcases G (j - 2) (by omega) (by omega) (by omega) with h'' | h'' <;>
-    first | exact d1 (h.trans h'.symm) | exact d2 (h.trans h''.symm) | exact d3 (h'.trans h''.symm)
+  have r0 := G j le_rfl (by omega) (by omega)
+  have r1 := G (j - 1) (by omega) (by omega) (by omega)
+  have r2 := G (j - 2) (by omega) (by omega) (by omega)
+  clear * - d1 d2 d3 r0 r1 r2
+  grind only
 
 open Green27 in
 theorem OMA.solution : type_of% @Green27.green_27.variants.previous_upper := by
-  apply Asymptotics.IsBigO.of_bound 11
+  apply Asymptotics.IsBigO.of_bound 10
   unfold primesAtTop
   rw [Filter.eventually_inf_principal]
   filter_upwards [Filter.eventually_ge_atTop 16] with p hp16 hp
-  have hp : p.Prime := hp
-  haveI : NeZero p := ⟨hp.ne_zero⟩
-  haveI := Fact.mk hp
+  have : NeZero p := ⟨hp.ne_zero⟩
+  have := Fact.mk hp
   set s := Nat.sqrt p with hs
   have hs4 : 4 ≤ s := Nat.le_sqrt.2 (by omega)
   have hss : p < (s + 1) * (s + 1) := Nat.lt_succ_sqrt p
   have h2k : 2 * (s + 1) < p := by nlinarith [Nat.sqrt_le p]
   have hno := nu p (s + 1) (by omega) h2k
-  set A := S p (s + 1) ((p + 2 * (s + 1)) / (s + 1) + 1) with hA
-  have hA2 : 2 ≤ A.card :=
-    (card_pair (zero_ne_one' (ZMod p))).symm.le.trans (card_le_card (s := ({0, 1} : Finset (ZMod p))) fun x hx => by
-      rcases (by simpa using hx : x = 0 ∨ x = 1) with rfl | rfl
-      · exact_mod_cast mP (x := 0) (by omega)
-      · exact_mod_cast mP (x := 1) (by omega))
+  let A := S p (s + 1)
+  have hA2 : 2 ≤ A.card := one_lt_card_iff.2
+    ⟨0, 1, by simpa using (mP (p := p) (x := 0) (k := s + 1) (by omega)),
+      by simpa using (mP (p := p) (x := 1) (k := s + 1) (by omega)), zero_ne_one⟩
   have hmle : m p ≤ A.card := by
     unfold m
     exact csInf_le ⟨0, by rintro x ⟨B, -, -, rfl⟩; positivity⟩ ⟨_, hA2, hno, rfl⟩
   have hdiv : p / (s + 1) ≤ s := Nat.lt_succ_iff.1 (Nat.div_lt_of_lt_mul hss)
   have hMeq := Nat.add_mul_div_right p 2 (show 0 < s + 1 by omega)
-  have hcard : A.card ≤ 3 * (s + 1) + ((p + 2 * (s + 1)) / (s + 1) + 1 + 1) :=
+  have hcard : A.card ≤ 3 * (s + 1) + ((p + 2 * (s + 1)) / (s + 1) + 1) :=
     (card_union_le _ _).trans ((add_le_add card_image_le card_image_le).trans (by simp))
   have hm0 : 0 ≤ m p := Real.sInf_nonneg (by rintro x ⟨B, -, -, rfl⟩; positivity)
   rw [Real.norm_of_nonneg hm0, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
-  have : (A.card : ℝ) ≤ 4 * s + 7 := by exact_mod_cast (by omega : _ ≤ 4 * s + 7)
+  have : (A.card : ℝ) ≤ 4 * s + 6 := by exact_mod_cast (by omega : _ ≤ 4 * s + 6)
   linarith [(Real.nat_sqrt_le_real_sqrt : (s : ℝ) ≤ Real.sqrt p),
     Real.one_le_sqrt.2 (by exact_mod_cast (by omega : 1 ≤ p) : (1 : ℝ) ≤ p)]

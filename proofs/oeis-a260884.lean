@@ -154,18 +154,10 @@ private lemma eQ_succ (N : ℕ) :
       rcases hodd with ⟨m, rfl⟩
       exact ⟨m + 1, by omega⟩
     rw [if_pos ⟨heven, Nat.succ_ne_zero k⟩, if_pos hodd]
-    have hfac : (N.choose k : ℚ) * (k.factorial : ℚ) * ((N - k).factorial : ℚ) = (N.factorial : ℚ) := by
-      exact_mod_cast Nat.choose_mul_factorial_mul_factorial hkN
-    have hkfac : ((k + 1).factorial : ℚ) = ((k + 1 : ℕ) : ℚ) * (k.factorial : ℚ) := by
-      rw [Nat.factorial_succ]
-      push_cast
-      ring
-    have hk1ne : ((k + 1 : ℕ) : ℚ) ≠ 0 := by positivity
-    have hkfne : (k.factorial : ℚ) ≠ 0 := by positivity
-    have hnkne : ((N - k).factorial : ℚ) ≠ 0 := by positivity
     simp only [eQ, ESeries, PowerSeries.coeff_mk]
-    rw [hkfac, ← hfac]
-    field_simp [hk1ne, hkfne, hnkne]
+    rw [Nat.cast_choose ℚ hkN, Nat.factorial_succ k]
+    push_cast
+    field_simp <;> ring
   · have hneven : ¬ Even (k + 1) := by
       intro hev
       apply hodd
@@ -232,13 +224,8 @@ private lemma expQ_mul (x y : ℚ) : expQ x * expQ y = expQ (x + y) := by
   rw [Finset.sum_div]
   refine Finset.sum_congr rfl fun m hm => ?_
   have hmk : m ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)
-  have hchoose : (k.choose m : ℚ) * (m.factorial : ℚ) * ((k - m).factorial : ℚ) = (k.factorial : ℚ) := by
-    exact_mod_cast Nat.choose_mul_factorial_mul_factorial hmk
-  have hmne : (m.factorial : ℚ) ≠ 0 := by positivity
-  have hkmne : ((k - m).factorial : ℚ) ≠ 0 := by positivity
-  have hchoosene : (k.choose m : ℚ) ≠ 0 := by exact_mod_cast (Nat.choose_pos hmk).ne'
-  rw [← hchoose]
-  field_simp [hmne, hkmne, hchoosene]
+  rw [Nat.cast_choose ℚ hmk]
+  field_simp <;> ring
 
 private lemma expQ_pow (c : ℚ) : ∀ r : ℕ, expQ c ^ r = expQ ((r : ℚ) * c)
   | 0 => by simp [expQ_zero]
@@ -423,15 +410,9 @@ private lemma eQ_eq_exp_mul_tsum (n : ℕ) :
     rw [factorial_mul_coeff_g_pow j (2 * n), Finset.sum_div]
     refine Finset.sum_congr rfl fun r hr => ?_
     have hrj : r ≤ j := Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)
-    have hchoose : (j.choose r : ℝ) * (r.factorial : ℝ) * ((j - r).factorial : ℝ) = (j.factorial : ℝ) := by
-      exact_mod_cast Nat.choose_mul_factorial_mul_factorial hrj
-    have hrne : (r.factorial : ℝ) ≠ 0 := by positivity
-    have hjrne : ((j - r).factorial : ℝ) ≠ 0 := by positivity
-    have hjne : (j.factorial : ℝ) ≠ 0 := by positivity
-    have hchoosene : (j.choose r : ℝ) ≠ 0 := by exact_mod_cast (Nat.choose_pos hrj).ne'
     simp only [f, h]
-    rw [← hchoose]
-    field_simp [hrne, hjrne, hjne, hchoosene]
+    rw [Nat.cast_choose ℝ hrj]
+    field_simp <;> ring
   have heq : (∑' j : ℕ, ∑' r : Fin (j + 1), f (triEquiv ⟨j, r⟩).1 * h (triEquiv ⟨j, r⟩).2) =
       ∑' j : ℕ, ((2 * n).factorial : ℝ) * ((PowerSeries.coeff (2 * n) (g ^ j) : ℚ) : ℝ) / (j.factorial : ℝ) := by
     refine tsum_congr fun j => ?_
@@ -564,19 +545,12 @@ private lemma inner_tsum_eq_tsum_Gterm (n : ℕ) :
   refine Finset.sum_congr rfl fun m hm => ?_
   have hmr : m ≤ r := Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)
   have hadd : r - m + m = r := Nat.sub_add_cancel hmr
-  have hchoose : (r.choose m : ℝ) * (m.factorial : ℝ) * ((r - m).factorial : ℝ) = (r.factorial : ℝ) := by
-    exact_mod_cast Nat.choose_mul_factorial_mul_factorial hmr
   have hsub : (m : ℝ) - ((r - m : ℕ) : ℝ) = 2 * (m : ℝ) - (r : ℝ) := by
     rw [Nat.cast_sub hmr]
     ring
-  have hmne : (m.factorial : ℝ) ≠ 0 := by positivity
-  have hrmne : ((r - m).factorial : ℝ) ≠ 0 := by positivity
-  have hrne : (r.factorial : ℝ) ≠ 0 := by positivity
-  have hchoosene : (r.choose m : ℝ) ≠ 0 := by exact_mod_cast (Nat.choose_pos hmr).ne'
   simp only [Gterm, hadd, hsub]
-  rw [← hchoose, div_pow, div_pow]
-  field_simp [hmne, hrmne, hrne, hchoosene]
-  rw [one_pow, one_mul]
+  rw [Nat.cast_choose ℝ hmr, div_pow, div_pow]
+  field_simp <;> ring
 
 private lemma tsum_Gterm_eq_two_mul_upper (n : ℕ) (hn : 0 < n) :
     (∑' p : ℕ × ℕ, Gterm n p) =

@@ -17,7 +17,7 @@ on:
         default: true
   push:
     branches: [main]
-    paths: [".github/workflows/batch-check.yml"]
+    paths: [".github/workflows/batch-check.yml", ".github/batch-check-restart"]
 permissions:
   contents: read
   actions: read   # the census: the previous run's artifacts and check-proof's rejections

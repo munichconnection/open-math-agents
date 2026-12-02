@@ -1,6 +1,8 @@
 import OMAReductions.R_TarskiExponentialFunctionProblem_isDecidable_completeTheory_real_orderedField_R1
 import Mathlib
 
+open FirstOrder.Ring
+
 -- Step H4 of TarskiExponentialFunctionProblem.isDecidable_completeTheory_real_orderedField.R1.
 -- Credit: @LordMike
 
@@ -62,8 +64,8 @@ lemma oma_realize_horner (m : ℕ) (v : Empty ⊕ Fin (m + 1) → ℝ) (l : List
       Term.var (Sum.inr (Fin.last m)) * t) 1).realize v =
       l.foldr (fun (i : Fin m) (t : ℝ) => v (Sum.inr i.castSucc) + v (Sum.inr (Fin.last m)) * t) 1 := by
   induction l with
-  | nil => simp [FirstOrder.Ring.realize_one]
-  | cons i l ih => simp [List.foldr_cons, FirstOrder.Ring.realize_add, FirstOrder.Ring.realize_mul, ih]
+  | nil => simp [realize_one]
+  | cons i l ih => simp [List.foldr_cons, realize_add, realize_mul, ih]
 
 lemma oma_horner_root (k : ℕ) (a : Fin (2 * k + 1) → ℝ) :
     ∃ x : ℝ, (List.finRange (2 * k + 1)).foldr (fun i t => a i + x * t) 1 = 0 := by
@@ -87,14 +89,14 @@ theorem OMA.solution : OMA.R_TarskiExponentialFunctionProblem_isDecidable_comple
   · have : (ℝ : Type) ⊨ (Language.ring.sum Language.order).linearOrderTheory := inferInstance
     exact Theory.realize_sentence_of_mem _ hL
   · rcases hC with rfl | rfl | rfl
-    · simp [Sentence.Realize, Formula.Realize, LHom.realize_onTerm, FirstOrder.Ring.realize_add,
-        FirstOrder.Ring.realize_mul, FirstOrder.Ring.realize_zero, FirstOrder.Ring.realize_one]
-    · simp [Sentence.Realize, Formula.Realize, LHom.realize_onTerm, FirstOrder.Ring.realize_add,
-        FirstOrder.Ring.realize_mul, FirstOrder.Ring.realize_zero, FirstOrder.Ring.realize_one]
+    · simp [Sentence.Realize, Formula.Realize, LHom.realize_onTerm, realize_add,
+        realize_mul, realize_zero, realize_one]
+    · simp [Sentence.Realize, Formula.Realize, LHom.realize_onTerm, realize_add,
+        realize_mul, realize_zero, realize_one]
       intro a b ha hb
       exact mul_nonneg ha hb
-    · simp [Sentence.Realize, Formula.Realize, LHom.realize_onTerm, FirstOrder.Ring.realize_add,
-        FirstOrder.Ring.realize_mul, FirstOrder.Ring.realize_zero, FirstOrder.Ring.realize_one]
+    · simp [Sentence.Realize, Formula.Realize, LHom.realize_onTerm, realize_add,
+        realize_mul, realize_zero, realize_one]
       intro a ha
       exact ⟨√a, Real.mul_self_sqrt ha⟩
   · dsimp only [Sentence.Realize]
@@ -104,4 +106,4 @@ theorem OMA.solution : OMA.R_TarskiExponentialFunctionProblem_isDecidable_comple
     obtain ⟨x, hx⟩ := oma_horner_root k xs
     refine ⟨x, ?_⟩
     simpa [BoundedFormula.realize_bdEqual, LHom.realize_onTerm, oma_realize_horner,
-      FirstOrder.Ring.realize_zero, Fin.snoc_castSucc, Fin.snoc_last] using hx
+      realize_zero, Fin.snoc_castSucc, Fin.snoc_last] using hx

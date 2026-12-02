@@ -24,13 +24,8 @@ lemma key (A : Set ℕ) (a n : ℕ)
     rw [mem_union, mem_filter, HasAntidiagonal.mem_antidiagonal,
       mem_insert, mem_singleton]
     by_cases ha1 : p.1 = a
-    · right; left
-      exact Prod.ext ha1 (by simp only; omega)
-    · by_cases ha2 : p.2 = a
-      · right; right
-        exact Prod.ext (by simp only; omega) ha2
-      · left
-        exact ⟨hsum, h1.resolve_left ha1, h2.resolve_left ha2⟩
+    · grind
+    · grind
   have h2 : ({(a, n - a), (n - a, a)} : Finset (ℕ × ℕ)).card ≤ 2 :=
     (card_insert_le _ _).trans (by rw [card_singleton])
   calc _ ≤ _ := card_le_card hsub

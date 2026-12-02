@@ -1,29 +1,32 @@
 import OMAStatements.S_oeis_a370258
+-- Credit: @LordMike. Shortened from the proof by @Volkopat.
 import Mathlib
+open Polynomial Nat
+
 
 namespace A370258P
 
 open Finset
 
-private noncomputable def ca : Polynomial ℚ := 1 + 3 * Polynomial.X
-private noncomputable def cb : Polynomial ℚ := 2 * Polynomial.X + 3 * Polynomial.X ^ 2
-private noncomputable def cc : Polynomial ℚ := Polynomial.X ^ 2 + Polynomial.X ^ 3
+private noncomputable def ca : Polynomial ℚ := 1 + 3 * X
+private noncomputable def cb : Polynomial ℚ := 2 * X + 3 * X ^ 2
+private noncomputable def cc : Polynomial ℚ := X ^ 2 + X ^ 3
 
 private noncomputable def Phi : Polynomial (Polynomial ℚ) :=
-  1 + Polynomial.C ca * Polynomial.X + Polynomial.C cb * Polynomial.X ^ 2 +
-    Polynomial.C cc * Polynomial.X ^ 3
+  1 + C ca * X + C cb * X ^ 2 +
+    C cc * X ^ 3
 
 private noncomputable def dPhi : Polynomial (Polynomial ℚ) :=
-  Polynomial.C ca + Polynomial.C (2 * cb) * Polynomial.X +
-    Polynomial.C (3 * cc) * Polynomial.X ^ 2
+  C ca + C (2 * cb) * X +
+    C (3 * cc) * X ^ 2
 
-private lemma derivative_Phi : Polynomial.derivative Phi = dPhi := by
+private lemma derivative_Phi : derivative Phi = dPhi := by
   rw [Phi, dPhi]
-  simp only [map_add, map_mul, Polynomial.derivative_one, Polynomial.derivative_C,
-    Polynomial.derivative_X, Polynomial.derivative_X_pow, Polynomial.derivative_mul, map_ofNat]
+  simp only [map_add, map_mul, derivative_one, derivative_C,
+    derivative_X, derivative_X_pow, derivative_mul, map_ofNat]
   push_cast
-  rw [show (Polynomial.C (2 : Polynomial ℚ)) = 2 from map_ofNat _ 2,
-    show (Polynomial.C (3 : Polynomial ℚ)) = 3 from map_ofNat _ 3]
+  rw [show (C (2 : Polynomial ℚ)) = 2 from map_ofNat _ 2,
+    show (C (3 : Polynomial ℚ)) = 3 from map_ofNat _ 3]
   ring
 
 private noncomputable def Y (s : ℕ) (q : Polynomial (Polynomial ℚ)) :
@@ -34,16 +37,16 @@ private lemma Y_add (s : ℕ) (q r : Polynomial (Polynomial ℚ)) : Y s (q + r) 
   ext m; simp [Y, add_mul]
 
 private lemma Y_C_mul (s : ℕ) (a : Polynomial ℚ) (q : Polynomial (Polynomial ℚ)) :
-    Y s (Polynomial.C a * q) = PowerSeries.C a * Y s q := by
-  ext m; simp [Y, mul_assoc, Polynomial.coeff_C_mul, PowerSeries.coeff_C_mul]
+    Y s (C a * q) = PowerSeries.C a * Y s q := by
+  ext m; simp [Y, mul_assoc, coeff_C_mul, PowerSeries.coeff_C_mul]
 
 private lemma Y_X_mul (s : ℕ) (q : Polynomial (Polynomial ℚ)) :
-    Y s (Polynomial.X * q) = PowerSeries.X * Y (s + 1) q := by
+    Y s (X * q) = PowerSeries.X * Y (s + 1) q := by
   ext m
   rcases m with _ | k
   · simp [Y, mul_assoc]
   · rw [PowerSeries.coeff_succ_X_mul]
-    simp only [Y, PowerSeries.coeff_mk, mul_assoc, Polynomial.coeff_X_mul]
+    simp only [Y, PowerSeries.coeff_mk, mul_assoc, coeff_X_mul]
     rw [show k + 1 + s = k + (s + 1) by ring]
 
 private lemma Y_Phi_mul (s : ℕ) (q : Polynomial (Polynomial ℚ)) : Y s (Phi * q) = Y (s + 1) q := by
@@ -52,12 +55,12 @@ private lemma Y_Phi_mul (s : ℕ) (q : Polynomial (Polynomial ℚ)) : Y s (Phi *
   rw [show q * Phi ^ (m + (s + 1)) = Phi * q * Phi ^ (m + s) by ring]
 
 private lemma Y_X2 (s : ℕ) (q : Polynomial (Polynomial ℚ)) :
-    Y s (Polynomial.X * (Polynomial.X * q)) =
+    Y s (X * (X * q)) =
       PowerSeries.X * (PowerSeries.X * Y (s + 2) q) := by
   rw [Y_X_mul, Y_X_mul]
 
 private lemma Y_X3 (s : ℕ) (q : Polynomial (Polynomial ℚ)) :
-    Y s (Polynomial.X * (Polynomial.X * (Polynomial.X * q))) =
+    Y s (X * (X * (X * q))) =
       PowerSeries.X * (PowerSeries.X * (PowerSeries.X * Y (s + 3) q)) := by
   rw [Y_X_mul, Y_X2]
 
@@ -67,9 +70,9 @@ private def IsRec (F : ℕ → PowerSeries (Polynomial ℚ)) : Prop :=
 
 private lemma Y_rec (q : Polynomial (Polynomial ℚ)) : IsRec (fun s => Y s q) := by
   intro s
-  have h : Phi * q = q + Polynomial.C ca * (Polynomial.X * q) +
-      Polynomial.C cb * (Polynomial.X * (Polynomial.X * q)) +
-      Polynomial.C cc * (Polynomial.X * (Polynomial.X * (Polynomial.X * q))) := by
+  have h : Phi * q = q + C ca * (X * q) +
+      C cb * (X * (X * q)) +
+      C cc * (X * (X * (X * q))) := by
     rw [Phi]; ring
   have h2 := Y_Phi_mul s q
   rw [h, Y_add, Y_add, Y_add, Y_C_mul, Y_C_mul, Y_C_mul, Y_X_mul, Y_X2, Y_X3] at h2
@@ -129,12 +132,12 @@ private lemma Qs_zero : Qs 0 = 1 := by
   rcases m with _ | k
   · simp [Qs, Y]
   · rw [Qs, map_sub, PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_one,
-      if_neg (Nat.succ_ne_zero k)]
+      if_neg (succ_ne_zero k)]
     simp only [Y, PowerSeries.coeff_mk, one_mul, add_zero]
-    have hd := Polynomial.coeff_derivative (Phi ^ (k + 1)) k
-    rw [Polynomial.derivative_pow_succ, derivative_Phi, mul_assoc,
-      Polynomial.coeff_C_mul] at hd
-    have hk : ((k : Polynomial ℚ) + 1) ≠ 0 := Nat.cast_add_one_ne_zero k
+    have hd := coeff_derivative (Phi ^ (k + 1)) k
+    rw [derivative_pow_succ, derivative_Phi, mul_assoc,
+      coeff_C_mul] at hd
+    have hk : ((k : Polynomial ℚ) + 1) ≠ 0 := cast_add_one_ne_zero k
     apply sub_eq_zero.mpr
     apply mul_left_cancel₀ hk
     rw [mul_comm dPhi (Phi ^ k)]
@@ -166,8 +169,8 @@ private lemma Y_eq (s : ℕ) : Y s 1 = Gser * Bser ^ s := by
 private lemma Y_dPhi (s : ℕ) : Y s dPhi = PowerSeries.C ca * Y s 1 +
     PowerSeries.C (2 * cb) * (PowerSeries.X * Y (s + 1) 1) +
     PowerSeries.C (3 * cc) * (PowerSeries.X * (PowerSeries.X * Y (s + 2) 1)) := by
-  have h : dPhi = Polynomial.C ca * 1 + Polynomial.C (2 * cb) * (Polynomial.X * 1) +
-      Polynomial.C (3 * cc) * (Polynomial.X * (Polynomial.X * 1)) := by
+  have h : dPhi = C ca * 1 + C (2 * cb) * (X * 1) +
+      C (3 * cc) * (X * (X * 1)) := by
     rw [dPhi]; ring
   rw [h, Y_add, Y_add, Y_C_mul, Y_C_mul, Y_C_mul, Y_X_mul, Y_X2]
 
@@ -217,51 +220,51 @@ private lemma th_B : th Bser = (Gser - 1) * Bser := by
 /-! explicit coefficients -/
 
 private lemma L_pow_coeff (M j : ℕ) :
-    ((1 + Polynomial.C Polynomial.X * Polynomial.X : Polynomial (Polynomial ℚ)) ^ M).coeff j =
-      Polynomial.C ((M.choose j : ℕ) : ℚ) * Polynomial.X ^ j := by
+    ((1 + C X * X : Polynomial (Polynomial ℚ)) ^ M).coeff j =
+      C ((M.choose j : ℕ) : ℚ) * X ^ j := by
   induction M generalizing j with
   | zero =>
     rcases j with _ | j
     · simp
-    · simp [Polynomial.coeff_one]
+    · simp [coeff_one]
   | succ M ih =>
-    rw [pow_succ, show ((1 + Polynomial.C Polynomial.X * Polynomial.X :
-        Polynomial (Polynomial ℚ)) ^ M) * (1 + Polynomial.C Polynomial.X * Polynomial.X) =
-        (1 + Polynomial.C Polynomial.X * Polynomial.X) ^ M + Polynomial.C Polynomial.X *
-        (Polynomial.X * (1 + Polynomial.C Polynomial.X * Polynomial.X) ^ M) by ring]
+    rw [pow_succ, show ((1 + C X * X :
+        Polynomial (Polynomial ℚ)) ^ M) * (1 + C X * X) =
+        (1 + C X * X) ^ M + C X *
+        (X * (1 + C X * X) ^ M) by ring]
     rcases j with _ | j
-    · rw [Polynomial.coeff_add, Polynomial.coeff_C_mul, Polynomial.coeff_X_mul_zero, ih]
+    · rw [coeff_add, coeff_C_mul, coeff_X_mul_zero, ih]
       simp
-    · rw [Polynomial.coeff_add, Polynomial.coeff_C_mul, Polynomial.coeff_X_mul, ih, ih,
-        Nat.choose_succ_succ']
+    · rw [coeff_add, coeff_C_mul, coeff_X_mul, ih, ih,
+        choose_succ_succ']
       push_cast
       simp only [map_add]
       ring
 
-private lemma Phi_eq : Phi = (Polynomial.X + (1 + Polynomial.C Polynomial.X * Polynomial.X)) *
-    (1 + Polynomial.C Polynomial.X * Polynomial.X) ^ 2 := by
+private lemma Phi_eq : Phi = (X + (1 + C X * X)) *
+    (1 + C X * X) ^ 2 := by
   simp only [Phi, ca, cb, cc, map_add, map_mul, map_pow, map_one, map_ofNat]
   ring
 
 private lemma Phi_pow_coeff (N m : ℕ) : (Phi ^ N).coeff m =
     ∑ i ∈ range (N + 1), ((N.choose i : ℕ) : Polynomial ℚ) *
-      (if i ≤ m then Polynomial.C (((3 * N - i).choose (m - i) : ℕ) : ℚ) * Polynomial.X ^ (m - i)
+      (if i ≤ m then C (((3 * N - i).choose (m - i) : ℕ) : ℚ) * X ^ (m - i)
         else 0) := by
-  rw [Phi_eq, mul_pow, add_pow, Finset.sum_mul, Polynomial.finsetSum_coeff]
+  rw [Phi_eq, mul_pow, add_pow, Finset.sum_mul, finsetSum_coeff]
   refine Finset.sum_congr rfl (fun i hi => ?_)
   have hiN : i ≤ N := by simp only [Finset.mem_range] at hi; omega
-  have hp : (1 + Polynomial.C Polynomial.X * Polynomial.X : Polynomial (Polynomial ℚ)) ^ (N - i) *
-      ((1 + Polynomial.C Polynomial.X * Polynomial.X) ^ 2) ^ N =
-      (1 + Polynomial.C Polynomial.X * Polynomial.X) ^ (3 * N - i) := by
+  have hp : (1 + C X * X : Polynomial (Polynomial ℚ)) ^ (N - i) *
+      ((1 + C X * X) ^ 2) ^ N =
+      (1 + C X * X) ^ (3 * N - i) := by
     rw [← pow_mul, ← pow_add]; congr 1; omega
-  rw [show (Polynomial.X : Polynomial (Polynomial ℚ)) ^ i *
-      (1 + Polynomial.C Polynomial.X * Polynomial.X) ^ (N - i) * ((N.choose i : ℕ) : Polynomial (Polynomial ℚ)) *
-      ((1 + Polynomial.C Polynomial.X * Polynomial.X) ^ 2) ^ N =
-      Polynomial.C ((N.choose i : ℕ) : Polynomial ℚ) * (Polynomial.X ^ i *
-      ((1 + Polynomial.C Polynomial.X * Polynomial.X) ^ (N - i) *
-      ((1 + Polynomial.C Polynomial.X * Polynomial.X) ^ 2) ^ N)) by
-    rw [← Polynomial.C_eq_natCast]; ring]
-  rw [hp, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow_mul']
+  rw [show (X : Polynomial (Polynomial ℚ)) ^ i *
+      (1 + C X * X) ^ (N - i) * ((N.choose i : ℕ) : Polynomial (Polynomial ℚ)) *
+      ((1 + C X * X) ^ 2) ^ N =
+      C ((N.choose i : ℕ) : Polynomial ℚ) * (X ^ i *
+      ((1 + C X * X) ^ (N - i) *
+      ((1 + C X * X) ^ 2) ^ N)) by
+    rw [← C_eq_natCast]; ring]
+  rw [hp, coeff_C_mul, coeff_X_pow_mul']
   split_ifs with h
   · rw [L_pow_coeff]
   · rfl
@@ -276,15 +279,15 @@ private lemma R_eq (n : ℕ) : (Phi ^ n).coeff n = OMA.S_oeis_a370258.R n := by
   · intro a ha
     simp only [Finset.mem_range] at ha
     have h1 : a ≤ n := by omega
-    rw [if_pos h1, Nat.choose_symm h1, show 2 * n + (n - a) = 3 * n - a by omega]
-    simp only [Nat.cast_mul, map_mul, map_natCast]
+    rw [if_pos h1, choose_symm h1, show 2 * n + (n - a) = 3 * n - a by omega]
+    simp only [cast_mul, map_mul, map_natCast]
     ring
 
 private lemma cancelC (m : ℕ) (x : ℚ) :
-    ((m : Polynomial ℚ) + 1) * Polynomial.C (x / ((m + 1 : ℕ) : ℚ)) = Polynomial.C x := by
-  rw [show ((m : Polynomial ℚ) + 1) = Polynomial.C ((m : ℚ) + 1) by simp, ← map_mul]
+    ((m : Polynomial ℚ) + 1) * C (x / ((m + 1 : ℕ) : ℚ)) = C x := by
+  rw [show ((m : Polynomial ℚ) + 1) = C ((m : ℚ) + 1) by simp, ← map_mul]
   congr 1
-  have : ((m : ℚ) + 1) ≠ 0 := Nat.cast_add_one_ne_zero m
+  have : ((m : ℚ) + 1) ≠ 0 := cast_add_one_ne_zero m
   push_cast
   field_simp
 
@@ -297,10 +300,10 @@ private lemma Icc_sum (n : ℕ) (f : ℕ → Polynomial ℚ) :
 private lemma Bstmt_eq (m : ℕ) :
     (Phi ^ (m + 1)).coeff m = ((m : Polynomial ℚ) + 1) * OMA.S_oeis_a370258.B m := by
   have hB : OMA.S_oeis_a370258.B m = ∑ k ∈ Finset.Icc 1 (m + 1),
-      Polynomial.C (OMA.S_oeis_a370258.T102537 (m + 1) k) * Polynomial.X ^ (k - 1) := by
+      C (OMA.S_oeis_a370258.T102537 (m + 1) k) * X ^ (k - 1) := by
     rcases m with _ | m
     · simp [OMA.S_oeis_a370258.B, OMA.S_oeis_a370258.T102537]
-    · rw [OMA.S_oeis_a370258.B, if_neg (Nat.succ_ne_zero m)]
+    · rw [OMA.S_oeis_a370258.B, if_neg (succ_ne_zero m)]
   rw [hB, Finset.mul_sum, Phi_pow_coeff, Finset.sum_range_succ,
     if_neg (by omega : ¬ (m + 1 ≤ m)), mul_zero, add_zero]
   refine Finset.sum_nbij' (fun x => m + 1 - x) (fun x => m + 1 - x) ?_ ?_ ?_ ?_ ?_
@@ -312,23 +315,23 @@ private lemma Bstmt_eq (m : ℕ) :
     simp only [Finset.mem_range] at ha
     have h1 : a ≤ m := by omega
     rw [if_pos h1, OMA.S_oeis_a370258.T102537, ← mul_assoc ((m : Polynomial ℚ) + 1), cancelC,
-      Nat.choose_symm (by omega : a ≤ m + 1),
+      choose_symm (by omega : a ≤ m + 1),
       show 2 * (m + 1) + (m + 1 - a) = 3 * (m + 1) - a by omega,
       show m + 1 - a - 1 = m - a by omega]
-    simp only [Nat.cast_mul, map_mul, map_natCast]
+    simp only [cast_mul, map_mul, map_natCast]
     ring
 
 private lemma coeff_Bser (m : ℕ) : PowerSeries.coeff m Bser = OMA.S_oeis_a370258.B m := by
-  have hk : ((m : Polynomial ℚ) + 1) ≠ 0 := Nat.cast_add_one_ne_zero m
+  have hk : ((m : Polynomial ℚ) + 1) ≠ 0 := cast_add_one_ne_zero m
   apply mul_left_cancel₀ hk
   rw [← Bstmt_eq]
   rcases m with _ | k
   · simp [Bser, Qs, Y]
   · rw [Bser, Qs, map_sub, PowerSeries.coeff_succ_X_mul]
     simp only [Y, PowerSeries.coeff_mk, one_mul]
-    have hd := Polynomial.coeff_derivative (Phi ^ (k + 1 + 1)) k
-    rw [Polynomial.derivative_pow_succ, derivative_Phi, mul_assoc,
-      Polynomial.coeff_C_mul] at hd
+    have hd := coeff_derivative (Phi ^ (k + 1 + 1)) k
+    rw [derivative_pow_succ, derivative_Phi, mul_assoc,
+      coeff_C_mul] at hd
     rw [show k + 1 + 1 = k + (1 + 1) by ring, show k + 1 = k + 1 by rfl] at hd ⊢
     rw [mul_comm dPhi]
     push_cast at hd ⊢
@@ -336,7 +339,7 @@ private lemma coeff_Bser (m : ℕ) : PowerSeries.coeff m Bser = OMA.S_oeis_a3702
 
 private lemma coeff_G1 (k : ℕ) :
     PowerSeries.coeff (k + 1) (Gser - 1) = OMA.S_oeis_a370258.R (k + 1) := by
-  rw [map_sub, PowerSeries.coeff_one, if_neg (Nat.succ_ne_zero k), sub_zero, Gser]
+  rw [map_sub, PowerSeries.coeff_one, if_neg (succ_ne_zero k), sub_zero, Gser]
   simp only [Y, PowerSeries.coeff_mk, one_mul, add_zero]
   exact R_eq (k + 1)
 

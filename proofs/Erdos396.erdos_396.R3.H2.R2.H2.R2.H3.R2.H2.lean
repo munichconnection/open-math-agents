@@ -37,24 +37,6 @@ theorem digit_dvd (n p r : ℕ) (hp : p.Prime) (h : p ≤ 2 * ((n / p ^ r) % p))
   generalize n % p ^ r = C
   omega
 
-theorem div_carry_dvd (n p j : ℕ) (hp : p.Prime) (hj : 1 ≤ j)
-    (h : 2 * (n / p ^ j) < (2 * n) / p ^ j) : p ∣ n.centralBinom := by
-  apply carry_dvd n p j hp hj
-  have hd := Nat.add_div (a := n) (b := n) (pow_pos hp.pos j)
-  rw [two_mul n] at h
-  split_ifs at hd with hc
-  · omega
-  · omega
-
-theorem desc_zero (m p : ℕ) (hm : 9 ≤ m) (hp : p.Prime) (hmp : m < p) :
-    (m.descFactorial 9).factorization p = 0 := by
-  apply Nat.factorization_eq_zero_of_not_dvd
-  intro hd
-  have h1 : m.descFactorial 9 ∣ m.factorial :=
-    ⟨(m - 9).factorial, by rw [← Nat.factorial_mul_descFactorial hm, mul_comm]⟩
-  have := (hp.dvd_factorial).mp (hd.trans h1)
-  omega
-
 end LB396
 
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R3_H2_R2_H2_R2_H3_R2.H2 :=

@@ -7,27 +7,6 @@ namespace OMA.S_oeis_a377112
 
 /-! ### The link with real numbers (a control on the definition) -/
 
-theorem coeffs_real (n : ℕ) :
-    (2 + Real.sqrt 2 + Real.sqrt 3) ^ n = (coeffs n).1 + (coeffs n).2.1 * Real.sqrt 2 +
-      (coeffs n).2.2.1 * Real.sqrt 3 + (coeffs n).2.2.2 * Real.sqrt 6 := by
-  have h2 : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
-  have h3 : Real.sqrt 3 * Real.sqrt 3 = 3 := Real.mul_self_sqrt (by norm_num)
-  have h6 : Real.sqrt 6 = Real.sqrt 2 * Real.sqrt 3 := by
-    rw [← Real.sqrt_mul (by norm_num)]; norm_num
-  induction n with
-  | zero => simp [coeffs]
-  | succ n ih =>
-    rw [pow_succ, ih]
-    simp only [coeffs, step]
-    push_cast
-    rw [h6]
-    linear_combination (((coeffs n).2.1 : ℝ) + ((coeffs n).2.2.2 : ℝ) * Real.sqrt 3) * h2 +
-      (((coeffs n).2.2.1 : ℝ) + ((coeffs n).2.2.2 : ℝ) * Real.sqrt 2) * h3
-
-theorem control_terms : (List.range 6).map a = [0, 0, 2, 12, 68, 360] := by decide
-
-/-! ### Reduction modulo p -/
-
 /-- The same linear map over `ZMod p`. -/
 def stepZ (p : ℕ) (v : ZMod p × ZMod p × ZMod p × ZMod p) : ZMod p × ZMod p × ZMod p × ZMod p :=
   (2 * v.1 + 2 * v.2.1 + 3 * v.2.2.1,

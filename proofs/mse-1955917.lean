@@ -50,28 +50,12 @@ private lemma scalarShape (L : ℝ) (hL : 0 < L) :
 
 private lemma twiceMulLogLeSqSubOne (c : ℝ) (hc : 1 ≤ c) :
     2 * (c * log c) ≤ c ^ 2 - 1 := by
-  let f : ℝ → ℝ := fun y => y ^ 2 - 1 - 2 * (y * log y)
-  have hderiv (y : ℝ) (hy : 0 < y) :
-      HasDerivAt f (2 * y - 2 * (log y + 1)) y := by
-    simpa [f, Pi.sub_def] using
-      (((hasDerivAt_id y).pow 2).sub_const 1).sub
-        ((hasDerivAt_mul_log hy.ne').const_mul 2)
-  have hcont : Continuous f :=
-    ((continuous_id.pow 2).sub continuous_const).sub
-      (continuous_const.mul continuous_mul_log)
-  have hmon : MonotoneOn f (Set.Ici 1) := by
-    refine monotoneOn_of_deriv_nonneg (convex_Ici _) hcont.continuousOn ?_ ?_
-    · intro y hy
-      have hy' : 1 ≤ y := interior_subset hy
-      exact (hderiv y (zero_lt_one.trans_le hy')).differentiableAt.differentiableWithinAt
-    · intro y hy
-      have hy' : 1 ≤ y := interior_subset hy
-      have hy0 : 0 < y := zero_lt_one.trans_le hy'
-      rw [(hderiv y hy0).deriv]
-      linarith [log_le_sub_one_of_pos hy0]
-  have h := hmon (Set.mem_Ici.mpr (le_refl (1 : ℝ))) (Set.mem_Ici.mpr hc) hc
-  simp [f] at h
-  linarith
+  have hc' : 0 < c := zero_lt_one.trans_le hc
+  have h := self_le_sinh_iff.mpr (log_nonneg hc)
+  rw [sinh_log hc'] at h
+  have hm := mul_le_mul_of_nonneg_left h hc'.le
+  have hi : c * c⁻¹ = 1 := mul_inv_cancel₀ hc'.ne'
+  nlinarith only [hm, hi]
 
 private lemma pairBound
     (x c t : ℝ) (hx : 0 < x) (hc : 0 < c) (ht : 0 < t) (htx : t ≤ 2 * x)
@@ -227,15 +211,8 @@ private theorem normalized_bound (a b c : ℝ) (ha : 0 < a) (hb : 0 < b) (hc : 0
   have hab := pair_step a b c ha hb hc h
   have hbc := pair_step b c a hb hc ha (by linarith)
   have hca := pair_step c a b hc ha hb (by linarith)
-  have hsum :
-      (exp (logMean2 a b) + exp (logMean2 b c) + exp (logMean2 c a) - 3) *
-        (a + b + c - 1) ≤ 0 := by
-    calc
-      _ = (exp (logMean2 a b) - 1) * (a + b + c - 1) +
-          (exp (logMean2 b c) - 1) * (b + c + a - 1) +
-          (exp (logMean2 c a) - 1) * (c + a + b - 1) := by ring
-      _ ≤ 0 := by linarith
-  exact sub_nonpos.mp (nonpos_of_mul_nonpos_left hsum hs)
+  refine sub_nonpos.mp (nonpos_of_mul_nonpos_left ?_ hs)
+  nlinarith only [hab, hbc, hca, h]
 
 theorem weighted_bound (a b c : ℝ) (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) :
     3 * (a ^ a * b ^ b * c ^ c) ^ (1 / (a + b + c)) ≥

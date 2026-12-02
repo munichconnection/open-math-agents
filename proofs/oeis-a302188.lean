@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a302188
+-- oeis-a302188: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 namespace OMA.S_oeis_a302188
 
@@ -11,12 +13,6 @@ namespace OMA.S_oeis_a302188
 def bin1 : ℕ → ℤ → ℤ
   | 0, u => if u = 0 then 1 else 0
   | k + 1, u => bin1 k (u + 1) + bin1 k (u - 1)
-
-lemma bin1_neg : ∀ (k : ℕ) (u : ℤ), bin1 k (-u) = bin1 k u
-  | 0, u => by simp [bin1]
-  | k + 1, u => by
-    rw [bin1, bin1, show -u + 1 = -(u - 1) by ring, show -u - 1 = -(u + 1) by ring, bin1_neg k, bin1_neg k,
-      add_comm]
 
 lemma bin1_high : ∀ (k q : ℕ), bin1 k (k + 2 * q + 2) = 0
   | 0, q => by
@@ -54,54 +50,13 @@ lemma bin1_odd : ∀ (k : ℕ) (j : ℤ), bin1 k (k - 2 * j - 1) = 0
 x + y and x - y they are two independent ±1 walks. -/
 def P (k : ℕ) (h y : ℤ) : ℤ := bin1 k (h + y) * bin1 k (h - y)
 
-lemma P_succ (k : ℕ) (h y : ℤ) :
-    P (k + 1) h y = P k (h + 1) y + P k (h - 1) y + P k h (y + 1) + P k h (y - 1) := by
-  simp only [P, bin1]
-  rw [show h + 1 + y = h + y + 1 by ring, show h + 1 - y = h - y + 1 by ring,
-    show h - 1 + y = h + y - 1 by ring, show h - 1 - y = h - y - 1 by ring,
-    show h + (y + 1) = h + y + 1 by ring, show h - (y + 1) = h - y - 1 by ring,
-    show h + (y - 1) = h + y - 1 by ring, show h - (y - 1) = h - y + 1 by ring]
-  ring
-
 /-- The walks from (h, y) that keep x ≥ 0, by reflection in x = -1. -/
 def AB (k : ℕ) (h y : ℤ) : ℤ := P k h y - P k (h + 2) y
-
-lemma AB_succ (k : ℕ) (h y : ℤ) :
-    AB (k + 1) h y = AB k (h + 1) y + AB k (h - 1) y + AB k h (y + 1) + AB k h (y - 1) := by
-  simp only [AB, P_succ]
-  rw [show h + 2 + 1 = h + 1 + 2 by ring, show h + 2 - 1 = h + 1 by ring, show h - 1 + 2 = h + 1 by ring]
-  ring
-
-lemma AB_neg_one (k : ℕ) (y : ℤ) : AB k (-1) y = 0 := by
-  simp only [AB, P]
-  rw [show (-1 : ℤ) + y = -(1 - y) by ring, show (-1 : ℤ) - y = -(1 + y) by ring, bin1_neg, bin1_neg,
-    show (-1 : ℤ) + 2 = 1 by norm_num]
-  ring
 
 /-! ### Back to the origin: only even lengths of the x, y part -/
 
 /-- The 2D walks of type ab of length 2i: C(2i, i)^2 - C(2i, i+1)^2 = Cat(i) C(2i+1, i). -/
 def w (i : ℕ) : ℤ := ((2 * i).choose i : ℤ) ^ 2 - ((2 * i).choose (i + 1) : ℤ) ^ 2
-
-lemma AB_even (i : ℕ) : AB (2 * i) 0 0 = w i := by
-  have h0 : bin1 (2 * i) 0 = (2 * i).choose i := by
-    have := bin1_choose (2 * i) i
-    rwa [show ((2 * i : ℕ) : ℤ) - 2 * (i : ℤ) = 0 by push_cast; ring] at this
-  have h2 : bin1 (2 * i) 2 = (2 * i).choose (i + 1) := by
-    have := bin1_choose (2 * i) (i + 1)
-    rwa [show ((2 * i : ℕ) : ℤ) - 2 * ((i + 1 : ℕ) : ℤ) = -2 by push_cast; ring, bin1_neg] at this
-  simp only [AB, P, w, add_zero, sub_zero, zero_add, h0, h2]
-  ring
-
-lemma AB_odd (i : ℕ) : AB (2 * i + 1) 0 0 = 0 := by
-  have h0 : bin1 (2 * i + 1) 0 = 0 := by
-    have := bin1_odd (2 * i + 1) i
-    rwa [show ((2 * i + 1 : ℕ) : ℤ) - 2 * (i : ℤ) - 1 = 0 by push_cast; ring] at this
-  have h2 : bin1 (2 * i + 1) 2 = 0 := by
-    have := bin1_odd (2 * i + 1) (i - 1)
-    rwa [show ((2 * i + 1 : ℕ) : ℤ) - 2 * ((i : ℤ) - 1) - 1 = 2 by push_cast; ring] at this
-  simp only [AB, P, add_zero, sub_zero, zero_add, h0, h2]
-  ring
 
 lemma sum_even (g : ℕ → ℤ) (hg : ∀ i, g (2 * i + 1) = 0) :
     ∀ N : ℕ, ∑ k ∈ Finset.range (2 * N), g k = ∑ i ∈ Finset.range N, g (2 * i)
@@ -581,20 +536,6 @@ theorem conjecture :
   simp only [Lm, c0, c1, c2, c3, c4] at h
   push_cast
   linear_combination h
-
-/-- Controls: the entry's data a(0..25). -/
-theorem controls :
-    a 0 = 1 ∧ a 1 = 3 ∧ a 2 = 12 ∧ a 3 = 53 ∧ a 4 = 252 ∧ a 5 = 1252 ∧ a 6 = 6416 ∧ a 7 = 33609 ∧ a
-    8 = 178996 ∧ a 9 = 965660 ∧ a 10 = 5263728 ∧ a 11 = 28936404 ∧ a 12 = 160204336 ∧ a 13 =
-    892313424 ∧ a 14 = 4995832640 ∧ a 15 = 28096475977 ∧ a 16 = 158638993476 ∧ a 17 = 898844200524 ∧
-    a 18 = 5108695394096 ∧ a 19 = 29117034808980 ∧ a 20 = 166370716319088 ∧ a 21 = 952789631705104 ∧
-    a 22 = 5467881256289856 ∧ a 23 = 31438798094242244 ∧ a 24 = 181079794531199440 ∧ a 25 =
-    1044651995141484912 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-  ?_, ?_, ?_, ?_⟩
-  all_goals
-    rw [← Int.natCast_inj, a_eq_S]
-    decide +kernel
 
 end OMA.S_oeis_a302188
 

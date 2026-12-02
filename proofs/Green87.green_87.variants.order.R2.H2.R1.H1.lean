@@ -207,45 +207,6 @@ end EFG
 
 namespace Green87Blocks
 open Finset
-/-- Multiplicity-vector form of the deterministic cut in EFG (5.2). The lengths
-in s contribute an interval; outside s the multiplicities remain distinct choices. -/
-theorem cut_bound {k : ℕ} (a : Fin k → ℕ) (s : Finset (Fin k)) :
-    (univ.image (fun b : (j : Fin k) → Fin (a j+1) ↦
-        ∑ j, (j.val+1)*(b j).val)).card ≤
-    (1 + ∑ j ∈ s, (j.val+1)*a j) * ∏ j ∈ sᶜ, (a j+1) := by
-  classical
-  let B := (j : ↥sᶜ) → Fin (a j.val+1)
-  let T := (range (1 + ∑ j ∈ s, (j.val+1)*a j)) ×ˢ (univ : Finset B)
-  let F (p : ℕ × B) := p.1 + ∑ j : ↥sᶜ, (j.val.val+1)*(p.2 j).val
-  have hs : (univ.image (fun b : (j : Fin k) → Fin (a j+1) ↦
-        ∑ j, (j.val+1)*(b j).val)) ⊆ T.image F := by
-    intro z hz
-    obtain ⟨b,_,rfl⟩ := mem_image.mp hz
-    refine mem_image.mpr ⟨(∑ j ∈ s, (j.val+1)*(b j).val, fun j ↦ b j.val), ?_, ?_⟩
-    · apply mem_product.mpr
-      refine ⟨mem_range.mpr ?_, mem_univ _⟩
-      have h := sum_le_sum (s:=s) (fun j _ ↦ Nat.mul_le_mul_left (j.val+1) (Nat.le_of_lt_succ (b j).isLt))
-      omega
-    · dsimp [F]
-      rw [Finset.sum_attach sᶜ (fun j ↦ (j.val+1)*(b j).val), Finset.sum_add_sum_compl]
-  calc
-    _ ≤ (T.image F).card := card_le_card hs
-    _ ≤ T.card := card_image_le
-    _ = _ := by
-      simp [T,B,Fintype.card_pi]
-      exact Finset.prod_attach sᶜ (fun j ↦ a j+1)
-
-theorem cut_bound_pow {k : ℕ} (a : Fin k → ℕ) (s : Finset (Fin k)) :
-    (univ.image (fun b : (j : Fin k) → Fin (a j+1) ↦
-        ∑ j, (j.val+1)*(b j).val)).card ≤
-    (1 + ∑ j ∈ s, (j.val+1)*a j) * 2^(∑ j ∈ sᶜ, a j) := by
-  refine (cut_bound a s).trans (Nat.mul_le_mul_left _ ?_)
-  rw [← prod_pow_eq_pow_sum]
-  apply prod_le_prod'
-  intro j _
-  induction a j with
-  | zero => simp
-  | succ n ih => rw [pow_succ]; omega
 end Green87Blocks
 
 namespace Green87Blocks
@@ -1734,20 +1695,6 @@ theorem large_tail (k : ℕ) (hk : 0 < k) :
     exp 8 * (k:ℝ)^8 * (k:ℝ)^12 = exp 8 * (k:ℝ)^20 := by ring
     _ ≤ _ := by gcongr
 
-theorem finite_upper (k : ℕ) (hk : 0 < k) :
-    EFG.E k ≤ exp 1 / ((k:ℝ)+1) *
-      ((∑ r ∈ range (cutoff k), (2*H k)^r * U k r) + exp 8 / (k:ℝ)^12) := by
-  have hH := H_pos hk
-  have hn : 0 ≤ ∑' r : ℕ, (2*H k)^r * U k r := tsum_nonneg fun r ↦ mul_nonneg (by positivity) (U_nonneg k r)
-  have he : exp (-H k) ≤ ((k:ℝ)+1)⁻¹ := by
-    rw [exp_neg]; apply inv_anti₀ (by positivity)
-    rw [← Real.log_le_iff_le_exp (by positivity)]
-    simpa [H] using log_add_one_le_harmonic k
-  apply (eq54 k hk).trans
-  rw [div_eq_mul_inv]
-  apply mul_le_mul (mul_le_mul_of_nonneg_left he (by positivity)) _ hn (by positivity)
-  rw [← (simplex_summable k hk).sum_add_tsum_nat_add (cutoff k)]
-  exact add_le_add le_rfl (large_tail k hk)
 end
 end Green87Upper
 
@@ -1868,14 +1815,6 @@ theorem kernel_major (m q : ℕ) (t : ℝ) (h1 : 4/3 ≤ t) (h2 : t ≤ 3/2) :
       (2:ℝ)^m = ((2/t)^m*t^m) * 1 := by simp [he]
       _ ≤ ((2/t)^m*t^m) * (((3/4)*t)^b) := by gcongr; exact one_le_pow₀ hbase
       _ = _ := by rw [mul_pow,pow_add]; ring
-
-theorem poisson_change (x t : ℝ) (q : ℕ) :
-    t^q * wt x q = exp ((t-1)*x) * wt (t*x) q := by
-  simp only [wt,mul_pow]
-  rw [show exp ((t-1)*x) * (exp (-(t*x)) * ((t^q*x^q)/q.factorial)) =
-      (exp ((t-1)*x)*exp (-(t*x))) * ((t^q*x^q)/q.factorial) by ring, ← exp_add,
-      show (t-1)*x+ -(t*x) = -x by ring]
-  ring
 
 end EFG
 
@@ -2003,192 +1942,16 @@ end Green87Ford
 
 namespace Green87Ford
 open Real EFG Green87Upper
-theorem dyadic_power {D : ℝ} (hd : 0 ≤ D) (hf : Ford D) (m : ℕ) :
-    (1+log ((2:ℝ)^m))*sqrt (1+log ((2:ℝ)^m))*E (2^m) ≤
-    (4*(2*D*B+4*exp 8)*exp (1/log 2)) * ((2:ℝ)^m)^(1-delta) := by
-  have hl : 0 < log 2 := log_pos (by norm_num)
-  let t := 1 / log 2
-  have h1 : 4/3 ≤ t := by dsimp [t]; apply (le_div_iff₀ hl).mpr; linarith [Real.log_two_lt_d9]
-  have h2 : t ≤ 3/2 := by dsimp [t]; apply (div_le_iff₀ hl).mpr; linarith [Real.log_two_gt_d9]
-  have ht : 0 < t := by linarith
-  have h := harmonic_le_one_add_log (2^m)
-  push_cast at h
-  have he : log (2/t)/log 2 + (t-1) = 1-delta := by
-    dsimp [delta,t]
-    rw [Real.log_div (by norm_num) (by positivity), Real.log_div (by norm_num) hl.ne', Real.log_one]
-    field_simp
-    ring
-  let x := H (2^m)
-  have hk : 0 < 2^m := by positivity
-  have hx := H_pos hk
-  have hx1 : 1 ≤ x := by exact (by norm_num [H,harmonic] : (1:ℝ) ≤ H 1).trans (H_mono hk)
-  have hh := log_add_one_le_harmonic (2^m)
-  push_cast at hh
-  have hlx : log ((2:ℝ)^m) ≤ x := (log_le_log (by positivity) (by linarith : (2:ℝ)^m ≤ 2^m+1)).trans hh
-  have hfac : 1+log ((2:ℝ)^m) ≤ 2*(t*x) := by nlinarith
-  have hln : 0 ≤ 1+log ((2:ℝ)^m) := by linarith [Real.log_nonneg (one_le_pow₀ (by norm_num : (1:ℝ) ≤ 2) (n:=m))]
-  have hs : sqrt (1+log ((2:ℝ)^m)) ≤ 2*sqrt (t*x) := by nlinarith [sq_sqrt hln,sq_sqrt (mul_nonneg ht.le hx.le),sqrt_nonneg (t*x),sqrt_nonneg (1+log ((2:ℝ)^m))]
-  let A := 2*D*B+4*exp 8
-  have hB : 0 ≤ B := by unfold B; apply mul_nonneg (by norm_num); apply tsum_nonneg; intro n; unfold G; positivity
-  have hA : 0 ≤ A := by dsimp [A]; positivity
-  have hE := zero_le_one.trans (mass_bounds (2^m)).2.1
-  have hp : (2/t)^m = exp ((m:ℝ)*log (2/t)) := by rw [exp_nat_mul,exp_log (by positivity)]
-  have hhx : x ≤ 1+log ((2:ℝ)^m) := h
-  calc
-    _ ≤ (2*(t*x))*(2*sqrt (t*x))*E (2^m) := by gcongr
-    _ = 4*((t*x)*sqrt (t*x)*E (2^m)) := by ring
-    _ ≤ 4*(exp 1*A*((2/t)^m*exp ((t-1)*x))) := by exact mul_le_mul_of_nonneg_left (dyadic hd hf m) (by norm_num)
-    _ ≤ 4*(exp 1*A*((2/t)^m*exp ((t-1)*(1+log ((2:ℝ)^m))))) := by gcongr <;> linarith
-    _ = _ := by
-      rw [←he,hp,rpow_def_of_pos (by positivity),log_pow]
-      have he2 : exp 1*(exp ((m:ℝ)*log (2/t))*exp ((t-1)*(1+m*log 2))) =
-          exp t * exp ((m:ℝ)*log 2*(log (2/t)/log 2+(t-1))) := by
-        rw [←exp_add,←exp_add,←exp_add]; congr 1; field_simp; ring
-      dsimp [A]; linear_combination 4*(2*D*B+4*exp 8)*he2
-
-theorem all_power {D : ℝ} (hd0 : 0 ≤ D) (hf : Ford D) (k : ℕ) (hk : 0 < k) :
-    (1+log k)*sqrt (1+log k)*E k ≤ (32*(2*D*B+4*exp 8)*exp (1/log 2)) * (k:ℝ)^(1-delta) := by
-  let m := Nat.log 2 k
-  let d := 2^m
-  have hd : 0 < d := by dsimp [d]; positivity
-  have hd' : 0 < (d:ℝ) := by exact_mod_cast hd
-  have hk' : 0 < (k:ℝ) := by exact_mod_cast hk
-  have hdk : d ≤ k := Nat.pow_log_le_self 2 hk.ne'
-  have hkd : k ≤ 2*d := by
-    have := Nat.lt_pow_succ_log_self (by decide : 1 < 2) k
-    simpa [d,m,pow_succ,Nat.mul_comm] using this.le
-  have hh : (k:ℝ) ≤ 2*(d:ℝ) := by exact_mod_cast hkd
-  have hr := (div_le_div_iff₀ hk' hd').mp (scale_ratio hd hdk)
-  have hE : 0 ≤ E d := le_trans zero_le_one (mass_bounds d).2.1
-  have ha : E k ≤ 2 * E d := by
-    apply (mul_le_mul_iff_left₀ hd').mp
-    nlinarith [mul_le_mul_of_nonneg_left hh hE]
-  have hb : (1+log d)*sqrt (1+log d) * E d ≤ (4*(2*D*B+4*exp 8)*exp (1/log 2)) * (d:ℝ)^(1-delta) := by
-    simpa [d] using dyadic_power hd0 hf m
-  have hlog := Real.log_le_log hk' hh
-  rw [Real.log_mul (by norm_num) hd'.ne'] at hlog
-  have h0 : 0 ≤ log d := Real.log_nonneg (by exact_mod_cast hd)
-  have h0k : 0 ≤ log k := Real.log_nonneg (by exact_mod_cast hk)
-  have hs : sqrt (1+log k) ≤ 2*sqrt (1+log d) := by
-    nlinarith [Real.sq_sqrt (by linarith : 0 ≤ 1+log k),Real.sq_sqrt (by linarith : 0 ≤ 1+log d),
-      Real.sqrt_nonneg (1+log k), Real.sqrt_nonneg (1+log d),Real.log_two_lt_d9]
-  have hl : 0 < log 2 := log_pos (by norm_num)
-  have he : 0 ≤ 1-delta := by
-    dsimp [delta]; rw [sub_sub_cancel]
-    apply div_nonneg _ hl.le
-    have hu := Real.log_le_sub_one_of_pos (show 0 < 1/log 2 by positivity)
-    rw [Real.log_div (by norm_num) hl.ne', Real.log_one] at hu
-    have h2 : 1/log 2 ≤ 2 := (div_le_iff₀ hl).mpr (by linarith [Real.log_two_gt_d9])
-    linarith
-  have hlog2 : 1+log k ≤ 2*(1+log d) := by linarith [Real.log_two_lt_d9]
-  have hB : 0 ≤ B := by unfold B; apply mul_nonneg (by norm_num); apply tsum_nonneg; intro n; unfold G; positivity
-  calc
-    _ ≤ (2*(1+log d))*(2*sqrt (1+log d))*(2*E d) := by gcongr; exact zero_le_one.trans (mass_bounds k).2.1
-    _ = 8*((1+log d)*sqrt (1+log d)*E d) := by ring
-    _ ≤ 8*((4*(2*D*B+4*exp 8)*exp (1/log 2))*(d:ℝ)^(1-delta)) := by gcongr
-    _ ≤ 8*((4*(2*D*B+4*exp 8)*exp (1/log 2))*(k:ℝ)^(1-delta)) := by gcongr
-    _ = _ := by ring
 end Green87Ford
 
 namespace Green87Ford
 open Real EFG Asymptotics Filter
-theorem h2_of_ford {D : ℝ} (hd : 0 ≤ D) (hf : Ford D) :
-    (fun k : ℕ ↦ (∑' a : Fin k → ℕ,
-        ((Finset.univ.image (fun b : (j : Fin k) → Fin (a j+1) ↦
-          ∑ j, (j.val+1)*(b j).val)).card:ℝ) *
-        ∏ j, exp (-(1/((j.val+1:ℕ):ℝ))) /
-          ((a j).factorial * (((j.val+1:ℕ):ℝ)^a j))) / (k:ℝ))
-      =Θ[atTop] fun k : ℕ ↦ (k:ℝ)^(-EFG.delta)*(1+log k)^(-(3/2:ℝ)) := by
-  suffices (fun k : ℕ ↦ E k/(k:ℝ)) =Θ[atTop] fun k : ℕ ↦ (k:ℝ)^(-delta)*(1+log k)^(-(3/2:ℝ)) by
-    simpa only [E,N,weight_eq] using this
-  refine ⟨?_, Green87Blocks.lower_bigO⟩
-  let C := 32*(2*D*B+4*exp 8)*exp (1/log 2)
-  apply IsBigO.of_bound C
-  filter_upwards [eventually_ge_atTop (1:ℕ)] with k hk
-  have hk' : 0 < (k:ℝ) := by exact_mod_cast hk
-  have hx : 0 < 1+log (k:ℝ) := by linarith [log_nonneg (by exact_mod_cast hk : (1:ℝ) ≤ k)]
-  have hE : 0 ≤ E k/(k:ℝ) := div_nonneg (zero_le_one.trans (mass_bounds k).2.1) hk'.le
-  simp only [Real.norm_eq_abs,abs_of_nonneg (mul_nonneg (rpow_nonneg hk'.le _) (rpow_nonneg hx.le _)),abs_of_nonneg hE]
-  rw [Real.rpow_neg hx.le,show (3/2:ℝ)=1+1/2 by norm_num,Real.rpow_add hx,Real.rpow_one,←Real.sqrt_eq_rpow,←div_eq_mul_inv,←mul_div_assoc]
-  apply (div_le_div_iff₀ hk' (mul_pos hx (sqrt_pos.2 hx))).2
-  have h := all_power hd hf k hk
-  rw [sub_eq_add_neg,rpow_add hk',rpow_one] at h
-  dsimp [C]; linarith only [h]
 end Green87Ford
 
 namespace Green87Ford
 open Asymptotics Real Finset EFG Green87Upper MeasureTheory
 noncomputable section
-theorem last_cut (k r : ℕ) (hk : 0 < k) :
-    U k r ≤ (1+(r:ℝ)*k)/(2:ℝ)^r/r.factorial := by
-  have hg : IntegrableOn (integrand k r) (simplex r) :=
-    (((integrand_cont hk).continuousOn.integrableOn_compact (isCompact_Icc (a:=(0:Fin r → ℝ)) (b:=1))).mono_set Set.inter_subset_left)
-  have hc : IntegrableOn (fun _ : Fin r → ℝ ↦ (1+(r:ℝ)*k)/(2:ℝ)^r) (simplex r) := integrableOn_const
-    ((measure_mono (show simplex r ⊆ cube r from Set.inter_subset_left)).trans_lt isCompact_Icc.measure_lt_top).ne
-  have h := setIntegral_mono_on hg hc (simplex_closed r).measurableSet (fun x hx ↦ by
-    have he := Finset.inf'_le (s:=univ) (f:=fun j : Fin (r+1) ↦ (1+∑ i ∈ pre j, (k:ℝ)^(x i))/(2:ℝ)^j.val) (mem_univ (Fin.last r))
-    apply he.trans
-    simp only [Fin.val_last]
-    apply div_le_div_of_nonneg_right _ (by positivity)
-    apply add_le_add_right
-    calc
-      _ ≤ ∑ i ∈ pre (Fin.last r), (k:ℝ) := by
-        apply sum_le_sum; intro i _
-        simpa using Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hk : (1:ℝ) ≤ k) (hx.1.2 i)
-      _ = _ := by simp [card_pre])
-  calc
-    _ ≤ _ := h
-    _ = _ := by rw [setIntegral_const,smul_eq_mul]; apply (eq_div_iff (by positivity)).2; linear_combination ((1+(r:ℝ)*k)/(2:ℝ)^r)*simplex_vol r
-
 def M (m r : ℕ) := (1+((m:ℝ)-r)^2)/(r+1).factorial * min 1 ((2:ℝ)^m/2^r)
-theorem Mnonneg (m r : ℕ) : 0 ≤ M m r := by unfold M; positivity
-
-theorem low_easy {m r : ℕ} (hr : r ≤ m) (h : (r:ℝ) ≤ ((m:ℝ)-r)^2) : U (2^m) r ≤ M m r := by
-  apply (U_le _ _ (by positivity)).trans
-  have hp : (2:ℝ)^r ≤ 2^m := pow_le_pow_right₀ (by norm_num) hr
-  rw [M,min_eq_left ((one_le_div (by positivity)).2 hp),mul_one,Nat.factorial_succ]
-  push_cast; apply (div_le_div_iff₀ (by positivity) (by positivity)).2
-  nlinarith [mul_le_mul_of_nonneg_right h (Nat.cast_nonneg r.factorial : 0 ≤ (r.factorial:ℝ))]
-
-theorem high_easy {m r : ℕ} (hr : 2*m ≤ r) : U (2^m) r ≤ 8*M m r := by
-  apply (last_cut _ _ (by positivity)).trans
-  have hm : m ≤ r := by omega
-  have hp : (2:ℝ)^m ≤ 2^r := pow_le_pow_right₀ (by norm_num) hm
-  rw [M,min_eq_right ((div_le_one (by positivity)).2 hp),Nat.factorial_succ]
-  push_cast
-  have ha : 2*(m:ℝ) ≤ r := by exact_mod_cast hr
-  have hb : (1+(r:ℝ))^2 ≤ 8*(1+((m:ℝ)-r)^2) := by nlinarith [sq_nonneg ((r:ℝ)-2*m),mul_nonneg (sub_nonneg.mpr ha) (show 0 ≤ (m:ℝ) by positivity),sq_nonneg ((r:ℝ)-1)]
-  have hx : (1+(r:ℝ)*2^m)*((r:ℝ)+1) ≤ 8*(1+((m:ℝ)-r)^2)*(2:ℝ)^m := by
-    calc
-      _ ≤ ((1+(r:ℝ))*(2:ℝ)^m)*((r:ℝ)+1) := by gcongr; nlinarith [one_le_pow₀ (by norm_num : (1:ℝ)≤2) (n:=m)]
-      _ = _ := by ring
-      _ ≤ _ := mul_le_mul_of_nonneg_right hb (by positivity)
-  field_simp
-  nlinarith [mul_le_mul_of_nonneg_right hx (Nat.cast_nonneg r.factorial : 0 ≤ (r.factorial:ℝ))]
-
-/-- It suffices to handle the transition region. No condition is imposed outside it. -/
-def WindowFord (D : ℝ) : Prop := ∀ m r : ℕ, r < cutoff (2^m) → r < 2*m →
-    (m < r ∨ ((m:ℝ)-r)^2 < r) → U (2^m) r ≤ D * M m r
-
-theorem ford_of_window {D : ℝ} (hf : WindowFord D) : Ford (max 8 D) := by
-  intro m r hr
-  have h : U (2^m) r ≤ max 8 D * M m r := by
-    by_cases hh : 2*m ≤ r
-    · exact (high_easy hh).trans (mul_le_mul_of_nonneg_right (le_max_left ..) (Mnonneg _ _))
-    · by_cases hw : m < r ∨ ((m:ℝ)-r)^2 < r
-      · exact (hf _ _ hr (by omega) hw).trans (mul_le_mul_of_nonneg_right (le_max_right ..) (Mnonneg _ _))
-      · push_neg at hw
-        exact (low_easy hw.1 hw.2).trans (le_mul_of_one_le_left (Mnonneg _ _) ((by norm_num : (1:ℝ)≤8).trans (le_max_left ..)))
-  convert (preTransparency := .instances) h using 1 <;> unfold M <;> ring
-
-theorem h2_of_window {D : ℝ} (hf : WindowFord D) :
-    (fun k : ℕ ↦ (∑' a : Fin k → ℕ,
-        ((Finset.univ.image (fun b : (j : Fin k) → Fin (a j+1) ↦
-          ∑ j, (j.val+1)*(b j).val)).card:ℝ) *
-        ∏ j, exp (-(1/((j.val+1:ℕ):ℝ))) /
-          ((a j).factorial * (((j.val+1:ℕ):ℝ)^a j))) / (k:ℝ))
-      =Θ[Filter.atTop] fun k : ℕ ↦ (k:ℝ)^(-EFG.delta)*(1+log k)^(-(3/2:ℝ)) :=
-  h2_of_ford ((by norm_num : (0:ℝ)≤8).trans (le_max_left ..)) (ford_of_window hf)
 end
 end Green87Ford
 
@@ -2199,73 +1962,6 @@ def prefixMass (m : ℕ) {r : ℕ} (j : Fin (r+1)) (x : Fin r → ℝ) :=
   ∑ i ∈ pre j, ((2^m:ℕ):ℝ)^(x i)
 def T (r m g : ℕ) := simplex r ∩ {x | ∀ j : Fin (r+1), 0 < j.val →
   (2:ℝ)^j.val ≤ (2:ℝ)^g * prefixMass m j x}
-theorem Tclosed (r m g : ℕ) : IsClosed (T r m g) := by
-  apply (simplex_closed r).inter
-  simp only [Set.setOf_forall]
-  apply isClosed_iInter; intro j; apply isClosed_iInter; intro _
-  apply isClosed_le continuous_const
-  unfold prefixMass; fun_prop (disch := positivity)
-
-theorem level_mem {r m n : ℕ} {x} (hx : x ∈ simplex r)
-    (h : 1/(2:ℝ)^n ≤ integrand (2^m) r x) : x ∈ T r m (n+1) := by
-  refine ⟨hx,fun j hj ↦ ?_⟩
-  have hcut := Finset.inf'_le (s:=univ) (f:=fun j : Fin (r+1) ↦
-      (1+prefixMass m j x)/(2:ℝ)^j.val) (mem_univ j)
-  have ha := (div_le_div_iff₀ (by positivity) (by positivity)).mp (h.trans hcut)
-  have hr : 0 < r := by omega
-  let i : Fin r := ⟨0,hr⟩
-  have hi : i ∈ pre j := mem_filter.mpr ⟨mem_univ _,hj⟩
-  have hh : 1 ≤ prefixMass m j x := (Real.one_le_rpow (show (1:ℝ) ≤ ((2^m:ℕ):ℝ) by exact_mod_cast (one_le_pow₀ (by decide : 1≤2) (n:=m))) (hx.1.1 i)).trans
-    (single_le_sum (f:=fun i ↦ ((2^m:ℕ):ℝ)^x i) (fun i _ ↦ by positivity) hi)
-  rw [pow_succ]; nlinarith [mul_le_mul_of_nonneg_left hh (by positivity : (0:ℝ)≤2^n)]
-
-theorem int_bounds (m r : ℕ) (x : Fin r → ℝ) :
-    1/(2:ℝ)^r ≤ integrand (2^m) r x ∧ integrand (2^m) r x ≤ 1 := by
-  constructor
-  · apply le_inf'; intro j _
-    apply (div_le_div_iff₀ (by positivity) (by positivity)).2
-    have hp := pow_le_pow_right₀ (by norm_num : (1:ℝ) ≤ 2) (show j.val ≤ r by omega)
-    nlinarith [mul_nonneg (show 0 ≤ ∑ i ∈ pre j, ((2^m:ℕ):ℝ)^x i by positivity) (show (0:ℝ)≤2^r by positivity)]
-  · have hh := Finset.inf'_le (s:=univ) (f:=fun j : Fin (r+1) ↦ (1+prefixMass m j x)/(2:ℝ)^j.val) (mem_univ 0)
-    change integrand (2^m) r x ≤ _ at hh; simpa [prefixMass,pre] using hh
-
-/-- The layer sum stops at the dimension, since the empty subset contributes to every cut. -/
-theorem dyadic_levels (r m : ℕ) :
-    U (2^m) r ≤ ∑ n ∈ range (r+1), (2/(2:ℝ)^n)*volume.real (T r m (n+1)) := by
-  classical
-  let k := 2^m
-  let F (n : ℕ) := (T r m (n+1)).indicator (fun _ ↦ 2/(2:ℝ)^n)
-  have hi (n) : Integrable (F n) := (integrable_indicator_iff (Tclosed ..).measurableSet).2
-    (integrableOn_const ((measure_mono (show T r m (n+1) ⊆ cube r from fun x hx ↦ hx.1.1)).trans_lt isCompact_Icc.measure_lt_top).ne)
-  have hg : Integrable ((simplex r).indicator (integrand k r)) := (integrable_indicator_iff (simplex_closed r).measurableSet).2
-    (((integrand_cont (show 0<k by dsimp [k]; positivity)).continuousOn.integrableOn_compact
-      (isCompact_Icc (a:=(0:Fin r → ℝ)) (b:=1))).mono_set Set.inter_subset_left)
-  have h := integral_mono hg (integrable_finsetSum _ (fun n _ ↦ hi n)) (fun x ↦ by
-    have hn (n) : 0 ≤ F n x := Set.indicator_nonneg (fun _ _ ↦ by positivity) _
-    by_cases hx : x ∈ simplex r
-    · rw [Set.indicator_of_mem hx]
-      let P := fun n : ℕ ↦ 1/(2:ℝ)^n ≤ integrand k r x
-      have hR : P r := (int_bounds m r x).1
-      have ex : ∃ n, P n := ⟨r,hR⟩
-      let n := Nat.find ex
-      have hr : n ≤ r := Nat.find_min' ex hR
-      have hn' : P n := Nat.find_spec ex
-      have hu : integrand k r x ≤ 2/(2:ℝ)^n := by
-        cases hh : n with
-        | zero => simpa using ((int_bounds m r x).2.trans (by norm_num : (1:ℝ) ≤ 2))
-        | succ b =>
-          have hb : b < Nat.find ex := by change b < n; omega
-          have h := lt_of_not_ge (Nat.find_min ex hb)
-          apply h.le.trans_eq
-          rw [pow_succ]; field_simp
-      apply hu.trans
-      have he : F n x = 2/(2:ℝ)^n := Set.indicator_of_mem (level_mem hx hn') _
-      rw [←he]; exact single_le_sum (fun i _ ↦ hn i) (show n ∈ range (r+1) from mem_range.mpr (by omega))
-    · rw [Set.indicator_of_notMem hx]; exact sum_nonneg (fun n _ ↦ hn n))
-  rw [integral_indicator (simplex_closed r).measurableSet,integral_finsetSum _ (fun n _ ↦ hi n)] at h
-  apply h.trans_eq
-  apply sum_congr rfl; intro n _
-  simpa [F,mul_comm] using integral_indicator_const (2/(2:ℝ)^n) (Tclosed r m (n+1)).measurableSet (μ:=volume)
 end
 end Green87Level
 
@@ -2275,292 +1971,28 @@ noncomputable section
 def p (j : ℕ) := ((j:ℝ)+6)^3
 def w (j : ℕ) := p j / (2:ℝ)^j
 def K := 2 * ∑' j, w j
-def gap (n d : ℕ) := (n-d)+(d-n)
-def envelope (n d : ℕ) := p (gap n d)/(4:ℝ)^(d-n)
-theorem w_nonneg (j : ℕ) : 0 ≤ w j := by unfold w p; positivity
-theorem w_sum : Summable w := by
-  have h : ‖(1/2:ℝ)‖ < 1 := by norm_num
-  have poly (i : ℕ) := summable_pow_mul_geometric_of_norm_lt_one i h
-  convert (preTransparency := .instances) (((poly 3).add ((poly 2).mul_left 18)).add ((poly 1).mul_left 108)).add ((poly 0).mul_left 216) using 1
-  funext j; dsimp [w,p]; rw [one_div,inv_pow]; ring
-
-theorem geom_exact (n d : ℕ) : envelope n d/(2:ℝ)^n = w (gap n d)/(2:ℝ)^d := by
-  by_cases h : n ≤ d
-  · obtain ⟨a,rfl⟩ := Nat.exists_eq_add_of_le h
-    simp only [envelope,w,gap,Nat.sub_eq_zero_of_le (Nat.le_add_right ..),Nat.add_sub_cancel_left,zero_add,pow_add]
-    rw [show (4:ℝ) = 2*2 by norm_num,mul_pow]; ring
-  · obtain ⟨a,rfl⟩ := Nat.exists_eq_add_of_le (le_of_not_ge h)
-    simp [envelope,w,gap,pow_add]; ring
-
-theorem gap_sum (d R : ℕ) : ∑ n ∈ range R, w (gap n d) ≤ K := by
-  have tail : ∀ n, w (gap (n+d) d) = w n := by intro n; simp [gap]
-  have hs : Summable (fun n ↦ w (gap n d)) := (summable_nat_add_iff d).1 (by simpa only [tail] using w_sum)
-  apply (hs.sum_le_tsum _ (fun n _ ↦ w_nonneg _)).trans
-  rw [← hs.sum_add_tsum_nat_add d]; simp only [tail]
-  rw [← sum_range_reflect (fun n ↦ w (gap n d)) d]
-  have hf : ∑ n ∈ range d, w (gap (d-1-n) d) = ∑ n ∈ range d, w (n+1) := by
-    apply sum_congr rfl; intro n hn; congr 1; unfold gap; have := mem_range.mp hn; omega
-  rw [hf]
-  have h1 := (summable_nat_add_iff 1).2 w_sum
-  have h2 := h1.sum_le_tsum (range d) (fun n _ ↦ w_nonneg _)
-  have h3 := w_sum.sum_add_tsum_nat_add 1
-  simp only [sum_range_one] at h3
-  unfold K; linarith [w_nonneg 0]
-
-/-- A weaker, singly exponential majorant than Ford 4.4 suffices. -/
-def VolumeBound (C : ℝ) := ∀ m r : ℕ, r < cutoff (2^m) → r < 2*m →
-  (m < r ∨ ((m:ℝ)-r)^2 < r) → ∀ n ≤ r,
-    volume.real (T r m (n+1)) ≤ C*(1+((m:ℝ)-r)^2)/(r+1).factorial * envelope n (r-m)
-
-theorem window_of_volume {C : ℝ} (hc : 0 ≤ C) (h : VolumeBound C) : WindowFord (2*C*K) := by
-  intro m r hcut hr hwin
-  let d := r-m
-  let A := C*(1+((m:ℝ)-r)^2)/(r+1).factorial
-  have hA : 0 ≤ A := by dsimp [A]; positivity
-  have hmin : min 1 ((2:ℝ)^m/2^r) = 1/2^d := by
-    by_cases he : r ≤ m
-    · have hh : (1:ℝ) ≤ 2^m/2^r := (one_le_div (by positivity)).2 (pow_le_pow_right₀ (by norm_num) he)
-      simp [d,Nat.sub_eq_zero_of_le he,min_eq_left hh]
-    · obtain ⟨j,rfl⟩ := Nat.exists_eq_add_of_le (le_of_not_ge he)
-      rw [min_eq_right ((div_le_one (by positivity)).2 (pow_le_pow_right₀ (by norm_num) (by omega)))]
-      dsimp [d]; rw [Nat.add_sub_cancel_left,pow_add]; field_simp
-  apply (dyadic_levels r m).trans
-  calc
-    _ ≤ ∑ n ∈ range (r+1), (2*A/(2:ℝ)^d)*w (gap n d) := by
-      apply sum_le_sum; intro n hn
-      apply (mul_le_mul_of_nonneg_left (h m r hcut hr hwin n (by have := mem_range.mp hn; omega)) (by positivity)).trans_eq
-      change 2/(2:ℝ)^n*(A*envelope n d) = _
-      linear_combination (2*A)*(geom_exact n d)
-    _ ≤ (2*A/(2:ℝ)^d)*K := by rw [←mul_sum]; exact mul_le_mul_of_nonneg_left (gap_sum ..) (by positivity)
-    _ = _ := by unfold M; rw [hmin]; dsimp [A]; ring
 end
 end Green87Level
 
 namespace Green87Level
 open Real Finset
-/-- Dyadic clustering criterion behind Ford (4.7). The sequence lists the normalized
-prefix weights in reverse order, padded by zero after the last index. -/
-theorem cluster {l a : ℕ} (ha : 2 ≤ a) (y : ℕ → ℝ) (hy : Antitone y)
-    (hz : ∀ n ≥ l, y n = 0) (hhead : (2:ℝ)^a*y 0 ≤ 1/4)
-    (hmass : 1 ≤ ∑ i ∈ range l, y i) :
-    ∃ s ≥ a, 2^s < l ∧ 1/(4:ℝ)^s ≤ y (2^s) := by
-  by_contra! bad
-  have hsmall (s : ℕ) (hs : a ≤ s) : y (2^s) ≤ 1/(4:ℝ)^s := by
-    by_cases h : 2^s < l
-    · exact (bad s hs h).le
-    · rw [hz _ (by omega)]; positivity
-  have hblocks (t : ℕ) : (∑ i ∈ range (2^(a+t)), y i) + 2/(2:ℝ)^(a+t) ≤
-      (∑ i ∈ range (2^a), y i) + 2/(2:ℝ)^a := by
-    induction t with
-    | zero => simp
-    | succ t ih =>
-      let b := a+t
-      have hh : ∑ i ∈ range (2^b), y (2^b+i) ≤ (2:ℝ)^b/(4:ℝ)^b := by
-        calc
-          _ ≤ ∑ _i ∈ range (2^b), 1/(4:ℝ)^b := by
-            apply sum_le_sum; intro i _
-            exact (hy (Nat.le_add_right ..)).trans (hsmall _ (by dsimp [b]; omega))
-          _ = _ := by simp; ring
-      change (∑ i ∈ range (2^(b+1)), y i) + 2/(2:ℝ)^(b+1) ≤ _
-      rw [pow_succ, Nat.mul_two,sum_range_add]
-      have he : (2:ℝ)^b/(4:ℝ)^b + 2/(2:ℝ)^(b+1) = 2/(2:ℝ)^b := by
-        rw [show (4:ℝ)=2*2 by norm_num,mul_pow,pow_succ]; field_simp; ring
-      change (∑ i ∈ range (2^b), y i) + 2/(2:ℝ)^b ≤ _ at ih
-      linarith
-  have hbase : ∑ i ∈ range (2^a), y i ≤ (2:ℝ)^a*y 0 := by
-    calc
-      _ ≤ ∑ _i ∈ range (2^a), y 0 := sum_le_sum fun i _ ↦ hy (Nat.zero_le i)
-      _ = _ := by simp
-  have hpow : l ≤ 2^(a+l) := (show l < 2^l from Nat.lt_two_pow_self).le.trans (Nat.pow_le_pow_right (by decide) (by omega))
-  have heq : ∑ i ∈ range (2^(a+l)), y i = ∑ i ∈ range l, y i := by
-    symm; apply sum_subset_zero_on_sdiff (range_mono hpow) _ _
-    · intro i hi; exact hz _ (by have := (mem_sdiff.mp hi).2; simpa using this)
-    · simp
-  have hh := hblocks l
-  rw [heq] at hh
-  have hgeom : 2/(2:ℝ)^a ≤ 1/2 := by
-    apply (div_le_iff₀ (by positivity)).2
-    have := pow_le_pow_right₀ (by norm_num : (1:ℝ) ≤ 2) ha
-    norm_num at this; linarith
-  linarith [show 0 ≤ 2/(2:ℝ)^(a+l) by positivity]
 end Green87Level
 
 namespace Green87Level
 open Green87Upper Green87Ford Finset Real MeasureTheory
 noncomputable section
-/-- Geometric form of Ford (4.7), with one-based prefix length and
-zero-based Lean coordinates. -/
-theorem prefix_cluster {r m g a : ℕ} {x} (hx : x ∈ T r m g) (j : Fin (r+1))
-    (hj : 0 < j.val) (ha : 2 ≤ a)
-    (hsmall : (2:ℝ)^g * ((2^m:ℕ):ℝ)^(x ⟨j.val-1,by omega⟩) * (2:ℝ)^a ≤ (2:ℝ)^j.val/4) :
-    ∃ s ≥ a, ∃ hs : 2^s < j.val,
-       (2:ℝ)^j.val ≤ (4:ℝ)^s * (2:ℝ)^g * ((2^m:ℕ):ℝ)^(x ⟨j.val-1-2^s,by have := j.isLt; exact lt_of_le_of_lt (Nat.sub_le _ _) (show j.val-1 < r by omega)⟩) := by
-  classical
-  let z := fun i : ℕ ↦ if h : i < r then ((2^m:ℕ):ℝ)^(x ⟨i,h⟩) else 0
-  let c := (2:ℝ)^g/(2:ℝ)^j.val
-  have hc : 0 < c := by dsimp [c]; positivity
-  let y := fun n : ℕ ↦ if n < j.val then c*z (j.val-1-n) else 0
-  have hy : Antitone y := by
-    intro u v huv
-    by_cases hv : v < j.val
-    · have hu : u < j.val := by omega
-      have hb : (1:ℝ) ≤ ((2^m:ℕ):ℝ) := by exact_mod_cast one_le_pow₀ (by decide : 1≤2) (n:=m)
-      simp only [y,if_pos hu,if_pos hv,z,dif_pos (show j.val-1-u < r by omega),dif_pos (show j.val-1-v < r by omega)]
-      apply mul_le_mul_of_nonneg_left _ hc.le
-      apply rpow_le_rpow_of_exponent_le hb
-      exact hx.1.2 (show (⟨j.val-1-v,by omega⟩ : Fin r) ≤ ⟨j.val-1-u,by omega⟩ from Fin.mk_le_mk.mpr (by omega))
-    · simp only [y,if_neg hv]; split
-      · apply mul_nonneg hc.le; unfold z; split <;> positivity
-      · exact le_rfl
-  have hh : (2:ℝ)^a*y 0 ≤ 1/4 := by
-    simp only [y,if_pos hj,Nat.sub_zero,z,dif_pos (show j.val-1 < r by omega),c]
-    apply (le_div_iff₀ (by norm_num : (0:ℝ)<4)).2
-    field_simp at hsmall ⊢
-    linarith only [hsmall]
-  have he : prefixMass m j x = ∑ i ∈ range j.val, z i := by
-    unfold prefixMass
-    rw [show (∑ i ∈ pre j, ((2^m:ℕ):ℝ)^x i) = ∑ i : Fin r, (if i.val < j.val then z i.val else 0) by
-      rw [←sum_filter]; apply sum_congr rfl; intro i _; simp [z,i.isLt]]
-    rw [Fin.sum_univ_eq_sum_range (fun i ↦ if i < j.val then z i else 0)]
-    rw [←sum_filter]; congr 1; ext i; simp; omega
-  have hmass : 1 ≤ ∑ n ∈ range j.val, y n := by
-    have ht := hx.2 j hj; rw [he] at ht
-    rw [sum_congr rfl (fun n (hn : n ∈ range j.val) ↦ if_pos (mem_range.mp hn) : ∀ n ∈ range j.val, y n = c*z (j.val-1-n)),←mul_sum,sum_range_reflect]
-    dsimp [c]; rw [div_mul_eq_mul_div]; exact (one_le_div (by positivity)).2 ht
-  obtain ⟨s,hs,hl,hw⟩ := cluster ha y hy (fun n hn ↦ if_neg (by omega)) hh hmass
-  refine ⟨s,hs,hl,?_⟩
-  simp only [y,if_pos hl,z,dif_pos (show j.val-1-2^s < r from lt_of_le_of_lt (Nat.sub_le _ _) (show j.val-1 < r by omega)),c] at hw
-  field_simp at hw; linarith only [hw]
 end
 end Green87Level
 
 namespace Green87Level
 open Real Finset EFG Green87Upper Green87Ford
 noncomputable section
-def proxy (k : ℕ) := exp 1 / ((k:ℝ)+1) * ((∑ r ∈ range (cutoff k), (2*H k)^r*U k r) + exp 8/(k:ℝ)^12)
-theorem dyadic_proxy {D : ℝ} (hd : 0 ≤ D) (hf : Ford D) (m : ℕ) :
-  let k := 2^m
-  let t := 1/log 2
-  let x := H k
-  (t*x)*sqrt (t*x)*proxy k ≤ exp 2*(2*D*B+4*exp 8)*((2/t)^m*exp ((t-1)*x)) := by
-  intro k t x
-  have hk : 0<k := by dsimp [k]; positivity
-  have hx : 0<x := H_pos hk
-  have hl : 0 < log 2 := log_pos (by norm_num)
-  have h1 : 4/3 ≤ t := by dsimp [t]; apply (le_div_iff₀ hl).mpr; linarith [Real.log_two_lt_d9]
-  have h2 : t ≤ 3/2 := by dsimp [t]; apply (div_le_iff₀ hl).mpr; linarith [Real.log_two_gt_d9]
-  have ht : 0<t := by linarith
-  let y := t*x
-  have hy : 0 ≤ y := mul_nonneg ht.le hx.le
-  let Z := (2/t)^m*exp y
-  have hZ : exp y ≤ Z := le_mul_of_one_le_left (exp_pos _).le (one_le_pow₀ ((one_le_div ht).2 (by linarith)))
-  have htail : y*sqrt y * (exp 8 / (k:ℝ)^12) ≤ 4*exp 8*Z := by
-    have hhalf := add_one_le_exp (y/2)
-    have he : exp (y/2)*exp (y/2) = exp y := by rw [←exp_add]; congr 1; ring
-    have hy1 : y ≤ 2*exp (y/2) := by linarith
-    have hy2 : sqrt y ≤ 2*exp (y/2) := by nlinarith [sq_sqrt hy,sq_nonneg (sqrt y-1)]
-    have h3 := mul_le_mul hy1 hy2 (sqrt_nonneg _) (by positivity)
-    have h4 : y*sqrt y ≤ 4*Z := by nlinarith [hZ,he,h3]
-    have hk1 : (1:ℝ) ≤ k := by exact_mod_cast hk
-    have h5 := div_le_self (exp_pos 8).le (one_le_pow₀ hk1 (n:=12))
-    nlinarith [mul_le_mul h4 h5 (by positivity) (by dsimp [Z]; positivity)]
-  have hmain : y*sqrt y*(∑ r ∈ range (cutoff k), (2*x)^r*U k r) ≤ 2*D*B*Z := by
-    calc
-      _ ≤ y*sqrt y*(D*∑ r ∈ range (cutoff k), F m r x) := mul_le_mul_of_nonneg_left (ford_finite hf m) (by positivity)
-      _ = D*(y*sqrt y*∑ r ∈ range (cutoff k), F m r x) := by ring
-      _ ≤ _ := by convert (preTransparency := .instances) mul_le_mul_of_nonneg_left (scalar m (cutoff k) t x h1 h2 hx) hd using 1; dsimp [Z,y]; ring
-
-  have hbig : y*sqrt y*proxy k ≤ (exp 1/((k:ℝ)+1))*((2*D*B+4*exp 8)*Z) := by
-    unfold proxy
-    change y*sqrt y*((exp 1/((k:ℝ)+1))*(_+_)) ≤ _
-    rw [←mul_assoc,mul_comm (y*sqrt y),mul_assoc]
-    apply mul_le_mul_of_nonneg_left _ (by positivity)
-    rw [mul_add,add_mul]
-    exact add_le_add hmain htail
-  have hxk : exp x ≤ exp 1*((k:ℝ)+1) := by
-    have hk' : 0 < (k:ℝ) := by exact_mod_cast hk
-    calc
-      _ ≤ exp (1+log (k:ℝ)) := exp_le_exp.mpr (harmonic_le_one_add_log k)
-      _ ≤ _ := by rw [exp_add, exp_log hk']; gcongr; linarith
-  have he : exp 1 / ((k:ℝ)+1) ≤ exp 2 * exp (-x) := by
-    rw [exp_neg,←div_eq_mul_inv, div_le_div_iff₀ (by positivity) (by positivity),show (2:ℝ)=1+1 by norm_num,exp_add,mul_assoc]
-    exact mul_le_mul_of_nonneg_left hxk (exp_pos _).le
-  have hB : 0 ≤ B := by unfold B; apply mul_nonneg (by norm_num); apply tsum_nonneg; intro n; unfold G; positivity
-  apply hbig.trans ((mul_le_mul_of_nonneg_right he (by dsimp [Z]; positivity)).trans_eq ?_)
-  have he' : exp (-x)*exp y = exp ((t-1)*x) := by rw [←exp_add]; congr 1; dsimp [y]; ring
-  dsimp [Z]; rw [←he']; ring
-theorem proxy_power {D : ℝ} (hd : 0 ≤ D) (hf : Ford D) (m : ℕ) :
-    (1+log ((2:ℝ)^m))*sqrt (1+log ((2:ℝ)^m))*proxy (2^m) ≤
-    (4*(2*D*B+4*exp 8)*exp (1+1/log 2)) * ((2:ℝ)^m)^(1-delta) := by
-  have hl : 0 < log 2 := log_pos (by norm_num)
-  let t := 1 / log 2
-  have h1 : 4/3 ≤ t := by dsimp [t]; apply (le_div_iff₀ hl).mpr; linarith [Real.log_two_lt_d9]
-  have h2 : t ≤ 3/2 := by dsimp [t]; apply (div_le_iff₀ hl).mpr; linarith [Real.log_two_gt_d9]
-  have ht : 0 < t := by linarith
-  have h := harmonic_le_one_add_log (2^m)
-  push_cast at h
-  have he : log (2/t)/log 2 + (t-1) = 1-delta := by
-    dsimp [delta,t]
-    rw [Real.log_div (by norm_num) (by positivity), Real.log_div (by norm_num) hl.ne', Real.log_one]
-    field_simp
-    ring
-  let x := H (2^m)
-  have hk : 0 < 2^m := by positivity
-  have hx := H_pos hk
-  have hx1 : 1 ≤ x := by exact (by norm_num [H,harmonic] : (1:ℝ) ≤ H 1).trans (H_mono hk)
-  have hh := log_add_one_le_harmonic (2^m)
-  push_cast at hh
-  have hlx : log ((2:ℝ)^m) ≤ x := (log_le_log (by positivity) (by linarith : (2:ℝ)^m ≤ 2^m+1)).trans hh
-  have hfac : 1+log ((2:ℝ)^m) ≤ 2*(t*x) := by nlinarith
-  have hln : 0 ≤ 1+log ((2:ℝ)^m) := by linarith [Real.log_nonneg (one_le_pow₀ (by norm_num : (1:ℝ) ≤ 2) (n:=m))]
-  have hs : sqrt (1+log ((2:ℝ)^m)) ≤ 2*sqrt (t*x) := by nlinarith [sq_sqrt hln,sq_sqrt (mul_nonneg ht.le hx.le),sqrt_nonneg (t*x),sqrt_nonneg (1+log ((2:ℝ)^m))]
-  let A := 2*D*B+4*exp 8
-  have hB : 0 ≤ B := by unfold B; apply mul_nonneg (by norm_num); apply tsum_nonneg; intro n; unfold G; positivity
-  have hA : 0 ≤ A := by dsimp [A]; positivity
-  have hE : 0 ≤ proxy (2^m) := by
-    unfold proxy
-    have hz : 0 ≤ ∑ r ∈ range (cutoff (2^m)), (2*H (2^m))^r*U (2^m) r := sum_nonneg fun r _ ↦ mul_nonneg (by change 0 ≤ (2*x)^r; positivity) (U_nonneg ..)
-    positivity
-  have hp : (2/t)^m = exp ((m:ℝ)*log (2/t)) := by rw [exp_nat_mul,exp_log (by positivity)]
-  have hhx : x ≤ 1+log ((2:ℝ)^m) := h
-  calc
-    _ ≤ (2*(t*x))*(2*sqrt (t*x))*proxy (2^m) := by gcongr
-    _ = 4*((t*x)*sqrt (t*x)*proxy (2^m)) := by ring
-    _ ≤ 4*(exp 2*A*((2/t)^m*exp ((t-1)*x))) := by exact mul_le_mul_of_nonneg_left (dyadic_proxy hd hf m) (by norm_num)
-    _ ≤ 4*(exp 2*A*((2/t)^m*exp ((t-1)*(1+log ((2:ℝ)^m))))) := by gcongr <;> linarith
-    _ = _ := by
-      rw [←he,hp,rpow_def_of_pos (by positivity),log_pow]
-      have he2 : exp 2*(exp ((m:ℝ)*log (2/t))*exp ((t-1)*(1+m*log 2))) =
-          exp (1+t) * exp ((m:ℝ)*log 2*(log (2/t)/log 2+(t-1))) := by
-        rw [←exp_add,←exp_add,←exp_add]; congr 1; field_simp; ring
-      dsimp [A]; linear_combination 4*(2*D*B+4*exp 8)*he2
-
 end
 end Green87Level
 
 namespace Green87Level
 open Green87Upper Green87Ford Real Finset
 noncomputable section
-theorem geometric_of_volume {C : ℝ} (hc : 0 ≤ C) (hv : VolumeBound C) :
-  ∃ A : ℝ, 0 ≤ A ∧ ∀ m : ℕ, proxy (2^m)/((2^m:ℕ):ℝ) ≤
-      A * (((2^m:ℕ):ℝ)^(-EFG.delta)*(1+log ((2^m:ℕ):ℝ))^(-(3/2:ℝ))) := by
-  let D := max 8 (2*C*K)
-  have hd : 0 ≤ D := (by norm_num : (0:ℝ) ≤ 8).trans (le_max_left ..)
-  let A := 4*(2*D*B+4*exp 8)*exp (1+1/log 2)
-  have hB : 0 ≤ B := by unfold B; apply mul_nonneg (by norm_num); apply tsum_nonneg; intro n; unfold G; positivity
-  refine ⟨A,by dsimp [A]; positivity,fun m ↦ ?_⟩
-  let d := 2^m
-  have hd' : 0 < (d:ℝ) := by dsimp [d]; positivity
-  have hx : 0 < 1+log (d:ℝ) := by
-    have h : (1:ℝ) ≤ d := by dsimp [d]; exact_mod_cast one_le_pow₀ (by decide : 1≤2) (n:=m)
-    linarith [log_nonneg h]
-  have hh : (1+log (d:ℝ))*sqrt (1+log (d:ℝ))*proxy d ≤ A*(d:ℝ)^(1-EFG.delta) := by
-    simpa [d,A,D] using proxy_power hd (ford_of_window (window_of_volume hc hv)) m
-  change proxy d/(d:ℝ) ≤ A*((d:ℝ)^(-EFG.delta)*(1+log (d:ℝ))^(-(3/2:ℝ)))
-  rw [rpow_neg hx.le,show (3/2:ℝ)=1+1/2 by norm_num,rpow_add hx,rpow_one,←sqrt_eq_rpow,←div_eq_mul_inv,←mul_div_assoc]
-  apply (div_le_div_iff₀ hd' (mul_pos hx (sqrt_pos.2 hx))).2
-  rw [sub_eq_add_neg,rpow_add hd',rpow_one] at hh
-  linarith only [hh]
 end
 end Green87Level
 
@@ -2571,129 +2003,18 @@ noncomputable section
 def Y (m r n : ℕ) : ℝ := if m+n+6 ≤ r then
     ((r:ℝ)-m)/(2:ℝ)^(2^(r-m-n-1):ℕ)
   else (((n:ℝ)+6+m-r)^2)*((n:ℝ)+2)
-theorem double_bound {a : ℕ} (ha : 6 ≤ a) : 2*a ≤ 2^(a-1) := by
-  obtain ⟨j,rfl⟩ := Nat.exists_eq_add_of_le ha
-  induction j with
-  | zero => norm_num
-  | succ j ih =>
-    rw [show 6+(j+1)-1 = (6+j-1)+1 by omega,pow_succ]; omega
-
-theorem Y_le (m r n : ℕ) : Y m r n ≤ 2048*(1+((m:ℝ)-r)^2)*envelope n (r-m) := by
-  let d := r-m
-  let j := gap n d
-  let v := 1+((m:ℝ)-r)^2
-  have hv : 1 ≤ v := by dsimp [v]; nlinarith [sq_nonneg ((m:ℝ)-r)]
-  have hd : (d:ℝ) ≤ v := by
-    by_cases h : m ≤ r
-    · dsimp [d,v]; rw [Nat.cast_sub h]; nlinarith [sq_nonneg ((r:ℝ)-m-1/2)]
-    · simp [d,Nat.sub_eq_zero_of_le (le_of_not_ge h)]; linarith
-  have hj : 0 ≤ (j:ℝ) := by positivity
-  have hnj : n ≤ d+j := by dsimp [j,gap]; omega
-  have hnj' : (n:ℝ) ≤ d+j := by exact_mod_cast hnj
-  by_cases hb : m+n+6 ≤ r
-  · have hr : m ≤ r := by omega
-    have ha : 6 ≤ d-n := by dsimp [d]; omega
-    have hden : (4:ℝ)^(d-n) ≤ (2:ℝ)^(2^(d-n-1):ℕ) := by
-      rw [show (4:ℝ)=2^2 by norm_num,←pow_mul]
-      exact pow_le_pow_right₀ (by norm_num) (double_bound ha)
-    rw [Y,if_pos hb]; change _ ≤ 2048*v*(p j/(4:ℝ)^(d-n))
-    have hp : 1 ≤ p j := by unfold p; exact one_le_pow₀ (by linarith)
-    have hb' : (r:ℝ)-m = d := by dsimp [d]; rw [Nat.cast_sub hr]
-    rw [hb',←mul_div_assoc]
-    apply div_le_div₀ (by positivity) _ (by positivity) hden
-    nlinarith [mul_le_mul_of_nonneg_left hp (by linarith : 0 ≤ v)]
-  · rw [Y,if_neg hb]; change _ ≤ 2048*v*(p j/(4:ℝ)^(d-n))
-    have ha : d-n ≤ 5 := by dsimp [d]; omega
-    have hden : (4:ℝ)^(d-n) ≤ 1024 := (pow_le_pow_right₀ (by norm_num : (1:ℝ) ≤ 4) ha).trans_eq (by norm_num)
-    have hpos : 0 ≤ (n:ℝ)+6+m-r := by apply sub_nonneg.mpr; exact_mod_cast (by omega : r ≤ n+6+m)
-    have hh : ((n:ℝ)+6+m-r)^2*((n:ℝ)+2) ≤ 2*v*p j := by
-      by_cases h : m ≤ r
-      · have hd' : (d:ℝ) = r-m := by dsimp [d]; rw [Nat.cast_sub h]
-        have h1 : (n:ℝ)+6+m-r ≤ j+6 := by linarith
-        have h2 : (n:ℝ)+2 ≤ 2*v*(j+6) := by nlinarith [mul_le_mul_of_nonneg_right hv hj]
-        have h := mul_le_mul (pow_le_pow_left₀ hpos h1 2) h2 (by positivity) (by positivity)
-        dsimp [p]; nlinarith only [h]
-      · have he : (r:ℝ) ≤ m := by exact_mod_cast le_of_not_ge h
-        have hjn : j=n := by simp [j,gap,d,Nat.sub_eq_zero_of_le (le_of_not_ge h)]
-        rw [hjn]; unfold p
-        have h1 : (n:ℝ)+6+m-r ≤ (n+6)*(1+((m:ℝ)-r)) := by nlinarith [mul_nonneg (Nat.cast_nonneg n : (0:ℝ)≤n) (sub_nonneg.mpr he)]
-        have h2 : (1+((m:ℝ)-r))^2 ≤ 2*v := by dsimp [v]; nlinarith [sq_nonneg ((m:ℝ)-r-1)]
-        have h3 := pow_le_pow_left₀ hpos h1 2
-        rw [mul_pow] at h3
-        have h4 := h3.trans (mul_le_mul_of_nonneg_left h2 (sq_nonneg _))
-        have h5 := mul_le_mul h4 (show (n:ℝ)+2 ≤ n+6 by linarith) (by positivity) (by positivity)
-        nlinarith only [h5]
-    rw [←mul_div_assoc]
-    apply (le_div_iff₀ (by positivity)).2
-    have hh' := mul_le_mul hh hden (by positivity) (by unfold p; positivity)
-    linarith only [hh']
 end
 end Green87Level
 
 namespace Green87Level
 open Green87Upper Real Finset
 noncomputable section
-def barrier {r : ℕ} (m u : ℕ) (x : Fin r → ℝ) := ∀ i : Fin r,
-  (2:ℝ)^(i.val+1) ≤ (2:ℝ)^u * ((2^m:ℕ):ℝ)^(x i)
-
-/-- Deterministic part of Ford 4.4. A failed barrier forces a tight block as in
-Lemma 4.3, at a witness for the immediately preceding failed barrier. -/
-theorem barrier_or_cluster {r m g u : ℕ} {x} (hx : x ∈ T r m g) (hu : g+5 ≤ u) :
-    barrier m u x ∨ ∃ v : ℕ, u < v ∧ v ≤ r ∧ barrier m v x ∧
-      ∃ i : Fin r, (2:ℝ)^(v-1)*((2^m:ℕ):ℝ)^(x i) < (2:ℝ)^(i.val+1) ∧
-      ∃ s ≥ v-g-3, ∃ hs : 2^s ≤ i.val,
-        (2:ℝ)^(i.val+1) ≤ (4:ℝ)^s * (2:ℝ)^g *
-          ((2^m:ℕ):ℝ)^(x ⟨i.val-2^s,by exact lt_of_le_of_lt (Nat.sub_le ..) i.isLt⟩) := by
-  classical
-  by_cases h : barrier m u x
-  · exact Or.inl h
-  right
-  have hbase : barrier m r x := by
-    intro i
-    have hb : 1 ≤ ((2^m:ℕ):ℝ)^(x i) := Real.one_le_rpow (by exact_mod_cast (one_le_pow₀ (by decide : 1≤2) (n:=m))) (hx.1.1.1 i)
-    exact (pow_le_pow_right₀ (by norm_num : (1:ℝ)≤2) i.isLt).trans (le_mul_of_one_le_right (by positivity) hb)
-  have hm {p q : ℕ} (hp : p ≤ q) (b : barrier m p x) : barrier m q x := fun i ↦
-    (b i).trans (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num) hp) (by positivity))
-  have ex : ∃ v, barrier m v x := ⟨r,hbase⟩
-  let v := Nat.find ex
-  have bv : barrier m v x := Nat.find_spec ex
-  have hv : u < v := by by_contra! hn; exact h (hm hn bv)
-  refine ⟨v,hv,Nat.find_min' ex hbase,bv,?_⟩
-  have hf : ¬barrier m (v-1) x := Nat.find_min ex (show v-1 < v by omega)
-  unfold barrier at hf; push Not at hf
-  obtain ⟨i,hi⟩ := hf
-  refine ⟨i,hi,?_⟩
-  let a := v-g-3
-  let j : Fin (r+1) := i.succ
-  have ha : 2 ≤ a := by dsimp [a]; omega
-  have he : (2:ℝ)^(v-1) = (2:ℝ)^g * 2^a * 4 := by
-    rw [show v-1 = g+a+2 by dsimp [a]; omega,pow_add,pow_add]; norm_num
-  have hh : (2:ℝ)^g * ((2^m:ℕ):ℝ)^(x i) * (2:ℝ)^a ≤ (2:ℝ)^(i.val+1)/4 := by
-    rw [he] at hi; linarith
-  obtain ⟨s,hs,hj,hx'⟩ := prefix_cluster hx j (by simp [j]) ha (by simpa [j] using hh)
-  refine ⟨s,hs,by simpa [j] using hj,?_⟩
-  simpa [j] using hx'
 end
 end Green87Level
 
 namespace Green87Level
 open Green87Upper Green87Ford MeasureTheory
 noncomputable section
-def T44 (C : ℝ) := ∀ m r : ℕ, r < cutoff (2^m) → r < 2*m →
-  (m < r ∨ ((m:ℝ)-r)^2 < r) → ∀ n ≤ r,
-    volume.real (T r m (n+1)) ≤ C * Y m r n / (r+1).factorial
-
-theorem volume_of_T44 {C : ℝ} (hc : 0 ≤ C) (h : T44 C) : VolumeBound (2048*C) := by
-  intro m r hcut hr hw n hn
-  apply (h _ _ hcut hr hw _ hn).trans
-  calc
-    _ ≤ C*(2048*(1+((m:ℝ)-r)^2)*envelope n (r-m))/(r+1).factorial := by gcongr; exact Y_le .. 
-    _ = _ := by ring
-
-theorem geometric_of_T44 {C : ℝ} (hc : 0 ≤ C) (h : T44 C) :
-  ∃ A : ℝ, 0 ≤ A ∧ ∀ m : ℕ, proxy (2^m)/((2^m:ℕ):ℝ) ≤
-      A * (((2^m:ℕ):ℝ)^(-EFG.delta)*(1+Real.log ((2^m:ℕ):ℝ))^(-(3/2:ℝ))) :=
-  geometric_of_volume (by positivity) (volume_of_T44 hc h)
 end
 end Green87Level
 
@@ -2704,174 +2025,23 @@ def S (r m u : ℕ) := simplex r ∩ {x | ∀ i : Fin r, (i.val:ℝ)+1 ≤ u+m*x
 def R (r m u b t : ℕ) := S r m u ∩ {x | ∃ i : Fin r, ∃ hb : b ≤ i.val,
   u+m*x i ≤ (i.val:ℝ)+2 ∧
   (i.val:ℝ)+1 ≤ u+t+m*x ⟨i.val-b,lt_of_le_of_lt (Nat.sub_le ..) i.isLt⟩}
-def base (r m g : ℕ) : Set (Fin r → ℝ) := if r ≤ m+g+5 then S r m (g+5) else ∅
-def vs (r m g : ℕ) := (range (r+1)).filter (fun u ↦ g+5<u ∧ r < m+u)
-def ss (r u g : ℕ) := (range r).filter (fun s ↦ u-g-3 ≤ s ∧ 2^s < r)
-theorem powval (m u : ℕ) (x : ℝ) : (2:ℝ)^u * ((2^m:ℕ):ℝ)^x = (2:ℝ)^((u:ℝ)+m*x) := by
-  rw [rpow_add (by norm_num),rpow_natCast,rpow_natCast_mul (by norm_num)]
-  push_cast; rfl
-theorem barrier_linear {r m u} {x : Fin r → ℝ} (h : barrier m u x) :
-    ∀ i : Fin r, (i.val:ℝ)+1 ≤ u+m*x i := by
-  intro i
-  have hh := h i
-  rw [powval,← rpow_natCast (2:ℝ) (i.val+1),rpow_le_rpow_left_iff (by norm_num)] at hh
-  exact_mod_cast hh
-
-theorem cover {r m g} (hm : 0 < m) {x} (hx : x ∈ T r m g) (hopen : ∀ i, x i < 1) :
-    x ∈ base r m g ∪ ⋃ u ∈ vs r m g, ⋃ s ∈ ss r u g, R r m u (2^s) (2*s) := by
-  have valid (u : ℕ) (h : barrier m u x) : r=0 ∨ r < m+u := by
-    by_cases hr : r=0
-    · exact Or.inl hr
-    right
-    let i : Fin r := ⟨r-1,by omega⟩
-    have hh := barrier_linear h i
-    have hi : (i.val:ℝ)+1 = r := by exact_mod_cast (show i.val+1=r by dsimp [i];omega)
-    rw [hi] at hh
-    have := mul_lt_mul_of_pos_left (hopen i) (show 0<(m:ℝ) by exact_mod_cast hm)
-    exact_mod_cast (show (r:ℝ) < m+u by linarith)
-  rcases barrier_or_cluster (u:=g+5) hx (le_refl _) with h | ⟨u,hu,hur,hb,i,hi,s,hs,hsi,hsx⟩
-  · left; rw [base,if_pos (by have := valid _ h; omega)]
-    exact ⟨hx.1,barrier_linear h⟩
-  right
-  have huv : u ∈ vs r m g := mem_filter.mpr ⟨mem_range.mpr (by omega),hu,by have := valid _ hb; omega⟩
-  have hsv : s ∈ ss r u g := mem_filter.mpr ⟨mem_range.mpr (by have hh : s<2^s := Nat.lt_two_pow_self; omega),hs,by omega⟩
-  simp only [Set.mem_iUnion,exists_prop]
-  refine ⟨u,huv,s,hsv,⟨hx.1,barrier_linear hb⟩,i,hsi,?_,?_⟩
-  · rw [powval,←rpow_natCast (2:ℝ) (i.val+1),rpow_lt_rpow_left_iff (by norm_num)] at hi
-    rw [Nat.cast_sub (by omega)] at hi; push_cast at hi; linarith
-  · rw [show (4:ℝ)^s*2^g=(2:ℝ)^(2*s+g) by rw [pow_add,pow_mul]; norm_num,powval,←rpow_natCast (2:ℝ) (i.val+1),rpow_le_rpow_left_iff (by norm_num)] at hsx
-    push_cast at hsx ⊢; nlinarith only [hsx,show (g:ℝ) ≤ u by exact_mod_cast hu.le.trans' (Nat.le_add_right ..)]
-
-theorem cover_volume {r m g} (hm : 0 < m) :
-    volume.real (T r m g) ≤ volume.real (base r m g) +
-      ∑ u ∈ vs r m g, ∑ s ∈ ss r u g, volume.real (R r m u (2^s) (2*s)) := by
-  let V := ⋃ u ∈ vs r m g, ⋃ s ∈ ss r u g, R r m u (2^s) (2*s)
-  have hV : V ⊆ cube r := by
-    intro x hx; simp only [V,Set.mem_iUnion,exists_prop] at hx
-    obtain ⟨_,_,_,_,hx⟩ := hx; exact hx.1.1.1
-  have hb : base r m g ⊆ cube r := by
-    unfold base; split
-    · exact fun _ h ↦ h.1.1
-    · exact Set.empty_subset _
-  have he := Measure.univ_pi_Ioo_ae_eq_Icc (f:=(0:Fin r → ℝ)) (g:=1) (μ:=fun _ ↦ volume)
-  have hs : ∀ᵐ x ∂volume, x ∈ T r m g → x ∈ (base r m g ∪ V) := by
-    filter_upwards [he] with x hx
-    intro h
-    have hi : x ∈ Set.univ.pi (fun _ : Fin r ↦ Set.Ioo (0:ℝ) 1) := hx.mpr h.1.1
-    exact cover hm h fun i ↦ ((Set.mem_univ_pi.mp hi) i).2
-  have hf : volume (base r m g ∪ V) ≠ ⊤ := ((measure_mono (Set.union_subset hb hV)).trans_lt isCompact_Icc.measure_lt_top).ne
-  calc
-    _ ≤ volume.real (base r m g ∪ V) := ENNReal.toReal_mono hf (measure_mono_ae hs)
-    _ ≤ _ := (measureReal_union_le ..).trans (add_le_add le_rfl (by
-      apply (measureReal_biUnion_finset_le ..).trans
-      exact sum_le_sum fun u _ ↦ measureReal_biUnion_finset_le ..))
 end
 end Green87Measure
 namespace Green87Measure
 open Finset Real
 noncomputable section
-def coeff (s : ℕ) : ℝ := ((2:ℝ)^s)^2 * (10*(2*(s:ℝ)+1))^(2^s:ℕ) / (2^s:ℕ).factorial
-theorem coeff_decay : ∃ L : ℝ, 0 ≤ L ∧ ∀ s : ℕ, coeff s * (8:ℝ)^s ≤ L := by
-  let f := fun s ↦ coeff s*(8:ℝ)^s
-  have hn (s : ℕ) : 0 ≤ f s := by dsimp [f,coeff]; positivity
-  refine ⟨1+∑ s ∈ range 12, f s, by linarith [sum_nonneg (s:=range 12) (fun i _ ↦ hn i)],fun s ↦ ?_⟩
-  by_cases hh : s<12
-  · have := single_le_sum (fun i _ ↦ hn i) (mem_range.mpr hh)
-    dsimp [f] at *; linarith
-  have hp (j : ℕ) : 85*(12+j)+40 ≤ 2^(12+j) := by
-    induction j with
-    | zero => norm_num
-    | succ j ih => rw [show 12+(j+1)=(12+j)+1 by omega,pow_succ]; omega
-  have hpow : 85*s+40 ≤ 2^s := by obtain ⟨j,rfl⟩ := Nat.exists_eq_add_of_le (by omega : 12 ≤ s); exact hp j
-  let b := 2^s
-  let x := 10*(2*(s:ℝ)+1)
-  have he := NormedSpace.expSeries_div_hasSum_exp (2*x)
-  rw [←Real.exp_eq_exp_ℝ] at he
-  have hterm := he.summable.sum_le_tsum ({b} : Finset ℕ) (fun i _ ↦ by dsimp [x]; positivity)
-  rw [he.tsum_eq,sum_singleton,mul_pow] at hterm
-  have hExp : exp (2*x) ≤ (2:ℝ)^(80*s+40) := by
-    have h : 2*x = ((40*s+20:ℕ):ℝ)*1 := by dsimp [x]; push_cast; ring
-    rw [h, exp_nat_mul]
-    calc
-      _ ≤ (4:ℝ)^(40*s+20) := pow_le_pow_left₀ (exp_pos _).le (by linarith [exp_one_lt_three]) _
-      _ = _ := by rw [show (4:ℝ)=2^2 by norm_num,←pow_mul]; congr 1; omega
-  have hmul : (2:ℝ)^(5*s) * (2:ℝ)^(80*s+40) ≤ 2^b := by
-    rw [←pow_add]; apply pow_le_pow_right₀ (by norm_num); dsimp [b]; omega
-  have hterm' := mul_le_mul_of_nonneg_left (hterm.trans hExp) (show (0:ℝ)≤2^(5*s) by positivity)
-  have bound : coeff s*8^s ≤ 1 := by
-    apply (mul_le_mul_iff_right₀ (show (0:ℝ)<2^b by positivity)).1
-    apply le_trans _ (by simpa using hterm'.trans hmul)
-    dsimp [coeff,x,b]; rw [show (8:ℝ)=2^3 by norm_num,←pow_mul,show 5*s = s*2+3*s by omega,pow_add,pow_mul,pow_mul]; ring_nf
-    exact le_rfl
-  exact bound.trans (by have := sum_nonneg (s:=range 12) (fun i _ ↦ hn i); linarith)
 end
 end Green87Measure
 namespace Green87Measure
 open Green87Level Finset Real
 noncomputable section
 def poly (r m u : ℕ) := ((u:ℝ)+1)*((u:ℝ)+1+m-r)^2
-theorem poly_bound (r m n u s : ℕ) (hu : u ≤ n+s+6) (hl : r ≤ m+u) :
-    poly r m u ≤ 2*(1+((m:ℝ)-r)^2)*p (gap n (r-m))*((s:ℝ)+8)^3 := by
-  let d := r-m
-  let e := m-r
-  let j := gap n d
-  let A := ((j:ℝ)+6)*((s:ℝ)+8)
-  have hj : n ≤ d+j := by dsimp [j,gap]; omega
-  have hdiff : (m:ℝ)-r = (e:ℝ)-d := by
-    by_cases h : r ≤ m
-    · simp [e,d,Nat.cast_sub h,Nat.sub_eq_zero_of_le h]
-    · simp [e,d,Nat.cast_sub (le_of_not_ge h),Nat.sub_eq_zero_of_le (le_of_not_ge h)]
-  have hj' : (n:ℝ) ≤ d+j := by exact_mod_cast hj
-  have hu' : (u:ℝ) ≤ n+s+6 := by exact_mod_cast hu
-  have hl' : (r:ℝ) ≤ m+u := by exact_mod_cast hl
-  have hA : (j:ℝ)+s+7 ≤ A := by dsimp [A]; nlinarith [mul_nonneg (Nat.cast_nonneg j : (0:ℝ)≤j) (Nat.cast_nonneg s : (0:ℝ) ≤ s)]
-  have hA1 : 1 ≤ A := by linarith [show 0 ≤ (j:ℝ) by positivity,show 0 ≤ (s:ℝ) by positivity]
-  have hp1 : (u:ℝ)+1 ≤ ((d:ℝ)+1)*A := by nlinarith [mul_le_mul_of_nonneg_left hA1 (Nat.cast_nonneg d : (0:ℝ) ≤d)]
-  have hp2 : (u:ℝ)+1+m-r ≤ ((e:ℝ)+1)*A := by nlinarith [mul_le_mul_of_nonneg_left hA1 (Nat.cast_nonneg e : (0:ℝ) ≤e)]
-  have hde : ((d:ℝ)+1)*((e:ℝ)+1)^2 ≤ 2*(1+((m:ℝ)-r)^2) := by
-    by_cases h : r ≤ m
-    · simp [e,d,Nat.cast_sub h,Nat.sub_eq_zero_of_le h]; nlinarith [sq_nonneg ((m:ℝ)-r-1)]
-    · simp [d,e,Nat.sub_eq_zero_of_le (le_of_not_ge h),Nat.cast_sub (le_of_not_ge h)]
-      nlinarith [sq_nonneg ((r:ℝ)-m-1)]
-  calc
-    _ ≤ (((d:ℝ)+1)*A) * (((e:ℝ)+1)*A)^2 := mul_le_mul hp1 (pow_le_pow_left₀ (by linarith) hp2 2) (sq_nonneg _) (by dsimp [A]; positivity)
-    _ = (((d:ℝ)+1)*((e:ℝ)+1)^2)*A^3 := by ring
-    _ ≤ (2*(1+((m:ℝ)-r)^2))*A^3 := by gcongr
-    _ = _ := by dsimp [A,j,d,p]; ring
 end
 end Green87Measure
 namespace Green87Measure
 open Green87Upper Green87Level Finset Real MeasureTheory
 noncomputable section
 def Z (s : ℕ) := ((s:ℝ)+8)^3/(2:ℝ)^s
-def Z4 (s : ℕ) := ((s:ℝ)+8)^4/(2:ℝ)^s
-theorem Z4_sum : Summable Z4 := by
-  let f (n : ℕ) := (n:ℝ)^4 * (1/2:ℝ)^n
-  have hf : Summable f := summable_pow_mul_geometric_of_norm_lt_one 4 (by norm_num : ‖(1/2:ℝ)‖<1)
-  have h : Summable (fun s : ℕ ↦ f (s+8)) := (summable_nat_add_iff 8).2 hf
-  convert (preTransparency := .instances) h.mul_left ((2:ℝ)^8) using 1
-  funext s; dsimp [Z4,f]; push_cast; rw [one_div,inv_pow,pow_add]; ring
-
-theorem count_sum (r m n : ℕ) :
-    ∑ u ∈ vs r m (n+1), ∑ s ∈ ss r u (n+1), Z s ≤ ∑' s, Z4 s := by
-  classical
-  simp only [ss,sum_filter]
-  rw [sum_comm]
-  apply le_trans _ (Z4_sum.sum_le_tsum (range r) (fun i _ ↦ by unfold Z4; positivity))
-  apply sum_le_sum; intro s _
-  rw [←sum_filter,sum_const,nsmul_eq_mul]
-  have hsub : ((vs r m (n+1)).filter (fun u ↦ u-(n+1)-3 ≤ s ∧ 2^s < r)) ⊆ Ioc (n+1) (n+1+3+s) := by
-    intro u hu; obtain ⟨hv,hh⟩ := mem_filter.mp hu
-    have h1 := (mem_filter.mp (show u ∈ (range (r+1)).filter _ from hv)).2
-    exact mem_Ioc.mpr ⟨by omega,by omega⟩
-  have hh := card_le_card hsub
-  rw [Nat.card_Ioc] at hh
-  have hz : (((vs r m (n+1)).filter (fun u ↦ u-(n+1)-3 ≤ s ∧ 2^s < r)).card:ℝ) ≤ (s:ℝ)+8 := by
-    exact_mod_cast (by omega)
-  unfold Z Z4; calc
-    _ ≤ ((s:ℝ)+8)*(((s:ℝ)+8)^3/2^s) := mul_le_mul_of_nonneg_right hz (by positivity)
-    _ = _ := by ring
-
 theorem rate (d n s : ℕ) (h : d-n ≤ s+4) :
     (1:ℝ)/8^s ≤ 256/(4:ℝ)^(d-n) /2^s := by
   apply (div_le_iff₀ (by positivity)).2
@@ -2886,73 +2056,10 @@ end Green87Measure
 namespace Green87Measure
 open Green87Upper Green87Level Finset Real MeasureTheory
 noncomputable section
-/-- Ford 4.1 in volume normalization. Only the transition range is used. -/
-def Ballot (C : ℝ) := ∀ r m u : ℕ, 0 < r → r < 2*m → r ≤ m+u →
-    volume.real (S r m u) ≤ C*poly r m u/(r+1).factorial
-/-- The dyadic-block specialization of Ford 4.3. -/
-def Clusters (C : ℝ) := ∀ r m u s : ℕ, r < 2*m → r < m+u → 2^s < r →
-    volume.real (R r m u (2^s) (2*s)) ≤ C*coeff s*poly r m u/(r+1).factorial
-
-theorem volume_of_ballot_clusters {C D : ℝ} (hc : 0 ≤ C) (hd : 0 ≤ D)
-    (hS : Ballot C) (hR : Clusters D) : ∃ B : ℝ, 0 ≤ B ∧ VolumeBound B := by
-  obtain ⟨L,hL,hl⟩ := coeff_decay
-  let K := ∑' s, Z4 s
-  have hK : 0 ≤ K := tsum_nonneg fun s ↦ by unfold Z4; positivity
-  let B := 2*4096*8^3*C + 512*D*L*K
-  refine ⟨B,by unfold B; positivity,?_⟩
-  intro m r _ hr hw n _
-  let d := r-m
-  let E := 1+((m:ℝ)-r)^2
-  let P := p (gap n d)
-  let F := ((r+1).factorial:ℝ)
-  let H := E*envelope n d/F
-  have hP : 0 ≤ P := by dsimp [P,p]; positivity
-  have hE : 0 ≤ E := by dsimp [E]; positivity
-  have hH : 0 ≤ H := by dsimp [H,envelope,p,E,F]; positivity
-  have hr0 : 0 < r := by
-    by_contra! hh; have : r=0 := by omega
-    subst r; simp at hw; nlinarith [sq_nonneg (m:ℝ)]
-  have hbase : volume.real (base r m (n+1)) ≤ (2*4096*8^3*C)*H := by
-    unfold base
-    split_ifs with h
-    · have hp := poly_bound r m n (n+1+5) 0 (by omega) h
-      have hpow : (4:ℝ)^(d-n) ≤ 4096 := (pow_le_pow_right₀ (by norm_num : (1:ℝ)≤4) (show d-n ≤ 6 by dsimp [d];omega)).trans_eq (by norm_num)
-      apply (hS r m _ hr0 hr h).trans
-      change C*poly r m (n+1+5)/F ≤ _*(E*(P/(4:ℝ)^(d-n))/F)
-      rw [←mul_div_assoc]; apply div_le_div_of_nonneg_right _ (by dsimp [F]; positivity)
-      rw [mul_div_assoc',←mul_div_assoc,le_div_iff₀ (by positivity)]
-      simpa [E,P,d,mul_assoc,mul_comm,mul_left_comm] using
-        mul_le_mul_of_nonneg_left (mul_le_mul hp hpow (by positivity) (by unfold p; positivity)) hc
-    · simp; positivity
-  have hsingle (u : ℕ) (hu : u ∈ vs r m (n+1)) (s : ℕ) (hs : s ∈ ss r u (n+1)) :
-      volume.real (R r m u (2^s) (2*s)) ≤ (512*D*L*H)*Z s := by
-    obtain ⟨_,hu0,hu1⟩ := mem_filter.mp hu
-    obtain ⟨_,hs0,hs1⟩ := mem_filter.mp hs
-    have hp := poly_bound r m n u s (by omega) hu1.le
-    have hg := rate d n s (by dsimp [d]; omega)
-    have hco := (le_div_iff₀ (by positivity : (0:ℝ)<8^s)).2 (hl s)
-    have hm : coeff s ≤ L*(256/(4:ℝ)^(d-n)/2^s) := hco.trans (by simpa [div_eq_mul_inv] using mul_le_mul_of_nonneg_left hg hL)
-    apply (hR r m u s hr hu1 hs1).trans
-    have hh := mul_le_mul hm hp (by dsimp [poly]; positivity) (by positivity)
-    have ht := div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hh hd) (show 0≤F by dsimp [F]; positivity)
-    convert (preTransparency := .instances) ht using 1 <;> dsimp [H,E,F,P,d,envelope,Z] <;> ring
-  apply (cover_volume (r:=r) (g:=n+1) (show 0 < m by omega)).trans
-  calc
-    _ ≤ (2*4096*8^3*C)*H + ∑ u ∈ vs r m (n+1), ∑ s ∈ ss r u (n+1), (512*D*L*H)*Z s :=
-      add_le_add hbase (sum_le_sum fun u hu ↦ sum_le_sum fun s hs ↦ hsingle u hu s hs)
-    _ ≤ (2*4096*8^3*C)*H + (512*D*L*H)*K := by
-      simp_rw [←mul_sum]; exact add_le_add le_rfl (mul_le_mul_of_nonneg_left (count_sum ..) (by positivity))
-    _ = _ := by dsimp [B,H,E,d,F]; ring
 end
 end Green87Measure
 namespace Green87Measure
 open Green87Upper Green87Level Green87Ford Real
-theorem geometric_of_ballot_clusters {C D : ℝ} (hc : 0 ≤ C) (hd : 0 ≤ D)
-    (hs : Ballot C) (hr : Clusters D) :
-    ∃ A : ℝ, 0 ≤ A ∧ ∀ m : ℕ, proxy (2^m)/((2^m:ℕ):ℝ) ≤
-      A * (((2^m:ℕ):ℝ)^(-EFG.delta)*(1+log ((2^m:ℕ):ℝ))^(-(3/2:ℝ))) := by
-  obtain ⟨B,hB,h⟩ := volume_of_ballot_clusters hc hd hs hr
-  exact geometric_of_volume hB h
 end Green87Measure
 open MeasureTheory Set Real
 namespace Green87Ball
@@ -3036,81 +2143,6 @@ theorem one_volume {a u t : ℝ} (hu : u ≤ a) (ht : a-u ≤ t) :
   have hv : volume (univ : Set (Fin 0 → ℝ)) = 1 := by change Measure.pi (fun _ : Fin 0 ↦ (volume : Measure ℝ)) univ = 1; simp [Measure.pi_univ]
   simp [Measure.real,hv,Real.volume_Icc,ENNReal.toReal_ofReal (sub_nonneg.mpr ht)]
   <;> ring
-theorem exact_volume (n : ℕ) {a u t : ℝ} (ha : 0 ≤ a) (hu : u ≤ a)
-    (ht : ((n:ℝ)+1)*a-u ≤ t) :
-  volume.real (region (n+1) a u t) = (t+u)^n*(t+u-((n:ℝ)+1)*a)/(n+1).factorial := by
-  induction n generalizing t with
-  | zero => simpa using one_volume hu (by simpa using ht)
-  | succ n ih =>
-    let b := ((n:ℝ)+1+1)*a-u
-    have hb : 0 ≤ b := by dsimp [b]; nlinarith [mul_nonneg (Nat.cast_nonneg n : (0:ℝ)≤n) ha]
-    have hbt : b ≤ t := by simpa [b] using ht
-    rw [recurse]; simp only [Nat.cast_add,Nat.cast_one,max_eq_right (show 0≤((n:ℝ)+1+1)*a-u from hb)]
-    let F := fun y : ℝ ↦ (y+u)^(n+1)*(y+u-((n:ℝ)+1+1)*a)/((n+2).factorial:ℝ)
-    let f := fun y : ℝ ↦ (y+u)^n*(y+u-((n:ℝ)+1)*a)/((n+1).factorial:ℝ)
-    have hd (y : ℝ) : HasDerivAt F (f y) y := by
-      dsimp [F,f]
-      have h := (hasDerivAt_id y).add_const u
-      have hprod := ((h.pow (n+1)).mul (h.sub_const (((n:ℝ)+1+1)*a))).div_const ((n+2).factorial:ℝ)
-      convert (preTransparency := .instances) hprod using 1
-      dsimp; simp only [Pi.pow_apply,Pi.mul_apply,id_eq,Nat.add_sub_cancel,one_mul,mul_one,Nat.cast_add,Nat.cast_one,Nat.factorial_succ (n+1),Nat.cast_mul,pow_succ]
-      push_cast; field_simp; ring
-    calc
-      _ = ∫ y in Icc b t, f y := by
-        apply setIntegral_congr_fun measurableSet_Icc
-        intro y hy; apply ih; have := hy.1; change b ≤ y at this; unfold b at this; linarith
-      _ = F t - F b := by
-        rw [integral_Icc_eq_integral_Ioc,← intervalIntegral.integral_of_le hbt]
-        exact intervalIntegral.integral_eq_sub_of_hasDerivAt (fun y _ ↦ hd y) (by dsimp [f]; apply Continuous.intervalIntegrable; fun_prop)
-      _ = _ := by dsimp [F,b]; ring
-/-- Removing the truncation at zero gives an explicit majorant for every offset. -/
-theorem upper_volume (n : ℕ) {a u t : ℝ} (ha : 0 ≤ a)
-    (ht : max 0 (((n:ℝ)+1)*a-u) ≤ t) :
-    volume.real (region (n+1) a u t) ≤ (t+u)^n*(t+u-((n:ℝ)+1)*a)/(n+1).factorial := by
-  induction n generalizing t with
-  | zero =>
-    have hem (y : ℝ) : region 0 a u y = univ := by ext x; simp [region,Monotone]
-    have hv : volume (univ : Set (Fin 0 → ℝ)) = 1 := by change Measure.pi (fun _ : Fin 0 ↦ (volume : Measure ℝ)) univ = 1; simp
-    have h : max 0 (a-u) ≤ t := by simpa using ht
-    rw [recurse]; simp [hem,Measure.real,hv,Real.volume_Icc,ENNReal.toReal_ofReal (sub_nonneg.mpr h)]
-    linarith [le_max_right 0 (a-u)]
-  | succ n ih =>
-    let b := ((n:ℝ)+1+1)*a-u
-    have hbt : max 0 b ≤ t := by simpa [b] using ht
-    rw [recurse]; simp only [Nat.cast_add,Nat.cast_one]
-    let F := fun y : ℝ ↦ (y+u)^(n+1)*(y+u-((n:ℝ)+1+1)*a)/((n+2).factorial:ℝ)
-    let f := fun y : ℝ ↦ (y+u)^n*(y+u-((n:ℝ)+1)*a)/((n+1).factorial:ℝ)
-    have hd (y : ℝ) : HasDerivAt F (f y) y := by
-      dsimp [F,f]
-      have h := (hasDerivAt_id y).add_const u
-      have hprod := ((h.pow (n+1)).mul (h.sub_const (((n:ℝ)+1+1)*a))).div_const ((n+2).factorial:ℝ)
-      convert (preTransparency := .instances) hprod using 1
-      dsimp; simp only [Pi.pow_apply,Pi.mul_apply,id_eq,Nat.add_sub_cancel,one_mul,mul_one,Nat.cast_add,Nat.cast_one,Nat.factorial_succ (n+1),Nat.cast_mul,pow_succ]
-      push_cast; field_simp; ring
-    have hF : 0 ≤ F (max 0 b) := by
-      have hb := le_max_right 0 b
-      have hs : 0 ≤ max 0 b+u-((n:ℝ)+1+1)*a := by dsimp [b] at hb ⊢; linarith
-      have ht' : 0 ≤ max 0 b+u := by nlinarith [mul_nonneg (by positivity : (0:ℝ)≤(n:ℝ)+1+1) ha]
-      dsimp [F]; positivity
-    calc
-      _ ≤ ∫ y in Icc (max 0 b) t, f y := by
-        refine setIntegral_mono_on ?_ ?_ measurableSet_Icc ?_
-        · apply Integrable.mono' (g := fun _ ↦ volume.real (Icc (0:Fin (n+1) → ℝ) (fun _ ↦ t))) (integrableOn_const isCompact_Icc.measure_ne_top)
-          · apply (Monotone.measurable _).aestronglyMeasurable
-            intro x y hxy
-            apply measureReal_mono _ (finite_region _ _ _ _)
-            exact fun z hz ↦ ⟨hz.1,fun i ↦ ⟨(hz.2 i).1,(hz.2 i).2.trans hxy⟩⟩
-          · filter_upwards [ae_restrict_mem measurableSet_Icc] with y hy
-            rw [Real.norm_eq_abs,abs_of_nonneg measureReal_nonneg]
-            apply measureReal_mono _ isCompact_Icc.measure_ne_top
-            exact fun z hz ↦ ⟨fun i ↦ (le_max_left ..).trans (hz.2 i).1,fun i ↦ (hz.2 i).2.trans hy.2⟩
-        · exact (show Continuous f by dsimp [f]; fun_prop).continuousOn.integrableOn_Icc
-        · intro y hy; apply ih; exact (max_le_max_left 0 (by change ((n:ℝ)+1)*a-u ≤ ((n:ℝ)+1+1)*a-u; nlinarith)).trans hy.1
-      _ = F t - F (max 0 b) := by
-        rw [integral_Icc_eq_integral_Ioc,← intervalIntegral.integral_of_le hbt]
-        exact intervalIntegral.integral_eq_sub_of_hasDerivAt (fun y _ ↦ hd y) (by dsimp [f]; apply Continuous.intervalIntegrable; fun_prop)
-      _ ≤ F t := sub_le_self _ hF
-
 end
 end Green87Ball
 open MeasureTheory Set Real Green87Measure
@@ -3127,54 +2159,6 @@ theorem eq_region {r m u : ℕ} (hm : 0 < m) : S r m u = region r (1/m) (u/m) 1 
     refine ⟨⟨⟨fun i ↦ (le_max_left ..).trans (h i).1,fun i ↦ (h i).2⟩,hmo⟩,fun i ↦ ?_⟩
     have hi := (le_max_right ..).trans (h i).1
     field_simp at hi; nlinarith
-theorem S_exact (n m u : ℕ) (hm : 0 < m) (hu : u≤1) (hr : n+1 ≤ m+u) :
-    volume.real (S (n+1) m u) =
-      (1+(u:ℝ)/m)^n * ((m+u-(n+1):ℝ)/m) / (n+1).factorial := by
-  have hp : (0:ℝ) < m := by exact_mod_cast hm
-  rw [eq_region hm,exact_volume]
-  · congr 2; field_simp
-  · positivity
-  · gcongr; exact_mod_cast hu
-  · have : (n:ℝ)+1 ≤ m+u := by exact_mod_cast hr
-    field_simp; linarith
-theorem S_upper (n m u : ℕ) (hm : 0 < m) (hr : n+1 ≤ m+u) :
-    volume.real (S (n+1) m u) ≤
-      (1+(u:ℝ)/m)^n * ((m+u-(n+1):ℝ)/m) / (n+1).factorial := by
-  have hp : (0:ℝ) < m := by exact_mod_cast hm
-  have hsl : (n:ℝ)+1 ≤ m+u := by exact_mod_cast hr
-  rw [eq_region hm]
-  apply (upper_volume n (by positivity) (max_le zero_le_one (by field_simp; linarith))).trans_eq
-  congr 2; field_simp
-/-- The ballot inequality in the first two offset layers, uniformly in r and m. -/
-theorem small_offset (r m u : ℕ) (hr : 0 < r) (hw : r<2*m) (hu : u≤1) (hsl : r ≤ m+u) :
-    volume.real (S r m u) ≤ (2*exp 2)*poly r m u/(r+1).factorial := by
-  obtain ⟨n,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr.ne'
-  have hm : 0 < m := by omega
-  have hp : (0:ℝ) < m := by exact_mod_cast hm
-  have hnr : (n:ℝ)+1+1 ≤ 2*m := by exact_mod_cast (show n+1+1≤2*m by omega)
-  have hu' : (u:ℝ)≤1 := by exact_mod_cast hu
-  let w : ℝ := m+u-((n:ℝ)+1)
-  have h0 : 0≤w := by dsimp [w]; exact sub_nonneg.mpr (by exact_mod_cast hsl)
-  have hpow : (1+(u:ℝ)/m)^n ≤ exp 2 := by
-    calc
-      _ ≤ (exp ((u:ℝ)/m))^n := pow_le_pow_left₀ (by positivity) (by linarith [add_one_le_exp ((u:ℝ)/m)]) _
-      _ = exp ((n:ℝ)*(u/m)) := (exp_nat_mul ..).symm
-      _ ≤ _ := by apply exp_le_exp.mpr; rw [←mul_div_assoc,div_le_iff₀ hp]; nlinarith [mul_le_mul_of_nonneg_left hu' (Nat.cast_nonneg n : (0:ℝ)≤n)]
-  rw [S_exact n m u hm hu hsl,Nat.factorial_succ (n+1),Nat.cast_mul,Nat.cast_succ,Nat.cast_succ]
-  change (1+(u:ℝ)/m)^n * (w/m) / _ ≤ _
-  rw [←div_div,div_le_div_iff_of_pos_right (by positivity),le_div_iff₀ (by positivity)]
-  have h1 := mul_le_mul_of_nonneg_right hpow (by positivity : 0≤w/(m:ℝ))
-  have h2 := mul_le_mul_of_nonneg_right h1 (show 0≤(n:ℝ)+1+1 by positivity)
-  apply h2.trans
-  have hh : w/m*((n:ℝ)+1+1) ≤ 2*w := by
-    rw [div_mul_eq_mul_div,div_le_iff₀ hp]; nlinarith [mul_le_mul_of_nonneg_left hnr h0]
-  have h3 := mul_le_mul_of_nonneg_left hh (exp_pos 2).le
-  have pol : w ≤ poly (n+1) m u := by
-    unfold poly; push_cast
-    have h : ((u:ℝ)+1+m-((n:ℝ)+1)) = 1+w := by dsimp [w]; ring
-    rw [h]; nlinarith [sq_nonneg w,mul_nonneg (Nat.cast_nonneg u : 0≤(u:ℝ)) (sq_nonneg (1+w))]
-  nlinarith [mul_le_mul_of_nonneg_left pol (exp_pos 2).le]
-
 end
 end Green87Ball
 
@@ -3221,12 +2205,6 @@ theorem volume_P (r : ℕ) (a u t : ℝ) (ha : 0≤a)
         rw [integral_Icc_eq_integral_Ioc,← intervalIntegral.integral_of_le hb]
         exact intervalIntegral.integral_eq_sub_of_hasDerivAt (fun y _ ↦ deriv_P a u r 0 y) ((cont_P ..).intervalIntegrable ..)
       _ = _ := by simp [evalP,term,b]
-theorem S_P {r m u : ℕ} (hm : 0 < m) (hsl : r ≤ m+u) :
-    volume.real (S r m u) = evalP (1/m) (u/m) r 0 1 := by
-  rw [eq_region hm]; apply volume_P _ _ _ _ (by positivity)
-  have hp : (0:ℝ) < m := by exact_mod_cast hm
-  have hs : (r:ℝ) ≤ m+u := by exact_mod_cast hsl
-  apply max_le zero_le_one; field_simp; linarith
 end
 end Green87Ball
 
@@ -3277,35 +2255,6 @@ theorem tail_end (a u : ℝ) (i : ℕ) (t : ℝ) :
     rw [min_eq_right h,←he,intervalIntegral.integral_add_adjacent_intervals ((show Continuous (P a u i) from cont_P ..).intervalIntegrable ..) ((show Continuous (P a u i) from cont_P ..).intervalIntegrable ..)]
   · simp [min_eq_left (le_of_not_ge h)]
 def crossings (a u : ℝ) (i d : ℕ) (t : ℝ) : ℝ := ∑ j ∈ Finset.range i, crossM a u j (i-1-j+d) t
-theorem telescope (a u : ℝ) (r : ℕ) (t : ℝ) (hu : 0≤u) (ht : 0≤t) :
-    truncP a u (r+1) t + crossings a u (r+1) 0 t = term (r+1) t := by
-  have h (i d : ℕ) : tailM a u i d t + crossings a u i (d+1) t = term (i+d+1) t := by
-    induction i generalizing d with
-    | zero =>
-      have he := intervalIntegral.integral_eq_sub_of_hasDerivAt (a:=(0:ℝ)) (b:=t)
-        (f:=fun x ↦ -(term (d+1) (t-x))) (f':=fun x ↦ term d (t-x))
-        (fun x _ ↦ by convert (preTransparency := .instances) ((deriv_term d (t-x)).comp x ((hasDerivAt_id x).const_sub t)).neg using 1 <;> first | rfl | simp | ring)
-        (((cont_term13 d).comp (continuous_const.sub continuous_id)).intervalIntegrable ..)
-      simpa [tailM,crossings,term,knot,P,evalP,hu,ht,max_eq_left (neg_nonpos.mpr hu),min_eq_right ht] using he
-    | succ i ih =>
-      have he := ih (d+1)
-      rw [tail_step] at he
-      unfold crossings at *
-      rw [Finset.sum_range_succ]
-      simp only [Nat.add_sub_cancel,Nat.sub_self,Nat.zero_add]
-      have hh : (∑ j ∈ Finset.range i, crossM a u j (i-j+(d+1)) t) =
-          ∑ j ∈ Finset.range i, crossM a u j (i-1-j+(d+1+1)) t := by
-        apply Finset.sum_congr rfl; intro j hj; have := Finset.mem_range.mp hj; congr 1 <;> omega
-      rw [hh]; convert (preTransparency := .instances) he using 1 <;> first | ring | congr 1 <;> omega
-  have he := h r 0
-  rw [tail_end] at he
-  unfold crossings at *
-  rw [Finset.sum_range_succ]
-  simp only [Nat.add_sub_cancel,Nat.sub_self,Nat.zero_add,Nat.add_zero] at *
-  have hh : (∑ j ∈ Finset.range r, crossM a u j (r-j) t) =
-      ∑ j ∈ Finset.range r, crossM a u j (r-1-j+1) t := by
-    apply Finset.sum_congr rfl; intro j hj; have := Finset.mem_range.mp hj; congr 1 <;> omega
-  rw [hh]; linarith
 end
 end Green87Ball
 open Real Set MeasureTheory
@@ -3325,213 +2274,20 @@ theorem log_mid {z : ℝ} (hz : 1 ≤ z) : 2*(z-1)/(z+1) ≤ log z := by
   have he := h (by simp : (1:ℝ) ∈ Set.Ici 1) hz hz
   dsimp [f] at he; simp at he; linarith
 
-theorem kernel_ratio {x y m : ℝ} {d : ℕ} (hx : 0≤x) (hxy : x<y) (hm : 0 < m)
-    (hmiddle : m*(x+y) ≤ 2*d) :
-    exp (m*(y-x)) * term d x ≤ term d y := by
-  have hy : 0<y := hx.trans_lt hxy
-  have hd : 0<d := by
-    by_contra! hz
-    have he : d=0 := by omega
-    rw [he] at hmiddle; push_cast at hmiddle
-    nlinarith [mul_pos hm (by linarith : 0<x+y)]
-  rcases hx.eq_or_lt with rfl|h
-  · simp [term,zero_pow hd.ne']; positivity
-  have hz : 1≤y/x := (le_div_iff₀ h).2 (by linarith)
-  have hh := log_mid hz
-  have he : 2*(y/x-1)/(y/x+1) = 2*(y-x)/(y+x) := by field_simp <;> ring
-  rw [he,log_div hy.ne' h.ne'] at hh
-  have hm' : m*(y-x) ≤ d*(2*(y-x)/(y+x)) := by
-    rw [←mul_div_assoc,le_div_iff₀ (by linarith)]
-    nlinarith [mul_le_mul_of_nonneg_right hmiddle (sub_nonneg.mpr hxy.le)]
-  have hl : m*(y-x)+(d:ℝ)*log x ≤ d*log y := by nlinarith [mul_le_mul_of_nonneg_left hh (Nat.cast_nonneg d : (0:ℝ)≤d)]
-  have hpow := exp_le_exp.mpr hl
-  rw [exp_add,exp_nat_mul,exp_nat_mul,exp_log h,exp_log hy] at hpow
-  unfold term; rw [←mul_div_assoc]; exact div_le_div_of_nonneg_right hpow (by positivity)
 end Green87Ball
 open MeasureTheory Set Real
 namespace Green87Ball
 noncomputable section
-theorem cross_weight {a u s t A : ℝ} {j d : ℕ} (ha : 0≤a) (hs : s≤t)
-    (hk : knot a u (j+1)≤t)
-    (h : ∀ x, knot a u j ≤ x → x ≤ min s (knot a u (j+1)) →
-      A*term d (s-x) ≤ term d (t-x)) :
-    A*crossM a u j d s ≤ crossM a u j d t := by
-  let b := knot a u j
-  let c := knot a u (j+1)
-  have hbc : b ≤ c := by unfold b c knot; apply max_le_max_left; push_cast; nlinarith
-  have hp (x : ℝ) (hx : b≤x) : 0≤P a u j x := by
-    rw [P,←volume_P j _ _ _ ha hx]; exact measureReal_nonneg
-  have hpos (x : ℝ) (hx : b≤x) (ht : x≤t) : 0≤P a u j x * term d (t-x) := by
-    unfold term; exact mul_nonneg (hp x hx) (div_nonneg (pow_nonneg (sub_nonneg.mpr ht) _) (by positivity))
-  change A*(∫ x in min s b..min s c, _) ≤ ∫ x in min t b..min t c, _
-  rw [min_eq_right (hbc.trans hk),min_eq_right hk]
-  by_cases hbs : b ≤ s
-  · let e := min s c
-    have hbe : b≤e := le_min hbs hbc
-    have hec : e ≤ c := min_le_right .. 
-    rw [min_eq_right hbs,← intervalIntegral.integral_const_mul]
-    have hle := intervalIntegral.integral_mono_on (μ:=volume) hbe
-      ((continuous_const.mul (ct a u j d s)).intervalIntegrable ..) ((ct a u j d t).intervalIntegrable ..)
-      (fun x hx ↦ (show A*(P a u j x * term d (s-x)) ≤ P a u j x * term d (t-x) by
-        simpa only [mul_left_comm] using mul_le_mul_of_nonneg_left (h x hx.1 hx.2) (hp x hx.1)))
-    have hrem := intervalIntegral.integral_nonneg (μ:=volume) hec (fun x hx ↦ hpos x (hbe.trans hx.1) (hx.2.trans hk))
-    have hadd := intervalIntegral.integral_add_adjacent_intervals (a:=b) (b:=e) (c:=c)
-      (μ:=volume) ((ct a u j d t).intervalIntegrable ..) ((ct a u j d t).intervalIntegrable ..)
-    exact hle.trans (by rw [←hadd]; exact le_add_of_nonneg_right hrem)
-  · have hsb := le_of_not_ge hbs
-    rw [min_eq_left hsb,min_eq_left (hsb.trans hbc),intervalIntegral.integral_same,mul_zero]
-    exact intervalIntegral.integral_nonneg hbc fun x hx ↦ hpos x hx.1 (hx.2.trans hk)
-
-theorem reflected {r m u : ℕ} (hr : 0 < r) (hm : 0 < m) (hw : r ≤ m+u)
-    (w h s : ℝ) (ew : w=(m:ℝ)+u-r) (eh : h=2*(w+1)) (es : s=1-h/m) (hs : 0 ≤ s) :
-    volume.real (Green87Measure.S r m u) ≤ (1-exp h*s^r)/r.factorial := by
-  obtain ⟨n,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr.ne'
-  have hm' : (0:ℝ) < m := by exact_mod_cast hm
-  have w0 : 0≤w := by rw [ew]; exact sub_nonneg.mpr (by exact_mod_cast hw)
-  have h0 : 0<h := by linarith
-  have hs1 : s<1 := by rw [es]; linarith [div_pos h0 hm']
-  let a : ℝ := 1/m
-  let v : ℝ := u/m
-  have ha : 0≤a := by dsimp [a]; positivity
-  have hv : 0≤v := by dsimp [v]; positivity
-  have hk (i : ℕ) (hi : i ≤ n+1) : knot a v i ≤ 1 := by
-    unfold knot a v; apply max_le zero_le_one; field_simp; have : (i:ℝ) ≤ m+u := by exact_mod_cast hi.trans hw
-    linarith
-  have hsK : s < knot a v (n+1) := by
-    apply lt_of_lt_of_le _ (le_max_right ..)
-    dsimp [a,v]; rw [es]; field_simp; rw [ew] at eh; push_cast at *; linarith
-  have comp (j : ℕ) (hj : j∈Finset.range (n+1)) :
-      exp h * crossM a v j (n+1-1-j+0) s ≤ crossM a v j (n+1-1-j+0) 1 := by
-    have hjn := Finset.mem_range.mp hj
-    apply cross_weight ha hs1.le (hk _ (by omega))
-    intro x hx hxs
-    have hx0 : (j:ℝ)*a-v ≤ x := (le_max_right ..).trans hx
-    have hhx : (j:ℝ)-u ≤ m*x := by dsimp [a,v] at hx0; field_simp at hx0; linarith
-    have he : (m:ℝ)*((1-x)-(s-x))=h := by rw [es]; field_simp; ring
-    rw [←he]
-    apply kernel_ratio (sub_nonneg.mpr (hxs.trans (min_le_left ..))) (by linarith) hm'
-    have hcast : ((n+1-1-j+0:ℕ):ℝ) = (n:ℝ)-j := by simp [Nat.cast_sub (show j≤n by omega)]
-    rw [hcast,es]; field_simp; rw [ew] at eh; push_cast at eh; nlinarith [mul_le_mul_of_nonneg_left hhx hm'.le]
-  have summed := Finset.sum_le_sum comp
-  rw [←Finset.mul_sum] at summed
-  have h1 := telescope a v n 1 hv zero_le_one
-  have h2 := telescope a v n s hv hs
-  rw [truncP,if_neg hsK.not_ge,zero_add] at h2
-  rw [truncP,if_pos (hk _ le_rfl)] at h1
-  change exp h * crossings a v (n+1) 0 s ≤ crossings a v (n+1) 0 1 at summed
-  rw [h2] at summed
-  rw [S_P hm hw]; change P a v (n+1) 1 ≤ _
-  unfold term at h1 summed
-  rw [one_pow] at h1
-  rw [sub_div,mul_div_assoc]; exact (le_sub_iff_add_le).2 ((add_le_add le_rfl summed).trans h1.le)
 end
 end Green87Ball
 open Green87Measure Green87Ball MeasureTheory Real Set
 namespace Green87Ball
 noncomputable section
-theorem phi_deficit {m u w h : ℝ} {r : ℕ} (hm : 0 < m) (hu : 0≤u) (hw : 0≤w)
-    (ew : w=m+u-r) (eh : h=2*(w+1)) (hhalf : 2*h ≤ m) :
-    1-exp h*(1-h/m)^r ≤ 2*h*(u+h)/m := by
-  let s := 1-h/m
-  have h0 : 0<h := by linarith
-  have hmh : 0 < m-h := by linarith
-  have hs : 0< s := by dsimp [s]; rw [sub_pos,div_lt_one hm]; linarith
-  have hl := log_le_sub_one_of_pos (inv_pos.mpr hs)
-  rw [log_inv] at hl
-  have he : s⁻¹-1 = h/(m-h) := by dsimp [s]; field_simp <;> ring
-  rw [he] at hl
-  have h1 := mul_le_mul_of_nonneg_left (show -(h/(m-h))≤log s by linarith) (Nat.cast_nonneg r : (0:ℝ) ≤ r)
-  have h2 := add_one_le_exp (h+(r:ℝ)*log s)
-  rw [exp_add,exp_nat_mul,exp_log hs] at h2
-  change 1-exp h*s^r ≤ _
-  apply le_trans (b:= (r:ℝ)*(h/(m-h))-h) (by linarith)
-  have he2 : (r:ℝ)*(h/(m-h))-h = h*(u+h-w)/(m-h) := by field_simp; rw [ew]; ring
-  rw [he2,div_le_div_iff₀ hmh hm]
-  nlinarith [mul_nonneg h0.le hw, mul_nonneg (mul_nonneg h0.le (by linarith : 0≤u+h)) (show 0 ≤ m-2*h by linarith),mul_nonneg (mul_nonneg h0.le hw) hm.le]
-
-theorem S_triv {n m u : ℕ} :
-    volume.real (S (n+1) m u) ≤ 1/(n+1).factorial := by
-  have he := exact_volume n (a:=0) (u:=0) (t:=1) le_rfl le_rfl (by simp)
-  apply (measureReal_mono (s₂:=region (n+1) 0 0 1) _ (finite_region (n+1) 0 0 1)).trans_eq (by simpa using he)
-  intro x hx; exact ⟨hx.1.2, fun i ↦ ⟨by simpa using hx.1.1.1 i,hx.1.1.2 i⟩⟩
-
-theorem ballot_unconditional (r m u : ℕ) (hr : 0 < r) (hmr : r<2*m) (hsl : r ≤ m+u) :
-    volume.real (S r m u) ≤ 64*poly r m u/(r+1).factorial := by
-  obtain ⟨n,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr.ne'
-  have hm : 0 < m := by omega
-  have hm' : (0:ℝ) < m := by exact_mod_cast hm
-  let w : ℝ := m+u-((n+1:ℕ):ℝ)
-  let h := 2*(w+1)
-  have w0 : 0≤w := by dsimp [w]; exact sub_nonneg.mpr (by exact_mod_cast hsl)
-  have h0 : 0<h := by dsimp [h]; linarith
-  have hu : 0≤(u:ℝ) := Nat.cast_nonneg _
-  have hn : (n:ℝ)+1+1 ≤ 2*m := by exact_mod_cast (show n+1+1≤2*m by omega)
-  have ep : poly (n+1) m u = (u+1)*(w+1)^2 := by unfold poly w; ring
-  have hp : 1 ≤ (w+1)^2 := by nlinarith [sq_nonneg w]
-  have hp2 : w+1 ≤ (w+1)^2 := by nlinarith [sq_nonneg w]
-  have reduce (z : ℝ) (hz : volume.real (S (n+1) m u) ≤ z/(n+1).factorial)
-      (hz' : z*((n:ℝ)+1+1) ≤ 64*((u:ℝ)+1)*(w+1)^2) :
-      volume.real (S (n+1) m u) ≤ 64*poly (n+1) m u/(n+1+1).factorial := by
-    apply hz.trans
-    rw [ep,Nat.factorial_succ (n+1),Nat.cast_mul,←div_div]
-    rw [div_le_div_iff_of_pos_right (by positivity),le_div_iff₀ (by positivity)]
-    push_cast; linarith
-  by_cases hh : 2*h ≤ m
-  · have hs : 0≤1-h/m := by rw [sub_nonneg,div_le_one hm']; linarith
-    apply reduce _ (reflected hr hm hsl w h _ rfl rfl rfl hs)
-    have hz := phi_deficit hm' hu w0 (r:=n+1) rfl rfl hh
-    have hle := mul_le_mul_of_nonneg_right hz (by positivity : 0≤(n:ℝ)+1+1)
-    apply hle.trans
-    rw [div_mul_eq_mul_div,div_le_iff₀ hm']
-    have hmul := mul_le_mul_of_nonneg_left hn (show 0≤2*h*(u+h) by positivity)
-    have bound : 4*h*(u+h) ≤ 64*((u:ℝ)+1)*(w+1)^2 := by
-      dsimp [h]; nlinarith [mul_le_mul_of_nonneg_left hp2 hu,mul_nonneg hu (sq_nonneg (w+1)),sq_nonneg (w+1)]
-    nlinarith [mul_le_mul_of_nonneg_right bound hm'.le]
-  · apply reduce 1 S_triv
-    dsimp [h] at hh
-    nlinarith [mul_nonneg hu (sq_nonneg (w+1))]
 end
 end Green87Ball
 open MeasureTheory Real Set Green87Measure
 namespace Green87Ball
 noncomputable section
-theorem ballot_all (r m u : ℕ) (hsl : r ≤ m+u) :
-    volume.real (S r m u) ≤ 64*poly r m u/(r+1).factorial := by
-  cases r with
-  | zero =>
-    have hs : S 0 m u = Set.univ := by ext x; simp [S,Green87Upper.simplex,Green87Upper.cube,Monotone,Set.ext_iff,Pi.le_def]
-    rw [hs]; change (Measure.pi (fun _ : Fin 0 ↦ (volume : Measure ℝ)) Set.univ).toReal ≤ _
-    simp [poly]; nlinarith [sq_nonneg ((u:ℝ)+m),(Nat.cast_nonneg u : (0:ℝ)≤u),(Nat.cast_nonneg m : (0:ℝ) ≤ m),mul_nonneg (Nat.cast_nonneg u : (0:ℝ)≤u) (sq_nonneg ((u:ℝ)+1+m))]
-  | succ n =>
-    by_cases h : n+1<2*m
-    · exact ballot_unconditional _ _ _ (by omega) h hsl
-    apply (S_triv (n:=n)).trans
-    rw [Nat.factorial_succ (n+1),Nat.cast_mul,←div_div,div_le_div_iff_of_pos_right (by positivity),le_div_iff₀ (by positivity)]
-    have h1 : (n:ℝ)+1+1 ≤ 2*((u:ℝ)+1) := by exact_mod_cast (show n+1+1≤2*(u+1) by omega)
-    have h2 : 0≤ (m:ℝ)+u-((n:ℝ)+1) := by exact sub_nonneg.mpr (by exact_mod_cast hsl)
-    have h3 : 1 ≤ ((u:ℝ)+1+m-((n:ℝ)+1))^2 := by nlinarith [sq_nonneg ((m:ℝ)+u-(n+1))]
-    unfold poly; push_cast
-    nlinarith [mul_le_mul_of_nonneg_left h3 (show 0≤(u:ℝ)+1 by positivity)]
-theorem evalP_scale (r d : ℕ) (a u c t : ℝ) (hc : 0 ≤ c) :
-    evalP (c*a) (c*u) r d (c*t) = c^(r+d)*evalP a u r d t := by
-  induction r generalizing d t with
-  | zero => simp [evalP,term,mul_pow,mul_div_assoc]
-  | succ r ih =>
-    simp only [evalP]
-    have hk : max 0 (((r:ℝ)+1)*(c*a)-c*u) = c*max 0 (((r:ℝ)+1)*a-u) := by
-      rw [mul_max_of_nonneg _ _ hc]; congr 1 <;> ring
-    rw [hk,ih,ih]; unfold term; rw [mul_pow]
-    rw [show r.succ+d = r+(d+1) by omega,show r+(d+1)=r+1+d by omega,pow_add c (r+1) d]; ring
-theorem prefix_volume {r m u L : ℕ} (hm : 0 < m) (hL : 0<L) (hsl : r≤L+u) :
-    volume.real (region r (1/m) (u/m) (L/m)) ≤
-      ((L:ℝ)/m)^r * (64*poly r L u/(r+1).factorial) := by
-  have hm' : (0:ℝ) < m := by exact_mod_cast hm
-  have hL' : (0:ℝ)<L := by exact_mod_cast hL
-  have hs : (r:ℝ) ≤ L+u := by exact_mod_cast hsl
-  rw [volume_P _ _ _ _ (by positivity) (max_le (by positivity) (by field_simp; linarith))]
-  have he := evalP_scale r 0 (1/L) (u/L) ((L:ℝ)/m) 1 (by positivity)
-  rw [show (L:ℝ)/m*(1/L)=1/m by field_simp,show (L:ℝ)/m*(u/L)=u/m by field_simp,mul_one,Nat.add_zero,←S_P hL hsl] at he
-  rw [he]; exact mul_le_mul_of_nonneg_left (ballot_all r L u hsl) (by positivity)
 end
 end Green87Ball
 
@@ -3668,33 +2424,6 @@ open MeasureTheory Set Green87Ball Real
 namespace Green87Cluster
 noncomputable section
 abbrev Cell (r : ℕ) := Set (Fin r → ℝ)
-def rect {p q : ℕ} (A : Cell p) (B : Cell q) : Cell (p+q) :=
-  {x | (fun i ↦ x (i.castAdd q)) ∈ A ∧ (fun i ↦ x (Fin.natAdd p i)) ∈ B}
-theorem rect_vol {p q : ℕ} (A : Cell p) (B : Cell q) :
-    volume (rect A B) = volume A * volume B := by
-  let e := (MeasurableEquiv.piCongrLeft (fun _ : Fin (p+q) ↦ ℝ) finSumFinEquiv).symm
-  let f := MeasurableEquiv.sumPiEquivProdPi (fun _ : Fin p ⊕ Fin q ↦ ℝ)
-  have he := (volume_measurePreserving_piCongrLeft (fun _ : Fin (p+q) ↦ ℝ) finSumFinEquiv).symm _
-  have hf := volume_measurePreserving_sumPiEquivProdPi (fun _ : Fin p ⊕ Fin q ↦ ℝ)
-  have H := (hf.comp he).measure_preimage_emb (f.measurableEmbedding.comp e.measurableEmbedding) (A ×ˢ B)
-  change volume (rect A B) = _
-  rw [← Measure.prod_prod]; exact H
-def shifted {r : ℕ} (c : ℝ) (A : Cell r) : Cell r :=
-  (fun x : Fin r → ℝ ↦ x - (fun _ ↦ c)) ⁻¹' A
-theorem shift_vol {r : ℕ} (c : ℝ) (A : Cell r) : volume (shifted c A) = volume A := by
-  unfold shifted
-  simp only [sub_eq_add_neg]
-  exact (measurePreserving_add_right volume (-(fun _ : Fin r ↦ c))).measure_preimage_emb
-    (MeasurableEquiv.addRight (-(fun _ : Fin r ↦ c))).measurableEmbedding _
-theorem plain_volume (r : ℕ) {z : ℝ} (hz : 0≤z) : volume.real (region r 0 0 z) = z^r/r.factorial := by
-  cases r with
-  | zero =>
-    have he : region 0 0 0 z = univ := by ext; simp [region,Monotone]
-    rw [he]; change (Measure.pi (fun _ : Fin 0 ↦ (volume : Measure ℝ)) Set.univ).toReal = _
-    simp
-  | succ n =>
-    rw [exact_volume n (a:=0) (u:=0) (t:=z) le_rfl le_rfl (by simpa using hz)]
-    simp [pow_succ]
 end
 end Green87Cluster
 end
@@ -3707,56 +2436,6 @@ def atom (r m u b t p : ℕ) : Cell r :=
   S r m u ∩ {x | ∃ i : Fin r, i.val=p+b ∧ ∃ hb : b≤ i.val,
       u≤ i.val+1 ∧ u+m*x i ≤ (i.val:ℝ)+2 ∧
       (i.val:ℝ)+1 ≤ u+t+m*x ⟨i.val-b,lt_of_le_of_lt (Nat.sub_le ..) i.isLt⟩}
-def boxP (p b q m u t : ℕ) : Cell (p+(b+(1+q))) :=
-  let l : ℝ := p+b+1
-  rect (region p (1/m) (u/m) ((l+1-u)/m))
-    (rect (shifted ((l-u-t)/m) (region b 0 0 ((t+1)/m)))
-    (rect (shifted ((l-u)/m) (region 1 0 0 (1/m)))
-          (shifted ((l-u)/m) (region q (1/m) 0 ((m+u-l)/m)))))
-theorem atom_sub_box (p b q m u t : ℕ) (hm : 0 < m) :
-    atom (p+(b+(1+q))) m u b t p ⊆ boxP p b q m u t := by
-  rintro x ⟨hx,i,hi,hb,hu,htop,hlo⟩
-  have hp : (0:ℝ) < m := by exact_mod_cast hm
-  have hiv : (i.val:ℝ)=p+b := by exact_mod_cast hi
-  let left (j : Fin p) := j.castAdd (b+(1+q))
-  let mid (j : Fin b) := Fin.natAdd p (j.castAdd (1+q))
-  let piv (j : Fin 1) := Fin.natAdd p (Fin.natAdd b (j.castAdd q))
-  let last (j : Fin q) := Fin.natAdd p (Fin.natAdd b (Fin.natAdd 1 j))
-  have hmono := hx.1.2
-  have hle (j : Fin p) : left j ≤ i := by change j.val ≤ i.val; omega
-  have hle' (j : Fin b) : mid j ≤ i := by change p+j.val ≤ i.val; omega
-  have hge (j : Fin b) : (⟨i.val-b,lt_of_le_of_lt (Nat.sub_le ..) i.isLt⟩ : Fin _) ≤ mid j := by
-    change i.val-b ≤ p+j.val; omega
-  have hfix (j : Fin 1) : piv j=i := by apply Fin.ext; change p+(b+j.val)=i.val; have := j.isLt; omega
-  have hafter (j : Fin q) : i≤last j := by change i.val ≤ p+(b+(1+j.val)); omega
-  have hlow := hx.2 i
-  let l : ℝ := p+b+1
-  change (fun j ↦ x (left j)) ∈ region p (1/m) (u/m) ((l+1-u)/m) ∧
-    (fun j ↦ x (mid j) - (l-u-t)/m) ∈ region b 0 0 ((t+1)/m) ∧
-    (fun j ↦ x (piv j) - (l-u)/m) ∈ region 1 0 0 (1/m) ∧
-    (fun j ↦ x (last j) - (l-u)/m) ∈ region q (1/m) 0 ((m+u-l)/m)
-  dsimp only [l]
-  constructor
-  · refine ⟨fun i j h ↦ hmono (show left i ≤ left j from h),fun j ↦ ⟨max_le (hx.1.1.1 _) ?_,?_⟩⟩
-    · have hj := hx.2 (left j); change (j.val:ℝ)+1 ≤ u + m*x (left j) at hj; field_simp; linarith
-    · have hh := mul_le_mul_of_nonneg_left (hmono (hle j)) hp.le; apply (le_div_iff₀ hp).2; linarith
-  constructor
-  · refine ⟨fun i j h ↦ sub_le_sub_right (hmono (show mid i ≤ mid j by change p+i.val≤p+j.val; omega)) _,fun j ↦ ⟨?_,?_⟩⟩
-    · simp only [mul_zero,sub_zero,max_self]; apply sub_nonneg.mpr; rw [div_le_iff₀ hp]
-      have hh := mul_le_mul_of_nonneg_left (hmono (hge j)) hp.le; linarith
-    · have hh := mul_le_mul_of_nonneg_left (hmono (hle' j)) hp.le; field_simp; linarith
-  constructor
-  · refine ⟨fun i j _ ↦ by simp only [hfix,le_refl],fun j ↦ ⟨?_,?_⟩⟩
-    · simp only [hfix]; simp only [mul_zero,sub_zero,max_self]; apply sub_nonneg.mpr; rw [div_le_iff₀ hp]; linarith
-    · simp only [hfix]; field_simp; linarith
-  · refine ⟨fun i j h ↦ sub_le_sub_right (hmono (show last i≤last j by change p+(b+(1+i.val))≤p+(b+(1+j.val)); omega)) _,fun j ↦ ⟨max_le ?_ ?_,?_⟩⟩
-    · apply sub_nonneg.mpr; rw [div_le_iff₀ hp]
-      have hh := mul_le_mul_of_nonneg_left (hmono (hafter j)) hp.le; linarith
-    · have hj := hx.2 (last j)
-      change ((p+(b+(1+j.val)):ℕ):ℝ)+1 ≤ u+m*x (last j) at hj
-      push_cast at hj; field_simp; linarith
-    · have hh := mul_le_mul_of_nonneg_left (hx.1.1.2 (last j)) hp.le
-      change m*x (last j) ≤ m*1 at hh; field_simp; linarith
 end
 end Green87Cluster
 end
@@ -3765,55 +2444,7 @@ section
 open Green87Measure Green87Ball Green87Upper MeasureTheory Real Set
 namespace Green87Cluster
 noncomputable section
-def prefL (p b u : ℕ) := p+b+2-u
-def suffL (p b m u : ℕ) := m+u-(p+b+1)
 def factor (r m u b t : ℕ) := 65536*(b:ℝ)^2*poly r m u*((t:ℝ)+1)^b/b.factorial/(m:ℝ)^r
-theorem fixed_bound (p b q m u t : ℕ) (hb : 0<b) (hm : 0 < m) (hr : p+(b+(1+q)) < m+u)
-    (hu : u≤p+b+1) :
-    volume.real (atom (p+(b+(1+q))) m u b t p) ≤
-      factor (p+(b+(1+q))) m u b t * pair p q (prefL p b u) (suffL p b m u) := by
-  let L := prefL p b u
-  let Y := suffL p b m u
-  let r := p+(b+(1+q))
-  have hL : 0<L := by dsimp [L,prefL]; omega
-  have hY : 0<Y := by dsimp [Y,suffL]; omega
-  have eL : (L:ℝ)=p+b+1+1-u := by dsimp [L,prefL]; rw [Nat.cast_sub (by omega)]; push_cast; ring
-  have eY : (Y:ℝ)=m+u-((p:ℝ)+b+1) := by dsimp [Y,suffL]; rw [Nat.cast_sub (by omega)]; push_cast; ring
-  have hP := prefix_volume (r:=p) (m:=m) (u:=u) (L:=L) hm hL (by dsimp [L,prefL]; omega)
-  have hQ := prefix_volume (r:=q) (m:=m) (u:=0) (L:=Y) hm hY (by dsimp [Y,suffL]; omega)
-  simp only [Nat.cast_zero,zero_div] at hQ
-  have ep : poly p L u = ((u:ℝ)+1)*((b:ℝ)+3)^2 := by unfold poly; rw [eL]; ring
-  have eq : poly q Y 0 = (1+(m:ℝ)+u-r)^2 := by unfold poly r; rw [eY]; push_cast; ring
-  rw [ep] at hP; rw [eq] at hQ
-  let w := ((t:ℝ)+1)/m
-  have hw : 0≤w := by dsimp [w]; positivity
-  have vB := plain_volume b hw
-  have v1 := plain_volume 1 (by positivity : (0:ℝ)≤1/m)
-  simp only [pow_one,Nat.factorial_one,Nat.cast_one,div_one] at v1
-  let B := boxP p b q m u t
-  have vB' : volume B ≠ ⊤ := by
-    dsimp [B,boxP]; simp only [rect_vol,shift_vol]
-    exact ENNReal.mul_ne_top (finite_region _ _ _ _) (ENNReal.mul_ne_top (finite_region _ _ _ _) (ENNReal.mul_ne_top (finite_region _ _ _ _) (finite_region _ _ _ _)))
-  apply (measureReal_mono (atom_sub_box p b q m u t hm) vB').trans
-  unfold boxP; simp only [Measure.real,rect_vol,shift_vol,ENNReal.toReal_mul]
-  change volume.real (region p _ _ _) * (volume.real (region b 0 0 w) *
-    (volume.real (region 1 0 0 _) * volume.real (region q _ 0 _))) ≤ _
-  rw [←eL,←eY,vB,v1]
-  have hprod := mul_le_mul hP (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hQ (by positivity : (0:ℝ)≤1/m))
-    (by positivity : 0≤w^b/(b.factorial:ℝ))) (by positivity) (by positivity)
-  apply hprod.trans
-  have hcoef : ((b:ℝ)+3)^2 ≤ 16*(b:ℝ)^2 := by
-    have hbn : (1:ℝ)≤b := by exact_mod_cast hb
-    nlinarith [mul_nonneg (sub_nonneg.mpr hbn) (by positivity : 0≤(b:ℝ)+1)]
-  let Z := ((u:ℝ)+1)*(1+(m:ℝ)+u-r)^2 * ((t:ℝ)+1)^b / (b.factorial:ℝ) *
-    pair p q (L:ℝ) (Y:ℝ) / (m:ℝ)^r
-  have hZ : 0≤Z := by dsimp [Z,pair]; positivity
-  calc
-    _ = (4096*((b:ℝ)+3)^2)*Z := by
-      dsimp only [Z,r,w,pair]; simp only [div_pow,pow_add,pow_one]; simp only [div_eq_mul_inv,mul_inv_rev]; ring
-    _ ≤ (4096*(16*(b:ℝ)^2))*Z := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hcoef (by norm_num)) hZ
-    _ = _ := by dsimp only [Z,r,factor,poly,L,Y]; ring
-
 end
 end Green87Cluster
 end
@@ -3822,60 +2453,6 @@ section
 open Green87Measure Green87Ball Green87Upper MeasureTheory Real Set Finset
 namespace Green87Cluster
 noncomputable section
-theorem coverR {r m u b t : ℕ} (hb : b < r) (hm : 0 < m) :
-    volume.real (R r m u b t) ≤ ∑ p ∈ range (r-b), volume.real (atom r m u b t p) := by
-  have he := Measure.univ_pi_Ioo_ae_eq_Icc (f:=(0:Fin r → ℝ)) (g:=1) (μ:=fun _ ↦ volume)
-  let V := ⋃ p ∈ range (r-b), atom r m u b t p
-  have hs : ∀ᵐ x ∂volume, x ∈ R r m u b t → x ∈ V := by
-    filter_upwards [he] with x hx
-    rintro ⟨hS,i,hbi,hhi,hlo⟩
-    have hi : x ∈ Set.univ.pi (fun _ : Fin r ↦ Set.Ioo (0:ℝ) 1) := hx.mpr hS.1.1
-    have hii := (Set.mem_univ_pi.mp hi) i
-    have hu : u≤ i.val+1 := by
-      by_contra! hh
-      have heq : (i.val:ℝ)+2 ≤ u := by exact_mod_cast (show i.val+2≤u by omega)
-      have hpos := mul_pos (show 0<(m:ℝ) by exact_mod_cast hm) hii.1
-      linarith
-    simp only [V,Set.mem_iUnion,exists_prop]
-    refine ⟨i.val-b,mem_range.mpr (by have := i.isLt;omega),hS,i,by omega,hbi,hu,hhi,hlo⟩
-  have hf : volume V ≠ ⊤ := by
-    apply ne_of_lt; apply (measure_mono (t:=cube r) _).trans_lt isCompact_Icc.measure_lt_top
-    intro x hx; simp only [V,Set.mem_iUnion,exists_prop] at hx
-    obtain ⟨_,_,hx⟩ := hx; exact hx.1.1.1
-  exact (ENNReal.toReal_mono hf (measure_mono_ae hs)).trans (measureReal_biUnion_finset_le ..)
-theorem exp_ratio {m N : ℕ} (hm : 0 < m) (hn : N≤2*m) :
-    ((m:ℝ)+1)^N ≤ exp 2*(m:ℝ)^N := by
-  have hmp : (0:ℝ) < m := by exact_mod_cast hm
-  have h1 : (m:ℝ)+1 ≤ exp (1/m)*m := by
-    have hh := mul_le_mul_of_nonneg_right (add_one_le_exp (1/(m:ℝ))) hmp.le
-    convert (preTransparency := .instances) hh using 1; field_simp; ring
-  have h2 := pow_le_pow_left₀ (by positivity) h1 N
-  rw [mul_pow,←exp_nat_mul] at h2
-  apply h2.trans; gcongr; rw [←mul_div_assoc,mul_one,div_le_iff₀ hmp]; exact_mod_cast hn
-theorem combine_bound {r m u b t N : ℕ} (hm : 0 < m) (hr : r<2*m) (he : r=N+1+b) :
-    factor r m u b t * (K*((m:ℝ)+1)^N/(N+1).factorial) ≤
-      (131072*K*exp 2)*(b:ℝ)^2*(10*((t:ℝ)+1))^b/b.factorial*poly r m u/(r+1).factorial := by
-  have hK : 0≤K := by unfold K; have hh : 0≤∑' i, weight i := tsum_nonneg (fun i ↦ (show 0≤weight i by unfold weight;positivity)); positivity
-  have hrat := exp_ratio hm (N:=N) (by omega)
-  have hfac : (r+1).factorial ≤ (N+1).factorial*(2*m)^(b+1) := by
-    have eq : r+1=(N+1)+(b+1) := by omega
-    rw [eq,←Nat.factorial_mul_ascFactorial]
-    exact Nat.mul_le_mul_left _ ((Nat.ascFactorial_le_pow_add ..).trans (Nat.pow_le_pow_left (by omega) _))
-  have hfac' : ((r+1).factorial:ℝ) ≤ ((N+1).factorial:ℝ)*(2*m:ℝ)^(b+1) := by exact_mod_cast hfac
-  have h10 : (2:ℝ)^b ≤ 10^b := pow_le_pow_left₀ (by norm_num) (by norm_num) _
-  have hmp : (0:ℝ) < m := by exact_mod_cast hm
-  let z := 65536*(b:ℝ)^2*poly r m u*((t:ℝ)+1)^b/(b.factorial:ℝ)*K
-  have hz : 0≤z := by dsimp [z,poly]; positivity
-  have hcore := mul_le_mul hrat hfac' (by positivity) (by positivity)
-  have hcore' : ((m:ℝ)+1)^N*((r+1).factorial:ℝ) ≤ exp 2*(m:ℝ)^r*((N+1).factorial:ℝ)*(2*10^b) := by
-    apply hcore.trans
-    rw [mul_pow, pow_succ (2:ℝ),show r=N+(b+1) by omega,pow_add (m:ℝ) N (b+1)]
-    have hh := mul_le_mul_of_nonneg_left h10 (show 0≤2*exp 2*(m:ℝ)^N*(m:ℝ)^(b+1)*((N+1).factorial:ℝ) by positivity)
-    linarith only [hh]
-  unfold factor; rw [mul_pow]
-  field_simp
-  have HH := mul_le_mul_of_nonneg_left hcore' (show 0≤65536*(b:ℝ)^2*poly r m u*K by dsimp [poly];positivity)
-  nlinarith only [HH]
 end
 end Green87Cluster
 end
@@ -3884,51 +2461,6 @@ section
 open MeasureTheory Real Finset Green87Measure
 namespace Green87Cluster
 noncomputable section
-theorem cluster_volume {r m u b t : ℕ} (hr : r<2*m) (hu : r < m+u) (hb : 0<b) (hbr : b < r) :
-    volume.real (R r m u b t) ≤ (131072*K*exp 2)*(b:ℝ)^2*(10*((t:ℝ)+1))^b/b.factorial*poly r m u/(r+1).factorial := by
-  let N := r-b-1
-  have he : r=N+1+b := by dsimp [N]; omega
-  have hm : 0 < m := by omega
-  let X := fun i : ℕ ↦ (prefL i b u : ℝ)
-  let Y := fun i : ℕ ↦ (m:ℝ)+1-X i
-  have hx (i : ℕ) : 0≤X i := Nat.cast_nonneg _
-  have hy (i : ℕ) (hi : i≤N) : 0≤Y i := by
-    dsimp [Y,X]; apply sub_nonneg.mpr; exact_mod_cast (show prefL i b u ≤ m+1 by unfold prefL; omega)
-  have hs := kernel_sum N X Y (M:=(m:ℝ)+1) (by positivity) (fun i _ ↦ hx i) hy (fun i _ ↦ by dsimp [Y]; linarith)
-  have hnon : 0≤factor r m u b t := by unfold factor poly; positivity
-  have hc := coverR (u:=u) (t:=t) hbr hm
-  rw [show r-b=N+1 by omega] at hc
-  apply hc.trans
-  calc
-    _ ≤ ∑ i ∈ range (N+1), factor r m u b t * pair i (N-i) (X i) (Y i) := by
-      apply sum_le_sum; intro i hi
-      have hj := mem_range.mp hi
-      have hreq : i+(b+(1+(N-i)))=r := by omega
-      by_cases he' : u≤ i+b+1
-      · have h := fixed_bound i b (N-i) m u t hb hm (by omega) he'
-        rw [hreq] at h
-        have ey : Y i = (suffL i b m u:ℝ) := by
-          dsimp [Y,X,suffL,prefL]; rw [Nat.cast_sub (by omega),Nat.cast_sub (by omega)]
-          push_cast; ring
-        simpa only [ey,X] using h
-      · have hem : atom r m u b t i = ∅ := by
-          apply Set.eq_empty_iff_forall_notMem.mpr
-          rintro x ⟨_,j,hj',_,hh,_⟩; omega
-        rw [hem,measureReal_empty]; apply mul_nonneg hnon
-        have h1 := hx i; have h2 := hy i (by omega); unfold pair; positivity
-    _ ≤ _ := by
-      rw [←mul_sum]
-      exact (mul_le_mul_of_nonneg_left hs hnon).trans (combine_bound hm hr he)
-theorem clusters_done : ∃ D : ℝ, 0≤D ∧ Clusters D := by
-  have hk : 0≤K := by
-    have h : 0≤∑' n, weight n := tsum_nonneg (fun n ↦ (show 0≤weight n by unfold weight; positivity))
-    unfold K; positivity
-  refine ⟨131072*K*exp 2,by positivity,?_⟩
-  intro r m u s hr hu hb
-  have h := cluster_volume (b:=2^s) (t:=2*s) hr hu (by positivity) hb
-  apply h.trans_eq
-  unfold coeff
-  push_cast; ring
 end
 end Green87Cluster
 end

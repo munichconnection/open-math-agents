@@ -1,15 +1,6 @@
 import OMAStatements.S_oeis_a284948
 import Mathlib
 
-/-!
-# A284948: the 1-limiting word of 0 -> 10, 1 -> 00 is A096268 shifted by two
-
-Under 0 -> 10, 1 -> 00, letter 2j of the image of w is 1 - w(j) and letter 2j+1 is 0. So for
-1 ≤ i < 2^k, letter i of S(k) is V(i) = v2(i) mod 2: V is 0 at odd i and V(2j) = 1 - V(j).
-Under 0 -> 01, 1 -> 00, letter 2j of the image is 0 and letter 2j+1 is 1 - w(j), so for i < 2^k
-letter i of T(k) is V(i+1). Then a(n) = V(n-1) = A096268(n-2) for n > 1.
--/
-
 namespace OMA.P284948
 
 open OMA.S_oeis_a284948
@@ -20,82 +11,42 @@ def neg01 (c : ℕ) : ℕ := if c = 0 then 1 else 0
 /-- The parity of the 2-adic valuation. -/
 def V (i : ℕ) : ℕ := padicValNat 2 i % 2
 
-lemma morph_length (c : ℕ) : (morph c).length = 2 := by
-  cases c <;> rfl
+lemma morph_eq (c : ℕ) : morph c = [neg01 c, 0] := by cases c <;> rfl
 
-lemma pdMorph_length (c : ℕ) : (pdMorph c).length = 2 := by
-  cases c <;> rfl
+lemma pdMorph_eq (c : ℕ) : pdMorph c = [0, neg01 c] := by cases c <;> rfl
 
-lemma flatMap_length (w : List ℕ) : (w.flatMap morph).length = 2 * w.length := by
+lemma flat_len (m : ℕ → List ℕ) (hl : ∀ c, (m c).length = 2) (w : List ℕ) :
+    (w.flatMap m).length = 2 * w.length := by
   induction w with
   | nil => simp
-  | cons c w ih =>
-    rw [List.flatMap_cons, List.length_append, morph_length, ih, List.length_cons]
-    ring
+  | cons c w ih => rw [List.flatMap_cons, List.length_append, hl c, ih, List.length_cons]; ring
 
-lemma pd_flatMap_length (w : List ℕ) : (w.flatMap pdMorph).length = 2 * w.length := by
-  induction w with
-  | nil => simp
-  | cons c w ih =>
-    rw [List.flatMap_cons, List.length_append, pdMorph_length, ih, List.length_cons]
-    ring
-
-lemma flatMap_even (w : List ℕ) (j : ℕ) :
-    (w.flatMap morph)[2 * j]? = w[j]?.map neg01 := by
+lemma flat_even (m : ℕ → List ℕ) (u : ℕ → ℕ)
+    (hu : ∀ c, (m c)[0]? = some (u c)) (hl : ∀ c, (m c).length = 2)
+    (w : List ℕ) (j : ℕ) : (w.flatMap m)[2 * j]? = w[j]?.map u := by
   induction w generalizing j with
   | nil => simp
   | cons c w ih =>
     rw [List.flatMap_cons]
     cases j with
-    | zero =>
-      cases c <;> simp [morph, neg01]
+    | zero => rw [List.getElem?_append_left (by rw [hl c]; omega), hu c]; simp
     | succ j =>
-      rw [List.getElem?_append_right (by rw [morph_length]; omega), morph_length]
+      rw [List.getElem?_append_right (by rw [hl c]; omega), hl c]
       have h : 2 * (j + 1) - 2 = 2 * j := by omega
       rw [h, ih]
       simp
 
-lemma flatMap_odd (w : List ℕ) (j : ℕ) :
-    (w.flatMap morph)[2 * j + 1]? = w[j]?.map (fun _ => 0) := by
+lemma flat_odd (m : ℕ → List ℕ) (v : ℕ → ℕ)
+    (hv : ∀ c, (m c)[1]? = some (v c)) (hl : ∀ c, (m c).length = 2)
+    (w : List ℕ) (j : ℕ) : (w.flatMap m)[2 * j + 1]? = w[j]?.map v := by
   induction w generalizing j with
   | nil => simp
   | cons c w ih =>
     rw [List.flatMap_cons]
     cases j with
-    | zero =>
-      cases c <;> simp [morph]
+    | zero => rw [List.getElem?_append_left (by rw [hl c]; omega), hv c]; simp
     | succ j =>
-      rw [List.getElem?_append_right (by rw [morph_length]; omega), morph_length]
-      have h : 2 * (j + 1) + 1 - 2 = 2 * j + 1 := by omega
-      rw [h, ih]
-      simp
-
-lemma pd_flatMap_even (w : List ℕ) (j : ℕ) :
-    (w.flatMap pdMorph)[2 * j]? = w[j]?.map (fun _ => 0) := by
-  induction w generalizing j with
-  | nil => simp
-  | cons c w ih =>
-    rw [List.flatMap_cons]
-    cases j with
-    | zero =>
-      cases c <;> simp [pdMorph]
-    | succ j =>
-      rw [List.getElem?_append_right (by rw [pdMorph_length]; omega), pdMorph_length]
-      have h : 2 * (j + 1) - 2 = 2 * j := by omega
-      rw [h, ih]
-      simp
-
-lemma pd_flatMap_odd (w : List ℕ) (j : ℕ) :
-    (w.flatMap pdMorph)[2 * j + 1]? = w[j]?.map neg01 := by
-  induction w generalizing j with
-  | nil => simp
-  | cons c w ih =>
-    rw [List.flatMap_cons]
-    cases j with
-    | zero =>
-      cases c <;> simp [pdMorph, neg01]
-    | succ j =>
-      rw [List.getElem?_append_right (by rw [pdMorph_length]; omega), pdMorph_length]
+      rw [List.getElem?_append_right (by rw [hl c]; omega), hl c]
       have h : 2 * (j + 1) + 1 - 2 = 2 * j + 1 := by omega
       rw [h, ih]
       simp
@@ -107,12 +58,12 @@ lemma pdIter_succ (k : ℕ) : pdIter (k + 1) = (pdIter k).flatMap pdMorph := rfl
 lemma iter_length (k : ℕ) : (iter k).length = 2 ^ k := by
   induction k with
   | zero => rfl
-  | succ k ih => rw [iter_succ, flatMap_length, ih, pow_succ]; ring
+  | succ k ih => rw [iter_succ, flat_len morph (fun c ↦ by simp [morph_eq c]), ih, pow_succ]; ring
 
 lemma pdIter_length (k : ℕ) : (pdIter k).length = 2 ^ k := by
   induction k with
   | zero => rfl
-  | succ k ih => rw [pdIter_succ, pd_flatMap_length, ih, pow_succ]; ring
+  | succ k ih => rw [pdIter_succ, flat_len pdMorph (fun c ↦ by simp [pdMorph_eq c]), ih, pow_succ]; ring
 
 lemma V_odd (j : ℕ) : V (2 * j + 1) = 0 := by
   unfold V
@@ -134,9 +85,11 @@ lemma iter_letter (k : ℕ) : ∀ i, 1 ≤ i → i < 2 ^ k → (iter k)[i]? = so
     rw [iter_succ]
     rw [pow_succ] at h2
     obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' i
-    · rw [flatMap_even, ih j (by omega) (by omega)]
+    · rw [flat_even morph neg01 (fun c ↦ by simp [morph_eq c])
+        (fun c ↦ by simp [morph_eq c]), ih j (by omega) (by omega)]
       simp [V_even j (by omega)]
-    · rw [flatMap_odd]
+    · rw [flat_odd morph (fun _ => 0) (fun c ↦ by simp [morph_eq c])
+        (fun c ↦ by simp [morph_eq c])]
       have hj : j < (iter k).length := by rw [iter_length]; omega
       rw [List.getElem?_eq_getElem hj]
       simp [V_odd]
@@ -153,11 +106,13 @@ lemma pdIter_letter (k : ℕ) : ∀ i, i < 2 ^ k → (pdIter k)[i]? = some (V (i
     rw [pdIter_succ]
     rw [pow_succ] at h2
     obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' i
-    · rw [pd_flatMap_even]
+    · rw [flat_even pdMorph (fun _ => 0) (fun c ↦ by simp [pdMorph_eq c])
+        (fun c ↦ by simp [pdMorph_eq c])]
       have hj : j < (pdIter k).length := by rw [pdIter_length]; omega
       rw [List.getElem?_eq_getElem hj]
       simp [V_odd]
-    · rw [pd_flatMap_odd, ih j (by omega)]
+    · rw [flat_odd pdMorph neg01 (fun c ↦ by simp [pdMorph_eq c])
+        (fun c ↦ by simp [pdMorph_eq c]), ih j (by omega)]
       have h : 2 * j + 1 + 1 = 2 * (j + 1) := by ring
       rw [h, V_even (j + 1) (by omega)]
       simp
@@ -178,4 +133,3 @@ theorem sol : type_of% @OMA.S_oeis_a284948.main := by
 end OMA.P284948
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a284948.main := OMA.P284948.sol
-

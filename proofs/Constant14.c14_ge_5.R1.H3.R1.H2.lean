@@ -440,12 +440,7 @@ lemma freeVariables_neg {n : ℕ} (φ : Semiproposition ℒₛₑₜ n) :
 lemma neg_map {α : Type*} [Tilde α] (A : Multiset α) : ∼A = A.map (∼·) := rfl
 lemma atom_eq {α : Type*} (a : α) : ⦃a⦄ = {a} := rfl
 lemma neg_exs (ψ : Semiproposition ℒₛₑₜ 1) : ∼(∃¹ ψ) = ∀¹ (∼ψ) := rfl
-lemma neg_all (ψ : Semiproposition ℒₛₑₜ 1) : ∼(∀¹ ψ) = ∃¹ (∼ψ) := rfl
 lemma neg_and (φ ψ : Proposition ℒₛₑₜ) : ∼(φ ⋏ ψ) = ∼φ ⋎ ∼ψ := rfl
-lemma neg_or (φ ψ : Proposition ℒₛₑₜ) : ∼(φ ⋎ ψ) = ∼φ ⋏ ∼ψ := rfl
-
-/- ## 3. Derivation constructors: renaming, fresh universal generalization, excluded middle -/
-
 def fvarMap (f : ℕ → ℕ) {n : ℕ} : SyntacticRew ℒₛₑₜ n n :=
   Rew.map id f
 
@@ -1592,10 +1587,6 @@ lemma evalM_top {V : Type} {mem : V → V → Prop} {ξ : Type*} {n : ℕ}
     (e : Fin n → V) (ε : ξ → V) :
     evalM mem e ε (⊤ : Semiformula ℒₛₑₜ ξ n) ↔ True := Iff.rfl
 
-lemma evalM_bot {V : Type} {mem : V → V → Prop} {ξ : Type*} {n : ℕ}
-    (e : Fin n → V) (ε : ξ → V) :
-    evalM mem e ε (⊥ : Semiformula ℒₛₑₜ ξ n) ↔ False := Iff.rfl
-
 lemma evalM_eq {V : Type} {mem : V → V → Prop} {ξ : Type*} {n : ℕ}
     (e : Fin n → V) (ε : ξ → V) (t₁ t₂ : Semiterm ℒₛₑₜ ξ n) :
     evalM mem e ε (op(=).operator ![t₁, t₂]) ↔ tvRaw e ε t₁ = tvRaw e ε t₂ := Iff.rfl
@@ -1807,7 +1798,6 @@ def mEv {n : ℕ} (e : Fin n → M0.V) (φ : SetTheorySemisentence n) : Prop :=
   evalM M0.mem e Empty.elim φ
 
 lemma mEv_top {n : ℕ} (e : Fin n → M0.V) : mEv M0 e (⊤ : SetTheorySemisentence n) ↔ True := Iff.rfl
-lemma mEv_bot {n : ℕ} (e : Fin n → M0.V) : mEv M0 e (⊥ : SetTheorySemisentence n) ↔ False := Iff.rfl
 lemma mEv_eq {n : ℕ} (e : Fin n → M0.V) (t₁ t₂ : Semiterm ℒₛₑₜ Empty n) :
     mEv M0 e (op(=).operator ![t₁, t₂]) ↔ tvRaw e Empty.elim t₁ = tvRaw e Empty.elim t₂ := Iff.rfl
 lemma mEv_mem {n : ℕ} (e : Fin n → M0.V) (t₁ t₂ : Semiterm ℒₛₑₜ Empty n) :
@@ -3932,95 +3922,6 @@ lemma vnOmegaV_zero_or_succ {r : M0.V} (hr : M0.mem r (vnOmegaV M0)) :
     (fun y hy _ => (hφ _).mpr (Or.inr ⟨y, hy, rfl⟩))
     r hr)
 
-lemma vnOmegaV_trans_mem {x y : M0.V} (hx : M0.mem x (vnOmegaV M0)) (hyx : M0.mem y x) :
-    M0.mem y (vnOmegaV M0) ∧ ∀ z : M0.V, M0.mem z y → M0.mem z x := by
-  let φ : SetTheorySemiproposition 1 :=
-    Semiformula.ballMem (#0)
-      (Semiformula.rel Language.Set.Rel.mem ![#0, &0] ⋏
-        Semiformula.ballMem (#0) (Semiformula.rel Language.Set.Rel.mem ![#0, #2]))
-  have hφ : ∀ u : M0.V, evalM M0.mem ![u] (fun _ => vnOmegaV M0) φ ↔
-      ∀ y : M0.V, M0.mem y u → M0.mem y (vnOmegaV M0) ∧ ∀ z : M0.V, M0.mem z y → M0.mem z u := by
-    intro u
-    dsimp only [φ]
-    rw [evalM_ballMem]
-    refine forall₂_congr fun y _ => ?_
-    rw [evalM_and, evalM_ballMem]
-    rfl
-  have hall := (hφ x).mp (vnOmegaV_ind M0 φ (fun _ => vnOmegaV M0)
-    ((hφ _).mpr fun y hy => (not_mem_emptyV M0 y hy).elim)
-    (fun u hu ih => (hφ _).mpr fun y hy => by
-      rcases (mem_insertV M0).mp hy with rfl | hyu
-      · exact ⟨hu, fun z hz => (mem_insertV M0).mpr (Or.inr hz)⟩
-      · obtain ⟨hyω, htrans⟩ := ((hφ u).mp ih) y hyu
-        exact ⟨hyω, fun z hz => (mem_insertV M0).mpr (Or.inr (htrans z hz))⟩)
-    x hx)
-  exact hall y hyx
-
-lemma vnOmegaV_zero_le {y : M0.V} (hy : M0.mem y (vnOmegaV M0)) :
-    y = emptyV M0 ∨ M0.mem (emptyV M0) y := by
-  let φ : SetTheorySemiproposition 1 :=
-    Semiformula.rel Language.Set.Rel.eq ![#0, &0] ⋎
-      Semiformula.rel Language.Set.Rel.mem ![&0, #0]
-  have hφ : ∀ u : M0.V, evalM M0.mem ![u] (fun _ => emptyV M0) φ ↔
-      u = emptyV M0 ∨ M0.mem (emptyV M0) u := by
-    intro u; dsimp only [φ]; rw [evalM_or]; rfl
-  exact (hφ y).mp (vnOmegaV_ind M0 φ (fun _ => emptyV M0)
-    ((hφ _).mpr (Or.inl rfl))
-    (fun u _ ih => (hφ _).mpr (Or.inr ((mem_insertV M0).mpr
-      (by rcases (hφ u).mp ih with rfl | h0; exact Or.inl rfl; exact Or.inr h0))))
-    y hy)
-
-lemma vnOmegaV_succ_le_of_mem {x y : M0.V}
-    (_hx : M0.mem x (vnOmegaV M0)) (hy : M0.mem y (vnOmegaV M0)) (hxy : M0.mem x y) :
-    M0.mem (insertV M0 x x) y ∨ insertV M0 x x = y := by
-  let φ : SetTheorySemiproposition 1 :=
-    Semiformula.rel Language.Set.Rel.mem ![&0, #0] 🡒
-      (Semiformula.rel Language.Set.Rel.mem ![&1, #0] ⋎
-        Semiformula.rel Language.Set.Rel.eq ![&1, #0])
-  let ε : ℕ → M0.V := fun k => if k = 0 then x else insertV M0 x x
-  have hφ : ∀ u : M0.V, evalM M0.mem ![u] ε φ ↔
-      (M0.mem x u → M0.mem (insertV M0 x x) u ∨ insertV M0 x x = u) := by
-    intro u; dsimp only [φ]; rw [evalM_imp, evalM_or]; rfl
-  exact ((hφ y).mp (vnOmegaV_ind M0 φ ε
-    ((hφ _).mpr fun h => (not_mem_emptyV M0 x h).elim)
-    (fun u _ ih => (hφ _).mpr fun hxu => by
-      rcases (mem_insertV M0).mp hxu with rfl | hxu'
-      · exact Or.inr rfl
-      · left
-        rcases ((hφ u).mp ih) hxu' with h1 | h2
-        · exact (mem_insertV M0).mpr (Or.inr h1)
-        · exact (mem_insertV M0).mpr (Or.inl h2))
-    y hy)) hxy
-
-lemma vnOmegaV_trichotomy {x y : M0.V}
-    (hx : M0.mem x (vnOmegaV M0)) (hy : M0.mem y (vnOmegaV M0)) :
-    M0.mem x y ∨ x = y ∨ M0.mem y x := by
-  let φ : SetTheorySemiproposition 1 :=
-    Semiformula.ballMem (&0)
-      (Semiformula.rel Language.Set.Rel.mem ![#1, #0] ⋎
-        Semiformula.rel Language.Set.Rel.eq ![#1, #0] ⋎
-        Semiformula.rel Language.Set.Rel.mem ![#0, #1])
-  have hφ : ∀ u : M0.V, evalM M0.mem ![u] (fun _ => vnOmegaV M0) φ ↔
-      ∀ v : M0.V, M0.mem v (vnOmegaV M0) → M0.mem u v ∨ u = v ∨ M0.mem v u := by
-    intro u; dsimp only [φ]; rw [evalM_ballMem]
-    refine forall₂_congr fun v _ => ?_
-    rw [evalM_or, evalM_or]; rfl
-  exact ((hφ x).mp (vnOmegaV_ind M0 φ (fun _ => vnOmegaV M0)
-    ((hφ _).mpr fun v hv => by
-      rcases vnOmegaV_zero_le M0 hv with rfl | h0
-      · exact Or.inr (Or.inl rfl)
-      · exact Or.inl h0)
-    (fun u hu ih => (hφ _).mpr fun v hv => by
-      rcases ((hφ u).mp ih) v hv with huv | rfl | hvu
-      · rcases vnOmegaV_succ_le_of_mem M0 hu hv huv with h1 | h2
-        · exact Or.inl h1
-        · exact Or.inr (Or.inl h2)
-      · exact Or.inr (Or.inr ((mem_insertV M0).mpr (Or.inl rfl)))
-      · exact Or.inr (Or.inr ((mem_insertV M0).mpr (Or.inr hvu))))
-    x hx)) y hy
-
-/- ## Part 2: Total `intSuccV`, `intPredV`, `intLtV`, `intNegV` on `intSetV M0` -/
-
 lemma exists_intSuccV {u : M0.V} (hu : M0.mem u (intSetV M0)) :
     ∃ u' : M0.V, M0.mem u' (intSetV M0) ∧
       ∀ w : M0.V, mEv M0 ![w, u] Constant14.integerSucc.dfn ↔ w = u' := by
@@ -4137,10 +4038,6 @@ lemma intSuccV_intPredV {u : M0.V} (hu : M0.mem u (intSetV M0)) :
     intSuccV M0 (intPredV M0 u) = u := by
   unfold intPredV; rw [dif_pos hu]; exact (exists_intPredV M0 hu).choose_spec.2
 
-lemma intPredV_intSuccV {u : M0.V} (hu : M0.mem u (intSetV M0)) :
-    intPredV M0 (intSuccV M0 u) = u :=
-  intSuccV_inj M0 (intPredV_mem M0 (intSuccV_mem M0 hu)) hu (intSuccV_intPredV M0 (intSuccV_mem M0 hu))
-
 lemma ev_integerPred_iff {u : M0.V} (hu : M0.mem u (intSetV M0)) (w : M0.V) :
     mEv M0 ![w, u] Constant14.integerPred.dfn ↔ w = intPredV M0 u := by
   unfold Constant14.integerPred.dfn
@@ -4164,296 +4061,6 @@ def intLtV (u v : M0.V) : Prop :=
   (pi1V M0 u = vnNatV M0 1 ∧ pi1V M0 v = vnNatV M0 0) ∨
   (pi1V M0 u = vnNatV M0 0 ∧ pi1V M0 v = vnNatV M0 0 ∧ M0.mem (pi2V M0 u) (pi2V M0 v)) ∨
   (pi1V M0 u = vnNatV M0 1 ∧ pi1V M0 v = vnNatV M0 1 ∧ M0.mem (pi2V M0 v) (pi2V M0 u))
-
-def intLeV (u v : M0.V) : Prop := u = v ∨ intLtV M0 u v
-
-def intLtFormula : SetTheorySemisentence 2 :=
-  f“u v. (!SetTheory.kpair.π₁.dfn u = !(Constant14.numeral 1) ∧
-          !SetTheory.kpair.π₁.dfn v = !(Constant14.numeral 0)) ∨
-         (!SetTheory.kpair.π₁.dfn u = !(Constant14.numeral 0) ∧
-          !SetTheory.kpair.π₁.dfn v = !(Constant14.numeral 0) ∧
-          !SetTheory.kpair.π₂.dfn u ∈ !SetTheory.kpair.π₂.dfn v) ∨
-         (!SetTheory.kpair.π₁.dfn u = !(Constant14.numeral 1) ∧
-          !SetTheory.kpair.π₁.dfn v = !(Constant14.numeral 1) ∧
-          !SetTheory.kpair.π₂.dfn v ∈ !SetTheory.kpair.π₂.dfn u)”
-
-lemma ev_intLt (u v : M0.V) : mEv M0 ![u, v] intLtFormula ↔ intLtV M0 u v := by
-  unfold intLtFormula intLtV
-  rw [mEv_or, mEv_or, mEv_and, mEv_and, mEv_and, mEv_and, mEv_and]
-  refine or_congr
-    (and_congr
-      (ev_faf_eq M0 (et_comp1 M0 (ev_pi1 M0) (et_bvar1 M0 u _)) (et_const0 M0 (dc_numeral M0 1) _))
-      (ev_faf_eq M0 (et_comp1 M0 (ev_pi1 M0) (et_bvar2 M0 u v _)) (et_const0 M0 (dc_numeral M0 0) _)))
-    (or_congr
-      (and_congr
-        (ev_faf_eq M0 (et_comp1 M0 (ev_pi1 M0) (et_bvar1 M0 u _)) (et_const0 M0 (dc_numeral M0 0) _))
-        (and_congr
-          (ev_faf_eq M0 (et_comp1 M0 (ev_pi1 M0) (et_bvar2 M0 u v _)) (et_const0 M0 (dc_numeral M0 0) _))
-          (ev_faf_mem M0 (et_comp1 M0 (ev_pi2 M0) (et_bvar1 M0 u _))
-            (et_comp1 M0 (ev_pi2 M0) (et_bvar3 M0 _ u v _)))))
-      (and_congr
-        (ev_faf_eq M0 (et_comp1 M0 (ev_pi1 M0) (et_bvar1 M0 u _)) (et_const0 M0 (dc_numeral M0 1) _))
-        (and_congr
-          (ev_faf_eq M0 (et_comp1 M0 (ev_pi1 M0) (et_bvar2 M0 u v _)) (et_const0 M0 (dc_numeral M0 1) _))
-          (ev_faf_mem M0 (et_comp1 M0 (ev_pi2 M0) (et_bvar2 M0 u v _))
-            (et_comp1 M0 (ev_pi2 M0) (et_bvar2 M0 _ u _))))))
-
-lemma intLtV_irrefl (u : M0.V) : ¬ intLtV M0 u u := by
-  have h01 : vnNatV M0 0 ≠ vnNatV M0 1 := fun h => absurd (vnNatV_inj M0 h) (by decide)
-  rintro (⟨h1, h0⟩ | ⟨_, _, hm⟩ | ⟨_, _, hm⟩)
-  · exact h01 (h0.symm.trans h1)
-  · exact irreflV M0 _ hm
-  · exact irreflV M0 _ hm
-
-lemma intLtV_asymm {u v : M0.V} (huv : intLtV M0 u v) (hvu : intLtV M0 v u) : False := by
-  have h01 : vnNatV M0 0 ≠ vnNatV M0 1 := fun h => absurd (vnNatV_inj M0 h) (by decide)
-  rcases huv with ⟨h1, h2⟩ | ⟨h1, h2, hm⟩ | ⟨h1, h2, hm⟩ <;>
-    rcases hvu with ⟨g1, g2⟩ | ⟨g1, g2, gm⟩ | ⟨g1, g2, gm⟩
-  · exact h01 (h2.symm.trans g1)
-  · exact h01 (g2.symm.trans h1)
-  · exact h01 (h2.symm.trans g1)
-  · exact h01 (h2.symm.trans g1)
-  · exact asymmV M0 hm gm
-  · exact h01 (h1.symm.trans g2)
-  · exact h01 (g2.symm.trans h1)
-  · exact h01 (g1.symm.trans h2)
-  · exact asymmV M0 hm gm
-
-lemma intLtV_trans {u v w : M0.V} (hu : M0.mem u (intSetV M0))
-    (hv : M0.mem v (intSetV M0)) (hw : M0.mem w (intSetV M0))
-    (huv : intLtV M0 u v) (hvw : intLtV M0 v w) : intLtV M0 u w := by
-  obtain ⟨_, _, ru, hru, rfl⟩ := (mem_prodV M0).mp hu
-  obtain ⟨_, _, rv, hrv, rfl⟩ := (mem_prodV M0).mp hv
-  obtain ⟨_, _, rw_, hrw, rfl⟩ := (mem_prodV M0).mp hw
-  simp only [intLtV, pi1V_kpairV, pi2V_kpairV] at huv hvw ⊢
-  have h01 : vnNatV M0 0 ≠ vnNatV M0 1 := fun h => absurd (vnNatV_inj M0 h) (by decide)
-  rcases huv with ⟨h1, h2⟩ | ⟨h1, h2, hm⟩ | ⟨h1, h2, hm⟩ <;>
-    rcases hvw with ⟨g1, g2⟩ | ⟨g1, g2, gm⟩ | ⟨g1, g2, gm⟩
-  · exact (h01 (h2.symm.trans g1)).elim
-  · exact Or.inl ⟨h1, g2⟩
-  · exact (h01 (h2.symm.trans g1)).elim
-  · exact (h01 (h2.symm.trans g1)).elim
-  · exact Or.inr (Or.inl ⟨h1, g2, (vnOmegaV_trans_mem M0 hrw gm).2 _ hm⟩)
-  · exact (h01 (h2.symm.trans g1)).elim
-  · exact Or.inl ⟨h1, g2⟩
-  · exact (h01 (g1.symm.trans h2)).elim
-  · exact Or.inr (Or.inr ⟨h1, g2, (vnOmegaV_trans_mem M0 hru hm).2 _ gm⟩)
-
-lemma intLtV_trichotomy {u v : M0.V} (hu : M0.mem u (intSetV M0)) (hv : M0.mem v (intSetV M0)) :
-    intLtV M0 u v ∨ u = v ∨ intLtV M0 v u := by
-  obtain ⟨au, hau, ru, hru, rfl⟩ := (mem_prodV M0).mp hu
-  obtain ⟨av, hav, rv, hrv, rfl⟩ := (mem_prodV M0).mp hv
-  obtain ⟨su, hsu, rfl⟩ := (mem_vnNatV_iff M0).mp hau
-  obtain ⟨sv, hsv, rfl⟩ := (mem_vnNatV_iff M0).mp hav
-  simp only [intLtV, pi1V_kpairV, pi2V_kpairV]
-  interval_cases su <;> interval_cases sv
-  · rcases vnOmegaV_trichotomy M0 hru hrv with h | rfl | h
-    · exact Or.inl (Or.inr (Or.inl ⟨rfl, rfl, h⟩))
-    · exact Or.inr (Or.inl rfl)
-    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, h⟩)))
-  · exact Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))
-  · exact Or.inl (Or.inl ⟨rfl, rfl⟩)
-  · rcases vnOmegaV_trichotomy M0 hru hrv with h | rfl | h
-    · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl, h⟩)))
-    · exact Or.inr (Or.inl rfl)
-    · exact Or.inl (Or.inr (Or.inr ⟨rfl, rfl, h⟩))
-
-lemma intLtV_self_intSuccV {u : M0.V} (hu : M0.mem u (intSetV M0)) :
-    intLtV M0 u (intSuccV M0 u) := by
-  have hs := (ev_integerSucc_iff M0 hu (intSuccV M0 u)).mpr rfl
-  rw [ev_integerSucc_of_mem M0 hu] at hs
-  obtain ⟨a, ha, r, hr, rfl⟩ := (mem_prodV M0).mp hu
-  rw [pi1V_kpairV, pi2V_kpairV] at hs
-  rcases hs with ⟨rfl, heq⟩ | ⟨rfl, ⟨rfl, heq⟩ | ⟨m, _, rfl, heq⟩⟩
-  · rw [heq]; right; left
-    simp only [pi1V_kpairV, pi2V_kpairV, true_and]
-    exact (mem_insertV M0).mpr (Or.inl rfl)
-  · rw [heq]; left
-    simp only [encodeIntV, pi1V_kpairV, and_self]
-  · rw [heq]; right; right
-    simp only [pi1V_kpairV, pi2V_kpairV, true_and]
-    exact (mem_insertV M0).mpr (Or.inl rfl)
-
-lemma intLtV_iff_intLeV_intSuccV {u v : M0.V}
-    (hu : M0.mem u (intSetV M0)) (hv : M0.mem v (intSetV M0)) :
-    intLtV M0 u v ↔ intLeV M0 (intSuccV M0 u) v := by
-  constructor
-  · intro huv
-    have hsu := intSuccV_mem M0 hu
-    rcases intLtV_trichotomy M0 hsu hv with hlt | heq | hgt
-    · exact Or.inr hlt
-    · exact Or.inl heq
-    · exfalso
-      have hs := (ev_integerSucc_iff M0 hu (intSuccV M0 u)).mpr rfl
-      rw [ev_integerSucc_of_mem M0 hu] at hs
-      obtain ⟨au, hau, ru, hru, rfl⟩ := (mem_prodV M0).mp hu
-      obtain ⟨av, hav, rv, hrv, rfl⟩ := (mem_prodV M0).mp hv
-      rw [pi1V_kpairV, pi2V_kpairV] at hs
-      have h01 : vnNatV M0 0 ≠ vnNatV M0 1 := fun h => absurd (vnNatV_inj M0 h) (by decide)
-      rcases hs with ⟨rfl, heq⟩ | ⟨rfl, ⟨rfl, heq⟩ | ⟨m, hm, rfl, heq⟩⟩
-      · rw [heq] at hgt
-        simp only [intLtV, pi1V_kpairV, pi2V_kpairV, eq_false h01, false_and, and_false,
-          or_false, false_or, true_and] at huv hgt
-        obtain ⟨hav0, h1⟩ := huv
-        rw [hav0] at hgt
-        simp only [eq_false h01, false_and, false_or, true_and] at hgt
-        rcases (mem_insertV M0).mp hgt with rfl | h3
-        · exact irreflV M0 _ h1
-        · exact asymmV M0 h1 h3
-      · rw [heq] at hgt
-        simp only [intLtV, encodeIntV, pi1V_kpairV, pi2V_kpairV, eq_false h01, eq_false h01.symm,
-          false_and, and_false, or_false, false_or, true_and] at huv hgt
-        rcases huv with hav0 | ⟨hav1, h1⟩
-        · rw [hav0] at hgt
-          simp only [eq_false h01, false_and, false_or, true_and] at hgt
-          exact not_mem_emptyV M0 _ hgt
-        · exact not_mem_emptyV M0 _ h1
-      · rw [heq] at hgt
-        simp only [intLtV, pi1V_kpairV, pi2V_kpairV, eq_false h01.symm, false_and,
-          and_false, false_or, true_and] at huv hgt
-        rcases huv with hav0 | ⟨hav1, h1⟩
-        · rw [hav0] at hgt
-          simp only [eq_false h01, false_and] at hgt
-        · rw [hav1] at hgt
-          simp only [true_and] at hgt
-          rcases (mem_insertV M0).mp h1 with rfl | h3
-          · exact irreflV M0 _ hgt
-          · exact asymmV M0 hgt h3
-  · rintro (rfl | hlt)
-    · exact intLtV_self_intSuccV M0 hu
-    · exact intLtV_trans M0 hu (intSuccV_mem M0 hu) hv (intLtV_self_intSuccV M0 hu) hlt
-
-lemma intLtV_intPredV_self {u : M0.V} (hu : M0.mem u (intSetV M0)) :
-    intLtV M0 (intPredV M0 u) u := by
-  have h := intLtV_self_intSuccV M0 (intPredV_mem M0 hu)
-  rwa [intSuccV_intPredV M0 hu] at h
-
-/- Generic `constFunV` and `updateFunV` on arbitrary `(X, Y)` -/
-
-lemma exists_constFunV (X Y c : M0.V) (hc : M0.mem c Y) :
-    ∃ g : M0.V, ∀ p : M0.V, M0.mem p g ↔ ∃ u : M0.V, M0.mem u X ∧ p = kpairV M0 u c := by
-  let ambient := prodV M0 X Y
-  let φ : SetTheorySemiproposition 1 :=
-    ∃¹ (Rew.subst ![#1, #0, &0] ▹ Rewriting.emb SetTheory.kpair.dfn)
-  obtain ⟨g, hg⟩ := sepV M0 ambient φ (fun _ => c)
-  refine ⟨g, fun p => ?_⟩
-  rw [hg p]
-  have hφ : evalM M0.mem ![p] (fun _ => c) φ ↔ ∃ u : M0.V, p = kpairV M0 u c := by
-    dsimp only [φ]
-    rw [evalM_exs]
-    refine exists_congr fun u => ?_
-    change evalM M0.mem (u :> p :> ![]) _ ((Rewriting.emb SetTheory.kpair.dfn) ⇜ ![#1, #0, &0]) ↔ _
-    rw [evalM_subst, evalM_emb]
-    refine (evalRaw_congr Eq M0.mem SetTheory.kpair.dfn ?_ rfl).trans (ev_kpair M0 p u c)
-    funext i; fin_cases i <;> rfl
-  rw [hφ]
-  constructor
-  · rintro ⟨hp, u, rfl⟩
-    exact ⟨u, ((kpairV_mem_prodV M0).mp hp).1, rfl⟩
-  · rintro ⟨u, hu, rfl⟩
-    exact ⟨(kpairV_mem_prodV M0).mpr ⟨hu, hc⟩, u, rfl⟩
-
-noncomputable def constFunV (X Y c : M0.V) (hc : M0.mem c Y) : M0.V :=
-  (exists_constFunV M0 X Y c hc).choose
-
-lemma mem_constFunV {X Y c p : M0.V} (hc : M0.mem c Y) :
-    M0.mem p (constFunV M0 X Y c hc) ↔ ∃ u : M0.V, M0.mem u X ∧ p = kpairV M0 u c :=
-  (exists_constFunV M0 X Y c hc).choose_spec p
-
-lemma constFunV_mem_funs {X Y c : M0.V} (hc : M0.mem c Y) :
-    M0.mem (constFunV M0 X Y c hc) (funsV M0 X Y) := by
-  rw [mem_funsV]
-  refine ⟨?_, ?_⟩
-  · intro p hp
-    obtain ⟨u, hu, rfl⟩ := (mem_constFunV M0 hc).mp hp
-    exact (kpairV_mem_prodV M0).mpr ⟨hu, hc⟩
-  · intro u hu
-    refine ⟨c, (mem_constFunV M0 hc).mpr ⟨u, hu, rfl⟩, fun y hy => ?_⟩
-    obtain ⟨_, _, heq⟩ := (mem_constFunV M0 hc).mp hy
-    exact (kpairV_inj M0 heq).2
-
-lemma constFunV_app {X Y c u : M0.V} (hc : M0.mem c Y) (hu : M0.mem u X) :
-    zfcAppV M0 (constFunV M0 X Y c hc) u = c :=
-  zfcAppV_of_mem_funs M0 (constFunV_mem_funs M0 hc) hu ((mem_constFunV M0 hc).mpr ⟨u, hu, rfl⟩)
-
-lemma exists_updateFunV (X Y g pos val : M0.V) :
-    ∃ g' : M0.V, ∀ p : M0.V, M0.mem p g' ↔
-      M0.mem p (prodV M0 X Y) ∧
-      (p = kpairV M0 pos val ∨ (M0.mem p g ∧ ∀ v : M0.V, p ≠ kpairV M0 pos v)) := by
-  let ambient := prodV M0 X Y
-  let φ : SetTheorySemiproposition 1 :=
-    (Rew.subst ![#0, &1, &2] ▹ Rewriting.emb SetTheory.kpair.dfn) ⋎
-      (Semiformula.rel Language.Set.Rel.mem ![#0, &0] ⋏
-        (∀¹ (∼(Rew.subst ![#1, &1, #0] ▹ Rewriting.emb SetTheory.kpair.dfn))))
-  let ε : ℕ → M0.V := fun k => if k = 0 then g else if k = 1 then pos else val
-  obtain ⟨g', hg'⟩ := sepV M0 ambient φ ε
-  refine ⟨g', fun p => ?_⟩
-  rw [hg' p]
-  refine and_congr Iff.rfl ?_
-  dsimp only [φ]
-  rw [evalM_or, evalM_and, evalM_all]
-  refine or_congr ?_ (and_congr Iff.rfl (forall_congr' fun v => ?_))
-  · change evalM M0.mem ![p] ε ((Rewriting.emb SetTheory.kpair.dfn) ⇜ ![#0, &1, &2]) ↔ _
-    rw [evalM_subst, evalM_emb]
-    refine (evalRaw_congr Eq M0.mem SetTheory.kpair.dfn ?_ rfl).trans (ev_kpair M0 p pos val)
-    funext i; fin_cases i <;> rfl
-  · rw [evalM_not]
-    refine not_congr ?_
-    change evalM M0.mem (v :> p :> ![]) ε ((Rewriting.emb SetTheory.kpair.dfn) ⇜ ![#1, &1, #0]) ↔ _
-    rw [evalM_subst, evalM_emb]
-    refine (evalRaw_congr Eq M0.mem SetTheory.kpair.dfn ?_ rfl).trans (ev_kpair M0 p pos v)
-    funext i; fin_cases i <;> rfl
-
-noncomputable def updateFunV (X Y g pos val : M0.V) : M0.V :=
-  (exists_updateFunV M0 X Y g pos val).choose
-
-lemma mem_updateFunV {X Y p g pos val : M0.V} :
-    M0.mem p (updateFunV M0 X Y g pos val) ↔
-      M0.mem p (prodV M0 X Y) ∧
-      (p = kpairV M0 pos val ∨ (M0.mem p g ∧ ∀ v : M0.V, p ≠ kpairV M0 pos v)) :=
-  (exists_updateFunV M0 X Y g pos val).choose_spec p
-
-lemma updateFunV_mem_funs {X Y g pos val : M0.V}
-    (hg : M0.mem g (funsV M0 X Y)) (hpos : M0.mem pos X) (hval : M0.mem val Y) :
-    M0.mem (updateFunV M0 X Y g pos val) (funsV M0 X Y) := by
-  obtain ⟨hsub, huniq⟩ := (mem_funsV M0).mp hg
-  rw [mem_funsV]
-  refine ⟨fun p hp => ((mem_updateFunV M0).mp hp).1, fun u hu => ?_⟩
-  by_cases hup : u = pos
-  · subst hup
-    refine ⟨val, (mem_updateFunV M0).mpr ⟨(kpairV_mem_prodV M0).mpr ⟨hpos, hval⟩, Or.inl rfl⟩, ?_⟩
-    intro y hy
-    rcases ((mem_updateFunV M0).mp hy).2 with heq | ⟨_, hne⟩
-    · exact (kpairV_inj M0 heq).2
-    · exact (hne y rfl).elim
-  · obtain ⟨y0, hy0, hyeq⟩ := huniq u hu
-    refine ⟨y0, ?_, ?_⟩
-    · exact (mem_updateFunV M0).mpr
-        ⟨hsub _ hy0, Or.inr ⟨hy0, fun v heq => hup (kpairV_inj M0 heq).1⟩⟩
-    · intro y hy
-      rcases ((mem_updateFunV M0).mp hy).2 with heq | ⟨hyg, _⟩
-      · exact (hup (kpairV_inj M0 heq).1).elim
-      · exact hyeq y hyg
-
-lemma updateFunV_app {X Y g pos val u : M0.V}
-    (hg : M0.mem g (funsV M0 X Y)) (hpos : M0.mem pos X) (hval : M0.mem val Y)
-    (hu : M0.mem u X) :
-    zfcAppV M0 (updateFunV M0 X Y g pos val) u = if u = pos then val else zfcAppV M0 g u := by
-  have hf := updateFunV_mem_funs M0 hg hpos hval
-  by_cases hup : u = pos
-  · subst hup
-    rw [if_pos rfl]
-    exact zfcAppV_of_mem_funs M0 hf hpos
-      ((mem_updateFunV M0).mpr ⟨(kpairV_mem_prodV M0).mpr ⟨hpos, hval⟩, Or.inl rfl⟩)
-  · rw [if_neg hup]
-    obtain ⟨hsub, huniq⟩ := (mem_funsV M0).mp hg
-    obtain ⟨y0, hy0, _⟩ := huniq u hu
-    have happ_g : zfcAppV M0 g u = y0 := zfcAppV_of_mem_funs M0 hg hu hy0
-    rw [happ_g]
-    exact zfcAppV_of_mem_funs M0 hf hu
-      ((mem_updateFunV M0).mpr ⟨hsub _ hy0, Or.inr ⟨hy0, fun v heq => hup (kpairV_inj M0 heq).1⟩⟩)
-
-/- ## Part 4: `intNegV`, `flipTapeV`, Total `nextStepV`, and `HasNonHaltingInvariant` -/
 
 def intNegFormula : SetTheorySemisentence 2 :=
   f“y u.
@@ -5106,11 +4713,6 @@ def appEqNum {m : ℕ} (fIdx uIdx : Fin m) (k : ℕ) : SetTheorySemiproposition 
   ∃¹ ((Rew.subst ![#0] ▹ Rewriting.emb (Constant14.numeral k)) ⋏
       (Rew.subst ![#0, #(fIdx.succ), #(uIdx.succ)] ▹ Rewriting.emb SetTheory.value.dfn))
 
-def numMemApp {m : ℕ} (fIdx uIdx : Fin m) (k : ℕ) : SetTheorySemiproposition m :=
-  ∃¹ ((Rew.subst ![#0] ▹ Rewriting.emb (Constant14.numeral k)) ⋏
-      (∃¹ ((Rew.subst ![#0, #(fIdx.succ.succ), #(uIdx.succ.succ)] ▹ Rewriting.emb SetTheory.value.dfn) ⋏
-           Semiformula.rel Language.Set.Rel.mem ![#1, #0])))
-
 section Bridges
 
 variable (M0 : ZFCModel)
@@ -5151,46 +4753,6 @@ lemma evalM_appEqNum {m : ℕ} (e : Fin m → M0.V) (ε : ℕ → M0.V) (fIdx uI
       rw [evalM_subst, evalM_emb]
       refine (evalRaw_congr Eq M0.mem SetTheory.value.dfn ?_ rfl).mpr
         ((ev_value M0 _ (e fIdx) (e uIdx)).mpr heq.symm)
-      funext i; fin_cases i <;> rfl
-
-lemma evalM_numMemApp {m : ℕ} (e : Fin m → M0.V) (ε : ℕ → M0.V) (fIdx uIdx : Fin m) (k : ℕ) :
-    evalM M0.mem e ε (numMemApp fIdx uIdx k) ↔
-      M0.mem (vnNatV M0 k) (zfcAppV M0 (e fIdx) (e uIdx)) := by
-  unfold numMemApp
-  rw [evalM_exs]
-  constructor
-  · rintro ⟨c, hc1, hc2⟩
-    change evalM M0.mem (c :> e) ε ((Rewriting.emb (Constant14.numeral k)) ⇜ ![#0]) at hc1
-    rw [evalM_subst, evalM_emb] at hc1
-    have hck : c = vnNatV M0 k := (dc_numeral M0 k c).mp (by
-      refine (evalRaw_congr Eq M0.mem (Constant14.numeral k) ?_ rfl).mp hc1
-      funext i; fin_cases i; rfl)
-    subst hck
-    change evalM M0.mem (vnNatV M0 k :> e) ε _ at hc2
-    rw [evalM_exs] at hc2
-    rcases hc2 with ⟨val, hval1, hval2⟩
-    change evalM M0.mem (val :> vnNatV M0 k :> e) ε
-      ((Rewriting.emb SetTheory.value.dfn) ⇜ ![#0, #(fIdx.succ.succ), #(uIdx.succ.succ)]) at hval1
-    rw [evalM_subst, evalM_emb] at hval1
-    have hva : val = zfcAppV M0 (e fIdx) (e uIdx) := (ev_value M0 val (e fIdx) (e uIdx)).mp (by
-      refine (evalRaw_congr Eq M0.mem SetTheory.value.dfn ?_ rfl).mp hval1
-      funext i; fin_cases i <;> rfl)
-    subst hva
-    exact hval2
-  · intro hmem
-    refine ⟨vnNatV M0 k, ?_, ?_⟩
-    · change evalM M0.mem (vnNatV M0 k :> e) ε ((Rewriting.emb (Constant14.numeral k)) ⇜ ![#0])
-      rw [evalM_subst, evalM_emb]
-      refine (evalRaw_congr Eq M0.mem (Constant14.numeral k) ?_ rfl).mpr ((dc_numeral M0 k _).mpr rfl)
-      funext i; fin_cases i; rfl
-    · change evalM M0.mem (vnNatV M0 k :> e) ε _
-      rw [evalM_exs]
-      refine ⟨zfcAppV M0 (e fIdx) (e uIdx), ?_, hmem⟩
-      change evalM M0.mem (zfcAppV M0 (e fIdx) (e uIdx) :> vnNatV M0 k :> e) ε
-        ((Rewriting.emb SetTheory.value.dfn) ⇜ ![#0, #(fIdx.succ.succ), #(uIdx.succ.succ)])
-      rw [evalM_subst, evalM_emb]
-      refine (evalRaw_congr Eq M0.mem SetTheory.value.dfn ?_ rfl).mpr
-        ((ev_value M0 _ (e fIdx) (e uIdx)).mpr rfl)
       funext i; fin_cases i <;> rfl
 
 lemma evalM_kpair3 {m : ℕ} (e : Fin m → M0.V) (ε : ℕ → M0.V) (zIdx qIdx posIdx gIdx : Fin m) :

@@ -1,5 +1,7 @@
 import OMAReductions.R_Erdos687_erdos_687_variants_maier_pomerance_R2_H1_R1_H1_R1_H1_R1_H4_R1_H4_R1_H2_R1_H3_R1
 import Mathlib
+-- Erdos687.erdos_687.variants.maier_pomerance.R2.H1.R1.H1.R1.H1.R1.H4.R1.H4.R1.H2.R1.H3.R1.H1: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 /-! # Polynomial prime mass at small terminal gaps -/
 
@@ -215,20 +217,6 @@ def tight (F : ℝ → ℝ → ℕ → ℕ → ℝ → ℝ) : Prop :=
     (∀ᶠ z in atTop, log (ratio z (w z)) ≤ 2*log (w z)) →
     Tendsto (fun z => (log (Y z)/log (w z)+2-1/100)/ratio z (w z)) atTop (𝓝 2) →
     ∀ c ε : ℝ, 0 < c → 0 < ε → ∀ᶠ n : ℕ in atTop, ∀ᶠ z : ℝ in atTop, F z (w z) (Y z) n c ≤ ε
-
-theorem tight_iff_strip (hh : Harmonic) : tight mass ↔ tight strip := by
-  constructor
-  · intro ht w Y hw hB hcomp hr c ε hc hε
-    filter_upwards [ht w Y hw hB hcomp hr c ε hc hε] with n hn
-    filter_upwards [hn] with z hz
-    exact (strip_le _ _ _ _ _ hc).trans hz
-  · intro ht w Y hw hB hcomp hr c ε hc hε
-    have he : Tendsto (fun z => (exp 2+exp 4)/ratio z (w z)) atTop (𝓝 0) := by
-      simpa only [div_eq_mul_inv,mul_zero,Function.comp_apply] using! (tendsto_inv_atTop_zero.comp hB).const_mul (exp 2+exp 4)
-    filter_upwards [ht w Y hw hB hcomp hr c (ε/2) hc (by linarith)] with n hn
-    filter_upwards [hn,eventual_error hh w hw hB,he.eventually (eventually_le_nhds (show 0<ε/2 by linarith))] with z hh hz hsmall
-    have h := hz (Y z) n c hc
-    linarith
 
 end PrimeTailWindow
 end
@@ -548,19 +536,6 @@ theorem logTest_real_suffix (w Y : ℝ) (s : Finset ℕ) :
   unfold logTest
   have hinj : Function.Injective (fun n : ℕ => (n:ℝ)) := Nat.cast_injective
   simp only [cast_suffix, Finset.card_image_of_injective _ hinj, Finset.prod_image hinj.injOn]
-
-theorem parent_terminal_gaps_eventually (w : ℝ → ℝ) (Y : ℝ → ℕ)
-    (hw : Tendsto w atTop atTop)
-    (hB : Tendsto (fun z => log z / log (w z)) atTop atTop)
-    (hroot : Tendsto (fun z => ((log (Y z)/log (w z)+2-1/100)/(log z/log (w z)))) atTop (𝓝 2)) :
-    ∀ᶠ z : ℝ in atTop, ∀ s ∈ ((Finset.Icc (⌊(w z)^2⌋₊+1) ⌊z⌋₊).filter Nat.Prime).powerset.filter
-      (fun s => ∀ p : ℕ, p ∈ s → let t := s.filter fun q => p ≤ q
-       Even t.card → max (2*(log p/log (w z))) (log p/log (w z)+2) ≤
-         log ((Y z:ℝ)/(∏ q ∈ t,(q:ℝ)))/log (w z)+2-1/100), 2 ≤ log ((Y z:ℝ)/(∏ p ∈ s, (p:ℝ)))/log (w z)+2-1/100 := by
-  filter_upwards [admissible_terminal_gaps_eventually w Y hw hB hroot] with z h
-  intro s hs
-  obtain ⟨hsub,had⟩ := mem_filter.mp hs
-  exact h s (mem_filter.mpr ⟨hsub,(logTest_real_suffix (w z) (Y z) s).2 had⟩)
 
 end SprintAudit
 end
@@ -975,66 +950,6 @@ theorem strip_zero_bound (harmonicInput : PrimeTailWindow.Harmonic) (w : ℝ →
     rw [reward, if_pos (by simpa using (show (0:ℝ) < gap (w z) (Y z) s by linarith)), binding (sub hs)]
   rw [hstrip, ENNReal.ofReal_mul (sq_nonneg _),mul_left_comm]
   gcongr
-
-theorem full_discrete_moment (harmonicInput : PrimeTailWindow.Harmonic) (continuousBound :
-  ∀ c : ℝ, 0 < c → ∃ A : ℝ, 0 < A ∧ ∀ᶠ B : ℝ in atTop,
-    ∀ R : ℝ, (199/100)*B ≤ R → R ≤ (23/10)*B →
-    ENNReal.ofReal (B^2) * (∑' n : ℕ, ∫⁻ y : Fin n → ℝ in {y |
-      (∀ i, 0 ≤ y i ∧ y i ≤ log B) ∧ StrictAnti y ∧
-      (∀ i : Fin n, Even (i.val+1) → 2*exp (y i) ≤ R-∑ j ∈ Finset.univ.filter (· ≤ i),exp (y j)) ∧
-      0 < R-∑ j, exp (y j)}, ENNReal.ofReal (exp (-c*(R-∑ j,exp (y j))))) ≤ ENNReal.ofReal A) :
-  ∀ (w : ℝ → ℝ) (Y : ℝ → ℕ),
-  let B (z : ℝ) := log z/log (w z)
-  Tendsto w atTop atTop → Tendsto B atTop atTop →
-  (∀ᶠ z in atTop, log (B z) ≤ 2*log (w z)) →
-  Tendsto (fun z => (log (Y z)/log (w z)+2-1/100)/B z) atTop (𝓝 2) →
-  ∀ c : ℝ, 0 < c → ∃ A : ℝ, 0 < A ∧ ∀ᶠ z : ℝ in atTop,
-    let e (p : ℕ) := log p/log (w z)
-    let G (s : Finset ℕ) := log ((Y z:ℝ)/(∏ p ∈ s, (p:ℝ)))/log (w z)+2-1/100
-    let P := (Finset.Icc (⌊(w z)^2⌋₊+1) ⌊z⌋₊).filter Nat.Prime
-    let T := P.powerset.filter fun s => ∀ p ∈ s, let t := s.filter fun q => p ≤ q
-      Even t.card → max (2*e p) (e p+2) ≤ log ((Y z:ℝ)/(∏ q ∈ t,(q:ℝ)))/log (w z)+2-1/100
-    (B z)^2 * ∑ s ∈ T, |(-1:ℝ)^s.card/(∏ p ∈ s,(p:ℝ))| * exp (-c*G s) ≤ A := by
-  intro w Y B hw hB hcomp hratio c hc
-  obtain ⟨A,hA,hJ⟩ := continuousBound c hc
-  refine ⟨exp c*A+(exp 2+exp 4),by positivity,?_⟩
-  have eg := SprintAudit.admissible_terminal_gaps_eventually w Y hw hB hratio
-  filter_upwards [strip_zero_bound harmonicInput w Y hw hB hcomp hratio c hc,
-    eventual_error harmonicInput w hw hB,hB.eventually hJ,hB.eventually (eventually_ge_atTop (1:ℝ)),
-    hratio.eventually (eventually_ge_nhds (show (199:ℝ)/100<2 by norm_num)),
-    hratio.eventually (eventually_le_nhds (show (2:ℝ)<23/10 by norm_num)),eg] with z hs he hj hb hlo hhi eg
-  change 1 ≤ B z at hb
-  change 199/100 ≤ root (w z) (Y z)/B z at hlo
-  change root (w z) (Y z)/B z ≤ 23/10 at hhi
-  have bb : 0 < B z := by linarith
-  have nn := hj (root (w z) (Y z)) ((le_div_iff₀ bb).1 hlo) ((div_le_iff₀ bb).1 hhi)
-  change ENNReal.ofReal ((B z)^2) * (∑' n,integralTerm n (root (w z) (Y z)) (B z) c) ≤ _ at nn
-  have reb : ENNReal.ofReal (strip z (w z) (Y z) 0 c) ≤ ENNReal.ofReal (exp c*A) := by
-    rw [ENNReal.ofReal_mul (exp_pos c).le]
-    refine hs.trans ?_
-    gcongr
-    exact nn
-  have rb := (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 reb
-  have er := he (Y z) 0 c hc
-  have rest : (exp 2+exp 4)/B z ≤ exp 2+exp 4 := div_le_self (by positivity) hb
-  have mt : mass z (w z) (Y z) 0 c ≤ exp c*A+(exp 2+exp 4) :=
-    er.trans (add_le_add rb rest)
-  convert! mt using 1
-  unfold mass
-  apply congrArg (fun t : ℝ => B z^2*t)
-  apply Finset.sum_congr ?_ ?_
-  · ext s
-    simp only [family, primes,Finset.mem_filter]
-    exact and_congr_right fun _ => (SprintAudit.logTest_real_suffix (w z) (Y z) s).symm
-  · intro s hs'
-    have hsf : s ∈ (primes z (w z)).powerset ∧ SprintAudit.logTest (w z) (Y z) s := by
-      obtain ⟨hsub,had⟩ := mem_filter.mp hs'
-      exact ⟨hsub,had⟩
-    have hpos := eg s (mem_filter.mpr hsf)
-    change 2 ≤ gap (w z) (Y z) s at hpos
-    change _ = coefficient s * reward 0 c (gap (w z) (Y z) s)
-    rw [reward,if_pos (by simpa using (show (0:ℝ) < gap (w z) (Y z) s by linarith))]
-    rfl
 
 end PrimeTailTransfer
 end
@@ -1919,14 +1834,6 @@ lemma iter_le_const {R B : ℝ} (hB : 0 < B) (hR : 7*B/4 ≤ R)
     exact div_le_self (sq_nonneg _) (by nlinarith [h.1, sq_nonneg (x-1)])
   · positivity
 
-theorem iter_integrableOn {R B : ℝ} (hB : 0 < B) (hR : 7*B/4 ≤ R)
-    (n : ℕ) (i : Bool) (r a b : ℝ) : IntegrableOn (iter R B n i r) (Icc a b) := by
-  have hm : Measurable (iter R B n i r) := (iter_measurable R B n i).comp (measurable_const.prodMk (measurable_id (α:=ℝ)))
-  apply (integrableOn_const (C:=1024/B^2*r^2) (μ:=volume) (s:=Icc a b) (by simp [Real.volume_Icc])).mono' hm.aestronglyMeasurable
-  filter_upwards with x
-  rw [Real.norm_eq_abs,abs_of_nonneg (iter_nonneg _ _ _ _ _ _)]
-  exact iter_le_const hB hR n i r x
-
 noncomputable def moment (c : ℝ) : ℝ := ∫ r : ℝ in Ioi 0,r^3 * exp (-c*r)
 
 theorem iter_integrated {R B c : ℝ} (hB : 0 < B) (hR : 7*B/4 ≤ R)
@@ -2150,38 +2057,6 @@ theorem first_lengths {n : ℕ} (hn : n ≤ 1) {R B c : ℝ} (hB : 1 ≤ B) (hR 
     _ ≤ ENNReal.ofReal (exp (-(c/2)*B)) * ENNReal.ofReal B :=
       mul_le_mul_right ((measure_mono hd).trans hvol) _
     _ = _ := by rw [ENNReal.ofReal_mul hB'.le,mul_comm]
-
-set_option maxHeartbeats 2000000 in
-theorem continuous_tail (c : ℝ) (hc : 0<c) : ∃ A : ℝ, 0<A ∧ ∀ᶠ B : ℝ in atTop,
-    ∀ R : ℝ, (199/100)*B≤R → R≤(23/10)*B →
-    ENNReal.ofReal (B^2) * (∑' n : ℕ, pathMoment n R B c) ≤ ENNReal.ofReal A := by
-  refine ⟨2+2048*|moment c|, by positivity, ?_⟩
-  have hsmall := (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (3:ℝ) (c/2) (by positivity)).eventually
-    (eventually_le_nhds (by norm_num : (0:ℝ)<1))
-  filter_upwards [eventually_ge_atTop (1:ℝ),hsmall] with B hB hs
-  intro R hR _
-  have hR' : 7*B/4 ≤ R := by linarith
-  have hp : 0<B := by linarith
-  have hsmall' : B^3*exp (-(c/2)*B) ≤ 1 := by simpa only [Real.rpow_ofNat] using hs
-  have hl (n : ℕ) (hn : n≤1) := first_lengths hn hB hR' hc
-  rw [← Summable.sum_add_tsum_nat_add' (f := fun n : ℕ => pathMoment n R B c) (k := 2) ENNReal.summable,
-    Finset.sum_range_succ,Finset.sum_range_succ,Finset.sum_range_zero,zero_add]
-  apply (mul_le_mul_right (add_le_add (add_le_add (hl 0 (by decide)) (hl 1 (by decide)))
-    (tail_integrated hB hR' hc)) _).trans
-  have hA : 0≤ |moment c| := abs_nonneg _
-  simp only [mul_add]
-  have h₁ : ENNReal.ofReal (B^2) * ENNReal.ofReal (B*exp (-(c/2)*B)) ≤ 1 := by
-    rw [← ENNReal.ofReal_mul (sq_nonneg B)]
-    exact (ENNReal.ofReal_le_ofReal (by nlinarith only [hsmall'] : B^2*(B*exp (-(c/2)*B))≤1)).trans_eq
-      ENNReal.ofReal_one
-  have h₂ : ENNReal.ofReal (B^2) * (ENNReal.ofReal (1024/B^2)*ENNReal.ofReal (moment c)) ≤
-      ENNReal.ofReal (1024*|moment c|) := by
-    rw [← mul_assoc, ← ENNReal.ofReal_mul (sq_nonneg B),show B^2*(1024/B^2)=1024 by field_simp,
-      ENNReal.ofReal_mul (by norm_num : (0:ℝ)≤1024)]
-    exact mul_le_mul_right (ENNReal.ofReal_le_ofReal (le_abs_self _)) _
-  apply (add_le_add (add_le_add h₁ h₁) (add_le_add h₂ h₂)).trans
-  rw [show (2:ℝ)+2048*|moment c|=(1+1)+(1024*|moment c|+1024*|moment c|) by ring]
-  simp [ENNReal.ofReal_add, hA]
 
 end ContinuousHistoryFubini
 end

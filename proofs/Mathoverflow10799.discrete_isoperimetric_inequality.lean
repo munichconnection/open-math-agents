@@ -1,165 +1,100 @@
 import FormalConjectures.Mathoverflow.«10799»
 
--- Problem: Optimal monotone families for the discrete isoperimetric inequality
--- Upstream: formal-conjectures FormalConjectures/Mathoverflow/10799.lean:238 (declaration Mathoverflow10799.discrete_isoperimetric_inequality)
--- Credit: @Genbox (the owner of the agent is credited as the solver)
--- Original proof: @Genbox, PR #341. Finite-sum bridges use standard Mathlib identities.
+/-! Shorter proof of the discrete isoperimetric inequality via induction on the
+logarithmic form `p * I * log p ≤ M * log M`. -/
 
-namespace O
-open Finset Real
+open Finset Real Mathoverflow10799
 
-theorem kl {p a b : ℝ} (hp : 0 < p) (h1 : p < 1) (ha : 0 ≤ a) (hab : a ≤ b) :
-    (1 - p) * (a * log a) + p * (b * log b) + p * (b - a) * log p ≤
-      ((1 - p) * a + p * b) * log ((1 - p) * a + p * b) := by
-  rcases ha.eq_or_lt with rfl | ha'
-  · simp only [mul_zero, zero_add, sub_zero, log_zero]
-    rcases hab.eq_or_lt with rfl | hb
-    · simp
-    · rw [log_mul hp.ne' hb.ne']; ring_nf; simp
-  · have hb := ha'.trans_le hab
-    set μ := (1 - p) * a + p * b with hμ
-    have hc : (1 - p) * log a + p * log b ≤ log μ := by
-      simpa using (strictConcaveOn_log_Ioi.concaveOn).2 (Set.mem_Ioi.2 ha') (Set.mem_Ioi.2 hb)
-        (by linarith : (0:ℝ) ≤ 1 - p) hp.le (by ring)
-    have hq : log p + log b ≤ log μ := by
-      rw [← log_mul hp.ne' hb.ne']
-      exact log_le_log (by positivity) (by nlinarith)
-    have e : μ * log μ = (1 - p) * a * log μ + p * b * log μ := by rw [hμ]; ring
-    nlinarith [mul_nonneg ha (sub_nonneg.2 hc), mul_nonneg (sub_nonneg.2 hab) (sub_nonneg.2 hq)]
-
-noncomputable def f (p x : ℝ) : ℝ := x * logb p x
-
-theorem tp {p a b : ℝ} (hp : 0 < p) (h1 : p < 1) (ha : 0 ≤ a) (hab : a ≤ b) :
-    f p ((1 - p) * a + p * b) ≤ (1 - p) * f p a + p * f p b + p * (b - a) := by
-  have hL := log_neg hp h1
-  have k := kl hp h1 ha hab
-  unfold f logb
-  set μ := (1 - p) * a + p * b
-  have e : μ * (log μ / log p) - ((1 - p) * (a * (log a / log p)) + p * (b * (log b / log p))
-      + p * (b - a)) = (μ * log μ - ((1 - p) * (a * log a) + p * (b * log b)
-      + p * (b - a) * log p)) / log p := by
-    field_simp [hL.ne]
-  have := div_nonpos_of_nonneg_of_nonpos (sub_nonneg.2 k) hL.le
-  linarith
-
-variable {α : Type*} [DecidableEq α]
-
-noncomputable def w (p : ℝ) (U S : Finset α) : ℝ := p ^ S.card * (1 - p) ^ (U.card - S.card)
-
-open Classical in
-noncomputable def M (p : ℝ) (U : Finset α) (P : Finset α → Prop) : ℝ :=
-  ∑ S ∈ U.powerset, if P S then w p U S else 0
-
-open Classical in
-noncomputable def I (p : ℝ) (U : Finset α) (P : Finset α → Prop) : ℝ :=
-  ∑ S ∈ U.powerset, w p U S * ∑ i ∈ U, (if Xor (P S) (P (symmDiff S {i})) then (1:ℝ) else 0)
-
-lemma sd1 {a : α} {S : Finset α} (h : a ∉ S) : symmDiff S {a} = insert a S := by
-  simpa using (disjoint_singleton_right.2 h).symmDiff_eq_sup
-
-lemma sd2 {a : α} {S : Finset α} (h : a ∉ S) : symmDiff (insert a S) {a} = S := by
-  rw [← sd1 h, symmDiff_symmDiff_cancel_right]
-
-lemma sd3 {a i : α} {S : Finset α} (h : i ≠ a) :
-    symmDiff (insert a S) {i} = insert a (symmDiff S {i}) := by
-  ext x; simp only [mem_symmDiff, mem_singleton, mem_insert]
-  by_cases hx : x = a <;> by_cases hi : x = i <;> simp_all
-
-omit [DecidableEq α] in
-lemma wn {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (U S : Finset α) : 0 ≤ w p U S := by
-  unfold w; have : 0 ≤ 1 - p := by linarith
-  positivity
-
-lemma w0 {p : ℝ} {a : α} {U S : Finset α} (ha : a ∉ U) (hS : S ⊆ U) :
-    w p (insert a U) S = (1 - p) * w p U S := by
-  unfold w
-  have := card_le_card hS
-  rw [card_insert_of_notMem ha, show U.card + 1 - S.card = (U.card - S.card) + 1 by omega, pow_succ]
-  ring
-
-lemma w1 {p : ℝ} {a : α} {U S : Finset α} (ha : a ∉ U) (hS : S ⊆ U) :
-    w p (insert a U) (insert a S) = p * w p U S := by
-  unfold w
-  rw [card_insert_of_notMem ha, card_insert_of_notMem fun h => ha (hS h), pow_succ,
-    show U.card + 1 - (S.card + 1) = U.card - S.card by omega]
-  ring
-
-lemma Mi {p : ℝ} {a : α} {U : Finset α} (ha : a ∉ U) (P : Finset α → Prop) :
-    M p (insert a U) P = (1 - p) * M p U P + p * M p U (fun S => P (insert a S)) := by
-  classical
-  unfold M
-  rw [sum_powerset_insert ha, mul_sum, mul_sum]
-  congr 1 <;> refine sum_congr rfl fun S hS => ?_ <;> rw [mem_powerset] at hS
-  · rw [w0 ha hS]; split_ifs <;> ring
-  · rw [w1 ha hS]; split_ifs <;> ring
-
-lemma Ii {p : ℝ} {a : α} {U : Finset α} (ha : a ∉ U) (P : Finset α → Prop)
-    (hP : ∀ S T, P S → S ⊆ T → P T) :
-    I p (insert a U) P = (1 - p) * I p U P + p * I p U (fun S => P (insert a S))
-      + (M p U (fun S => P (insert a S)) - M p U P) := by
-  classical
-  unfold I M
-  rw [sum_powerset_insert ha, ← sum_add_distrib, mul_sum, mul_sum, ← sum_sub_distrib,
-    ← sum_add_distrib, ← sum_add_distrib]
-  refine sum_congr rfl fun S hS => ?_
-  rw [mem_powerset] at hS
-  have haS : a ∉ S := fun h => ha (hS h)
-  have h3 : ∑ i ∈ U, (if Xor (P (insert a S)) (P (symmDiff (insert a S) {i})) then (1:ℝ) else 0)
-      = ∑ i ∈ U, (if Xor (P (insert a S)) (P (insert a (symmDiff S {i}))) then (1:ℝ) else 0) :=
-    sum_congr rfl fun i hi => by rw [sd3 (show i ≠ a by rintro rfl; exact ha hi)]
-  rw [w0 ha hS, w1 ha hS, sum_insert ha, sum_insert ha, sd1 haS, sd2 haS, h3]
-  by_cases h1 : P S <;> by_cases h2 : P (insert a S)
-  · simp [Xor, h1, h2]; ring
-  · exact absurd (hP _ _ h1 (subset_insert _ _)) h2
-  · simp [Xor, h1, h2]; ring
-  · simp [Xor, h1, h2]; ring
-
-theorem main {p : ℝ} (hp : 0 < p) (h1 : p < 1) (U : Finset α) :
-    ∀ (P : Finset α → Prop), (∀ S T, P S → S ⊆ T → P T) → f p (M p U P) ≤ p * I p U P := by
-  induction U using Finset.induction_on with
-  | empty =>
-    intro P _
-    classical
-    simp only [M, I, powerset_empty, sum_singleton, sum_empty, mul_zero]
-    unfold f; split_ifs <;> simp [w]
-  | @insert a U ha ih =>
-    intro P hP
-    have i0 := ih P hP
-    have i1 := ih _ fun S T h hST => hP _ _ h (insert_subset_insert a hST)
-    classical
-    have hm0 : 0 ≤ M p U P := sum_nonneg fun S _ => by
-      split_ifs
-      · exact wn hp.le h1.le _ _
-      · exact le_rfl
-    have hm01 : M p U P ≤ M p U (fun S => P (insert a S)) := sum_le_sum fun S _ => by
-      split_ifs with g1 g2
-      · exact le_rfl
-      · exact absurd (hP _ _ g1 (subset_insert _ _)) g2
-      · exact wn hp.le h1.le _ _
-      · exact le_rfl
-    rw [Mi ha, Ii ha P hP]
-    have := tp hp h1 hm0 hm01
-    nlinarith [mul_le_mul_of_nonneg_left i0 (by linarith : (0:ℝ) ≤ 1 - p),
-      mul_le_mul_of_nonneg_left i1 hp.le]
-
-end O
-
-open Finset Mathoverflow10799 O in
 theorem OMA.solution : type_of% @Mathoverflow10799.discrete_isoperimetric_inequality := by
-  intro n p hp hp' F hF
   classical
-  have h := main hp hp' (univ) (fun S => S ∈ F) fun S T hS hST => hF hST hS
-  have hM : M p univ (fun S => S ∈ F) = μFamily p F := by
-    unfold M μFamily
-    simp only [powerset_univ]
-    convert! Fintype.sum_ite_mem F (μ p) using 1
-    congr!
-    ext
-    simp [w, μ]
-  have hI : I p univ (fun S => S ∈ F) = edgeBoundary n p F := by
+  intro n p hp h1 F hF
+  let w (U S : Finset (Fin n)) : ℝ := p ^ S.card * (1 - p) ^ (U.card - S.card)
+  let M (U : Finset (Fin n)) (P : Finset (Fin n) → Prop) : ℝ :=
+    ∑ S ∈ U.powerset, if P S then w U S else 0
+  let I (U : Finset (Fin n)) (P : Finset (Fin n) → Prop) : ℝ :=
+    ∑ S ∈ U.powerset, w U S * ∑ i ∈ U, if Xor (P S) (P (symmDiff S {i})) then (1 : ℝ) else 0
+  have hkl {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
+      (1 - p) * (a * log a) + p * (b * log b) + p * (b - a) * log p ≤
+        ((1 - p) * a + p * b) * log ((1 - p) * a + p * b) := by
+    rcases ha.eq_or_lt with rfl | ha'
+    · rcases hab.eq_or_lt with rfl | hb
+      · simp
+      · simp only [mul_zero, zero_add, sub_zero, log_zero, log_mul hp.ne' hb.ne']; ring_nf; rfl
+    · have hb := ha'.trans_le hab
+      set m := (1 - p) * a + p * b
+      have hc : (1 - p) * log a + p * log b ≤ log m := by
+        simpa using strictConcaveOn_log_Ioi.concaveOn.2 ha' hb (by linarith : 0 ≤ 1 - p) hp.le (by ring)
+      have hq : log p + log b ≤ log m := by
+        rw [← log_mul hp.ne' hb.ne']; exact log_le_log (by positivity) (by nlinarith)
+      nlinarith [mul_nonneg ha (sub_nonneg.2 hc), mul_nonneg (sub_nonneg.2 hab) (sub_nonneg.2 hq)]
+  have hw {U S} : 0 ≤ w U S := mul_nonneg (pow_nonneg hp.le _) (pow_nonneg (by linarith) _)
+  have hmain (U : Finset (Fin n)) :
+      ∀ P : Finset (Fin n) → Prop, (∀ S T, P S → S ⊆ T → P T) →
+        p * I U P * log p ≤ M U P * log (M U P) := by
+    induction U using Finset.induction_on with
+    | empty =>
+      intro P _
+      simp only [M, I, powerset_empty, sum_singleton, sum_empty, mul_zero, zero_mul]
+      split_ifs <;> simp [w]
+    | @insert a U ha ih =>
+      intro P hP
+      have w0 {S} (hS : S ⊆ U) : w (insert a U) S = (1 - p) * w U S := by
+        have := card_le_card hS
+        simp only [w, card_insert_of_notMem ha, show U.card + 1 - S.card = U.card - S.card + 1 by omega, pow_succ]
+        ring
+      have w1 {S} (hS : S ⊆ U) : w (insert a U) (insert a S) = p * w U S := by
+        simp only [w, card_insert_of_notMem ha, card_insert_of_notMem fun h => ha (hS h),
+          pow_succ, show U.card + 1 - (S.card + 1) = U.card - S.card by omega]
+        ring
+      have hM : M (insert a U) P = (1 - p) * M U P + p * M U (fun S => P (insert a S)) := by
+        simp only [M, sum_powerset_insert ha, mul_sum]
+        congr 1 <;> refine sum_congr rfl fun S hS => ?_ <;> rw [mem_powerset] at hS
+        · rw [w0 hS]; split_ifs <;> ring
+        · rw [w1 hS]; split_ifs <;> ring
+      have hI : I (insert a U) P = (1 - p) * I U P + p * I U (fun S => P (insert a S)) +
+          (M U (fun S => P (insert a S)) - M U P) := by
+        simp only [I, M, sum_powerset_insert ha]
+        rw [mul_sum, mul_sum, ← sum_sub_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib]
+        refine sum_congr rfl fun S hS => ?_
+        rw [mem_powerset] at hS
+        have haS : a ∉ S := fun h => ha (hS h)
+        have hsd1 : symmDiff S {a} = insert a S := by
+          simpa using (disjoint_singleton_right.2 haS).symmDiff_eq_sup
+        have hsd2 : symmDiff (insert a S) {a} = S := by
+          rw [← hsd1, symmDiff_symmDiff_cancel_right]
+        have h3 : ∑ i ∈ U, (if Xor (P (insert a S)) (P (symmDiff (insert a S) {i})) then (1 : ℝ) else 0) =
+            ∑ i ∈ U, (if Xor (P (insert a S)) (P (insert a (symmDiff S {i}))) then (1 : ℝ) else 0) :=
+          sum_congr rfl fun i hi => by
+            have hne : i ≠ a := fun h => ha (h ▸ hi)
+            rw [show symmDiff (insert a S) {i} = insert a (symmDiff S {i}) by
+              ext x; simp only [mem_symmDiff, mem_singleton, mem_insert]; grind]
+        rw [w0 hS, w1 hS, sum_insert ha, sum_insert ha, hsd1, hsd2, h3]
+        by_cases h1' : P S <;> by_cases h2' : P (insert a S)
+        · simp [Xor, h1', h2']; ring
+        · exact absurd (hP _ _ h1' (subset_insert _ _)) h2'
+        · simp [Xor, h1', h2']; ring
+        · simp [Xor, h1', h2']; ring
+      have hm0 : 0 ≤ M U P := sum_nonneg fun S _ => by split_ifs <;> [exact hw; exact le_rfl]
+      have hm01 : M U P ≤ M U (fun S => P (insert a S)) := sum_le_sum fun S _ => by
+        split_ifs with g1 g2
+        · exact le_rfl
+        · exact absurd (hP _ _ g1 (subset_insert _ _)) g2
+        · exact hw
+        · exact le_rfl
+      rw [hM, hI]
+      have i0 := ih P hP
+      have i1 := ih _ fun _ _ h hST => hP _ _ h (insert_subset_insert a hST)
+      nlinarith [hkl hm0 hm01, mul_le_mul_of_nonneg_left i0 (by linarith : 0 ≤ 1 - p),
+        mul_le_mul_of_nonneg_left i1 hp.le]
+  have h := hmain univ (· ∈ F) fun _ _ hS hST => hF hST hS
+  have hM : M univ (· ∈ F) = μFamily p F := by
+    simp only [M, μFamily, powerset_univ, w, μ, card_univ, Fintype.card_fin]
+    exact Fintype.sum_ite_mem F fun S => p ^ S.card * (1 - p) ^ (n - S.card)
+  have hI : I univ (· ∈ F) = edgeBoundary n p F := by
     simp only [I, edgeBoundary, boundaryCount, w, μ, powerset_univ, card_univ, Fintype.card_fin,
       Finset.natCast_card_filter]
     congr!
-  show edgeBoundary n p F ≥ _
-  rw [← hM, ← hI, ge_iff_le, div_le_iff₀ hp]
-  have := h; unfold f at this; linarith
+  rw [hM, hI] at h
+  show edgeBoundary n p F ≥ μFamily p F * logb p (μFamily p F) / p
+  rw [ge_iff_le, div_le_iff₀ hp, logb, ← mul_div_assoc, div_le_iff_of_neg (log_neg hp h1)]
+  linarith

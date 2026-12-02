@@ -4,75 +4,53 @@ namespace OMA.A368630
 open PowerSeries
 open OeisA368630
 
-/-- The source equation with constant term one and exponents $r,s$. -/
-def Original (r s : ℕ) (F : ℚ⟦X⟧) : Prop :=
-  F.constantCoeff = 1 ∧
-    F.subst (X * (F⁻¹) ^ r) = (exp ℚ).subst (X * F ^ s)
-
 lemma constantCoeff_subst_of_zero (F G : ℚ⟦X⟧) (hG : G.constantCoeff = 0) :
-    PowerSeries.constantCoeff (F.subst G) = F.constantCoeff := by
-  change MvPowerSeries.constantCoeff (F.subst G) = F.constantCoeff
-  rw [PowerSeries.constantCoeff_subst (HasSubst.of_constantCoeff_zero' hG)]
-  simp only [map_pow]
-  change (∑ᶠ d : ℕ, coeff d F • (G.constantCoeff ^ d)) = F.constantCoeff
-  rw [finsum_eq_single (a := 0)]
-  · simp
-  · intro d hd
-    simp [hG, hd]
+    constantCoeff (F.subst G) = F.constantCoeff := by
+  rw [← coeff_zero_eq_constantCoeff, coeff_subst' (.of_constantCoeff_zero' hG),
+    finsum_eq_single (a := 0)]
+  · simp [coeff_zero_eq_constantCoeff]
+  · intro n hn
+    simp [coeff_zero_eq_constantCoeff, hG, hn]
 
-/-- The auxiliary equations imply the original equation, without a recurrence assumption. -/
-theorem auxiliary_original {r s : ℕ} {F B : ℚ⟦X⟧}
-    (hB0 : B.constantCoeff = 1)
-    (hB : B = F.subst (X * B ^ r))
-    (hF : F = (exp ℚ).subst (X * B ^ (r + s))) : Original r s F := by
-  let H : ℚ⟦X⟧ := X * B ^ r
+/-- The auxiliary equations imply the source equation. -/
+theorem auxiliary_original {F B : ℚ⟦X⟧} (hB0 : B.constantCoeff = 1)
+    (hB : B = F.subst (X * B ^ 2)) (hF : F = (exp ℚ).subst (X * B ^ 3)) :
+    F.constantCoeff = 1 ∧ F.subst (X * F⁻¹ ^ 2) = (exp ℚ).subst (X * F) := by
+  let H : ℚ⟦X⟧ := X * B ^ 2
   have hH0 : H.constantCoeff = 0 := by simp [H]
-  have hH : HasSubst H := HasSubst.of_constantCoeff_zero' hH0
-  have hF0 : F.constantCoeff = 1 := by
-    rw [hF, constantCoeff_subst_of_zero]
-    · simp
-    · simp
-  let G : ℚ⟦X⟧ := X * (F⁻¹) ^ r
-  have hG0 : G.constantCoeff = 0 := by simp [G]
-  have hG : HasSubst G := HasSubst.of_constantCoeff_zero' hG0
+  have hH : HasSubst H := .of_constantCoeff_zero' hH0
+  have hF0 : F.constantCoeff = 1 := by rw [hF, constantCoeff_subst_of_zero _ _ (by simp)]; simp
+  have hFu : F.constantCoeff ≠ 0 := by simp [hF0]
+  let G : ℚ⟦X⟧ := X * F⁻¹ ^ 2
+  have hG : HasSubst G := .of_constantCoeff_zero' (by simp [G])
   have hFB : F.subst H = B := hB.symm
   have hi : B * (F⁻¹).subst H = 1 := by
-    have he := congrArg (fun K : ℚ⟦X⟧ => K.subst H)
-      (PowerSeries.mul_inv_cancel F (by rw [hF0]; norm_num))
-    have hone : (1 : ℚ⟦X⟧).subst H = 1 := by
-      rw [← coe_substAlgHom hH]
-      exact map_one _
-    simpa only [subst_mul hH, hFB, hone] using he
+    rw [← hFB, ← subst_mul hH, PowerSeries.mul_inv_cancel F hFu, ← coe_substAlgHom hH, map_one]
   have hGH : G.subst H = X := by
     dsimp [G]
     rw [subst_mul hH, subst_X hH, subst_pow hH]
-    change (X * B ^ r) * subst H F⁻¹ ^ r = X
+    change (X * B ^ 2) * subst H F⁻¹ ^ 2 = X
     rw [mul_assoc, ← mul_pow, hi, one_pow, mul_one]
-  have hH1 : H.coeff 1 = 1 := by simp [H, hB0]
-  have hHu : IsUnit (H.coeff 1) := hH1 ▸ isUnit_one
-  let J := H.substInvOfIsUnit hHu
-  have hJ : HasSubst J := HasSubst.substInvOfIsUnit H hHu
-  have hHJ : H.subst J = X := subst_substInvOfIsUnit_right H hH0 hHu
-  have hGJ : G = J := by
+  have hHG : H.subst G = X := by
+    have hu : IsUnit (H.coeff 1) := by simp [H, hB0]
+    let J := H.substInvOfIsUnit hu
+    have hj : H.subst J = X := subst_substInvOfIsUnit_right H hH0 hu
+    have hJ : HasSubst J := HasSubst.substInvOfIsUnit H hu
     have he := congrArg (fun K : ℚ⟦X⟧ => K.subst J) hGH
-    rwa [subst_comp_subst_apply hH hJ, hHJ, X_subst, subst_X hJ] at he
-  have hHG : H.subst G = X := by simpa only [hGJ] using hHJ
+    rw [subst_comp_subst_apply hH hJ, hj, X_subst, subst_X hJ] at he
+    simpa only [he] using hj
   have hBG : B.subst G = F := by
     rw [hB, subst_comp_subst_apply hH hG, hHG, X_subst]
   refine ⟨hF0, ?_⟩
-  have hK : HasSubst (X * B ^ (r + s)) := by
-    apply HasSubst.of_constantCoeff_zero'
-    simp
+  have hK : HasSubst (X * B ^ 3) := .of_constantCoeff_zero' (by simp)
   have he := congrArg (fun K : ℚ⟦X⟧ => K.subst G) hF
   rw [subst_comp_subst_apply hK hG, subst_mul hG, subst_X hG, subst_pow hG, hBG] at he
   rw [he]
   congr 1
   dsimp [G]
-  rw [pow_add]
-  have hiF : F⁻¹ * F = 1 := PowerSeries.inv_mul_cancel F (by rw [hF0]; norm_num)
   calc
-    X * F⁻¹ ^ r * (F ^ r * F ^ s) = X * ((F⁻¹ * F) ^ r) * F ^ s := by ring
-    _ = X * F ^ s := by rw [hiF, one_pow, mul_one]
+    X * F⁻¹ ^ 2 * F ^ 3 = X * (F⁻¹ * F) ^ 2 * F := by ring
+    _ = X * F := by simp [PowerSeries.inv_mul_cancel F hFu]
 
 namespace Cs
 variable {R : Type*}
@@ -255,17 +233,6 @@ theorem jt_subst_X_mul (F D : ℚ⟦X⟧) (n : ℕ) :
 def cp (a d : ℕ → R) (n : ℕ) : R :=
   ∑ k ∈ range (n + 1), (n.choose k : R) * a k * pw d k (n - k)
 
-lemma jt_subst_qe (a d : ℕ → ℚ) :
-    jt ((qe a).subst (X * qe d)) = cp a d := by
-  funext n
-  rw [jt_subst_X_mul]
-  simp only [jt_qe, jt_pow, cp]
-
-lemma qe_cp (a d : ℕ → ℚ) :
-    qe (cp a d) = (qe a).subst (X * qe d) := by
-  apply jt_injective
-  rw [jt_qe, jt_subst_qe]
-
 lemma map_cp {S : Type*} [CommRing S] (φ : R →+* S) (a d : ℕ → R) :
     φ ∘ cp a d = cp (φ ∘ a) (φ ∘ d) := by
   funext n
@@ -274,8 +241,6 @@ lemma map_cp {S : Type*} [CommRing S] (φ : R →+* S) (a d : ℕ → R) :
   intro k hk
   rw [← map_pw]
   rfl
-
-
 
 /-- The EGF coefficients of the derivative of $xC(x)$. -/
 def lD (c : ℕ → R) (n : ℕ) : R := (n + 1) * c n
@@ -376,116 +341,78 @@ theorem jt_exp_X_qe (c : ℕ → ℚ) :
       · exact fun k hk => ih k (by omega)
       · intro k hk; rfl
 
-lemma qe_eS (c : ℕ → ℚ) :
-    qe (eS c) = (exp ℚ).subst (X * qe c) := by
-  apply jt_injective
-  rw [jt_qe, jt_exp_X_qe]
-
 lemma egf_pw (b : ℕ → ℤ) (k : ℕ) : egf (pw b k) = egf b ^ k := by
   apply jt_injective
   rw [jt_egf, jt_pow, jt_egf, map_pw]
 
 lemma egf_cp (a d : ℕ → ℤ) :
     egf (cp a d) = (egf a).subst (X * egf d) := by
-  change qe (Int.castRingHom ℚ ∘ cp a d) =
-    (qe (Int.castRingHom ℚ ∘ a)).subst (X * qe (Int.castRingHom ℚ ∘ d))
-  rw [map_cp, qe_cp]
+  apply jt_injective
+  rw [jt_egf, map_cp]
+  funext n
+  rw [jt_subst_X_mul]
+  simp only [cp, jt_egf, jt_pow]
 
 lemma egf_eS (c : ℕ → ℤ) :
     egf (eS c) = (exp ℚ).subst (X * egf c) := by
-  change qe (Int.castRingHom ℚ ∘ eS c) =
-    (exp ℚ).subst (X * qe (Int.castRingHom ℚ ∘ c))
-  rw [map_eS, qe_eS]
+  apply jt_injective
+  change jt (egf (eS c)) = jt ((exp ℚ).subst (X * qe (Int.castRingHom ℚ ∘ c)))
+  rw [jt_egf, map_eS, jt_exp_X_qe]
 
+def aO (b : ℕ → ℤ) : ℕ → ℤ := cp (eS (pw b 3)) (pw b 2)
 
-lemma cp_zero (a d : ℕ → R) : cp a d 0 = a 0 := by
-  simp [cp, pw, uS]
-
-/-- The auxiliary source operator on integral EGF coefficients. -/
-def aO (r : ℕ) (b : ℕ → R) : ℕ → R :=
-  cp (eS (pw b 3)) (pw b r)
-
-/-- A coefficient of the source operator uses only strictly earlier input coefficients. -/
-theorem aO_causal (r : ℕ) : Cs.IsCausal (aO r (R := R)) := by
+lemma aO_causal : Cs.IsCausal aO := by
   intro n a b h
   unfold aO cp
-  apply sum_congr rfl
-  intro k hk
+  refine sum_congr rfl fun k hk => ?_
   have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
   cases k with
   | zero => simp [pw, eS_zero]
   | succ k =>
-    have ho : eS (pw a 3) (k + 1) = eS (pw b 3) (k + 1) := by
+    have he : eS (pw a 3) (k + 1) = eS (pw b 3) (k + 1) := by
       apply eS_congr
       intro i hi
       apply pw_congr
-      intro j hj
-      exact h j (lt_of_le_of_lt hj (lt_of_lt_of_le hi hkn))
-    have hi : pw (pw a r) (k + 1) (n - (k + 1)) =
-        pw (pw b r) (k + 1) (n - (k + 1)) := by
+      exact fun j hj => h j (by omega)
+    have hp : pw (pw a 2) (k + 1) (n - (k + 1)) =
+        pw (pw b 2) (k + 1) (n - (k + 1)) := by
       apply pw_congr
       intro i hi
       apply pw_congr
-      intro j hj
-      apply h
-      omega
-    rw [ho, hi]
+      exact fun j hj => h j (by omega)
+    rw [he, hp]
 
 end Hurwitz
 
 namespace Source
-open Hurwitz PowerSeries
+open Hurwitz
 
-/-- An integral auxiliary fixed point for the complementary-exponent family. -/
-def b (r : ℕ) : ℕ → ℤ := Cs.fP (aO r) 0
+def b : ℕ → ℤ := Cs.fP aO 0
+def a : ℕ → ℤ := eS (pw b 3)
 
-lemma b_fixed (r : ℕ) : aO r (b r) = b r := by
-  funext n
-  exact (Cs.fP_eq _ (aO_causal r) 0 n).symm
+lemma b_fixed : aO b = b :=
+  funext fun n => (Cs.fP_eq _ aO_causal 0 n).symm
 
-/-- EGF coefficients of the normalized source solution. -/
-def a (r : ℕ) : ℕ → ℤ := eS (pw (b r) 3)
-
-lemma b_zero (r : ℕ) : b r 0 = 1 := by
-  rw [← congrFun (b_fixed r) 0]
-  exact (cp_zero _ _).trans (eS_zero _)
-
-lemma generating_function (r : ℕ) :
-    egf (a r) = (exp ℚ).subst (X * egf (b r) ^ 3) := by
-  rw [a, egf_eS, egf_pw]
-
-lemma auxiliary_function (r : ℕ) :
-    egf (b r) = (egf (a r)).subst (X * egf (b r) ^ r) := by
-  conv_lhs => rw [← b_fixed r]
-  change egf (cp (a r) (pw (b r) r)) = _
-  rw [egf_cp, egf_pw]
-
-/-- The constructed integer EGF satisfies the original source equation. -/
-theorem original (r s : ℕ) (hrs : r + s = 3) : Original r s (egf (a r)) := by
-  apply auxiliary_original (B := egf (b r))
-  · simpa [← jt_zero, jt_egf, Function.comp_apply] using
-      congrArg (Int.castRingHom ℚ) (b_zero r)
-  · exact auxiliary_function r
-  · rw [hrs]
-    exact generating_function r
+lemma constructed_spec : IsGeneratingSequence a := by
+  apply auxiliary_original (B := egf b)
+  · have hb : b 0 = 1 := by
+      rw [← congrFun b_fixed 0]
+      simp [aO, cp, pw, uS, eS_zero]
+    simp [egf, constantCoeff_mk, hb]
+  · conv_lhs => rw [← b_fixed]
+    change egf (cp a (pw b 2)) = _
+    rw [egf_cp, egf_pw]
+  · rw [a, egf_eS, egf_pw]
 
 end Source
 
-lemma isGeneratingSequence_iff (c : ℕ → ℤ) :
-    IsGeneratingSequence c ↔ Original 2 1 (egf c) := by
-  simp only [IsGeneratingSequence, Original, pow_one]
-
-lemma constructed_spec : IsGeneratingSequence (Source.a 2) :=
-  (isGeneratingSequence_iff _).2 (Source.original 2 1 rfl)
-
 end OMA.A368630
 
+open PowerSeries OMA.A368630 OeisA368630 in
 theorem OMA.solution : type_of% @OeisA368630.a_1 := by
-  have hs : OeisA368630.IsGeneratingSequence OeisA368630.a :=
-    Classical.epsilon_spec ⟨OMA.A368630.Source.a 2, OMA.A368630.constructed_spec⟩
-  have h := congrArg (PowerSeries.coeff 1) hs.2
-  rw [OMA.A368630.Hurwitz.coeff_subst_X_mul,
-    OMA.A368630.Hurwitz.coeff_subst_X_mul] at h
-  norm_num [Finset.sum_range_succ, PowerSeries.coeff_zero_eq_constantCoeff,
-    PowerSeries.constantCoeff_inv, hs.1] at h
-  exact_mod_cast (show (OeisA368630.a 1 : ℚ) = 1 by simpa [OeisA368630.egf] using h)
+  have hs : IsGeneratingSequence a := Classical.epsilon_spec ⟨Source.a, Source.constructed_spec⟩
+  have h0 := hs.1
+  have h := congrArg (coeff 1) hs.2
+  norm_num [Hurwitz.coeff_subst_X_mul, Finset.sum_range_succ,
+    coeff_zero_eq_constantCoeff, constantCoeff_inv, h0, coeff_one, coeff_exp] at h
+  exact_mod_cast (show (a 1 : ℚ) = 1 by simpa [egf] using h)

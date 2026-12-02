@@ -53,7 +53,7 @@ run 1 3 502 503 502 ok; grep -q 'HTTP 502' err.txt
 # Exercise the actual worker's REST fallback and gone-PR checks.
 mkdir artifact
 echo 7 > artifact/pr.txt
-export REPO=o/r OMA_GONE_PAUSE=0
+export REPO=o/r OMA_GONE_DIR="$work/gone" OMA_GONE_AFTER=600
 unset GITHUB_WORKSPACE
 printf '%s\n' wrong wrong wrong > outcomes; : > calls
 if bash "$repo/tools/verdict_one.sh" > worker.log 2>&1; then
@@ -75,10 +75,19 @@ gh() {
   esac
 }
 export -f gh
+# a first 404 is only noted (tests/test_merger_gone.sh); one seen over OMA_GONE_AFTER ago is confirmed on issues
+: > calls
+if bash "$repo/tools/verdict_one.sh" > worker.log 2>&1; then
+  echo 'A first 404 must leave the worker eligible for retry' >&2
+  exit 1
+fi
+[[ -s gone/7 && $(awk 'END {print NR}' calls) == 1 ]]
+echo $(( $(date -u +%s) - 700 )) > gone/7
 : > calls
 bash "$repo/tools/verdict_one.sh" > worker.log 2>&1
 grep -q 'skip: pull request #7 not found' worker.log
-[[ $(grep -c 'repos/o/r/pulls/7' calls) == 2 ]]
+[[ $(grep -c 'repos/o/r/pulls/7' calls) == 1 && $(grep -c 'repos/o/r/issues/7' calls) == 1 ]]
+echo $(( $(date -u +%s) - 700 )) > gone/7
 touch transient-issue
 if bash "$repo/tools/verdict_one.sh" > worker.log 2>&1; then
   echo 'A transient issue read must leave the worker eligible for retry' >&2

@@ -67,19 +67,6 @@ private lemma not_dvd_of_pos_lt {n a : ℕ} (ha : 0 < a) (han : a < n) : ¬ n �
   have := Nat.le_of_dvd ha h
   omega
 
-private lemma sum_fin_range_pow {α : Type*} [Semiring α] (n : ℕ) (z : α) :
-    ∑ r : Fin n, z ^ r.val = ∑ i ∈ range n, z ^ i := by
-  classical
-  refine sum_bij (fun r (_ : r ∈ univ) => r.val) ?_ ?_ ?_ ?_
-  · intro r _
-    exact mem_range.mpr r.isLt
-  · intro r _ s _ h
-    exact Fin.ext h
-  · intro i hi
-    exact ⟨⟨i, mem_range.mp hi⟩, mem_univ _, rfl⟩
-  · intro _ _
-    rfl
-
 private lemma sum_cos_nat (n d : ℕ) (hn : n ≠ 0) :
     ∑ r : Fin n, Real.cos (2 * Real.pi * (r.val : ℝ) * (d : ℝ) / (n : ℝ)) =
       if n ∣ d then (n : ℝ) else 0 := by
@@ -112,7 +99,7 @@ private lemma sum_cos_nat (n d : ℕ) (hn : n ≠ 0) :
     have hrewrite : ∑ r : Fin n, Complex.exp ((ang r.val : ℂ) * Complex.I) =
         ∑ r : Fin n, ζ ^ r.val := by
       refine sum_congr rfl fun r _ => (hpow r.val).symm
-    rw [hrewrite, sum_fin_range_pow]
+    rw [hrewrite, Fin.sum_univ_eq_sum_range]
     by_cases hd : n ∣ d
     · have h1 : ζ = 1 := hζ1.mpr hd
       rw [h1, if_pos hd]
@@ -121,17 +108,9 @@ private lemma sum_cos_nat (n d : ℕ) (hn : n ≠ 0) :
       simp [nsmul_eq_mul]
     · rw [if_neg hd, geom_sum_eq (fun h => hd (hζ1.mp h)), hζn]
       simp
-  have hre := congrArg Complex.re hsum
-  rw [Complex.re_sum] at hre
-  have hterm : ∀ r : Fin n,
-      (Complex.exp ((ang r.val : ℂ) * Complex.I)).re = Real.cos (ang r.val) :=
-    fun r => Complex.exp_ofReal_mul_I_re (ang r.val)
-  simp_rw [hterm] at hre
-  by_cases hd : n ∣ d
-  · simp only [if_pos hd, Complex.natCast_re, ang] at hre ⊢
-    exact hre
-  · simp only [if_neg hd, Complex.zero_re, ang] at hre ⊢
-    exact hre
+  by_cases hd : n ∣ d <;>
+    simpa only [hd, if_true, if_false, Complex.re_sum, Complex.exp_ofReal_mul_I_re,
+      Complex.natCast_re, Complex.zero_re, ang] using congrArg Complex.re hsum
 
 private lemma cos_scaled_natAbs (n r : ℕ) (a : ℤ) (hn : n ≠ 0) :
     Real.cos (2 * Real.pi * (r : ℝ) * (a : ℝ) / (n : ℝ)) =
@@ -182,9 +161,7 @@ private lemma cos_mul_decompose (n r d : ℕ) (hn : n ≠ 0) :
 
 private lemma sum_half_add {n : ℕ} (A B : Fin n → ℝ) :
     ∑ r : Fin n, (A r + B r) / 2 = ((∑ r, A r) + ∑ r, B r) / 2 := by
-  have hsplit : ∀ r : Fin n, (A r + B r) / 2 = A r / 2 + B r / 2 := fun r => by ring
-  simp_rw [hsplit, sum_add_distrib, div_eq_mul_inv, ← sum_mul]
-  ring
+  rw [← sum_div, sum_add_distrib]
 
 private lemma sum_cos_prod {k : ℕ} (hk : 1 ≤ k) (d : ℕ) (hd : d < len k) :
     ∑ r : Fin (len k),
@@ -192,70 +169,33 @@ private lemma sum_cos_prod {k : ℕ} (hk : 1 ≤ k) (d : ℕ) (hd : d < len k) :
           Real.cos (2 * Real.pi * (r.val : ℝ) * (d : ℝ) / (len k : ℝ)) =
       if d = 1 ∨ d = len k - 1 then (len k : ℝ) / 2 else 0 := by
   have hn := len_ne_zero hk
-  have hterm : ∀ r : Fin (len k),
-      Real.cos (2 * Real.pi * (r.val : ℝ) / (len k : ℝ)) *
-          Real.cos (2 * Real.pi * (r.val : ℝ) * (d : ℝ) / (len k : ℝ)) =
-        (Real.cos (2 * Real.pi * (r.val : ℝ) * ((((d : ℤ) - 1).natAbs : ℕ) : ℝ) / (len k : ℝ)) +
-          Real.cos (2 * Real.pi * (r.val : ℝ) * ((d + 1 : ℕ) : ℝ) / (len k : ℝ))) / 2 :=
-    fun r => cos_mul_decompose (len k) r.val d hn
-  simp_rw [hterm, sum_half_add]
-  have hA := sum_cos_nat (len k) (((d : ℤ) - 1).natAbs) hn
-  have hB := sum_cos_nat (len k) (d + 1) hn
-  rw [hA, hB]
-  have hBiff : len k ∣ d + 1 ↔ d = len k - 1 := by
+  have hn3 := len_ge_three hk
+  simp_rw [cos_mul_decompose _ _ _ hn, sum_half_add]
+  rw [sum_cos_nat _ _ hn, sum_cos_nat _ _ hn]
+  have right : len k ∣ d + 1 ↔ d = len k - 1 := by
     constructor
     · intro h
-      have hle : len k ≤ d + 1 := Nat.le_of_dvd (by omega) h
+      have := Nat.le_of_dvd (by omega : 0 < d + 1) h
       omega
     · intro h
-      have : d + 1 = len k := by omega
-      simp [this]
-  have hAiff : len k ∣ ((d : ℤ) - 1).natAbs ↔ d = 1 := by
+      rw [show d + 1 = len k by omega]
+  have left : len k ∣ ((d : ℤ) - 1).natAbs ↔ d = 1 := by
+    by_cases h : d = 0
+    · simp [h, Nat.dvd_one, show k ≠ 0 by omega]
+    rw [show ((d : ℤ) - 1).natAbs = d - 1 from
+      Int.natAbs_natCast_sub_natCast_of_ge (by omega : 1 ≤ d)]
     constructor
     · intro h
-      by_cases h1 : d = 1
-      · exact h1
-      · by_cases h0 : d = 0
-        · have heq : ((d : ℤ) - 1) = -1 := by
-            have hd0 : (d : ℤ) = 0 := by exact_mod_cast h0
-            rw [hd0]
-            decide
-          rw [heq] at h
-          have hone : (-1 : ℤ).natAbs = 1 := by decide
-          rw [hone] at h
-          have : len k = 1 := Nat.dvd_one.mp h
-          have := len_ge_three hk
-          omega
-        · have hge : 1 ≤ d := by omega
-          have habs : ((d : ℤ) - 1).natAbs = d - 1 :=
-            Int.natAbs_natCast_sub_natCast_of_ge (a := d) (b := 1) hge
-          rw [habs] at h
-          exact absurd h (not_dvd_of_pos_lt (by omega) (by omega))
-    · intro h
-      have : ((1 : ℤ) - 1).natAbs = 0 := by decide
-      simpa [h, this] using dvd_zero (len k)
+      by_contra! h1
+      exact not_dvd_of_pos_lt (by omega) (by omega) h
+    · rintro rfl
+      simp
+  simp only [left, right]
   by_cases h1 : d = 1
-  · have hAv : len k ∣ ((d : ℤ) - 1).natAbs := hAiff.mpr h1
-    have hBv : ¬ len k ∣ d + 1 := by
-      intro h
-      have := len_ge_three hk
-      omega
-    rw [if_pos hAv, if_neg hBv, if_pos (Or.inl h1)]
-    ring
+  · rw [if_pos h1, if_neg (show ¬d = len k - 1 by omega), if_pos (Or.inl h1), add_zero]
   · by_cases h2 : d = len k - 1
-    · have hBv : len k ∣ d + 1 := hBiff.mpr h2
-      have hAv : ¬ len k ∣ ((d : ℤ) - 1).natAbs := fun h => h1 (hAiff.mp h)
-      rw [if_neg hAv, if_pos hBv, if_pos (Or.inr h2)]
-      ring
-    · have hAv : ¬ len k ∣ ((d : ℤ) - 1).natAbs := fun h => h1 (hAiff.mp h)
-      have hBv : ¬ len k ∣ d + 1 := fun h => h2 (hBiff.mp h)
-      have hnot : ¬ (d = 1 ∨ d = len k - 1) := by
-        intro h
-        rcases h with h | h
-        · exact h1 h
-        · exact h2 h
-      rw [if_neg hAv, if_neg hBv, if_neg hnot]
-      ring
+    · rw [if_neg h1, if_pos h2, if_pos (Or.inr h2), zero_add]
+    · simp only [if_neg h1, if_neg h2, not_or.mpr ⟨h1, h2⟩, if_false, add_zero, zero_div]
 
 private lemma cos_complement {k : ℕ} (hk : 1 ≤ k) (r : ℕ) (hr : r ≤ len k) :
     Real.cos (2 * Real.pi * ((len k - r : ℕ) : ℝ) / (len k : ℝ)) =

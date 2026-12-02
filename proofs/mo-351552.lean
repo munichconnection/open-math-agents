@@ -7,15 +7,10 @@ namespace OMA.P_mo_351552
 
 open OMA.S_mo_351552
 
-private theorem main : ∀ (d : ℕ) (F : E d → E d) (root start : E d)
-    (A : E d ≃L[ℝ] E d) (r q : ℝ),
-    0 ≤ r → 0 ≤ q → q < 1 → F root = 0 → start ∈ Metric.closedBall root r →
-    HasFDerivAt F A.toContinuousLinearMap start →
-    (∀ x ∈ Metric.closedBall root r, DifferentiableAt ℝ F x ∧
-      ‖ContinuousLinearMap.id ℝ (E d) - A.symm.toContinuousLinearMap.comp (fderiv ℝ F x)‖ ≤ q) →
-    let step := fun x : E d ↦ x - A.symm (F x)
-    (∀ n : ℕ, dist (step^[n] start) root ≤ q ^ n * dist start root) ∧
-      Tendsto (fun n : ℕ ↦ step^[n] start) atTop (nhds root) := by
+end OMA.P_mo_351552
+
+open OMA.S_mo_351552 OMA.P_mo_351552 in
+theorem OMA.solution : type_of% @OMA.S_mo_351552.main := by
   intro d F root start A r q hr hq hq1 hroot hstart _ hD
   let step := fun x : E d ↦ x - A.symm (F x)
   have hfixed : step root = root := by simp [step, hroot]
@@ -48,7 +43,3 @@ private theorem main : ∀ (d : ℕ) (F : E d → E d) (root start : E d)
   apply squeeze_zero (fun _ ↦ dist_nonneg) hn
   simpa only [zero_mul] using
     (tendsto_pow_atTop_nhds_zero_of_lt_one hq hq1).mul_const (dist start root)
-
-end OMA.P_mo_351552
-
-theorem OMA.solution : type_of% @OMA.S_mo_351552.main := OMA.P_mo_351552.main

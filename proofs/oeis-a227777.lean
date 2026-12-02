@@ -233,12 +233,6 @@ theorem cfq_ge (i : ℕ) : i + 1 ≤ cfq (i + 3) := by
     show i + 1 + 1 ≤ cfq (i + 4)
     omega
 
-theorem cfq_step {i c : ℕ} (h : cfa (i + 2) = c) : cfq (i + 2) = c * cfq (i + 1) + cfq i := by
-  rw [cfq_rec, h]
-
-theorem Y_step {i c : ℕ} (h : cfa (i + 2) = c) : Y (i + 2) = Y i - (c : ℝ) * Y (i + 1) := by
-  rw [Y_rec, h]
-
 theorem Y_lt (i : ℕ) (hi : 2 ≤ i) : Y i * (cfq (i + 1) : ℝ) < 1 := by
   have h := Yq i
   have h1 := Y_pos (i + 1)
@@ -367,173 +361,63 @@ theorem e_sub_s_le (n : ℕ) :
 
 /-! ### Recurrences along a period of six -/
 
-theorem q2 (k : ℕ) : cfq (6 * k + 2) = cfq (6 * k + 1) + cfq (6 * k) := by
-  have h : cfa (6 * k + 2) = 1 := by unfold cfa; split_ifs <;> omega
-  have e : cfq (6 * k + 2) = cfa (6 * k + 2) * cfq (6 * k + 1) + cfq (6 * k) :=
-    cfq_rec (6 * k)
-  rw [e, h, one_mul]
+theorem q_any (k m c : ℕ) (h : cfa (6 * k + (m + 2)) = c) :
+    cfq (6 * k + (m + 2)) = c * cfq (6 * k + (m + 2) - 1) + cfq (6 * k + (m + 2) - 2) := by
+  have e := cfq_rec (6 * k + m)
+  rw [show 6 * k + m + 2 = 6 * k + (m + 2) by omega] at e
+  rw [show 6 * k + m + 1 = 6 * k + (m + 2) - 1 by omega] at e
+  rw [show 6 * k + m = 6 * k + (m + 2) - 2 by omega] at e
+  rw [h] at e
+  exact e
 
-theorem y2 (k : ℕ) : Y (6 * k + 2) = Y (6 * k) - Y (6 * k + 1) := by
-  have h : cfa (6 * k + 2) = 1 := by unfold cfa; split_ifs <;> omega
-  have e : Y (6 * k + 2) = Y (6 * k) - (cfa (6 * k + 2) : ℝ) * Y (6 * k + 1) :=
-    Y_rec (6 * k)
-  rw [e, h]
-  push_cast
-  ring
+theorem Y_any (k m c : ℕ) (h : cfa (6 * k + (m + 2)) = c) :
+    Y (6 * k + (m + 2)) = Y (6 * k + m) - (c : ℝ) * Y (6 * k + m + 1) := by
+  have e := Y_rec (6 * k + m)
+  rw [show 6 * k + m + 2 = 6 * k + (m + 2) by omega] at e
+  rw [h] at e
+  exact e
+
+theorem q2 (k : ℕ) : cfq (6 * k + 2) = cfq (6 * k + 1) + cfq (6 * k) := by
+  simpa using q_any k 0 (1) (by unfold cfa; split_ifs <;> omega)
 
 theorem q3 (k : ℕ) : cfq (6 * k + 3) = cfq (6 * k + 2) + cfq (6 * k + 1) := by
-  have h : cfa (6 * k + 3) = 1 := by unfold cfa; split_ifs <;> omega
-  have e : cfq (6 * k + 3) = cfa (6 * k + 3) * cfq (6 * k + 2) + cfq (6 * k + 1) :=
-    cfq_rec (6 * k + 1)
-  rw [e, h, one_mul]
-
-theorem y3 (k : ℕ) : Y (6 * k + 3) = Y (6 * k + 1) - Y (6 * k + 2) := by
-  have h : cfa (6 * k + 3) = 1 := by unfold cfa; split_ifs <;> omega
-  have e : Y (6 * k + 3) = Y (6 * k + 1) - (cfa (6 * k + 3) : ℝ) * Y (6 * k + 2) :=
-    Y_rec (6 * k + 1)
-  rw [e, h]
-  push_cast
-  ring
+  simpa using q_any k 1 (1) (by unfold cfa; split_ifs <;> omega)
 
 theorem q4 (k : ℕ) : cfq (6 * k + 4) = (4 * k + 2) * cfq (6 * k + 3) + cfq (6 * k + 2) := by
-  have h : cfa (6 * k + 4) = 4 * k + 2 := by unfold cfa; split_ifs <;> omega
-  have e : cfq (6 * k + 4) = cfa (6 * k + 4) * cfq (6 * k + 3) + cfq (6 * k + 2) :=
-    cfq_rec (6 * k + 2)
-  rw [e, h]
-
-theorem y4 (k : ℕ) : Y (6 * k + 4) = Y (6 * k + 2) - (4 * k + 2 : ℝ) * Y (6 * k + 3) := by
-  have h : cfa (6 * k + 4) = 4 * k + 2 := by unfold cfa; split_ifs <;> omega
-  have e : Y (6 * k + 4) = Y (6 * k + 2) - (cfa (6 * k + 4) : ℝ) * Y (6 * k + 3) :=
-    Y_rec (6 * k + 2)
-  rw [e, h]
-  push_cast
-  ring
+  simpa using q_any k 2 (4 * k + 2) (by unfold cfa; split_ifs <;> omega)
 
 theorem q5 (k : ℕ) : cfq (6 * k + 5) = cfq (6 * k + 4) + cfq (6 * k + 3) := by
-  have h : cfa (6 * k + 5) = 1 := by unfold cfa; split_ifs <;> omega
-  have e : cfq (6 * k + 5) = cfa (6 * k + 5) * cfq (6 * k + 4) + cfq (6 * k + 3) :=
-    cfq_rec (6 * k + 3)
-  rw [e, h, one_mul]
-
-theorem y5 (k : ℕ) : Y (6 * k + 5) = Y (6 * k + 3) - Y (6 * k + 4) := by
-  have h : cfa (6 * k + 5) = 1 := by unfold cfa; split_ifs <;> omega
-  have e : Y (6 * k + 5) = Y (6 * k + 3) - (cfa (6 * k + 5) : ℝ) * Y (6 * k + 4) :=
-    Y_rec (6 * k + 3)
-  rw [e, h]
-  push_cast
-  ring
+  simpa using q_any k 3 (1) (by unfold cfa; split_ifs <;> omega)
 
 theorem q6 (k : ℕ) : cfq (6 * k + 6) = cfq (6 * k + 5) + cfq (6 * k + 4) := by
-  have h : cfa (6 * k + 6) = 1 := by unfold cfa; split_ifs <;> omega
-  have e : cfq (6 * k + 6) = cfa (6 * k + 6) * cfq (6 * k + 5) + cfq (6 * k + 4) :=
-    cfq_rec (6 * k + 4)
-  rw [e, h, one_mul]
+  simpa using q_any k 4 (1) (by unfold cfa; split_ifs <;> omega)
 
 theorem y6 (k : ℕ) : Y (6 * k + 6) = Y (6 * k + 4) - Y (6 * k + 5) := by
-  have h : cfa (6 * k + 6) = 1 := by unfold cfa; split_ifs <;> omega
-  have e : Y (6 * k + 6) = Y (6 * k + 4) - (cfa (6 * k + 6) : ℝ) * Y (6 * k + 5) :=
-    Y_rec (6 * k + 4)
-  rw [e, h]
-  push_cast
-  ring
+  simpa using Y_any k 4 1 (by unfold cfa; split_ifs <;> omega)
 
 theorem q7 (k : ℕ) : cfq (6 * k + 7) = (4 * k + 4) * cfq (6 * k + 6) + cfq (6 * k + 5) := by
-  have h : cfa (6 * k + 7) = 4 * k + 4 := by unfold cfa; split_ifs <;> omega
-  have e : cfq (6 * k + 7) = cfa (6 * k + 7) * cfq (6 * k + 6) + cfq (6 * k + 5) :=
-    cfq_rec (6 * k + 5)
-  rw [e, h]
-
-theorem y7 (k : ℕ) : Y (6 * k + 7) = Y (6 * k + 5) - (4 * k + 4 : ℝ) * Y (6 * k + 6) := by
-  have h : cfa (6 * k + 7) = 4 * k + 4 := by unfold cfa; split_ifs <;> omega
-  have e : Y (6 * k + 7) = Y (6 * k + 5) - (cfa (6 * k + 7) : ℝ) * Y (6 * k + 6) :=
-    Y_rec (6 * k + 5)
-  rw [e, h]
-  push_cast
-  ring
+  simpa using q_any k 5 (4 * k + 4) (by unfold cfa; split_ifs <;> omega)
 
 theorem q8 (k : ℕ) : cfq (6 * k + 8) = cfq (6 * k + 7) + cfq (6 * k + 6) := by
-  have h : cfa (6 * k + 8) = 1 := by unfold cfa; split_ifs <;> omega
-  have e : cfq (6 * k + 8) = cfa (6 * k + 8) * cfq (6 * k + 7) + cfq (6 * k + 6) :=
-    cfq_rec (6 * k + 6)
-  rw [e, h, one_mul]
+  simpa using q_any k 6 (1) (by unfold cfa; split_ifs <;> omega)
 
 theorem y8 (k : ℕ) : Y (6 * k + 8) = Y (6 * k + 6) - Y (6 * k + 7) := by
-  have h : cfa (6 * k + 8) = 1 := by unfold cfa; split_ifs <;> omega
-  have e : Y (6 * k + 8) = Y (6 * k + 6) - (cfa (6 * k + 8) : ℝ) * Y (6 * k + 7) :=
-    Y_rec (6 * k + 6)
-  rw [e, h]
-  push_cast
-  ring
+  simpa using Y_any k 6 1 (by unfold cfa; split_ifs <;> omega)
 
 theorem q9 (k : ℕ) : cfq (6 * k + 9) = cfq (6 * k + 8) + cfq (6 * k + 7) := by
-  have h : cfa (6 * k + 9) = 1 := by unfold cfa; split_ifs <;> omega
-  have e : cfq (6 * k + 9) = cfa (6 * k + 9) * cfq (6 * k + 8) + cfq (6 * k + 7) :=
-    cfq_rec (6 * k + 7)
-  rw [e, h, one_mul]
-
-theorem y9 (k : ℕ) : Y (6 * k + 9) = Y (6 * k + 7) - Y (6 * k + 8) := by
-  have h : cfa (6 * k + 9) = 1 := by unfold cfa; split_ifs <;> omega
-  have e : Y (6 * k + 9) = Y (6 * k + 7) - (cfa (6 * k + 9) : ℝ) * Y (6 * k + 8) :=
-    Y_rec (6 * k + 7)
-  rw [e, h]
-  push_cast
-  ring
+  simpa using q_any k 7 (1) (by unfold cfa; split_ifs <;> omega)
 
 theorem q10 (k : ℕ) : cfq (6 * k + 10) = (4 * k + 6) * cfq (6 * k + 9) + cfq (6 * k + 8) := by
-  have h : cfa (6 * k + 10) = 4 * k + 6 := by unfold cfa; split_ifs <;> omega
-  have e : cfq (6 * k + 10) = cfa (6 * k + 10) * cfq (6 * k + 9) + cfq (6 * k + 8) :=
-    cfq_rec (6 * k + 8)
-  rw [e, h]
-
-theorem y10 (k : ℕ) : Y (6 * k + 10) = Y (6 * k + 8) - (4 * k + 6 : ℝ) * Y (6 * k + 9) := by
-  have h : cfa (6 * k + 10) = 4 * k + 6 := by unfold cfa; split_ifs <;> omega
-  have e : Y (6 * k + 10) = Y (6 * k + 8) - (cfa (6 * k + 10) : ℝ) * Y (6 * k + 9) :=
-    Y_rec (6 * k + 8)
-  rw [e, h]
-  push_cast
-  ring
+  simpa using q_any k 8 (4 * k + 6) (by unfold cfa; split_ifs <;> omega)
 
 theorem q11 (k : ℕ) : cfq (6 * k + 11) = cfq (6 * k + 10) + cfq (6 * k + 9) := by
-  have h : cfa (6 * k + 11) = 1 := by unfold cfa; split_ifs <;> omega
-  have e : cfq (6 * k + 11) = cfa (6 * k + 11) * cfq (6 * k + 10) + cfq (6 * k + 9) :=
-    cfq_rec (6 * k + 9)
-  rw [e, h, one_mul]
-
-theorem y11 (k : ℕ) : Y (6 * k + 11) = Y (6 * k + 9) - Y (6 * k + 10) := by
-  have h : cfa (6 * k + 11) = 1 := by unfold cfa; split_ifs <;> omega
-  have e : Y (6 * k + 11) = Y (6 * k + 9) - (cfa (6 * k + 11) : ℝ) * Y (6 * k + 10) :=
-    Y_rec (6 * k + 9)
-  rw [e, h]
-  push_cast
-  ring
+  simpa using q_any k 9 (1) (by unfold cfa; split_ifs <;> omega)
 
 theorem q12 (k : ℕ) : cfq (6 * k + 12) = cfq (6 * k + 11) + cfq (6 * k + 10) := by
-  have h : cfa (6 * k + 12) = 1 := by unfold cfa; split_ifs <;> omega
-  have e : cfq (6 * k + 12) = cfa (6 * k + 12) * cfq (6 * k + 11) + cfq (6 * k + 10) :=
-    cfq_rec (6 * k + 10)
-  rw [e, h, one_mul]
-
-theorem y12 (k : ℕ) : Y (6 * k + 12) = Y (6 * k + 10) - Y (6 * k + 11) := by
-  have h : cfa (6 * k + 12) = 1 := by unfold cfa; split_ifs <;> omega
-  have e : Y (6 * k + 12) = Y (6 * k + 10) - (cfa (6 * k + 12) : ℝ) * Y (6 * k + 11) :=
-    Y_rec (6 * k + 10)
-  rw [e, h]
-  push_cast
-  ring
+  simpa using q_any k 10 (1) (by unfold cfa; split_ifs <;> omega)
 
 theorem q13 (k : ℕ) : cfq (6 * k + 13) = (4 * k + 8) * cfq (6 * k + 12) + cfq (6 * k + 11) := by
-  have h : cfa (6 * k + 13) = 4 * k + 8 := by unfold cfa; split_ifs <;> omega
-  have e : cfq (6 * k + 13) = cfa (6 * k + 13) * cfq (6 * k + 12) + cfq (6 * k + 11) :=
-    cfq_rec (6 * k + 11)
-  rw [e, h]
-
-theorem y13 (k : ℕ) : Y (6 * k + 13) = Y (6 * k + 11) - (4 * k + 8 : ℝ) * Y (6 * k + 12) := by
-  have h : cfa (6 * k + 13) = 4 * k + 8 := by unfold cfa; split_ifs <;> omega
-  have e : Y (6 * k + 13) = Y (6 * k + 11) - (cfa (6 * k + 13) : ℝ) * Y (6 * k + 12) :=
-    Y_rec (6 * k + 11)
-  rw [e, h]
-  push_cast
-  ring
+  simpa using q_any k 11 (4 * k + 8) (by unfold cfa; split_ifs <;> omega)
 
 theorem q1_ge (m : ℕ) : 4 * m * cfq (6 * m) ≤ cfq (6 * m + 1) := by
   rcases Nat.eq_zero_or_pos m with h | h

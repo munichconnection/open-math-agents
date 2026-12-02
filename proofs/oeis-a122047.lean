@@ -1,12 +1,10 @@
 import OMAStatements.S_oeis_a122047
-import Mathlib
 
 open PowerSeries OMA.S_oeis_a122047
 
 theorem shift (n : ℕ) : 2 * (a (n + 5) - a n) = (n + 4) * (n + 4 + 1 : ℤ) := by
   obtain ⟨T, hT⟩ := Int.even_mul_succ_self (n + 4 : ℤ)
-  have : ((n:ℤ) + 5) ^ 3 + 6 * (n + 5) ^ 2 + 5 * (n + 5) = n^3+6*n^2+5*n + 30*T := by
-    linear_combination 15*hT
+  have : ((n:ℤ) + 5) ^ 3 + 6 * (n + 5) ^ 2 + 5 * (n + 5) = n^3+6*n^2+5*n + 30*T := by grind
   simp [a]
   omega
 

@@ -386,54 +386,6 @@ theorem unique_other_end (bound : ∀ v, G.degree v ≤ 2) (x : V) (hx : G.degre
   let z' : C := ⟨z, ConnectedComponent.sound hr.symm⟩
   exact congrArg Subtype.val (unique z' ⟨fun e => hz (congrArg Subtype.val e), (deg z').trans hz1⟩)
 
-theorem endpoint_pairing (bound : ∀ v, G.degree v ≤ 2) :
-    ∃ partner : {v // G.degree v = 1} → {v // G.degree v = 1},
-      Function.Involutive partner ∧ ∀ x, partner x ≠ x ∧
-        ∃ p : G.Walk x.val (partner x).val, p.IsPath := by
-  classical
-  let mate (x : {v // G.degree v = 1}) := (unique_other_end G bound x.val x.property).exists.choose
-  have spec (x : {v // G.degree v = 1}) :
-      mate x ≠ x.val ∧ G.Reachable x.val (mate x) ∧ G.degree (mate x) = 1 :=
-    (unique_other_end G bound x.val x.property).exists.choose_spec
-  let partner (x : {v // G.degree v = 1}) : {v // G.degree v = 1} := ⟨mate x, (spec x).2.2⟩
-  refine ⟨partner, ?_, ?_⟩
-  · intro x
-    apply Subtype.ext
-    exact (unique_other_end G bound (partner x).val (partner x).property).unique
-      (spec (partner x)) ⟨(spec x).1.symm, (spec x).2.1.symm, x.property⟩
-  · intro x
-    exact ⟨fun e => (spec x).1 (congrArg Subtype.val e), (spec x).2.1.exists_isPath⟩
-
-theorem toggle_component [DecidableEq V] (bound : ∀ v, G.degree v ≤ 2) (x : V) (hx : G.degree x = 1) :
-    ∃ y : V, y ≠ x ∧ ∃ selected : Finset V, ∀ v,
-      Odd ((G.neighborFinset v).filter (· ∈ selected)).card ↔ v = x ∨ v = y := by
-  classical
-  obtain ⟨y, ⟨hy, hxy, hy1⟩, unique⟩ := unique_other_end G bound x hx
-  let selected := Finset.univ.filter (G.Reachable x)
-  refine ⟨y, hy, selected, ?_⟩
-  intro v
-  by_cases hr : G.Reachable x v
-  · have hf : (G.neighborFinset v).filter (· ∈ selected) = G.neighborFinset v := by
-      apply Finset.filter_true_of_mem
-      intro w hw
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hr.trans ((G.mem_neighborFinset v w).mp hw).reachable⟩
-    rw [hf, G.card_neighborFinset_eq_degree]
-    constructor
-    · rintro ⟨k, hk⟩
-      by_cases hv : v = x
-      · exact Or.inl hv
-      · have := bound v
-        exact Or.inr (unique v ⟨hv, hr, by omega⟩)
-    · rintro (rfl | rfl) <;> simp [*]
-  · have hf : (G.neighborFinset v).filter (· ∈ selected) = ∅ := by
-      apply Finset.filter_false_of_mem
-      intro w hw hw'
-      have hreach := (Finset.mem_filter.mp hw').2
-      exact hr (hreach.trans ((G.mem_neighborFinset v w).mp hw).symm.reachable)
-    have hvx : v ≠ x := by rintro rfl; exact hr Reachable.rfl
-    have hvy : v ≠ y := by rintro rfl; exact hr hxy
-    simp [hf, hvx, hvy]
-
 end OMA.AlspachSwitch
 end
 
@@ -684,63 +636,6 @@ theorem packing_switch_tracked [Fintype V] {u v : V} (hne : u ≠ v) (P : Family
     intro x hx
     simpa using ends x ((hc x).trans hx)
 
-theorem packing_switch [Fintype V] {u v : V} (hne : u ≠ v) (P : Family V)
-    (pack : (covered P).Nodup) (w : V) (hw : incidence u v w (covered P) = 1) :
-    ∃ z, z ≠ w ∧ incidence u v z (covered P) = 1 ∧
-      ∃ P' : Family V, (covered P').Nodup ∧ P'.map SimpleGraph.Cycle.length = P.map SimpleGraph.Cycle.length ∧
-        covered P' = (covered P).map (edgeSwap u v {w,z}) := by
-  obtain ⟨z,hz,hi,Q,nd,lQ,eQ,_⟩ := packing_switch_tracked hne P pack w hw
-  exact ⟨z,hz,hi,Q,nd,lQ,eQ⟩
-
-theorem packing_switch_avoiding [Fintype V] {u v : V} (hne : u ≠ v) (P : Family V)
-    (pack : (covered P).Nodup) (O F : Finset V) (cut : F.card < O.card)
-    (sep : Disjoint O F) (odd : ∀ x ∈ O, incidence u v x (covered P) = 1) :
-    ∃ w ∈ O, ∃ z ∉ F, z ≠ w ∧ incidence u v z (covered P) = 1 ∧
-      ∃ P' : Family V, P'.map SimpleGraph.Cycle.length = P.map SimpleGraph.Cycle.length ∧
-        covered P' = (covered P).map (edgeSwap u v {w,z}) := by
-  classical
-  obtain ⟨ps,hc,hp⟩ := family_pairs hne P
-  have bound (x : V) : (pins ps).count x ≤ 2 := by
-    rw [hc,incidence]
-    have h₁ := nodup_iff_count_le_one.mp pack s(u,x)
-    have h₂ := nodup_iff_count_le_one.mp pack s(v,x)
-    split <;> omega
-  choose mate ne hm sel comp ends using
-    (fun x : O => select_from_list ps bound x ((hc x).trans (odd x x.property)))
-  have flip (x : O) (z : V) (S : Set V) (c : compatible S ps)
-      (h : ∀ t, (pins ps).count t = 1 → (t ∈ S ↔ t = x.val ∨ t = z)) :
-      ∃ P' : Family V, P'.map SimpleGraph.Cycle.length = P.map SimpleGraph.Cycle.length ∧
-        covered P' = (covered P).map (edgeSwap u v {x.val,z}) := by
-    obtain ⟨P',lP,eP,_⟩ := hp S _ (edgeSwap_rule ..) c
-    refine ⟨P',lP,eP.trans (equal_swap_image _ pack _ _ ?_)⟩
-    intro t ht
-    simpa using h t ((hc t).trans ht)
-  by_cases h : ∃ x, mate x ∉ F
-  · obtain ⟨x,hx⟩ := h
-    exact ⟨x,x.property,mate x,hx,ne x,(hc _).symm.trans (hm x),flip x _ _ (comp x) (ends x)⟩
-  push Not at h
-  have collision : ¬ Function.Injective (fun x : O => (⟨mate x,h x⟩ : F)) := by
-    intro inj
-    have := Fintype.card_le_of_injective _ inj
-    simp at this
-    omega
-  simp only [Function.Injective,Subtype.ext_iff] at collision
-  push Not at collision
-  obtain ⟨x,y,same,distinct⟩ := collision
-  have outside := Finset.disjoint_left.mp sep y.property
-  refine ⟨x,x.property,y,outside,Ne.symm distinct,odd y y.property,?_⟩
-  let S := {t : V | ¬ (t ∈ sel x ↔ t ∈ sel y)}
-  apply flip x y S
-  · intro p hmem
-    change (¬ (_ ↔ _)) ↔ (¬ (_ ↔ _))
-    rw [comp x p hmem,comp y p hmem]
-  · intro t ht
-    change (¬ (_ ↔ _)) ↔ _
-    rw [ends x _ ht,ends y _ ht]
-    have mx := ne x
-    have my := ne y
-    grind
-
 end OMA.AlspachSwitch
 end
 
@@ -773,55 +668,6 @@ theorem full_swap (u v : V) (S : Set V) : (allEdges V).map (edgeSwap u v S) = al
     split
     · simp [Sym2.map_mk, full_count]
     · rfl
-
-theorem switch_leave {u v : V} (hne : u ≠ v) (P : Family V) (E : Multiset (Sym2 V))
-    (full : covered P + E = allEdges V) (w : V) (hw : incidence u v w E = 1) :
-    ∃ z, z ≠ w ∧ incidence u v z E = 1 ∧ ∃ P' : Family V,
-      P'.map SimpleGraph.Cycle.length = P.map SimpleGraph.Cycle.length ∧ covered P' + E.map (edgeSwap u v {w,z}) = allEdges V := by
-  have pack : (covered P).Nodup :=
-    by
-      apply nodup_iff_count_le_one.mpr
-      intro e
-      have h := nodup_iff_count_le_one.mp (completeGraph V).edgeFinset.nodup e
-      change (allEdges V).count e ≤ 1 at h
-      rw [← full, count_add] at h
-      omega
-  have diff (x : V) : incidence u v x E = 1 ↔ incidence u v x (covered P) = 1 := by
-    by_cases hx : Outside u v x
-    · have h := congrArg (incidence u v x) full
-      rw [incidence_add] at h
-      have ht : incidence u v x (allEdges V) = 2 := by
-        simp [incidence, hx, full_count, Ne.symm hx.1, Ne.symm hx.2]
-      omega
-    · simp [incidence, hx]
-  obtain ⟨z, hz, h1, P', _, hl, hp⟩ := packing_switch hne P pack w ((diff w).mp hw)
-  exact ⟨z, hz, (diff z).mpr h1, P', hl, by rw [hp, ← Multiset.map_add, full, full_swap]⟩
-
-theorem switch_leave_avoiding {u v : V} (hne : u ≠ v) (P : Family V) (E : Multiset (Sym2 V))
-    (full : covered P + E = allEdges V) (O F : Finset V) (cut : F.card < O.card)
-    (sep : Disjoint O F) (odd : ∀ x ∈ O, incidence u v x E = 1) :
-    ∃ w ∈ O, ∃ z ∉ F, z ≠ w ∧ incidence u v z E = 1 ∧ ∃ P' : Family V,
-      P'.map SimpleGraph.Cycle.length = P.map SimpleGraph.Cycle.length ∧
-      covered P' + E.map (edgeSwap u v {w,z}) = allEdges V := by
-  have pack : (covered P).Nodup :=
-    by
-      apply nodup_iff_count_le_one.mpr
-      intro e
-      have h := nodup_iff_count_le_one.mp (completeGraph V).edgeFinset.nodup e
-      change (allEdges V).count e ≤ 1 at h
-      rw [← full, count_add] at h
-      omega
-  have diff (x : V) : incidence u v x E = 1 ↔ incidence u v x (covered P) = 1 := by
-    by_cases hx : Outside u v x
-    · have h := congrArg (incidence u v x) full
-      rw [incidence_add] at h
-      have ht : incidence u v x (allEdges V) = 2 := by
-        simp [incidence, hx, full_count, Ne.symm hx.1, Ne.symm hx.2]
-      omega
-    · simp [incidence, hx]
-  obtain ⟨w,hw,z,hz,ne,hi,Q,lQ,hQ⟩ := packing_switch_avoiding hne P pack O F cut sep
-    (fun x hx => (diff x).mp (odd x hx))
-  exact ⟨w,hw,z,hz,ne,(diff z).mpr hi,Q,lQ,by rw [hQ,← Multiset.map_add,full,full_swap]⟩
 
 end OMA.AlspachSwitch
 end
@@ -1162,51 +1008,6 @@ theorem pairSwitch_eq {u v w z : V} (hw : Outside u v w) (hz : Outside u v z) :
       pairSwitch, Sym2.lift_mk, Sym2.map_mk]
     split <;> split <;> first | rfl | grind
 
-theorem route_avoids_poles {u v a b : V} (xs : List V) (ha : Outside u v a)
-    (hb : Outside u v b) (hx : ∀ t ∈ xs, Outside u v t) :
-    (∀ x, incidence u v x (route a xs b) = 0) ∧
-      ∀ S : Set V, (route a xs b).map (edgeSwap u v S) = route a xs b := by
-  have one (i j : V) (hi : Outside u v i) (hj : Outside u v j) (x : V) :
-      incidence u v x {s(i,j)} = 0 := by
-    simp [incidence, Outside, count_singleton]
-    unfold Outside at hi hj
-    grind
-  induction xs generalizing a with
-  | nil =>
-    exact ⟨one _ _ ha hb, fun S => by simp [route, (edgeSwap_rule u v S).fixed a b (Or.inl ⟨ha,hb⟩)]⟩
-  | cons c cs ih =>
-    have hc := hx c (by simp)
-    obtain ⟨h₁, h₂⟩ := ih hc (fun t ht => hx t (List.mem_cons_of_mem _ ht))
-    refine ⟨fun x => ?_, fun S => ?_⟩
-    · rw [route, ← singleton_add, incidence_add, one _ _ ha hc, h₁, zero_add]
-    · rw [route, map_cons, (edgeSwap_rule u v S).fixed _ _ (Or.inl ⟨ha,hc⟩), h₂]
-
-theorem embedded_switch [Fintype W] (f : V ↪ W) (u v w : V) (hne : u ≠ v)
-    (E : Multiset (Sym2 V)) (hw : incidence u v w E = 1) (D : Multiset (Sym2 W))
-    (clear : ∀ t, incidence (f u) (f v) t D = 0)
-    (fixed : ∀ S, D.map (edgeSwap (f u) (f v) S) = D)
-    (P : Family W) (full : covered P + (E.map (Sym2.map f) + D) = allEdges W) :
-    ∃ z, z ≠ w ∧ incidence u v z E = 1 ∧ ∃ P' : Family W,
-      P'.map SimpleGraph.Cycle.length = P.map SimpleGraph.Cycle.length ∧
-      covered P' + ((E.map (pairSwitch u v w z)).map (Sym2.map f) + D) = allEdges W := by
-  have h (t : V) : incidence (f u) (f v) (f t) (E.map (Sym2.map f) + D) = incidence u v t E := by
-    rw [incidence_add, clear, incidence_embed, Nat.add_zero]
-  obtain ⟨x, hne', hx, P', hl, hf⟩ := switch_leave (fun e => hne (f.injective e)) P _ full (f w)
-    ((h w).trans hw)
-  have inside : x ∈ Set.range f := by
-    by_contra off
-    rw [incidence_add, clear, no_incidence_off_image f u v x off E] at hx
-    omega
-  obtain ⟨z, rfl⟩ := inside
-  have hz := (h z).symm.trans hx
-  have out (t : V) (ht : incidence u v t E = 1) : Outside (f u) (f v) (f t) := by
-    have base : Outside u v t := by
-      by_contra bad
-      simp [incidence, bad] at ht
-    exact ⟨fun e => base.1 (f.injective e), fun e => base.2 (f.injective e)⟩
-  refine ⟨z, fun e => hne' (congrArg f e), hz, P', hl, ?_⟩
-  rwa [Multiset.map_add, fixed, pairSwitch_eq (out w hw) (out z hz), pairSwitch_embed] at hf
-
 end OMA.AlspachSwitch
 end
 
@@ -1434,43 +1235,6 @@ end
 section
 namespace OMA.AlspachSwitch
 
-theorem embed_front {n k : ℕ} (front : List (Fin n)) (nodup : front.Nodup)
-    (S : Finset (Fin n)) (sub : front.toFinset ⊆ S) (small : S.card ≤ k) (kn : k ≤ n) :
-    ∃ f : Fin k ↪ Fin n, (∀ (i : ℕ) (hi : i < front.length),
-      ∃ h : i < k, f ⟨i,h⟩ = front[i]) ∧ ∀ x ∈ S, x ∈ Set.range f := by
-  classical
-  obtain ⟨U, hSU, _, hk⟩ := Finset.exists_subsuperset_card_eq (Finset.subset_univ S) small
-    (by simpa using kn)
-  let rem := U \ front.toFinset
-  let names := front ++ rem.toList
-  have subU : front.toFinset ⊆ U := sub.trans hSU
-  have nr : names.Nodup := by
-    rw [List.nodup_append]
-    refine ⟨nodup, rem.nodup_toList, ?_⟩
-    intro x hx y hy e
-    subst y
-    exact (Finset.mem_sdiff.mp ((Finset.mem_toList).mp hy)).2 (List.mem_toFinset.mpr hx)
-  have len : names.length = k := by
-    simp only [names, List.length_append, Finset.length_toList, rem,
-      Finset.card_sdiff_of_subset subU, List.toFinset_card_of_nodup nodup, hk]
-    have hle := Finset.card_le_card subU
-    rw [List.toFinset_card_of_nodup nodup, hk] at hle
-    omega
-  let f : Fin k ↪ Fin n :=
-    ⟨fun i => names.get (i.cast len.symm), fun i j h => Fin.ext (congrArg (fun t : Fin names.length => t.val) (nr.injective_get h))⟩
-  refine ⟨f, ?_, ?_⟩
-  · intro i hi
-    have hi' : i < k := by rw [← len]; exact Nat.lt_of_lt_of_le hi (by simp [names])
-    exact ⟨hi', by simp [f,names, List.getElem_append_left hi]⟩
-  · intro x hx
-    have mem : x ∈ names := by
-      by_cases h : x ∈ front
-      · exact List.mem_append_left _ h
-      · exact List.mem_append_right _ (Finset.mem_toList.mpr
-          (Finset.mem_sdiff.mpr ⟨hSU hx, by simpa using h⟩))
-    obtain ⟨i,hi,e⟩ := List.getElem_of_mem mem
-    exact ⟨⟨i, by omega⟩, e⟩
-
 end OMA.AlspachSwitch
 end
 
@@ -1571,29 +1335,6 @@ theorem close {m} (L : Pairs) (t : Plan) (cert : t.check m L = true)
       rw [← same] at simple full
       exact child.property _ simple em P M hm full
 
-theorem run {m n} (hn : 15 ≤ n) (c : Cert m) (g : W → Fin n) (P : Family (Fin n))
-    (M : Multiset (Sym2 (Fin n))) (hm : MatchingOrEmpty M)
-    (full : (covered P + M) + (graph c.val).map (Sym2.map g) = allEdges (Fin n)) :
-    ∃ Q : Family (Fin n), covered Q + M = allEdges (Fin n) ∧
-      Q.map SimpleGraph.Cycle.length = replicate m 5 + P.map SimpleGraph.Cycle.length := by
-  classical
-  let S := Finset.univ.image g
-  obtain ⟨f,_,hit⟩ := embed_front [] List.nodup_nil S (by simp)
-    (show S.card ≤ 15 by simpa [S] using Finset.card_image_le (s := Finset.univ) (f := g)) hn
-  let h := Function.invFun f ∘ g
-  have factor : g = f ∘ h := by
-    funext x
-    exact (Function.invFun_eq (hit (g x) (Finset.mem_image_of_mem _ (Finset.mem_univ x)))).symm
-  have rep : (graph c.val).map (Sym2.map g) = (rename (graph c.val) h).map (Sym2.map f) := by
-    rw [factor,rename,Multiset.map_map]; simp only [Function.comp_def,Sym2.map_map]
-  rw [rep] at full
-  have sub : (rename (graph c.val) h).map (Sym2.map f) ≤ allEdges (Fin n) := full ▸ Multiset.le_add_left .. 
-  apply c.property h _ f P M hm full
-  refine ⟨(nodup_of_le sub (completeGraph (Fin n)).edgeFinset.nodup).of_map _,?_⟩
-  intro e he d
-  have mem := Multiset.mem_of_le sub (Multiset.mem_map_of_mem (Sym2.map f) he)
-  exact (completeGraph (Fin n)).not_isDiag_of_mem_edgeSet (mem_edgeFinset.mp mem) d.map
-
 end BHP.FiveGame
 end
 
@@ -1601,7 +1342,6 @@ namespace BHP.FiveGame.Packed
 private def word (v : ℕ) : Five :=
   ⟨Fin.ofNat 15 (v/65536), [Fin.ofNat 15 (v/4096%16),Fin.ofNat 15 (v/256%16),Fin.ofNat 15 (v/16%16),Fin.ofNat 15 (v%16)]⟩
 private def fin2 (a b : ℕ) := Plan.finish [word a,word b]
-private def fin3 (a b c : ℕ) := Plan.finish [word a,word b,word c]
 private def sw (a b w : W) (next : ℕ → Plan) := Plan.switch a b w (fun z => next z.val)
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 6000000 in

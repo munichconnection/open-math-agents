@@ -11,7 +11,8 @@ import Mathlib
 -- (it would reach strictly fewer vertices, since it does not reach itself), so they avoid the
 -- d(m) > t vertices reachable from m. Summing over t < k gives the bound
 -- sum_{t < k} (N - 1 - t) = k (N - k) + k (k - 1) / 2.
--- Lower bound: the edges i -> j with i - k <= j < i (the construction of the asker's answer).
+-- Lower bound: connect each i to every j below both i and k. The outgoing edges at i
+-- form the Cartesian product of the singleton {i} and the first min(i, k) vertices.
 
 namespace OMA.P_mo_77804
 
@@ -100,42 +101,29 @@ theorem upper (k : ℕ) (hk : k ≤ N) (E : Finset (Fin N × Fin N)) (hac : IsAc
         omega
     _ = k * (N - k) + k * (k - 1) / 2 := sum_formula N k hk
 
-/-- The extremal graph: `i → j` whenever `i - k ≤ j < i`. -/
+/-- The extremal graph connects each vertex to its predecessors among the first k vertices. -/
 def E0 (N k : ℕ) : Finset (Fin N × Fin N) :=
-  univ.filter (fun e => e.2.val < e.1.val ∧ e.1.val ≤ e.2.val + k)
+  univ.filter (fun e => e.2 < e.1 ∧ e.2.val < k)
 
 theorem E0_lt {N k : ℕ} {a b : Fin N} (h : Relation.TransGen (fun a b => (a, b) ∈ E0 N k) a b) :
     b.val < a.val := by
   induction h with
   | single hab => exact (mem_filter.mp hab).2.1
   | tail _ hbc ih =>
-    have h := (mem_filter.mp hbc).2.1
-    simp only at h
-    omega
+    exact lt_trans (mem_filter.mp hbc).2.1 ih
 
 theorem E0_acyclic (N k : ℕ) : IsAcyclic N (E0 N k) := fun _ h => lt_irrefl _ (E0_lt h)
 
 theorem E0_fibre (N k : ℕ) (v : Fin N) :
     ((E0 N k).filter (fun e => e.1 = v)).card = min v.val k := by
-  have hinj : Set.InjOn (fun e : Fin N × Fin N => e.2.val)
-      ((E0 N k).filter (fun e => e.1 = v) : Set (Fin N × Fin N)) := by
-    intro e he e' he' h
-    simp only [coe_filter, Set.mem_ofPred_eq] at he he'
-    exact Prod.ext (he.2.trans he'.2.symm) (Fin.ext h)
-  rw [← card_image_of_injOn hinj]
-  have himg : ((E0 N k).filter (fun e => e.1 = v)).image (fun e => e.2.val) =
-      Ico (v.val - k) v.val := by
-    ext x
-    simp only [mem_image, mem_filter, E0, mem_univ, true_and, mem_Ico]
-    constructor
-    · rintro ⟨e, ⟨⟨h1, h2⟩, h3⟩, rfl⟩
-      subst h3; omega
-    · rintro ⟨h1, h2⟩
-      refine ⟨(v, ⟨x, by omega⟩), ⟨⟨?_, ?_⟩, rfl⟩, rfl⟩
-      · exact h2
-      · show v.val ≤ x + k; omega
-  rw [himg, Nat.card_Ico]
-  omega
+  let w : Fin N := ⟨min v.val k, lt_of_le_of_lt (min_le_left _ _) v.isLt⟩
+  have h : (E0 N k).filter (fun e => e.1 = v) = {v} ×ˢ Iio w := by
+    ext ⟨a,b⟩
+    simp only [E0, mem_filter, mem_univ, true_and, mem_product, mem_singleton, mem_Iio,
+      w, Fin.lt_def, lt_min_iff]
+    aesop
+  rw [h]
+  simp [w, Fin.card_Iio]
 
 theorem E0_deg (N k : ℕ) : OutDegLe N k (E0 N k) := by
   intro v; rw [E0_fibre]; exact min_le_right _ _

@@ -1,325 +1,133 @@
 import OMAReductions.R_Erdos101_erdos_101_R4_H2_R1_H2_R2
-import Mathlib
+import Mathlib.Combinatorics.SimpleGraph.Triangle.Removal
 
-/-!
-# Accidental Tripartite Flags from Disjoint Matchings via Triangle Removal (`R4.H2.R1.H2.R2.H1`)
+/-! A dense family of disjoint matchings gives edge-disjoint triangles in a
+tripartite graph. Triangle removal supplies cubically many triangles. Each
+triangle outside the original matchings is one of the required marker flags. -/
 
-Given a family of pairwise disjoint large matchings `M w ⊆ V × V` indexed by `w ∈ W ⊆ V`,
-we form the tripartite graph `G` on `Fin 3 × V` where each matching edge `(a, b) ∈ M w`
-contributes an edge-disjoint triangle `{(0, w), (1, a), (2, b)}`. By Mathlib's Triangle Removal
-Lemma (`SimpleGraph.farFromTriangleFree_of_disjoint_triangles` and
-`SimpleGraph.FarFromTriangleFree.le_card_cliqueFinset`), `G` contains `Ω(|V|^3)` triangles.
-Discarding the at most `|V|^2` original matching triangles yields `Ω(|V|^3)` accidental flags.
--/
-
+open Finset SimpleGraph SimpleGraph.TripartiteFromTriangles
 open scoped Classical
-
-private lemma fin3_triple_perm {γ : Type*} [DecidableEq γ]
-    (R : Fin 3 × γ → Fin 3 × γ → Prop)
-    (hsym : ∀ a b, R a b → R b a)
-    (hne : ∀ a b, R a b → a.1 ≠ b.1)
-    {u v w : Fin 3 × γ} (huv : R u v) (huw : R u w) (hvw : R v w) :
-    ∃ x0 x1 x2 : γ, ({u, v, w} : Finset (Fin 3 × γ)) = {(0, x0), (1, x1), (2, x2)} ∧
-      R (0, x0) (1, x1) ∧ R (0, x0) (2, x2) ∧ R (1, x1) (2, x2) := by
-  have h1 := hne u v huv
-  have h2 := hne u w huw
-  have h3 := hne v w hvw
-  have heq : ∀ a b c : Fin 3 × γ,
-      ({a, b, c} : Finset (Fin 3 × γ)) = {a, c, b} ∧
-      ({a, b, c} : Finset (Fin 3 × γ)) = {b, a, c} ∧
-      ({a, b, c} : Finset (Fin 3 × γ)) = {b, c, a} ∧
-      ({a, b, c} : Finset (Fin 3 × γ)) = {c, a, b} ∧
-      ({a, b, c} : Finset (Fin 3 × γ)) = {c, b, a} := by
-    intro a b c
-    refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
-      (ext y; simp only [Finset.mem_insert, Finset.mem_singleton]; tauto)
-  rcases u with ⟨⟨i, hi⟩, xu⟩
-  rcases v with ⟨⟨j, hj⟩, xv⟩
-  rcases w with ⟨⟨k, hk⟩, xw⟩
-  have h1' : i ≠ j := fun h => h1 (Fin.ext h)
-  have h2' : i ≠ k := fun h => h2 (Fin.ext h)
-  have h3' : j ≠ k := fun h => h3 (Fin.ext h)
-  interval_cases i <;> interval_cases j <;> interval_cases k
-  all_goals first
-    | omega
-    | exact ⟨xu, xv, xw, rfl, huv, huw, hvw⟩
-    | exact ⟨xu, xw, xv, (heq _ _ _).1, huw, huv, hsym _ _ hvw⟩
-    | exact ⟨xv, xu, xw, (heq _ _ _).2.1, hsym _ _ huv, hvw, huw⟩
-    | exact ⟨xw, xu, xv, (heq _ _ _).2.2.2.1, hsym _ _ huw, hsym _ _ hvw, huv⟩
-    | exact ⟨xv, xw, xu, (heq _ _ _).2.2.1, hvw, hsym _ _ huv, hsym _ _ huw⟩
-    | exact ⟨xw, xv, xu, (heq _ _ _).2.2.2.2, hsym _ _ hvw, hsym _ _ huw, hsym _ _ huv⟩
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R4_H2_R1_H2_R2.H1 := by
   intro c hc
-  let ε : ℝ := c ^ 2 / 9
-  have hε : 0 < ε := by positivity
-  let B : ℝ := SimpleGraph.triangleRemovalBound ε
-  have hB : 0 < B := SimpleGraph.triangleRemovalBound_pos hε
-  let δ : ℝ := 27 / 2 * B
-  have hδ : 0 < δ := by positivity
-  let N : ℕ := Nat.ceil (1 / δ) + 1
-  refine ⟨δ, hδ, N, ?_⟩
-  intro α V W M hVN hWV hWcard hM hmatch hdis
-  let β := Fin 3 × {x : α // x ∈ V}
-  have hcardβ : Fintype.card β = 3 * V.card := by
-    simp [β, Fintype.card_prod, Fintype.card_fin, Fintype.card_coe]
-  let rel (u v : β) : Prop :=
-    (u.1 = 0 ∧ v.1 = 1 ∧ u.2.1 ∈ W ∧ ∃ e ∈ M u.2.1, e.1 = v.2.1) ∨
-    (u.1 = 0 ∧ v.1 = 2 ∧ u.2.1 ∈ W ∧ ∃ f ∈ M u.2.1, f.2 = v.2.1) ∨
-    (u.1 = 1 ∧ v.1 = 2 ∧ ∃ z ∈ W, (u.2.1, v.2.1) ∈ M z)
-  let G : SimpleGraph β :=
-    { Adj := fun u v => rel u v ∨ rel v u
-      symm := ⟨fun _ _ h => h.symm⟩
-      loopless := ⟨by
-        intro u h
-        rcases h with h | h <;>
-          rcases h with ⟨h0, h1, _⟩ | ⟨h0, h1, _⟩ | ⟨h0, h1, _⟩ <;>
-          simp [h0] at h1⟩ }
-  have hadj01 : ∀ (w a : {x : α // x ∈ V}),
-      G.Adj (0, w) (1, a) ↔ w.1 ∈ W ∧ ∃ e ∈ M w.1, e.1 = a.1 := fun w a => by
-    simp [G, rel]
-  have hadj02 : ∀ (w b : {x : α // x ∈ V}),
-      G.Adj (0, w) (2, b) ↔ w.1 ∈ W ∧ ∃ f ∈ M w.1, f.2 = b.1 := fun w b => by
-    simp [G, rel]
-  have hadj12 : ∀ (a b : {x : α // x ∈ V}),
-      G.Adj (1, a) (2, b) ↔ ∃ z ∈ W, (a.1, b.1) ∈ M z := fun a b => by
-    simp [G, rel]
-  have hno_same : ∀ {u v : β}, G.Adj u v → u.1 ≠ v.1 := by
-    intro u v h
-    rcases h with h | h <;>
-      rcases h with ⟨h0, h1, _⟩ | ⟨h0, h1, _⟩ | ⟨h0, h1, _⟩ <;>
-      simp [h0, h1]
-  let S : Finset (α × (α × α)) := W.biUnion fun w => (M w).image fun e => (w, e)
-  have hmemS : ∀ {p : α × (α × α)}, p ∈ S ↔ p.1 ∈ W ∧ p.2 ∈ M p.1 := by
-    intro p
-    simp only [S, Finset.mem_biUnion, Finset.mem_image]
-    constructor
-    · rintro ⟨w, hw, e, he, hpe⟩
-      cases hpe
-      exact ⟨hw, he⟩
-    · rintro ⟨hw, he⟩
-      exact ⟨p.1, hw, p.2, he, rfl⟩
-  let mkTri (p : α × (α × α)) : Finset β :=
-    if h : p.1 ∈ V ∧ p.2.1 ∈ V ∧ p.2.2 ∈ V then
-      {(0, ⟨p.1, h.1⟩), (1, ⟨p.2.1, h.2.1⟩), (2, ⟨p.2.2, h.2.2⟩)}
-    else ∅
-  have hS_inV : ∀ {p : α × (α × α)}, p ∈ S → p.1 ∈ V ∧ p.2.1 ∈ V ∧ p.2.2 ∈ V := by
-    intro p hp
-    obtain ⟨hw, he⟩ := hmemS.mp hp
-    have hprod := Finset.mem_product.mp ((hM p.1 hw).1 he)
-    exact ⟨hWV hw, hprod.1, hprod.2⟩
-  have hmkTri_S : ∀ {p : α × (α × α)} (hp : p ∈ S),
-      mkTri p = {(0, ⟨p.1, (hS_inV hp).1⟩), (1, ⟨p.2.1, (hS_inV hp).2.1⟩),
-        (2, ⟨p.2.2, (hS_inV hp).2.2⟩)} := fun hp => dif_pos (hS_inV hp)
-  have hmkTri_inj : ∀ {p q : α × (α × α)}, p ∈ S → q ∈ S → mkTri p = mkTri q → p = q := by
-    intro p q hp hq heq
-    rw [hmkTri_S hp, hmkTri_S hq] at heq
-    have h0 : (0, ⟨p.1, (hS_inV hp).1⟩) ∈
-        ({(0, ⟨q.1, (hS_inV hq).1⟩), (1, ⟨q.2.1, (hS_inV hq).2.1⟩),
-          (2, ⟨q.2.2, (hS_inV hq).2.2⟩)} : Finset β) := heq ▸ by simp
-    have h1 : (1, ⟨p.2.1, (hS_inV hp).2.1⟩) ∈
-        ({(0, ⟨q.1, (hS_inV hq).1⟩), (1, ⟨q.2.1, (hS_inV hq).2.1⟩),
-          (2, ⟨q.2.2, (hS_inV hq).2.2⟩)} : Finset β) := heq ▸ by simp
-    have h2 : (2, ⟨p.2.2, (hS_inV hp).2.2⟩) ∈
-        ({(0, ⟨q.1, (hS_inV hq).1⟩), (1, ⟨q.2.1, (hS_inV hq).2.1⟩),
-          (2, ⟨q.2.2, (hS_inV hq).2.2⟩)} : Finset β) := heq ▸ by simp
-    simp only [Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq, Subtype.mk.injEq] at h0 h1 h2
-    have hp1 : p.1 = q.1 := by
-      rcases h0 with ⟨_, h⟩ | ⟨h, _⟩ | ⟨h, _⟩
-      · exact h
-      · exact absurd h (by decide)
-      · exact absurd h (by decide)
-    have hp21 : p.2.1 = q.2.1 := by
-      rcases h1 with ⟨h, _⟩ | ⟨_, h⟩ | ⟨h, _⟩
-      · exact absurd h (by decide)
-      · exact h
-      · exact absurd h (by decide)
-    have hp22 : p.2.2 = q.2.2 := by
-      rcases h2 with ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, h⟩
-      · exact absurd h (by decide)
-      · exact absurd h (by decide)
-      · exact h
-    exact Prod.ext hp1 (Prod.ext hp21 hp22)
-  let tris : Finset (Finset β) := S.image mkTri
-  have htris_sub : tris ⊆ G.cliqueFinset 3 := by
-    intro t ht
-    obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp ht
-    obtain ⟨hw, he⟩ := hmemS.mp hp
-    rw [hmkTri_S hp, SimpleGraph.mem_cliqueFinset_iff, SimpleGraph.is3Clique_triple_iff]
-    exact ⟨(hadj01 _ _).mpr ⟨hw, p.2, he, rfl⟩,
-      (hadj02 _ _).mpr ⟨hw, p.2, he, rfl⟩,
-      (hadj12 _ _).mpr ⟨p.1, hw, he⟩⟩
-  have htris_card : tris.card = S.card :=
-    Finset.card_image_of_injOn fun p hp q hq heq => hmkTri_inj hp hq heq
-  have hScard : S.card = ∑ w ∈ W, (M w).card := by
-    rw [Finset.card_biUnion]
-    · apply Finset.sum_congr rfl
-      intro w _
-      exact Finset.card_image_of_injective _ fun e f hef => (Prod.mk.inj hef).2
-    · intro w1 _ w2 _ hne
-      change Disjoint _ _
-      rw [Finset.disjoint_left]
-      intro p hp1 hp2
-      obtain ⟨e1, _, rfl⟩ := Finset.mem_image.mp hp1
-      obtain ⟨e2, _, h2⟩ := Finset.mem_image.mp hp2
-      exact hne (Prod.mk.inj h2).1.symm
-  have htris_big : ε * (Fintype.card β ^ 2 : ℕ) ≤ (tris.card : ℝ) := by
-    have hsum_ge : c ^ 2 * (V.card : ℝ) ^ 2 ≤ (S.card : ℝ) := by
-      rw [hScard, Nat.cast_sum]
+  let ε := c ^ 2 / 9
+  let θ := triangleRemovalBound ε
+  have hε : 0 < ε := by dsimp [ε]; positivity
+  have hθ : 0 < θ := triangleRemovalBound_pos hε
+  obtain ⟨N, hN⟩ := exists_nat_gt (2 / θ)
+  refine ⟨θ / 2, by positivity, N, ?_⟩
+  intro α V W M hn hWV hdW hM hmatch hdis
+  let T : Finset (V × V × V) := Finset.univ.filter fun p =>
+    (p.1 : α) ∈ W ∧ ((p.2.1 : α), (p.2.2 : α)) ∈ M p.1
+  have memT (w x y : V) : (w,x,y) ∈ T ↔
+      (w : α) ∈ W ∧ ((x : α),(y : α)) ∈ M w := by simp [T]
+  let labels : (V × V × V) ↪ (α × α × α) := {
+    toFun := fun p => (p.1, (p.2.1 : α), (p.2.2 : α))
+    inj' := by
+      rintro ⟨a,b,c⟩ ⟨x,y,z⟩ hh
+      change ((a:α),(b:α),(c:α)) = ((x:α),(y:α),(z:α)) at hh
+      obtain ⟨ha,hb,hc'⟩ := Prod.mk.inj hh |>.imp_right Prod.mk.inj
+      exact Prod.ext (Subtype.ext ha) (Prod.ext (Subtype.ext hb) (Subtype.ext hc'))
+  }
+  let A := W.sigma M
+  have hA : A.card ≤ T.card := by
+    let f : A → T := fun p => by
+      have hp := Finset.mem_sigma.mp p.property
+      have he := Finset.mem_product.mp ((hM _ hp.1).1 hp.2)
+      exact ⟨(⟨p.val.1,hWV hp.1⟩,⟨p.val.2.1,he.1⟩,⟨p.val.2.2,he.2⟩),
+        (memT ..).2 ⟨hp.1,hp.2⟩⟩
+    apply Finset.card_le_card_of_injective (f := f)
+    rintro ⟨⟨w,x,y⟩,hw⟩ ⟨⟨v,z,t⟩,hv⟩ hh
+    have hh' := congrArg (fun k : T => labels k.val) hh
+    change (w,x,y) = (v,z,t) at hh'
+    cases hh'
+    rfl
+  have hT : c ^ 2 * (V.card : ℝ) ^ 2 ≤ T.card := by
+    have ha : (W.card : ℝ) * (c * V.card) ≤ A.card := by
       calc
-        c ^ 2 * (V.card : ℝ) ^ 2 = (c * (V.card : ℝ)) * (c * (V.card : ℝ)) := by ring
-        _ ≤ (W.card : ℝ) * (c * (V.card : ℝ)) :=
-            mul_le_mul_of_nonneg_right hWcard (by positivity)
-        _ = ∑ _w ∈ W, c * (V.card : ℝ) := by rw [Finset.sum_const, nsmul_eq_mul]
+        _ = ∑ w ∈ W, c * (V.card : ℝ) := by simp
         _ ≤ ∑ w ∈ W, ((M w).card : ℝ) := Finset.sum_le_sum fun w hw => (hM w hw).2
-    rw [htris_card, hcardβ]
-    push_cast
-    dsimp [ε]
-    linarith
-  have htris_le : tris.card ≤ V.card ^ 2 := by
-    have hMw_le : ∀ w ∈ W, (M w).card ≤ V.card := by
-      intro w hw
-      refine Finset.card_le_card_of_injOn Prod.fst ?_ ?_
-      · intro e he
-        exact (Finset.mem_product.mp ((hM w hw).1 he)).1
-      · intro e he f hf hef
-        exact hmatch w hw e he f hf (Or.inl hef)
-    rw [htris_card, hScard]
+        _ = _ := by simp [A, Finset.card_sigma]
+    have hi := mul_le_mul_of_nonneg_right hdW (mul_nonneg hc.le (Nat.cast_nonneg V.card))
+    have ha' : (A.card : ℝ) ≤ T.card := by exact_mod_cast hA
+    nlinarith only [hi,ha,ha']
+  let : ExplicitDisjoint T := {
+    inj₀ := by
+      intro w x y v he hf
+      obtain ⟨hw,he'⟩ := (memT ..).1 he
+      obtain ⟨hv,hf'⟩ := (memT ..).1 hf
+      apply Subtype.ext
+      by_contra h
+      exact (Finset.disjoint_left.mp (hdis _ hw _ hv h)) he' hf'
+    inj₁ := by
+      intro w x y z he hf
+      obtain ⟨hw,he'⟩ := (memT ..).1 he
+      have hij := hmatch _ hw _ he' _ ((memT ..).1 hf).2 (Or.inr rfl)
+      exact Subtype.ext (congrArg Prod.fst hij)
+    inj₂ := by
+      intro w x y z he hf
+      obtain ⟨hw,he'⟩ := (memT ..).1 he
+      have hij := hmatch _ hw _ he' _ ((memT ..).1 hf).2 (Or.inl rfl)
+      exact Subtype.ext (congrArg Prod.snd hij)
+  }
+  have far : (graph T).FarFromTriangleFree ε := by
+    apply farFromTriangleFree T
+    simpa only [ε, Fintype.card_coe, Nat.cast_pow, Nat.cast_add] using
+      (show c ^ 2 / 9 * ((V.card : ℝ) + V.card + V.card)^2 ≤ T.card from by
+        convert hT using 1
+        ring)
+  let C := (univ : Finset (V × V × V)).filter fun p => (graph T).IsNClique 3 (toTriangle p)
+  have hC : ((graph T).cliqueFinset 3).card ≤ C.card := by
+    rw [← Finset.card_map (f := toTriangle) (s := C)]
+    apply Finset.card_le_card
+    intro s hs
+    obtain ⟨x,y,z,hxy,hxz,hyz,rfl⟩ := SimpleGraph.is3Clique_iff.mp
+      (SimpleGraph.mem_cliqueFinset_iff.mp hs)
+    obtain ⟨a,b,c,he,hab,hac,hbc⟩ := graph_triple hxy hxz hyz
+    apply Finset.mem_map.mpr
+    refine ⟨(a,b,c), Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, he⟩
+    exact SimpleGraph.is3Clique_triple_iff.mpr ⟨hab,hac,hbc⟩
+  have hTc : T.card ≤ V.card ^ 2 := by
     calc
-      ∑ w ∈ W, (M w).card ≤ ∑ _w ∈ W, V.card := Finset.sum_le_sum hMw_le
-      _ = W.card * V.card := by rw [Finset.sum_const, smul_eq_mul]
-      _ ≤ V.card * V.card := Nat.mul_le_mul_right V.card (Finset.card_le_card hWV)
-      _ = V.card ^ 2 := by ring
-  have hpd : (tris : Set (Finset β)).Pairwise fun x y => (x ∩ y : Set β).Subsingleton := by
-    intro t1 ht1 t2 ht2 hne u hu v hv
-    by_contra huv
-    obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp ht1)
-    obtain ⟨q, hq, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp ht2)
-    have hpq : p ≠ q := fun h => hne (congrArg mkTri h)
-    obtain ⟨hpW, hpM⟩ := hmemS.mp hp
-    obtain ⟨hqW, hqM⟩ := hmemS.mp hq
-    have hu1 : u ∈ mkTri p := Finset.mem_coe.mp hu.1
-    have hu2 : u ∈ mkTri q := Finset.mem_coe.mp hu.2
-    have hv1 : v ∈ mkTri p := Finset.mem_coe.mp hv.1
-    have hv2 : v ∈ mkTri q := Finset.mem_coe.mp hv.2
-    rw [hmkTri_S hp] at hu1 hv1
-    rw [hmkTri_S hq] at hu2 hv2
-    have hmatch_coord : ∀ x : β,
-        x ∈ ({(0, ⟨p.1, (hS_inV hp).1⟩), (1, ⟨p.2.1, (hS_inV hp).2.1⟩),
-          (2, ⟨p.2.2, (hS_inV hp).2.2⟩)} : Finset β) →
-        x ∈ ({(0, ⟨q.1, (hS_inV hq).1⟩), (1, ⟨q.2.1, (hS_inV hq).2.1⟩),
-          (2, ⟨q.2.2, (hS_inV hq).2.2⟩)} : Finset β) →
-        (x.1 = 0 ∧ p.1 = q.1) ∨ (x.1 = 1 ∧ p.2.1 = q.2.1) ∨ (x.1 = 2 ∧ p.2.2 = q.2.2) := by
-      intro x hx1 hx2
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx1 hx2
-      rcases hx1 with rfl | rfl | rfl
-      · left; refine ⟨rfl, ?_⟩
-        rcases hx2 with h | h | h
-        · exact Subtype.mk.inj (Prod.mk.inj h).2
-        · exact absurd (Prod.mk.inj h).1 (by decide)
-        · exact absurd (Prod.mk.inj h).1 (by decide)
-      · right; left; refine ⟨rfl, ?_⟩
-        rcases hx2 with h | h | h
-        · exact absurd (Prod.mk.inj h).1 (by decide)
-        · exact Subtype.mk.inj (Prod.mk.inj h).2
-        · exact absurd (Prod.mk.inj h).1 (by decide)
-      · right; right; refine ⟨rfl, ?_⟩
-        rcases hx2 with h | h | h
-        · exact absurd (Prod.mk.inj h).1 (by decide)
-        · exact absurd (Prod.mk.inj h).1 (by decide)
-        · exact Subtype.mk.inj (Prod.mk.inj h).2
-    have hux := hmatch_coord u hu1 hu2
-    have hvx := hmatch_coord v hv1 hv2
-    have huv1 : u.1 ≠ v.1 := by
-      intro h1
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hu1 hv1
-      rcases hu1 with rfl | rfl | rfl <;> rcases hv1 with rfl | rfl | rfl <;>
-        (dsimp at h1; first | exact huv rfl | exact absurd h1 (by decide))
-    have hcontra : (p.1 = q.1 ∧ p.2.1 = q.2.1) ∨ (p.1 = q.1 ∧ p.2.2 = q.2.2) ∨
-        (p.2.1 = q.2.1 ∧ p.2.2 = q.2.2) := by
-      rcases hux with ⟨hu0, h1⟩ | ⟨hu0, h1⟩ | ⟨hu0, h1⟩ <;>
-        rcases hvx with ⟨hv0, h2⟩ | ⟨hv0, h2⟩ | ⟨hv0, h2⟩ <;>
-        first
-        | exact absurd (hu0.trans hv0.symm) huv1
-        | exact Or.inl ⟨h1, h2⟩
-        | exact Or.inl ⟨h2, h1⟩
-        | exact Or.inr (Or.inl ⟨h1, h2⟩)
-        | exact Or.inr (Or.inl ⟨h2, h1⟩)
-        | exact Or.inr (Or.inr ⟨h1, h2⟩)
-        | exact Or.inr (Or.inr ⟨h2, h1⟩)
-    rcases hcontra with ⟨h1, h21⟩ | ⟨h1, h22⟩ | ⟨h21, h22⟩
-    · have hp2 : p.2 = q.2 := hmatch p.1 hpW p.2 hpM q.2 (h1 ▸ hqM) (Or.inl h21)
-      exact hpq (Prod.ext h1 hp2)
-    · have hp2 : p.2 = q.2 := hmatch p.1 hpW p.2 hpM q.2 (h1 ▸ hqM) (Or.inr h22)
-      exact hpq (Prod.ext h1 hp2)
-    · have hp2 : p.2 = q.2 := Prod.ext h21 h22
-      have hp1 : p.1 = q.1 := by
-        by_contra hne1
-        exact Finset.disjoint_left.mp (hdis p.1 hpW q.1 hqW hne1) hpM (hp2 ▸ hqM)
-      exact hpq (Prod.ext hp1 hp2)
-  have hfar : G.FarFromTriangleFree ε :=
-    SimpleGraph.farFromTriangleFree_of_disjoint_triangles tris htris_sub hpd htris_big
-  have hcliq : B * (Fintype.card β : ℝ) ^ 3 ≤ ((G.cliqueFinset 3).card : ℝ) :=
-    hfar.le_card_cliqueFinset
-  let F : Finset (α × (α × α)) :=
-    (W ×ˢ (V ×ˢ V)).filter fun p =>
-      (∃ z ∈ W, z ≠ p.1 ∧ p.2 ∈ M z) ∧
-      (∃ e ∈ M p.1, e.1 = p.2.1) ∧
-      (∃ f ∈ M p.1, f.2 = p.2.2)
-  have htri_decomp : ∀ t ∈ G.cliqueFinset 3,
-      ∃ (x0 x1 x2 : {x : α // x ∈ V}),
-        t = {(0, x0), (1, x1), (2, x2)} ∧
-        G.Adj (0, x0) (1, x1) ∧ G.Adj (0, x0) (2, x2) ∧ G.Adj (1, x1) (2, x2) := by
-    intro t ht
-    obtain ⟨u, v, w, huv, huw, hvw, rfl⟩ :=
-      SimpleGraph.is3Clique_iff.mp (SimpleGraph.mem_cliqueFinset_iff.mp ht)
-    exact fin3_triple_perm G.Adj (fun _ _ h => h.symm) (fun _ _ h => hno_same h) huv huw hvw
-  have hacc_sub : G.cliqueFinset 3 \ tris ⊆ F.image mkTri := by
-    intro t ht
-    obtain ⟨htC, htT⟩ := Finset.mem_sdiff.mp ht
-    obtain ⟨x0, x1, x2, rfl, h01, h02, h12⟩ := htri_decomp t htC
-    obtain ⟨hx0W, he⟩ := (hadj01 x0 x1).mp h01
-    obtain ⟨_, hf⟩ := (hadj02 x0 x2).mp h02
-    obtain ⟨z, hzW, hzM⟩ := (hadj12 x1 x2).mp h12
-    have hzx0 : z ≠ x0.1 := by
-      intro hzeq
-      apply htT
-      have hpS : (x0.1, (x1.1, x2.1)) ∈ S := hmemS.mpr ⟨hx0W, hzeq ▸ hzM⟩
-      refine Finset.mem_image.mpr ⟨(x0.1, (x1.1, x2.1)), hpS, ?_⟩
-      exact hmkTri_S hpS
-    have hpF : (x0.1, (x1.1, x2.1)) ∈ F := by
-      refine Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hx0W, Finset.mem_product.mpr ⟨x1.2, x2.2⟩⟩,
-        ⟨z, hzW, hzx0, hzM⟩, he, hf⟩
-    refine Finset.mem_image.mpr ⟨(x0.1, (x1.1, x2.1)), hpF, ?_⟩
-    exact dif_pos ⟨x0.2, x1.2, x2.2⟩
-  have hFcard : δ * (V.card : ℝ) ^ 3 ≤ (F.card : ℝ) := by
-    have hdiff_le : (G.cliqueFinset 3).card - tris.card ≤ F.card := by
-      rw [← Finset.card_sdiff_of_subset htris_sub]
-      exact (Finset.card_le_card hacc_sub).trans Finset.card_image_le
-    have hdiffR : ((G.cliqueFinset 3).card : ℝ) - (tris.card : ℝ) ≤ (F.card : ℝ) := by
-      have hle := Finset.card_le_card htris_sub
-      have hcast : (((G.cliqueFinset 3).card - tris.card : ℕ) : ℝ) ≤ (F.card : ℝ) := by
-        exact_mod_cast hdiff_le
-      rwa [Nat.cast_sub hle] at hcast
-    have hcliq' : 2 * δ * (V.card : ℝ) ^ 3 ≤ ((G.cliqueFinset 3).card : ℝ) := by
-      rw [hcardβ] at hcliq
-      push_cast at hcliq
-      dsimp [δ]
-      linarith
-    have htris_leR : (tris.card : ℝ) ≤ (V.card : ℝ) ^ 2 := by exact_mod_cast htris_le
-    have hV_ge : 1 / δ ≤ (V.card : ℝ) := by
-      have h1 : 1 / δ ≤ (Nat.ceil (1 / δ) : ℝ) := Nat.le_ceil _
-      have h2 : (Nat.ceil (1 / δ) : ℝ) ≤ (V.card : ℝ) := by
-        have : Nat.ceil (1 / δ) ≤ V.card := by omega
-        exact_mod_cast this
-      exact h1.trans h2
-    have hV_sq_le : (V.card : ℝ) ^ 2 ≤ δ * (V.card : ℝ) ^ 3 := by
-      have h1 : 1 ≤ δ * (V.card : ℝ) := by
-        have := (div_le_iff₀ hδ).mp hV_ge
-        linarith
-      nlinarith [sq_nonneg (V.card : ℝ)]
+      T.card ≤ (Finset.univ : Finset (V × V)).card := by
+        apply Finset.card_le_card_of_injOn Prod.snd (fun _ _ => Finset.mem_univ _)
+        rintro ⟨w,x,y⟩ he ⟨v,x',y'⟩ hf hh
+        change (x,y) = (x',y') at hh
+        cases hh
+        exact Prod.ext (ExplicitDisjoint.inj₀ he hf) rfl
+      _ = _ := by simp [sq]
+  refine ⟨(C \ T).map labels, ?_, ?_⟩
+  · rw [Finset.card_map]
+    have htri := far.le_card_cliqueFinset
+    simp only [Fintype.card_sum, Fintype.card_coe, Nat.cast_add] at htri
+    have hnorm : θ * (V.card : ℝ) ^ 3 ≤ ((graph T).cliqueFinset 3).card := by
+      refine le_trans ?_ htri
+      change θ * (V.card : ℝ) ^ 3 ≤ θ * ((V.card : ℝ) + (V.card + V.card)) ^ 3
+      apply mul_le_mul_of_nonneg_left _ hθ.le
+      apply pow_le_pow_left₀ (Nat.cast_nonneg _) _ 3
+      exact le_add_of_nonneg_right (by positivity)
+    have hNV : (N : ℝ) ≤ (V.card : ℝ) := by exact_mod_cast hn
+    have hcut := (div_lt_iff₀ hθ).mp (hN.trans_le hNV)
+    have hs : (V.card : ℝ) ^ 2 ≤ θ / 2 * (V.card : ℝ) ^ 3 := by
+      have h := mul_le_mul_of_nonneg_right hcut.le (sq_nonneg (V.card : ℝ))
+      nlinarith only [h]
+    have htotal : ((graph T).cliqueFinset 3).card ≤ (C \ T).card + V.card ^ 2 :=
+      hC.trans <| Finset.card_le_card_sdiff_add_card.trans (Nat.add_le_add_left hTc _)
+    have hcast : (((graph T).cliqueFinset 3).card : ℝ) ≤
+        ((C \ T).card : ℝ) + (V.card : ℝ)^2 := by exact_mod_cast htotal
     linarith
-  refine ⟨F, hFcard, ?_⟩
-  intro p hp
-  have h := Finset.mem_filter.mp hp
-  exact ⟨(Finset.mem_product.mp h.1).1, h.2.1, h.2.2.1, h.2.2.2⟩
+  · intro p hp
+    obtain ⟨⟨w,x,y⟩,hh,rfl⟩ := Finset.mem_map.mp hp
+    obtain ⟨hC',hnot⟩ := Finset.mem_sdiff.mp hh
+    have hcl := (Finset.mem_filter.mp hC').2
+    obtain ⟨h1,h2,h3⟩ := SimpleGraph.is3Clique_triple_iff.mp hcl
+    obtain ⟨y',h1'⟩ := Graph.in₀₁_iff.mp h1
+    obtain ⟨x',h2'⟩ := Graph.in₀₂_iff.mp h2
+    obtain ⟨z,h3'⟩ := Graph.in₁₂_iff.mp h3
+    obtain ⟨hw,hwy⟩ := (memT ..).1 h1'
+    obtain ⟨_,hwx⟩ := (memT ..).1 h2'
+    obtain ⟨hz,hzxy⟩ := (memT ..).1 h3'
+    change (w : α) ∈ W ∧ _
+    refine ⟨hw, ⟨z,hz,?_,hzxy⟩, ⟨_,hwy,rfl⟩, ⟨_,hwx,rfl⟩⟩
+    intro he
+    exact hnot (by simpa [Subtype.ext he] using h3')

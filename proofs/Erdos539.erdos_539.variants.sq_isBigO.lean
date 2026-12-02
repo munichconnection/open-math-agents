@@ -1,9 +1,9 @@
 import FormalConjectures.ErdosProblems.«539»
 
 /-! For n ≥ 2 a positive anchor exists; equality of two cofactor pairs
-then implies equality by cross-multiplication and cancellation.
+then determines the common divisor and recovers the input.
 Original formalization by @Genbox (#565); previous revisions by @Witek-ops,
-@rodolfoquint, @jakearlen879 and @jacklarmer. SPDX-License-Identifier: Apache-2.0. -/
+@rodolfoquint, @jakearlen879, @jacklarmer and WZMStudio. SPDX-License-Identifier: Apache-2.0. -/
 
 open Filter Finset Erdos539
 
@@ -16,19 +16,14 @@ theorem OMA.solution : type_of% @Erdos539.erdos_539.variants.sq_isBigO := by
   · exact ⟨n * n, fun m hm => (hm (range n) (card_range n)).trans (card_image_le.trans (by simp))⟩
   · intro A hA
     obtain ⟨a, ha, ha0⟩ := exists_mem_ne (s := A) (by omega) 0
-    have haP := Nat.pos_of_ne_zero ha0
     let C := (A ×ˢ A).image fun (a, b) ↦ a / a.gcd b
     rw [Nat.ceil_le, Real.sqrt_le_left (by positivity)]
     have hc : #A ≤ #(C ×ˢ C) := by
       refine card_le_card_of_injOn (fun b => (a / a.gcd b, b / b.gcd a))
         (fun b hb => mk_mem_product (mem_image_of_mem _ (mk_mem_product ha hb))
           (mem_image_of_mem _ (mk_mem_product hb ha))) fun x _ y _ h => ?_
-      have hcross (b) : a * (b / b.gcd a) = b * (a / a.gcd b) := by
-        simp only [← Nat.mul_div_assoc _ (Nat.gcd_dvd_left _ _)]
-        rw [Nat.gcd_comm b a, mul_comm a b]
-      have hc0 : 0 < a / a.gcd x := Nat.div_pos (Nat.gcd_le_left _ haP) (by positivity)
-      apply Nat.eq_of_mul_eq_mul_right hc0
-      obtain ⟨hf, hg⟩ := Prod.mk.inj h
-      rw [← hcross x, hg, hcross y, hf]
+      have recover (t : ℕ) : t / t.gcd a * (a / (a / a.gcd t)) = t := by
+        rw [Nat.div_div_self (Nat.gcd_dvd_left ..) ha0, Nat.gcd_comm a t, Nat.div_mul_cancel (Nat.gcd_dvd_left ..)]
+      simpa only [recover] using congrArg (fun p : ℕ × ℕ => p.2 * (a / p.1)) h
     rw [card_product, hA, ← pow_two] at hc
     exact_mod_cast hc

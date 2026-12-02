@@ -4,8 +4,8 @@ import OMAStatements.S_oeis_a106346
 -- Upstream: formal-conjectures statements/oeis-a106346.lean:0 (declaration OMA.S_oeis_a106346.main)
 -- Credit: @agchua (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
--- Proof idea: the block M of A106344 is lower triangular with ones on the diagonal, so det M = 1
--- and M^-1 * M = 1. Let e(j) = 1 if j + 1 is a power of 2, else 0. By Lucas, binomial(2^m - 1, r)
+-- Proof idea: the block M of A106344 is lower triangular with ones on the diagonal, so it is
+-- invertible. Let e(j) = 1 if j + 1 is a power of 2, else 0. By Lucas, binomial(2^m - 1, r)
 -- is odd for r < 2^m, and T(i, j) = 0 unless j <= i <= 2j; so in row i the only j with e(j) = 1
 -- and T(i, j) = 1 is j = 2^m - 1 with 2^m <= i + 1 < 2^(m+1). Hence M e = 1, M^-1 1 = e, and the
 -- row sums of the inverse are e.
@@ -13,114 +13,42 @@ import OMAStatements.S_oeis_a106346
 open OMA.S_oeis_a106346 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a106346.main := by
   classical
-  have hodd : ∀ m r : ℕ, r ≤ 2 ^ m - 1 → Nat.choose (2 ^ m - 1) r % 2 = 1 := by
+  have hodd : ∀ m r, r < 2 ^ m → (2 ^ m - 1).choose r % 2 = 1 := by
     intro m
     induction m with
-    | zero =>
-      intro r hr
-      rw [pow_zero] at hr ⊢
-      obtain rfl : r = 0 := by omega
-      decide
+    | zero => intro r hr; simp [Nat.lt_one_iff.1 hr]
     | succ m ih =>
       intro r hr
-      have h1 : 0 < 2 ^ m := Nat.two_pow_pos m
-      have h2 : 2 ^ (m + 1) = 2 * 2 ^ m := by ring
-      have hL : Nat.choose (2 ^ (m + 1) - 1) r % 2 =
-          (Nat.choose ((2 ^ (m + 1) - 1) % 2) (r % 2) *
-            Nat.choose ((2 ^ (m + 1) - 1) / 2) (r / 2)) % 2 :=
-        Choose.choose_modEq_choose_mod_mul_choose_div_nat (n := 2 ^ (m + 1) - 1) (k := r) (p := 2)
-      have hn2 : (2 ^ (m + 1) - 1) % 2 = 1 := by omega
-      have hn1 : (2 ^ (m + 1) - 1) / 2 = 2 ^ m - 1 := by omega
-      have hc1 : Nat.choose 1 (r % 2) = 1 := by
-        rcases Nat.mod_two_eq_zero_or_one r with h | h
-        · simp [h]
-        · simp [h]
-      rw [hL, hn2, hn1, hc1, one_mul]
-      exact ih (r / 2) (by omega)
+      have := Nat.two_pow_pos m
+      rw [pow_succ] at hr ⊢
+      show _ ≡ 1 [MOD 2]
+      refine Choose.choose_modEq_choose_mod_mul_choose_div_nat.trans ?_
+      rw [show (2 ^ m * 2 - 1) % 2 = 1 by omega, show (2 ^ m * 2 - 1) / 2 = 2 ^ m - 1 by omega]
+      rcases Nat.mod_two_eq_zero_or_one r with h | h <;> simp [Nat.ModEq, h, ih (r / 2) (by omega)]
   intro n
-  obtain ⟨e, he⟩ : ∃ e : Fin (n + 1) → ℚ,
-      ∀ j, e j = if ∃ m : ℕ, j.val + 1 = 2 ^ m then 1 else 0 := ⟨_, fun _ => rfl⟩
-  have hlow : (block n).IsLowerTriangular := by
-    intro i j hij
-    have hij' : i.val < j.val := Fin.lt_def.mp (OrderDual.toDual_lt_toDual.mp hij)
-    show ((T i.val j.val : ℕ) : ℚ) = 0
-    rw [T, if_neg (show ¬ (j.val ≤ i.val) by omega), Nat.cast_zero]
-  have hdet : (block n).det = 1 := by
-    rw [Matrix.det_of_isLowerTriangular _ hlow]
-    apply Finset.prod_eq_one
-    intro i _
-    show ((T i.val i.val : ℕ) : ℚ) = 1
-    simp [T]
-  have hinv : (block n)⁻¹ * block n = 1 :=
-    Matrix.nonsing_inv_mul (A := block n) (by rw [hdet]; exact isUnit_one)
-  have hMe : Matrix.mulVec (block n) e = 1 := by
+  have hu : IsUnit (block n).det := by
+    rw [Matrix.det_of_isLowerTriangular _ fun i j h => by simp [block, T, not_le.2 (show i < j from h)]]
+    simp [block, T]
+  have hM : (block n).mulVec (fun j => if ∃ m, j.val + 1 = 2 ^ m then 1 else 0) = 1 := by
     funext i
-    show ∑ j, block n i j * e j = 1
-    obtain ⟨m, hm⟩ : ∃ m, m = Nat.log 2 (i.val + 1) := ⟨_, rfl⟩
-    have hm1 : 2 ^ m ≤ i.val + 1 := by
-      rw [hm]
-      exact Nat.pow_log_le_self 2 (Nat.succ_ne_zero _)
-    have hm2 : i.val + 1 < 2 ^ (m + 1) := by
-      rw [hm]
-      exact Nat.lt_pow_succ_log_self (by norm_num) _
-    have hpos : 0 < 2 ^ m := Nat.two_pow_pos m
-    have h2 : 2 ^ (m + 1) = 2 * 2 ^ m := by ring
-    have hi : i.val < n + 1 := i.isLt
-    have hj0 : 2 ^ m - 1 < n + 1 := by omega
-    rw [Fintype.sum_eq_single (⟨2 ^ m - 1, hj0⟩ : Fin (n + 1)) ?_]
-    · show block n i ⟨2 ^ m - 1, hj0⟩ * e ⟨2 ^ m - 1, hj0⟩ = 1
-      have hT : T i.val (2 ^ m - 1) = 1 := by
-        rw [T, if_pos (show 2 ^ m - 1 ≤ i.val by omega)]
-        exact hodd m (i.val - (2 ^ m - 1)) (by omega)
-      have hB : block n i ⟨2 ^ m - 1, hj0⟩ = 1 := by
-        show ((T i.val (2 ^ m - 1) : ℕ) : ℚ) = 1
-        rw [hT, Nat.cast_one]
-      have hE : e ⟨2 ^ m - 1, hj0⟩ = 1 := by
-        rw [he]
-        exact if_pos ⟨m, by show 2 ^ m - 1 + 1 = 2 ^ m; omega⟩
-      rw [hB, hE, mul_one]
-    · intro j hj
-      show block n i j * e j = 0
-      rw [he]
-      by_cases hP : ∃ m' : ℕ, j.val + 1 = 2 ^ m'
-      · rw [if_pos hP, mul_one]
-        obtain ⟨m', hm'⟩ := hP
-        show ((T i.val j.val : ℕ) : ℚ) = 0
-        rw [T]
-        by_cases hji : j.val ≤ i.val
-        · rw [if_pos hji]
-          by_cases hc : i.val - j.val ≤ j.val
-          · exfalso
-            apply hj
-            have hlog : Nat.log 2 (i.val + 1) = m' :=
-              Nat.log_eq_of_pow_le_of_lt_pow (by omega) (by rw [pow_succ]; omega)
-            apply Fin.ext
-            show j.val = 2 ^ m - 1
-            rw [hm, hlog]
-            omega
-          · simp only [Nat.choose_eq_zero_of_lt (show j.val < i.val - j.val by omega),
-              Nat.zero_mod, Nat.cast_zero]
-        · rw [if_neg hji, Nat.cast_zero]
-      · rw [if_neg hP, mul_zero]
-  have hrow : Matrix.mulVec (block n)⁻¹ (1 : Fin (n + 1) → ℚ) = e := by
-    rw [← hMe, Matrix.mulVec_mulVec, hinv, Matrix.one_mulVec]
-  have key : ∑ j, (block n)⁻¹ (Fin.last n) j = e (Fin.last n) := by
-    rw [← hrow]
-    show ∑ j, (block n)⁻¹ (Fin.last n) j =
-      ∑ j, (block n)⁻¹ (Fin.last n) j * (1 : Fin (n + 1) → ℚ) j
-    simp only [Pi.one_apply, mul_one]
-  have hlast : e (Fin.last n) = (A036987 n : ℚ) := by
-    rw [he]
-    by_cases hP : ∃ m : ℕ, n + 1 = 2 ^ m
-    · rw [if_pos (show ∃ m : ℕ, (Fin.last n).val + 1 = 2 ^ m from hP)]
-      unfold A036987
-      rw [if_pos hP, Nat.cast_one]
-    · rw [if_neg (show ¬ ∃ m : ℕ, (Fin.last n).val + 1 = 2 ^ m from hP)]
-      unfold A036987
-      rw [if_neg hP, Nat.cast_zero]
-  have hS : ∀ j : Fin (n + 1), S n j.val = (block n)⁻¹ (Fin.last n) j := by
-    intro j
-    exact dif_pos (Nat.lt_succ_iff.mp j.isLt)
+    obtain ⟨m, h1, h2⟩ : ∃ m, 2 ^ m ≤ i.val + 1 ∧ i.val + 1 < 2 ^ m * 2 :=
+      ⟨_, Nat.pow_log_le_self 2 i.val.succ_ne_zero, pow_succ 2 _ ▸ Nat.lt_pow_succ_log_self one_lt_two _⟩
+    simp only [Matrix.mulVec, dotProduct, Pi.one_apply]
+    rw [Fintype.sum_eq_single ⟨2 ^ m - 1, by omega⟩]
+    · simp [block, T, hodd m (i.val - (2 ^ m - 1)) (by omega)]
+      rw [if_pos ⟨m, by omega⟩, if_pos (Fin.mk_le_of_le_val (by omega))]
+    · rintro j hj
+      simp only [block, Matrix.of_apply, T, mul_ite, mul_one, mul_zero]
+      split_ifs with h3 h4 <;> try rfl
+      obtain ⟨k, hk⟩ := h3
+      rw [Nat.choose_eq_zero_of_lt]
+      · rfl
+      by_contra
+      have := (Nat.pow_lt_pow_iff_right one_lt_two).1 (h1.trans_lt (show i.val + 1 < 2 ^ (k + 1) by rw [pow_succ]; omega))
+      have := (Nat.pow_lt_pow_iff_right one_lt_two).1 ((show 2 ^ k ≤ i.val + 1 by omega).trans_lt (pow_succ 2 m ▸ h2))
+      exact hj (Fin.ext (show j.val = 2 ^ m - 1 by rw [show m = k by omega]; omega))
+  have := congrFun (congrArg (block n)⁻¹.mulVec hM) (Fin.last n)
+  rw [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hu, Matrix.one_mulVec] at this
   rw [Finset.sum_range]
-  simp only [hS]
-  rw [key, hlast]
+  simp only [S, Fin.is_le, dif_pos]
+  simp_all [Matrix.mulVec, dotProduct, A036987]

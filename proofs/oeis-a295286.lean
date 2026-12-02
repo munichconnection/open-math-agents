@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a295286
 import Mathlib
 
+open OMA.S_oeis_a295286
+
 /-!
 # A295286: Barker's recurrence
 
@@ -33,8 +35,8 @@ theorem partialSum (n m : ℕ) (hm : m ≤ n) :
       push_cast
       ring
 
-theorem closed (x : ℕ) : (OMA.S_oeis_a295286.a x : ℚ) = ((x : ℕ) : ℚ) * ((((x) / 2 + 1) / 2 : ℕ) : ℚ) ^ 2 - ((((x) / 2 + 1) / 2 : ℕ) : ℚ) * (4 * ((((x) / 2 + 1) / 2 : ℕ) : ℚ) ^ 2 - 1) / 3 := by
-  unfold OMA.S_oeis_a295286.a
+theorem closed (x : ℕ) : (a x : ℚ) = ((x : ℕ) : ℚ) * ((((x) / 2 + 1) / 2 : ℕ) : ℚ) ^ 2 - ((((x) / 2 + 1) / 2 : ℕ) : ℚ) * (4 * ((((x) / 2 + 1) / 2 : ℕ) : ℚ) ^ 2 - 1) / 3 := by
+  unfold a
   exact partialSum x (x / 2) (Nat.div_le_self x 2)
 
 end PA295286
@@ -43,9 +45,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a295286.main := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 13 := ⟨n - 13, by omega⟩
   simp only [Nat.reduceSubDiff]
-  have key : ((OMA.S_oeis_a295286.a (m + 13) : ℤ) : ℚ) = (((OMA.S_oeis_a295286.a (m + 12) : ℤ) + 3 * OMA.S_oeis_a295286.a (m + 9) -
-      3 * OMA.S_oeis_a295286.a (m + 8) - 3 * OMA.S_oeis_a295286.a (m + 5) + 3 * OMA.S_oeis_a295286.a (m + 4) + OMA.S_oeis_a295286.a (m + 1) -
-      OMA.S_oeis_a295286.a m : ℤ) : ℚ) := by
+  have key : ((a (m + 13) : ℤ) : ℚ) = (((a (m + 12) : ℤ) + 3 * a (m + 9) -
+      3 * a (m + 8) - 3 * a (m + 5) + 3 * a (m + 4) + a (m + 1) -
+      a m : ℤ) : ℚ) := by
     push_cast
     rw [PA295286.closed, PA295286.closed, PA295286.closed, PA295286.closed, PA295286.closed, PA295286.closed, PA295286.closed,
       PA295286.closed]

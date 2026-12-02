@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos396_erdos_396_R2_H2_R1_H2_R1_H2_R5
-import Mathlib
 
 /-!
 # Proof of `Erdos396.erdos_396.R2.H2.R1.H2.R1.H2.R5.H1`
@@ -11,7 +10,7 @@ when `p ∣ q.centralBinom`.
 
 open Finset
 
-private lemma no_carry_of_small_digits {p q : ℕ}
+lemma no_carry_of_small_digits {p q : ℕ}
     (hsmall : ∀ d : ℕ, 2 * ((q / p ^ d) % p) < p) :
     ∀ j : ℕ, 2 * (q % p ^ j) < p ^ j := by
   intro j
@@ -37,7 +36,5 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R1_H2_R1_H2_R5.H1 := by
   rw [Nat.centralBinom_eq_two_mul_choose, two_mul,
     Nat.factorization_choose' hp (Nat.lt_succ_self (Nat.log p (q + q)))] at hpos
   obtain ⟨j, hj⟩ := Finset.card_pos.mp (Nat.lt_of_lt_of_le Nat.zero_lt_one hpos)
-  have hc := (mem_filter.mp hj).2
-  have hlt := hnc j
-  omega
+  grind
 

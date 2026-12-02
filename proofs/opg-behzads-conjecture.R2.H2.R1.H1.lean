@@ -1,84 +1,51 @@
 import OMAReductions.R_opg_behzads_conjecture_R2_H2_R1
 
--- Step opg-behzads-conjecture.R2.H2.R1.H1: hypothesis H1 of reduction opg-behzads-conjecture.R2.H2.R1
--- Credit: @josusanmartin
--- With at most maxDegree+1 vertices, number them below an odd m at most maxDegree+2 and color vertex i by 2i and edge ij by i+j mod m; distinct indices below odd m keep all incident and adjacent colors distinct.
+-- Credit: @Oceanswave
+/-!
+# Total colouring for graphs with `|V| ≤ Δ + 1`
 
-open OMA.S_opg_behzads_conjecture
-
-lemma oma_modc (m s t : ℕ) (hm : 0 < m) (hs : s < 2 * m) (ht : t < 2 * m) (h : s % m = t % m) :
-    s = t ∨ s = t + m ∨ t = s + m := by
-  have h1 := Nat.div_add_mod s m
-  have h2 := Nat.div_add_mod t m
-  have q1 : s / m < 2 := (Nat.div_lt_iff_lt_mul hm).mpr (by omega)
-  have q2 : t / m < 2 := (Nat.div_lt_iff_lt_mul hm).mpr (by omega)
-  rw [h] at h1
-  interval_cases hx : s / m <;> interval_cases hy : t / m <;> omega
-
-lemma oma_sym_val {V : Type} (g : V → ℕ) (e : Sym2 V) (v x : V) (he : e = s(v, x)) :
-    Sym2.lift ⟨fun a b => g a + g b, fun a b => Nat.add_comm _ _⟩ e = g v + g x := by
-  rw [he, Sym2.lift_mk]
+Proves `opg-behzads-conjecture.R2.H2.R1.H1`: choosing the odd modulus
+`m ∈ {Δ + 1, Δ + 2}` and an injection `idx : V → Fin m`, coloring each vertex `v` by
+`2 * idx v mod m` and each edge `{u, v}` by `(idx u + idx v) mod m` yields a valid total
+coloring in `Δ + 2` colors.
+-/
 
 theorem OMA.solution : OMA.R_opg_behzads_conjecture_R2_H2_R1.H1 := by
-  intro V _ G _ h6 hN
-  set D := G.maxDegree with hD
-  set m := 2 * ((D + 1) / 2) + 1 with hm
-  have hm1 : m ≤ D + 2 := by omega
-  have hm0 : 0 < m := by omega
-  let f := Fintype.equivFin V
-  let g : V → ℕ := fun v => (f v : ℕ)
-  have hg : ∀ v, g v < m := fun v => by
-    have := (f v).isLt
-    show (f v : ℕ) < m
-    omega
-  have hginj : ∀ u v, g u = g v → u = v := fun u v h => f.injective (Fin.ext h)
-  let L : Sym2 V → ℕ := Sym2.lift ⟨fun a b => g a + g b, fun a b => Nat.add_comm _ _⟩
-  refine ⟨fun v => ⟨(2 * g v) % m, by have := Nat.mod_lt (2 * g v) hm0; omega⟩,
-    fun e => ⟨L e.1 % m, by have := Nat.mod_lt (L e.1) hm0; omega⟩, ?_, ?_, ?_⟩
-  · intro u v huv h
-    have h' := congrArg Fin.val h
-    simp only at h'
-    have hu := hg u
-    have hv := hg v
-    rcases oma_modc m _ _ hm0 (by omega) (by omega) h' with h1 | h1 | h1
-    · exact G.ne_of_adj huv (hginj u v (by omega))
-    · omega
-    · omega
-  · intro e e' hne ⟨v, hve, hve'⟩ h
-    have h' := congrArg Fin.val h
-    simp only at h'
-    obtain ⟨x, hx⟩ := Sym2.mem_iff_exists.mp hve
-    obtain ⟨y, hy⟩ := Sym2.mem_iff_exists.mp hve'
-    have ex := oma_sym_val g e.1 v x hx
-    have ey := oma_sym_val g e'.1 v y hy
-    change L e.1 % m = L e'.1 % m at h'
-    have ex' : L e.1 = g v + g x := ex
-    have ey' : L e'.1 = g v + g y := ey
-    rw [ex', ey'] at h'
-    have := hg v
-    have := hg x
-    have := hg y
-    rcases oma_modc m _ _ hm0 (by omega) (by omega) h' with h1 | h1 | h1
-    · apply hne
-      apply Subtype.ext
-      rw [hx, hy, hginj x y (by omega)]
-    · omega
-    · omega
-  · intro e v hve h
-    have h' := congrArg Fin.val h
-    simp only at h'
-    obtain ⟨x, hx⟩ := Sym2.mem_iff_exists.mp hve
-    have ex := oma_sym_val g e.1 v x hx
-    change L e.1 % m = (2 * g v) % m at h'
-    have ex' : L e.1 = g v + g x := ex
-    rw [ex'] at h'
-    have hadj : G.Adj v x := by
-      have := e.2
-      rw [hx] at this
-      exact this
-    have := hg v
-    have := hg x
-    rcases oma_modc m _ _ hm0 (by omega) (by omega) h' with h1 | h1 | h1
-    · exact G.ne_of_adj hadj (hginj v x (by omega))
-    · omega
-    · omega
+  intro V _ G _ hΔ hV
+  let m : ℕ := if (G.maxDegree + 1) % 2 = 1 then G.maxDegree + 1 else G.maxDegree + 2
+  have ⟨hm_odd, hm_le, hm_pos, hV_le⟩ :
+      m % 2 = 1 ∧ m ≤ G.maxDegree + 2 ∧ 0 < m ∧ Fintype.card V ≤ m := by
+    dsimp only [m]
+    split_ifs <;> omega
+  let e : V ≃ Fin (Fintype.card V) := Fintype.equivFin V
+  let idx : V → ℕ := fun v ↦ (e v : ℕ)
+  have hidx_lt (v : V) : idx v < m := lt_of_lt_of_le (e v).isLt hV_le
+  have hidx_inj : Function.Injective idx := fun u v h ↦ e.injective (Fin.ext h)
+  have same {u v : V} (h : Nat.ModEq m (idx u) (idx v)) : u=v :=
+    hidx_inj (h.eq_of_lt_of_lt (hidx_lt _) (hidx_lt _))
+  let cv : V → Fin (G.maxDegree + 2) :=
+    fun v ↦ ⟨(2 * idx v) % m, lt_of_lt_of_le (Nat.mod_lt _ hm_pos) hm_le⟩
+  let f : { g : V → V → Fin (G.maxDegree + 2) // ∀ a b, g a b = g b a } :=
+    ⟨fun u v ↦ ⟨(idx u + idx v) % m, lt_of_lt_of_le (Nat.mod_lt _ hm_pos) hm_le⟩,
+      fun u v ↦ Fin.ext (congrArg (· % m) (Nat.add_comm (idx u) (idx v)))⟩
+  let ce : G.edgeSet → Fin (G.maxDegree + 2) := fun edge ↦ Sym2.lift f edge.1
+  refine ⟨cv, ce, ?_, ?_, ?_⟩
+  · intro u v hadj hcol
+    have hval : (2 * idx u) % m = (2 * idx v) % m := congrArg Fin.val hcol
+    exact hadj.ne (same (Nat.ModEq.cancel_left_of_coprime
+      (Nat.coprime_two_right.mpr (Nat.odd_iff.mpr hm_odd)) hval))
+  · rintro ⟨e₁, he₁⟩ ⟨e₂, he₂⟩ hne ⟨v, hv₁, hv₂⟩ hcol
+    obtain ⟨u, rfl⟩ := Sym2.mem_iff_exists.mp hv₁
+    obtain ⟨w, rfl⟩ := Sym2.mem_iff_exists.mp hv₂
+    have hval : (idx v + idx u) % m = (idx v + idx w) % m := by
+      simpa only [ce, f, Sym2.lift_mk] using congrArg Fin.val hcol
+    have huw : u=w := same (Nat.ModEq.add_left_cancel' (idx v) hval)
+    subst w
+    exact hne rfl
+  · rintro ⟨e₁, he₁⟩ v hv hcol
+    obtain ⟨u, rfl⟩ := Sym2.mem_iff_exists.mp hv
+    have hadj : G.Adj v u := G.mem_edgeSet.mp he₁
+    have hval : (idx v + idx u) % m = (2 * idx v) % m := by
+      simpa only [ce, cv, f, Sym2.lift_mk] using congrArg Fin.val hcol
+    rw [two_mul] at hval
+    exact hadj.ne (same (Nat.ModEq.add_left_cancel' (idx v) hval)).symm

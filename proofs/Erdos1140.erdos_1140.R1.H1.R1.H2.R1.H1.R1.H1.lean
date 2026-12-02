@@ -22,10 +22,6 @@ lemma squarefree_int_not_dvd_four (d : ℤ) (hd : Squarefree d) : ¬ (4 : ℤ) �
   intro h
   exact Squarefree.not_mul_self_dvd_of_not_isUnit hd (p := (2 : ℤ))
     (fun hunit => absurd (Int.isUnit_iff.mp hunit) (by omega)) (by simpa using h)
-lemma squarefree_int_emod_four (d : ℤ) (hd : Squarefree d) :
-    d % 4 = 1 ∨ d % 4 = 2 ∨ d % 4 = 3 := by
-  have hnd : ¬ (4 : ℤ) ∣ d := squarefree_int_not_dvd_four d hd
-  omega
 lemma eq_one_of_squarefree_isSquare {d : ℤ} (hd : Squarefree d) (hsq : IsSquare d) :
     d = 1 ∨ d = -1 := by
   obtain ⟨z, rfl⟩ := hsq
@@ -56,24 +52,6 @@ end CommSemiring
 section Int
 
 open Matrix
-theorem trace_int (a b : ℤ) (x : QuadraticAlgebra ℤ a b) :
-    Algebra.trace ℤ (QuadraticAlgebra ℤ a b) x = 2 * x.re + b * x.im := by
-  rw [Algebra.trace_eq_matrix_trace (QuadraticAlgebra.basis a b)]
-  rw [leftMulMatrix_eq]
-  simp [Matrix.trace, Fin.sum_univ_two]
-  ring
-theorem traceMatrix_basis_int (a b : ℤ) :
-    Algebra.traceMatrix ℤ (QuadraticAlgebra.basis a b) =
-      !![2, b; b, 2 * a + b ^ 2] := by
-  ext i j
-  simp only [Algebra.traceMatrix_apply]
-  fin_cases i <;> fin_cases j <;>
-    simp [trace_int, QuadraticAlgebra.basis, pow_two]
-theorem discr_basis_int (a b : ℤ) :
-    Algebra.discr ℤ (QuadraticAlgebra.basis a b) = 4 * a + b ^ 2 := by
-  rw [Algebra.discr_def, traceMatrix_basis_int]
-  simp [Matrix.det_fin_two]
-  ring
 
 end Int
 
@@ -395,7 +373,6 @@ namespace RingOfIntegers
 abbrev halfInt (d : ℤ) (a' b' : ℤ) : Qsqrtd (d : ℚ) :=
   Zsqrtd.halfInt (d := d) a' b'
 
-abbrev omegaHalf (d : ℤ) : Qsqrtd (d : ℚ) := halfInt d 1 1
 
 @[simp] theorem halfInt_re (d a' b' : ℤ) :
     (halfInt d a' b').re = (a' : ℚ) / 2 := rfl
@@ -600,16 +577,6 @@ noncomputable def ringOfIntegers_equiv_of_integralClosure
   NumberField.RingOfIntegers.equiv (K := K) (R := R)
 
 @[simp]
-lemma ringOfIntegers_equiv_of_integralClosure_apply
-    {K : Type*} [Field K] {R : Type*} [CommRing R] [Algebra R K] [IsIntegralClosure R ℤ K]
-    (α : 𝓞 K) :
-    algebraMap R K (ringOfIntegers_equiv_of_integralClosure K R α) = (algebraMap (𝓞 K) K) α := by
-  change algebraMap R K ((IsIntegralClosure.equiv ℤ R K (𝓞 K)).symm α) =
-    algebraMap (𝓞 K) K α
-  have key := IsIntegralClosure.algebraMap_equiv ℤ R K (𝓞 K)
-    ((IsIntegralClosure.equiv ℤ R K (𝓞 K)).symm α)
-  rw [(IsIntegralClosure.equiv ℤ R K (𝓞 K)).apply_symm_apply α] at key
-  exact key.symm
 
 noncomputable def ringOfIntegers_equiv_of_embedding
     (K : Type*) [Field K]
@@ -632,27 +599,6 @@ noncomputable def ringOfIntegers_equiv_of_embedding
           exact h_integral z }
   ringOfIntegers_equiv_of_integralClosure K R
 
-lemma ringOfIntegers_equiv_of_embedding_apply
-    {K : Type*} [Field K]
-    {R : Type*} [CommRing R]
-    (φ : R →+* K)
-    (h_inj : Function.Injective φ)
-    (h_exists : ∀ x : K, IsIntegral ℤ x → ∃ z : R, φ z = x)
-    (h_integral : ∀ z : R, IsIntegral ℤ (φ z))
-    (α : 𝓞 K) :
-    φ (ringOfIntegers_equiv_of_embedding K R φ h_inj h_exists h_integral α) = (α : K) := by
-  letI : Algebra R K := φ.toAlgebra
-  letI : IsIntegralClosure R ℤ K :=
-    { algebraMap_injective := h_inj
-      isIntegral_iff := by
-        intro x
-        refine ⟨fun hx => ?_, ?_⟩
-        · rcases h_exists x hx with ⟨z, hz⟩
-          exact ⟨z, hz⟩
-        · rintro ⟨z, rfl⟩
-          exact h_integral z }
-  change algebraMap R K _ = algebraMap (𝓞 K) K α
-  exact ringOfIntegers_equiv_of_integralClosure_apply (R := R) α
 
 end RingOfIntegersEquiv
 

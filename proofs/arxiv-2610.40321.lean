@@ -1,4 +1,7 @@
 import OMAStatements.S_arxiv_2610_40321
+-- Credit: @LordMike. Shortened from the proof by @marcusbuffett.
+open List
+
 
 /-!
 Proof of Theorem 2 of arXiv:2610.40321 (Terry Easlick), using the paper's dice.
@@ -37,13 +40,13 @@ theorem isDie_ofList {n : ℕ} (L : List ℕ) (hL : L.length = n) (hv : ∀ x �
   intro i
   apply hv
   simp only [ofList]
-  rw [List.getD_eq_getElem _ _ (by omega)]
-  exact List.getElem_mem _
+  rw [getD_eq_getElem _ _ (by omega)]
+  exact getElem_mem _
 
 theorem mem_ofList {n : ℕ} (L : List ℕ) (hL : L.length = n) (i : Fin n) : ofList n L i ∈ L := by
   simp only [ofList]
-  rw [List.getD_eq_getElem _ _ (by omega)]
-  exact List.getElem_mem _
+  rw [getD_eq_getElem _ _ (by omega)]
+  exact getElem_mem _
 
 theorem dis {n : ℕ} (P Q : List ℕ) (h : ∀ x ∈ P, ∀ y ∈ Q, x ≠ y) (hP : P.length = n)
     (hQ : Q.length = n) (a b : Fin n) : ofList n P a ≠ ofList n Q b :=
@@ -62,9 +65,9 @@ theorem final :
       have : (2 * j + 9) ^ 2 = 2 * (2 * (j + 4) ^ 2 + 2 * (j + 4)) + 1 := by ring
       rw [this]
       omega
-    let LA := List.replicate (j + 4) 1 ++ [j + 5] ++ List.replicate (j + 4) (2 * j + 9)
-    let LB := List.replicate (j + 5) 3 ++ List.replicate (j + 4) (2 * j + 7)
-    let LC := [2] ++ List.replicate (j + 3) (j + 4) ++ List.replicate (j + 5) (j + 6)
+    let LA := replicate (j + 4) 1 ++ [j + 5] ++ replicate (j + 4) (2 * j + 9)
+    let LB := replicate (j + 5) 3 ++ replicate (j + 4) (2 * j + 7)
+    let LC := [2] ++ replicate (j + 3) (j + 4) ++ replicate (j + 5) (j + 6)
     have hA : LA.length = 2 * j + 9 := by simp [LA]; omega
     have hB : LB.length = 2 * j + 9 := by simp [LB]; omega
     have hC : LC.length = 2 * j + 9 := by simp [LC]; omega
@@ -73,18 +76,18 @@ theorem final :
     · exact isDie_ofList LB hB (by intro x hx; simp [LB] at hx; omega)
     · exact isDie_ofList LC hC (by intro x hx; simp [LC] at hx; omega)
     · rw [wins_ofList LA LB hA hB, hdiv]
-      simp (disch := omega) only [LA, LB, List.map_append, List.sum_append, List.map_replicate,
-        List.sum_replicate, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, if_pos,
+      simp (disch := omega) only [LA, LB, map_append, sum_append, map_replicate,
+        sum_replicate, map_cons, map_nil, sum_cons, sum_nil, if_pos,
         if_neg, smul_eq_mul]
       ring
     · rw [wins_ofList LB LC hB hC, hdiv]
-      simp (disch := omega) only [LB, LC, List.map_append, List.sum_append, List.map_replicate,
-        List.sum_replicate, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, if_pos,
+      simp (disch := omega) only [LB, LC, map_append, sum_append, map_replicate,
+        sum_replicate, map_cons, map_nil, sum_cons, sum_nil, if_pos,
         if_neg, smul_eq_mul]
       ring
     · rw [wins_ofList LC LA hC hA, hdiv]
-      simp (disch := omega) only [LA, LC, List.map_append, List.sum_append, List.map_replicate,
-        List.sum_replicate, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, if_pos,
+      simp (disch := omega) only [LA, LC, map_append, sum_append, map_replicate,
+        sum_replicate, map_cons, map_nil, sum_cons, sum_nil, if_pos,
         if_neg, smul_eq_mul]
       ring
     · intro a b
@@ -97,9 +100,9 @@ theorem final :
       have : (2 * j + 10) ^ 2 = 2 * (2 * (j + 5) ^ 2) := by ring
       rw [this]
       omega
-    let LA := List.replicate (j + 4) 1 ++ [3] ++ [2 * j + 8] ++ List.replicate (j + 4) (2 * j + 10)
-    let LB := [2] ++ List.replicate (2 * j + 6) 5 ++ List.replicate 3 7
-    let LC := List.replicate (j + 4) 4 ++ List.replicate (j + 5) 6 ++ [2 * j + 9]
+    let LA := replicate (j + 4) 1 ++ [3] ++ [2 * j + 8] ++ replicate (j + 4) (2 * j + 10)
+    let LB := [2] ++ replicate (2 * j + 6) 5 ++ replicate 3 7
+    let LC := replicate (j + 4) 4 ++ replicate (j + 5) 6 ++ [2 * j + 9]
     have hA : LA.length = 2 * j + 10 := by simp [LA]; omega
     have hB : LB.length = 2 * j + 10 := by simp [LB]
     have hC : LC.length = 2 * j + 10 := by simp [LC]; omega
@@ -108,18 +111,18 @@ theorem final :
     · exact isDie_ofList LB hB (by intro x hx; simp [LB] at hx; omega)
     · exact isDie_ofList LC hC (by intro x hx; simp [LC] at hx; omega)
     · rw [wins_ofList LA LB hA hB, hdiv]
-      simp (disch := omega) only [LA, LB, List.map_append, List.sum_append, List.map_replicate,
-        List.sum_replicate, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, if_pos,
+      simp (disch := omega) only [LA, LB, map_append, sum_append, map_replicate,
+        sum_replicate, map_cons, map_nil, sum_cons, sum_nil, if_pos,
         if_neg, smul_eq_mul]
       ring
     · rw [wins_ofList LB LC hB hC, hdiv]
-      simp (disch := omega) only [LB, LC, List.map_append, List.sum_append, List.map_replicate,
-        List.sum_replicate, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, if_pos,
+      simp (disch := omega) only [LB, LC, map_append, sum_append, map_replicate,
+        sum_replicate, map_cons, map_nil, sum_cons, sum_nil, if_pos,
         if_neg, smul_eq_mul]
       ring
     · rw [wins_ofList LC LA hC hA, hdiv]
-      simp (disch := omega) only [LA, LC, List.map_append, List.sum_append, List.map_replicate,
-        List.sum_replicate, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, if_pos,
+      simp (disch := omega) only [LA, LC, map_append, sum_append, map_replicate,
+        sum_replicate, map_cons, map_nil, sum_cons, sum_nil, if_pos,
         if_neg, smul_eq_mul]
       ring
     · intro a b

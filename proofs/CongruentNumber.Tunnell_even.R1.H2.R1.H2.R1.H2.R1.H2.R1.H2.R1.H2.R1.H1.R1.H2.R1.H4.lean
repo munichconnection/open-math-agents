@@ -306,19 +306,10 @@ instance : CompactSpace ZHat :=
   Topology.IsClosedEmbedding.compactSpace
     (Subring.isClosed_topologicalClosure zHatIntegerSubring).isClosedEmbedding_subtypeVal
 
-/-- `ZHat` as Mathlib's bundled profinite additive group. -/
-def zHatProfiniteAddGrp : ProfiniteAddGrp :=
-  ProfiniteAddGrp.of ZHat
-
 /-- The multiplicative presentation of `ZHat` remains totally disconnected. -/
 instance : TotallyDisconnectedSpace (Multiplicative ZHat) := by
   change TotallyDisconnectedSpace ZHat
   infer_instance
-
-/-- The multiplicative presentation of `ZHat` as Mathlib's bundled profinite
-group.  Its multiplication is addition in `ZHat`. -/
-def zHatMulProfiniteGrp : ProfiniteGrp :=
-  ProfiniteGrp.of (Multiplicative ZHat)
 
 /-- The canonical continuous reduction `ℤ̂ → ℤ/nℤ`. -/
 def zHatReduction (n : ℕ) (hn : 0 < n) :
@@ -355,24 +346,6 @@ theorem ext {x y : ZHat}
   exact h n hn
 
 end ZHat
-
-/-- Reduction maps commute with reduction along a divisibility relation. -/
-theorem zHatReduction_transition {m n : ℕ}
-    (hm : 0 < m) (hn : 0 < n) (hmn : m ∣ n) (x : ZHat) :
-    ZMod.castHom hmn (ZMod m) (zHatReduction n hn x) =
-      zHatReduction m hm x := by
-  let f : ZHatAmbient → ZMod m :=
-    fun z => ZMod.castHom hmn (ZMod m) (z (zHatIndex n hn))
-  let g : ZHatAmbient → ZMod m :=
-    fun z => z (zHatIndex m hm)
-  have hfg : Set.EqOn f g (zHatIntegerSubring : Set ZHatAmbient) := by
-    rintro _ ⟨a, rfl⟩
-    exact map_intCast (ZMod.castHom hmn (ZMod m)) a
-  have hf : Continuous f :=
-    continuous_of_discreteTopology.comp (continuous_apply (zHatIndex n hn))
-  have hg : Continuous g :=
-    continuous_apply (zHatIndex m hm)
-  exact hfg.closure hf hg x.property
 
 /-- The ordinary integers have dense image in their profinite completion. -/
 theorem denseRange_intCast_zHat :
@@ -546,9 +519,6 @@ theorem bijective : Function.Bijective coords := by
     obtain ⟨y,hy⟩ := closure_minimal contains closed x.property
     exact ⟨y,Subtype.ext hy⟩
 def equiv : ZHat ≃+ Z := AddEquiv.ofBijective coords bijective
-theorem continuous_equiv : Continuous equiv := eval_cont.subtype_mk _
-theorem continuous_inv : Continuous equiv.symm :=
-  (Continuous.homeoOfEquivCompactToT2 continuous_equiv).symm.continuous
 end
 end TunnellProfiniteCoordinate
 end
@@ -652,16 +622,6 @@ theorem le : fix k Y Ω ≤ fix k L Ω := by
   intro a
   rw [IsScalarTower.algebraMap_apply L Y Ω]
   exact (fix_iff k Y Ω g).mp hg _
-
-theorem finite_index [FiniteDimensional k L] : (fix k L Ω).toSubgroup.FiniteIndex := by
-  let P := (IsScalarTower.toAlgHom k L Ω).fieldRange
-  have : FiniteDimensional k P :=
-    Module.Finite.of_surjective (IsScalarTower.toAlgHom k L Ω).equivFieldRange.toLinearMap
-      (IsScalarTower.toAlgHom k L Ω).equivFieldRange.surjective
-  constructor
-  change P.fixingSubgroup.index ≠ 0
-  rw [← IntermediateField.finrank_eq_fixingSubgroup_index]
-  exact Module.finrank_pos.ne'
 
 def fixEquiv : (fix k L Ω).toSubgroup ≃* Gal(Ω/L) where
   toFun g := { g.val.toRingEquiv with commutes' := (fix_iff k L Ω g.val).mp g.property }

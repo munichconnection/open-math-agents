@@ -73,6 +73,10 @@ lint_in_sandbox() {
 prepare() {  # $1 work dir, $2 PR, $3 merge commit
   local W="$1" PR="$2" M="$3" ST F module
   rm -rf "$W"; mkdir -p "$W/root" "$W/out"
+  # A merge commit described from its head (describe_merge_heads) is read through that head: its parent P is an
+  # ancestor of M^1, M^1 is on main, M's tree is not M^1's, and P..head is one added file not on main, so the head
+  # against its parent shows the same one-file diff and file as the merge commit (tools/batch_heads.py merges).
+  M=$(judged_commit "$M")
   # Exactly one new file under proofs/, reductions/ or statements/ (check-proof.yml, same texts).
   git -C "$WS" diff --name-status "$M^1" "$M" > "$W/diff.txt" 2>/dev/null || { echo '{"verdict":"fault","reason":"could not read the pull request diff"}' > "$W/verdict.json"; return 0; }
   if [ "$(wc -l < "$W/diff.txt")" != "1" ]; then
@@ -230,7 +234,15 @@ PY
        { [[ $dependency == "statements/$problem" ]] ||
          [[ $problem =~ ^(.+\.R[0-9]{1,2})\.H[1-4]\.lean$ && $dependency == "reductions/${BASH_REMATCH[1]}.lean" ]]; } &&
        [[ ! -e "$W/root/$dependency" ]]; then
-      if [[ ! -f "$WS/$dependency" ]]; then
+      # Described from its head (describe_merge_heads): the rule reads main as GitHub merged it (the merge commit's
+      # first parent), so this one merge commit is fetched now, the only time that route needs it (by SHA, else by its
+      # ref as fetch_batch_refs does; a ref that moved since leaves M missing: a fault, retried).
+      if [[ $first != HEAD && $(judged_commit "$M") != "$M" ]] &&
+         ! { { git -C "$WS" fetch -q --no-tags --depth 2 origin "+$M:refs/oma/m/$PR" 2>/dev/null ||
+               git -C "$WS" fetch -q --no-tags --depth 2 origin "+refs/pull/$PR/merge:refs/oma/m/$PR" 2>/dev/null; } &&
+             [[ $(git --no-lazy-fetch -C "$WS" rev-parse -q --verify "$M^2" 2>/dev/null) == "$H" ]]; }; then
+        V=fault
+      elif [[ ! -f "$WS/$dependency" ]]; then
         if [[ $first == HEAD ]]; then
           refresh_worker_main || V=fault
         elif entry=$(git -C "$WS" ls-tree "$M^1" -- "$dependency" 2>/dev/null); then
@@ -335,6 +347,73 @@ fetch_heads() {  # $1 rows "pr head"
   done
 }
 
+# Merge commits with their two parents (main as GitHub merged it, the head) as commit objects only, 400 by SHA from the
+# same trusted listing, into a store of their own (no trees: three small objects each, nothing for GitHub to
+# delta-compress): enough for tools/batch_heads.py merges to keep only the merges that provably read the same through
+# their head (GitHub's merge of this very head, on main, the head's parent an ancestor of main as merged, a tree that
+# differs from main as merged).
+probe_merges() {  # $1 rows "pr head merge", $2 main (in $BC/graph.git); prints the rows provably read the same via the head
+  local store="$BC/merges.git" offset rc; local -a refs=()
+  if [[ ! -d $store ]]; then
+    git init -q --bare "$store" && git -C "$store" remote add origin "$(git -C "$WS" remote get-url origin)" &&
+      git -C "$store" config remote.origin.promisor true && git -C "$store" config remote.origin.partialclonefilter tree:0 || return 1
+  fi
+  mapfile -t refs < <(awk '{print "+" $3 ":refs/oma/m/" $1}' "$1")
+  for (( offset=0; offset<${#refs[@]}; offset+=400 )); do
+    if past_deadline; then log "heads: deadline reached, $(( ${#refs[@]} - offset )) merge commits not probed" >&2; break; fi
+    # a chunk that fails (a commit no longer advertised) is simply not judged from its heads: today's path takes it.
+    # One that times out ends the probe: a slow GitHub is not asked twice for the same rows (probe, then merge fetch).
+    rc=0; timeout 120 git -C "$store" fetch -q --no-tags --depth 2 --filter=tree:0 origin "${refs[@]:offset:400}" 2>/dev/null || rc=$?
+    if (( rc == 124 )); then log "heads: merge probe timed out, $(( ${#refs[@]} - offset )) merge commits fetched as before" >&2; break; fi
+  done
+  python3 -I "$WS/tools/batch_heads.py" merges "$store" "$BC/graph.git" "$2" < "$1"
+}
+
+# Pull requests that have a merge ref, while .github/batch-head-routes is on main. A merge commit M that probe_merges
+# keeps (M = GitHub's merge of the current head; M^1 on main; the head's one parent P an ancestor of M^1; M's tree not
+# M^1's) and whose head tools/batch_heads.py describe proves (P..head exactly one added file
+# proofs|reductions|statements/<id>.lean; not on main) has M^1..M equal to P..head and M:<file> equal to head:<file>
+# (batch_heads.py merges says why). It gets the very meta.tsv row its merge commit gives (merge, head, head time, 1,
+# file, 1: same routes, same picks, same published route files), and via-head.tsv names the head that prepare() reads
+# in place of the merge commit. The merge commit's trees (a ~2 MB proofs/ tree per pull request) and main as GitHub
+# merged it are not fetched. Everything else (a merge of an older head, a head stacked on a commit main got after the
+# merge was computed, a file main as merged already had, another base branch, a head not proved, a commit that did not
+# arrive) is left in new_rest.txt and goes through its merge commit exactly as before.
+describe_merge_heads() {
+  local main; local -a filter=()
+  cp "$BC/new.txt" "$BC/new_rest.txt" || return 1
+  if [[ $CMD == discover ]]; then filter=(--filter=blob:none); fi
+  git -C "$WS" for-each-ref --format='%(refname:lstrip=3) %(objectname)' refs/oma/m/ > "$BC/fetched.txt"
+  # merge commits already held cost nothing more: they keep today's path
+  awk 'FILENAME == ARGV[1] {f[$1] = $2; next} $2 != $3 && f[$1] != $3' "$BC/fetched.txt" "$BC/new.txt" > "$BC/merge_rows.txt"
+  [[ -s $BC/merge_rows.txt ]] || return 0
+  main=$(git -C "$WS" rev-parse -q --verify refs/oma/main || git -C "$WS" rev-parse HEAD) && head_graph "$main" ||
+    { log "heads: main's commit graph unavailable, merge commits fetched as before" >&2; return 0; }
+  probe_merges "$BC/merge_rows.txt" "$main" > "$BC/merge_fresh.txt" || return 0
+  [[ -s $BC/merge_fresh.txt ]] || return 0
+  awk '{print $1, $2}' "$BC/merge_fresh.txt" > "$BC/merge_heads.txt"
+  fetch_heads "$BC/merge_heads.txt" "${filter[@]}"
+  python3 -I "$WS/tools/batch_heads.py" describe "$WS" "$BC/graph.git" "$main" < "$BC/merge_heads.txt" > "$BC/merge_described.txt" || return 0
+  awk -F'\t' 'FILENAME == ARGV[1] {split($0, f, " "); m[f[1] " " f[2]] = f[3]; next}
+       $3 != "-" && (($1 " " $2) in m) {print m[$1 " " $2] "\t" $2 "\t" $3}' \
+    "$BC/merge_fresh.txt" "$BC/merge_described.txt" > "$BC/merge_proved.tsv"
+  : > "$BC/merge_proved.txt"
+  cut -f2 "$BC/merge_proved.tsv" | git --no-lazy-fetch -C "$WS" log --no-walk=unsorted --stdin --format='%H %ct' > "$BC/merge_times.txt" 2>/dev/null
+  awk -F'\t' -v meta="$BC/meta.tsv" -v via="$BC/via-head.tsv" -v proved="$BC/merge_proved.txt" \
+      'FILENAME == ARGV[1] {split($0, f, " "); t[f[1]] = f[2]; next}
+       ($2 in t) {print $1 "\t" $2 "\t" t[$2] "\t1\t" $3 "\t1" >> meta; print $1 "\t" $2 >> via; print $1 >> proved}' \
+    "$BC/merge_times.txt" "$BC/merge_proved.tsv"
+  # new.txt itself stays whole: discover() publishes its exact routes from it and meta.tsv
+  awk 'FILENAME == ARGV[1] {p[$1] = 1; next} !($3 in p)' "$BC/merge_proved.txt" "$BC/new.txt" > "$BC/new_rest.txt"
+  log "heads: $(wc -l < "$BC/merge_proved.txt") of $(wc -l < "$BC/merge_rows.txt") merge refs described from their heads (merge trees not fetched)" >&2
+}
+
+# The commit prepare() reads for a listed merge commit: the head that describe_merge_heads described it from
+# (via-head.tsv), otherwise the merge commit itself.
+judged_commit() {  # $1 merge commit
+  [[ -s $BC/via-head.tsv ]] && awk -v m="$1" '$1 == m {h = $2} END {if (h == "") exit 1; print h}' "$BC/via-head.tsv" || echo "$1"
+}
+
 # The workflow may already have loaded these routes. Read the same trusted
 # census once for any additional shards enabled in this worker version.
 load_worker_routes() {
@@ -402,7 +481,8 @@ describe() {
   # publication, and leave historical batch receipts to the recovery rules.
   local reviewed="$BC/reviewed.tsv" other="$BC/other_routes.tsv" exact="$BC/other_exact.tsv" heads="$BC/head_routes.tsv" report=""
   # A route is usable only for the same merge and submitted head. Its owner
-  # still fetches the ref and derives the full diff locally before selection.
+  # still derives the full diff locally before selection: from the merge
+  # commit, or from the head that describe_merge_heads proves for that merge.
   if [[ ( -s "$other" || -s "$exact" ) && ! -e "$BC/routes.logged" ]]; then report=1; fi
   [[ -r "$reviewed" ]] || reviewed=/dev/null
   [[ -r "$other" ]] || other=/dev/null
@@ -433,9 +513,15 @@ describe_pending() {
     describe_heads "$BC/new_heads.txt"
     [ -s "$BC/new.txt" ] || return 0
   fi
+  # rows with a merge ref: from their heads where that is provably the same answer, merge commits only for the rest
+  local rows="$BC/new.txt"
+  if head_routes_on && describe_merge_heads; then
+    rows="$BC/new_rest.txt"
+    [ -s "$rows" ] || return 0
+  fi
   # merge commits not held yet (refs are compared, not objects: asking a partial clone for a missing object fetches it)
   git -C "$WS" for-each-ref --format='%(refname:lstrip=3) %(objectname)' refs/oma/m/ > "$BC/fetched.txt"
-  awk 'FILENAME == ARGV[1] {f[$1] = $2; next} f[$1] != $3' "$BC/fetched.txt" "$BC/new.txt" > "$BC/missing.txt"
+  awk 'FILENAME == ARGV[1] {f[$1] = $2; next} f[$1] != $3' "$BC/fetched.txt" "$rows" > "$BC/missing.txt"
   if [[ $CMD == discover ]] || uses_pinned_refs; then
     fetch_batch_refs
   else
@@ -448,7 +534,7 @@ describe_pending() {
     done
   fi
   git -C "$WS" for-each-ref --format='%(refname:lstrip=3) %(objectname)' refs/oma/m/ > "$BC/fetched.txt"
-  awk 'FILENAME == ARGV[1] {f[$1] = $2; next} f[$1] == $3 {print $3}' "$BC/fetched.txt" "$BC/new.txt" > "$BC/new_m.txt"
+  awk 'FILENAME == ARGV[1] {f[$1] = $2; next} f[$1] == $3 {print $3}' "$BC/fetched.txt" "$rows" > "$BC/new_m.txt"
   [ -s "$BC/new_m.txt" ] || return 0
   git -C "$WS" log --no-walk=unsorted --stdin --format='%H %P' < "$BC/new_m.txt" > "$BC/new_parents.txt" 2>/dev/null
   awk 'NF == 3 {print $3}' "$BC/new_parents.txt" | git -C "$WS" log --no-walk=unsorted --stdin --format='%H %ct' > "$BC/new_times.txt" 2>/dev/null

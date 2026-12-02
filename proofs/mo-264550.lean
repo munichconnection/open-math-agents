@@ -1,7 +1,6 @@
 import OMAStatements.S_mo_264550
 import Mathlib
 
-namespace H264
 
 open OMA.S_mo_264550
 
@@ -35,26 +34,25 @@ lemma h1_ne_three (x y : ℤ) : h1.eval x y ≠ 3 := by
   have hx : x ^ 2 * 16 = 24 := by nlinarith
   omega
 
-end H264
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_264550.main) := by
   intro h
-  have hd : H264.h1.disc = H264.h2.disc := by
-    simp [OMA.S_mo_264550.BQF.disc, H264.h1, H264.h2]
-  have hF : OMA.S_mo_264550.GL2Equiv (OMA.S_mo_264550.compose H264.h1 H264.u1 H264.v1)
-      (OMA.S_mo_264550.compose H264.h2 H264.u2 H264.v2) := by
+  have hd : h1.disc = h2.disc := by
+    simp [OMA.S_mo_264550.BQF.disc, h1, h2]
+  have hF : OMA.S_mo_264550.GL2Equiv (OMA.S_mo_264550.compose h1 u1 v1)
+      (OMA.S_mo_264550.compose h2 u2 v2) := by
     refine ⟨1, 0, 0, 1, Or.inl (by norm_num), ?_⟩
     intro x y
-    simp only [OMA.S_mo_264550.compose, OMA.S_mo_264550.BQF.eval, H264.h1, H264.h2, H264.u1,
-      H264.v1, H264.u2, H264.v2]
+    simp only [OMA.S_mo_264550.compose, OMA.S_mo_264550.BQF.eval, h1, h2, u1,
+      v1, u2, v2]
     ring
-  obtain ⟨t1, t2, t3, t4, -, hT⟩ := h H264.h1 H264.h2 H264.u1 H264.v1 H264.u2 H264.v2 hd hF
-    (by simp [OMA.S_mo_264550.Proportional, H264.u1, H264.v1])
-    (by simp [OMA.S_mo_264550.Proportional, H264.u1, H264.u2])
-    (by simp [OMA.S_mo_264550.Proportional, H264.u1, H264.v2])
-    (by simp [OMA.S_mo_264550.Proportional, H264.v1, H264.u2])
-    (by simp [OMA.S_mo_264550.Proportional, H264.v1, H264.v2])
-    (by simp [OMA.S_mo_264550.Proportional, H264.u2, H264.v2])
+  obtain ⟨t1, t2, t3, t4, -, hT⟩ := h h1 h2 u1 v1 u2 v2 hd hF
+    (by simp [OMA.S_mo_264550.Proportional, u1, v1])
+    (by simp [OMA.S_mo_264550.Proportional, u1, u2])
+    (by simp [OMA.S_mo_264550.Proportional, u1, v2])
+    (by simp [OMA.S_mo_264550.Proportional, v1, u2])
+    (by simp [OMA.S_mo_264550.Proportional, v1, v2])
+    (by simp [OMA.S_mo_264550.Proportional, u2, v2])
   have h10 := hT 1 0
-  have : H264.h2.eval 1 0 = 3 := by simp [OMA.S_mo_264550.BQF.eval, H264.h2]
-  exact H264.h1_ne_three _ _ (h10.trans this)
+  have : h2.eval 1 0 = 3 := by simp [OMA.S_mo_264550.BQF.eval, h2]
+  exact h1_ne_three _ _ (h10.trans this)

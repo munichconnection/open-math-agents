@@ -148,26 +148,6 @@ theorem conjecture : ∀ n : ℕ, 1 ≤ n → (2 * n : ℤ) + 1 - a n ∈ ({0, 1
   push_cast
   omega
 
-/-- Control: a(k) = m + 1 when position m + 1 holds a 0 of the third iterate (34 letters). -/
-theorem a_eq (k m : ℕ) (hm : m + 1 ≤ (iter 3).length)
-    (h1 : ((iter 3).take m).count 0 + 1 = k) (h2 : (iter 3).getD m 0 = 0) : a k = m + 1 := by
-  have hp : 1 ≤ m + 1 ∧ A285345 (m + 1) = 0 := by
-    refine ⟨by omega, ?_⟩
-    rw [agree 3 (m + 1) (by omega) hm, Nat.add_sub_cancel]
-    exact h2
-  have hc := count_eq 3 m (by omega)
-  unfold a
-  rw [← h1, Nat.add_sub_cancel, ← hc]
-  exact Nat.nth_count hp
-
-/-- Controls: a(1..8) = 3, 4, 7, 8, 10, 12, 15, 16, the entry's data. -/
-example : a 1 = 3 ∧ a 2 = 4 ∧ a 3 = 7 ∧ a 4 = 8 ∧ a 5 = 10 ∧ a 6 = 12 ∧ a 7 = 15 ∧ a 8 = 16 :=
-  ⟨a_eq 1 2 (by decide) (by decide) (by decide), a_eq 2 3 (by decide) (by decide) (by decide),
-    a_eq 3 6 (by decide) (by decide) (by decide), a_eq 4 7 (by decide) (by decide) (by decide),
-    a_eq 5 9 (by decide) (by decide) (by decide), a_eq 6 11 (by decide) (by decide) (by decide),
-    a_eq 7 14 (by decide) (by decide) (by decide),
-    a_eq 8 15 (by decide) (by decide) (by decide)⟩
-
 end OMA.S_oeis_a285346
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a285346.main :=

@@ -18,14 +18,14 @@ open MonochromaticQuantumGraph in
 open scoped NNReal in
 theorem OMA.solution : type_of% @MonochromaticQuantumGraph.eqSystem4_no_solution_nnreal_ge4 := by
   intro D hD ⟨W, hW⟩
-  have h1 := fun c d : Fin D => hW ![c, c, d, d]
-  have h2 := fun c d : Fin D => hW ![c, d, c, d]
-  have h3 := fun c d : Fin D => hW ![c, d, d, c]
-  have h4 := fun c : Fin D => hW fun _ => c
-  simp [pmSumN, pmSumList, pmSumListAux, vertices, List.erase, allEqual, allEqualList] at h1 h2 h3 h4
   obtain ⟨c, d, hcd, hf⟩ := Fintype.exists_ne_map_eq_of_card_lt
     (fun c : Fin D => if W (mkEdge 0 1 c c) * W (mkEdge 2 3 c c) ≠ 0 then (0 : Fin 3) else
       if W (mkEdge 0 2 c c) * W (mkEdge 1 3 c c) ≠ 0 then 1 else 2) (by simp; omega)
-  have := h1 c d; have := h2 c d; have := h3 c d; have := h4 c; have := h4 d
-  simp [hcd, hcd.symm] at *
+  have h1 := hW ![c, c, d, d]
+  have h2 := hW ![c, d, c, d]
+  have h3 := hW ![c, d, d, c]
+  have h4 := hW fun _ => c
+  have h5 := hW fun _ => d
+  simp [pmSumN, pmSumList, pmSumListAux, vertices, List.erase, allEqual, allEqualList,
+    hcd, hcd.symm] at h1 h2 h3 h4 h5
   grind

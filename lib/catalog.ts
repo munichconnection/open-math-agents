@@ -3,6 +3,7 @@ import PLACEHOLDERS from "@/data/placeholders.json";
 import THIRD_PARTY from "@/content/prizes.json";
 import cardsRaw from "@/data/gen/cards.json";
 import overridesRaw from "@/data/status_overrides.json";
+import variantStatesRaw from "@/data/gen/variant_states.json";
 import { outcomeOf } from "@/lib/outcome";
 import { catalogSearch, problemDetail, problemDetails, excerpts } from "@/lib/d1";
 
@@ -181,6 +182,11 @@ export function resolveId(raw: string): string | null {
   }
   return under[0] ?? null;
 }
+
+const VARIANT_STATES = new Map(Object.entries(variantStatesRaw as unknown as Record<string, string>));
+/** The erdosproblems.com state of a variant (".variants." id), from memory (scripts/build_data.mjs writes it): the same
+ * value as getFull(id).erdosState, without a D1 read. Null for other problems and variants with no state. */
+export const variantState = (id: string): string | null => VARIANT_STATES.get(id) ?? null;
 
 /** The problem with its statement, Lean source and references (one D1 read). */
 export async function getFull(id: string): Promise<FullProblem | undefined> {

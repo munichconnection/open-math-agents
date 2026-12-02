@@ -10,7 +10,7 @@ theorem L' (n : ℕ) (x y : Fin (n + 2) → Fin 5) (h : secondDiff n x = secondD
     have := L' n x y h (m + 1) (by omega)
     have := congrFun h ⟨m, by omega⟩
     simp [secondDiff] at *
-    linarith
+    grind
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a228214.main := by
   intro n hn
@@ -34,7 +34,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a228214.main := by
   obtain ⟨i, -, hm⟩ := exists_min_image univ (fun i => (x i).val) univ_nonempty
   refine mem_image.2 ⟨fun k => ⟨(x k).1 - (x i).1, by omega⟩, by simp; exact ⟨i, Nat.sub_self _⟩, funext fun k => ?_⟩
   simp only [secondDiff]
-  have := hm ⟨k, by omega⟩ (mem_univ _)
-  have := hm ⟨k + 1, by omega⟩ (mem_univ _)
-  have := hm ⟨k + 2, by omega⟩ (mem_univ _)
-  omega
+  grind

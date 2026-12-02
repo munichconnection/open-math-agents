@@ -5,12 +5,12 @@ import Mathlib
 -- Take f_0 = 1 and f_j = (X - 1)(X - 2) for j ≥ 1. Every f_j takes the same value at 1 and
 -- at 2, so all P_m agree on the tuples (1) and (2), which are not permutations of each other.
 
-open OMA.S_mo_138010
+open OMA.S_mo_138010 Polynomial
 
 namespace OMA.P_mo_138010
 
 noncomputable def g (j : ℕ) : Polynomial ℤ :=
-  if j = 0 then 1 else (Polynomial.X - Polynomial.C 1) * (Polynomial.X - Polynomial.C 2)
+  if j = 0 then 1 else (X - C 1) * (X - C 2)
 
 lemma g_eval (j : ℕ) : (g j).eval (1 : ℤ) = (g j).eval (2 : ℤ) := by
   unfold g
@@ -19,7 +19,7 @@ lemma g_eval (j : ℕ) : (g j).eval (1 : ℤ) = (g j).eval (2 : ℤ) := by
 lemma g_deg : 0 < (g 1).natDegree := by
   unfold g
   rw [if_neg (by norm_num)]
-  have h : ((Polynomial.X - Polynomial.C 1) * (Polynomial.X - Polynomial.C 2) :
+  have h : ((X - C 1) * (X - C 2) :
       Polynomial ℤ).natDegree = 2 := by
     rw [Polynomial.natDegree_mul (Polynomial.X_sub_C_ne_zero (1 : ℤ))
       (Polynomial.X_sub_C_ne_zero (2 : ℤ))]

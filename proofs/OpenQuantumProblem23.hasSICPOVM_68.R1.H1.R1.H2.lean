@@ -176,9 +176,6 @@ structure IsMetricGaussian (q : A → ℂ) : Prop where
   nondegenerate : ∀ x, (∀ y, metricPairing q x y = 1) → x = 0
 
 /- The ℂˣ-valued version of the same Gaussian, with no extra data. -/
-def gaussianUnits {q : A → ℂ} (hq : IsMetricGaussian q) (x : A) : ℂˣ :=
-  Units.mk0 (q x) (hq.nonzero x)
-
 theorem metric_zero {q : A → ℂ} (hq : IsMetricGaussian q) : q 0 = 1 := by
   have hp := hq.add_right 0 0 0
   simp only [add_zero] at hp
@@ -592,11 +589,6 @@ variable {A : Type*} [AddCommGroup A] [Fintype A]
 local instance finiteQDCoreDecidableEq : DecidableEq A := Classical.decEq A
 
 omit [Fintype A] in
-theorem core_pairing_ne_zero {q : A → ℂ} (hq : IsMetricGaussian q) (x y : A) :
-    metricPairing q x y ≠ 0 :=
-  div_ne_zero (hq.nonzero _) (mul_ne_zero (hq.nonzero _) (hq.nonzero _))
-
-omit [Fintype A] in
 @[simp] theorem core_pairing_zero_left {q : A → ℂ} (hq : IsMetricGaussian q) (y : A) :
     metricPairing q 0 y = 1 := by
   simp [metricPairing, metric_zero hq, hq.nonzero y]
@@ -622,16 +614,6 @@ omit [Fintype A] in
 theorem core_pairing_neg_neg {q : A → ℂ} (hq : IsMetricGaussian q) (x y : A) :
     metricPairing q (-x) (-y) = metricPairing q x y := by
   rw [core_pairing_neg_left hq, core_pairing_neg_right hq, inv_inv]
-
-omit [Fintype A] in
-theorem core_pairing_sub_left {q : A → ℂ} (hq : IsMetricGaussian q) (x y z : A) :
-    metricPairing q (x - y) z = metricPairing q x z / metricPairing q y z := by
-  rw [sub_eq_add_neg, hq.add_left, core_pairing_neg_left hq, div_eq_mul_inv]
-
-omit [Fintype A] in
-theorem core_pairing_sub_right {q : A → ℂ} (hq : IsMetricGaussian q) (x y z : A) :
-    metricPairing q x (y - z) = metricPairing q x y / metricPairing q x z := by
-  rw [sub_eq_add_neg, hq.add_right, core_pairing_neg_right hq, div_eq_mul_inv]
 
 omit [Fintype A] in
 theorem core_gaussian_add {q : A → ℂ} (hq : IsMetricGaussian q) (x y : A) :
@@ -687,21 +669,11 @@ theorem core_normalizedSum_translate (f : A → ℂ) (a : A) :
   congr 1
   exact Fintype.sum_equiv (Equiv.addRight a) _ _ (fun _ => rfl)
 
-theorem core_normalizedSum_neg (f : A → ℂ) :
-    normalizedSum (fun x => f (-x)) = normalizedSum f := by
-  unfold normalizedSum
-  congr 1
-  exact Fintype.sum_equiv (Equiv.neg A) _ _ (fun _ => rfl)
-
 theorem core_normalizedSum_sub (f : A → ℂ) (a : A) :
     normalizedSum (fun x => f (a - x)) = normalizedSum f := by
   unfold normalizedSum
   congr 1
   exact Fintype.sum_equiv (Equiv.subLeft a) _ _ (fun _ => rfl)
-
-theorem core_fourier_zero {q : A → ℂ} (hq : IsMetricGaussian q) (f : A → ℂ) :
-    fourier q f 0 = normalizedSum f := by
-  simp [fourier, core_pairing_zero_right hq]
 
 theorem core_character_normalizedSum {q : A → ℂ} (hq : IsMetricGaussian q) (w : A) :
     normalizedSum (fun y => metricPairing q y (-w)) =
@@ -1284,24 +1256,6 @@ theorem fqd_reflection_all {q E : A → ℂ} (hq : IsMetricGaussian q)
   simpa only [neg_div, div_self hF, sub_neg_eq_add, add_comm] using hr
 
 /- A zero-inclusive inverse formula used to derive (36) from (33). -/
-theorem fqd_inverse_reflection {q E : A → ℂ} (hq : IsMetricGaussian q)
-    (hcard : 4 < Fintype.card A) (hE : IsFiniteQuantumDilogarithm q E) (u : A) :
-    (q u * E (-u))⁻¹ = E u - sqrtCard A * (if u = 0 then 1 else 0) := by
-  by_cases hu : u = 0
-  · subst u
-    have he := fqd_everywhere_ne_zero hq hE 0
-    have hr := fqd_origin_quadratic hq hcard hE
-    simp only [neg_zero, metric_zero hq, one_mul, ite_true, mul_one]
-    apply inv_eq_of_mul_eq_one_right
-    linear_combination hr
-  · have hr := fqd_reflection hq hcard hE u hu
-    simp only [if_neg hu, mul_zero, sub_zero]
-    apply inv_eq_of_mul_eq_one_right
-    calc
-      (q u * E (-u)) * E u = q u * (E u * E (-u)) := by ring
-      _ = 1 := by rw [hr, mul_inv_cancel₀ (hq.nonzero u)]
-
-/- [RW26, (36)], including the value at (0,0). -/
 theorem fqd_pentagon36 {q E : A → ℂ} (hq : IsMetricGaussian q)
     (hcard : 4 < Fintype.card A) (hE : IsFiniteQuantumDilogarithm q E) (x y : A) :
     normalizedSum (fun t => E t * q t * E (x - t) * metricPairing q t y) =
@@ -1442,12 +1396,6 @@ omit [Fact (4 ≤ M)] in
 private theorem coordinate_add (a b c d : ℤ) :
     coordinate M a b + coordinate M c d = coordinate M (a + c) (b + d) := by
   simp only [coordinate, Prod.ext_iff, Prod.fst_add, Prod.snd_add]
-  constructor <;> push_cast <;> ring
-
-omit [Fact (4 ≤ M)] in
-private theorem coordinate_sub (a b c d : ℤ) :
-    coordinate M a b - coordinate M c d = coordinate M (a - c) (b - d) := by
-  simp only [coordinate, Prod.ext_iff, Prod.fst_sub, Prod.snd_sub]
   constructor <;> push_cast <;> ring
 
 private theorem hcoℤ : ((cofactor M : ℤ)) = ((M : ℤ)) - 3 :=
@@ -1802,12 +1750,6 @@ def gaussianLift (M : ℕ) (x y : ℤ) : ℂ :=
 def gaussian (M : ℕ) (g : G M) : ℂ := gaussianLift M g.1.val g.2.val
 
 /- The displayed bicharacter formula, on integer Smith lifts. -/
-def pairingLift (M : ℕ) (x y z w : ℤ) : ℂ :=
-  L2a.e (longModulus M)
-    ((cofactor M : ℤ) * (2 * x * z + x * w + y * z) + ((M : ℤ) - 2) * y * w)
-
-/- ### Generic helper lemmas about `L2a.e` and parity -/
-
 private theorem e_ne_zero (N : ℕ) (t : ℤ) : L2a.e N t ≠ 0 := by
   rw [L2a.e_eq_omega_zpow]
   exact zpow_ne_zero _ (omega_ne_zero N)
@@ -1833,60 +1775,19 @@ private theorem e_mod_cast (c M N : ℕ) (hc : c ≠ 0) (hM : M ≠ 0) (hN : N =
   apply congrArg Complex.exp
   field_simp
 
-private theorem e_two_eq_neg_one (t : ℤ) : L2a.e 2 t = (-1 : ℂ) ^ t := by
-  have h2 : omega 2 = -1 := by
-    rw [omega]
-    have h : (2 * Real.pi * Complex.I / (2 : ℕ) : ℂ) = Real.pi * Complex.I := by
-      push_cast
-      field_simp
-    rw [h, Complex.exp_mul_I]
-    norm_num
-  rw [L2a.e_eq_omega_zpow, h2]
-
 private theorem e_pow (N : ℕ) (t : ℤ) : ∀ k : ℕ, L2a.e N (k * t) = (L2a.e N t) ^ k
   | 0 => by simp [L2a.e]
   | k + 1 => by
     push_cast
     rw [add_mul, one_mul, ← L2a.e_mul, e_pow N t k, pow_succ]
 
-private theorem two_dvd_sq_sub_self (t : ℤ) : (2 : ℤ) ∣ t ^ 2 - t := by
-  rcases Int.even_or_odd t with ⟨k, hk⟩ | ⟨k, hk⟩
-  · refine ⟨2 * k ^ 2 - k, ?_⟩
-    subst hk
-    ring
-  · refine ⟨2 * k ^ 2 + k, ?_⟩
-    subst hk
-    ring
-
-private theorem two_dvd_mul_consec (t : ℤ) : (2 : ℤ) ∣ t * (t + 1) := by
-  have h := two_dvd_sq_sub_self (t + 1)
-  have hid : (t + 1) ^ 2 - (t + 1) = t * (t + 1) := by ring
-  rwa [hid] at h
-
-/- The quadratic coefficient in the §4.4 formula is always odd. -/
-private theorem exists_half_odd (t : ℤ) : ∃ p : ℤ, t ^ 2 - 3 * t + 3 = 2 * p + 1 := by
-  rcases Int.even_or_odd t with ⟨k, hk⟩ | ⟨k, hk⟩
-  · exact ⟨2 * k ^ 2 - 3 * k + 1, by subst hk; ring⟩
-  · exact ⟨2 * k ^ 2 - k, by subst hk; ring⟩
-
-/- The quadratic coefficient in the ι formula is always even. -/
 private theorem exists_half_even (t : ℤ) : ∃ p : ℤ, t ^ 2 - 5 * t + 8 = 2 * p := by
   rcases Int.even_or_odd t with ⟨k, hk⟩ | ⟨k, hk⟩
   · exact ⟨2 * k ^ 2 - 5 * k + 4, by subst hk; ring⟩
   · exact ⟨2 * k ^ 2 - 3 * k + 2, by subst hk; ring⟩
 
 /- Powers of a single `e`-phase divide. -/
-private theorem e_div (N : ℕ) (u v p q : ℤ) :
-    L2a.e N u * L2a.e N v / (L2a.e N p * L2a.e N q) = L2a.e N (u + v - p - q) := by
-  rw [div_eq_mul_inv, mul_inv, L2a.e_inv, L2a.e_inv]
-  simp only [L2a.e_mul]
-  congr 1
-  ring
-
 variable (M : ℕ) [Fact (4 ≤ M)]
-
-/- ### Cast bookkeeping for the Smith coordinates -/
-
 private theorem cofactor_cast : ((cofactor M : ℕ) : ℤ) = (M : ℤ) - 3 := by
   have h4 : 4 ≤ M := Fact.out
   rw [Nat.cast_sub (by omega : (3 : ℕ) ≤ M)]
@@ -1911,11 +1812,6 @@ private theorem e_to_2n (s : ℤ) :
     (by rw [show longModulus M = cofactor M * M from Nat.mul_comm M (cofactor M)]; ring) s
 
 /- The sign hidden in a half-period: `(-1) ^ t = e_{2n} (n * t)`. -/
-private theorem neg_one_eq (t : ℤ) :
-    (-1 : ℂ) ^ t = L2a.e (2 * longModulus M) ((longModulus M : ℤ) * t) := by
-  rw [← e_two_eq_neg_one, e_mod_cast (longModulus M) 2 (2 * longModulus M) (longModulus_ne M)
-    two_ne_zero (by ring)]
-
 theorem longModulus_even : Even (longModulus M) := by
   have h4 : 4 ≤ M := Fact.out
   rcases Nat.even_or_odd M with ⟨k, hk⟩ | ⟨k, hk⟩
@@ -1979,19 +1875,6 @@ private theorem gaussian_cast_eq (x y : ℤ) :
   rw [L2a.e_eq_of_dvd hd1, L2a.e_eq_of_dvd hd2]
   rfl
 
-theorem gaussianLift_periodic (x y a b : ℤ) :
-    gaussianLift M (x + (M : ℤ) * a) (y + (longModulus M : ℤ) * b) =
-      gaussianLift M x y := by
-  have h1 : (((x + (M : ℤ) * a : ℤ)) : ZMod M) = ((x : ZMod M)) := by
-    rw [ZMod.intCast_eq_intCast_iff_dvd_sub]
-    exact ⟨-a, by ring⟩
-  have h2 : (((y + (longModulus M : ℤ) * b : ℤ)) : ZMod (longModulus M)) =
-      ((y : ZMod (longModulus M))) := by
-    rw [ZMod.intCast_eq_intCast_iff_dvd_sub]
-    exact ⟨-b, by ring⟩
-  rw [← gaussian_cast_eq, ← gaussian_cast_eq, h1, h2, gaussian_cast_eq]
-
-/- Any group element is its own canonical lift of the Smith coordinates. -/
 private theorem G_eq_val_cast (g : G M) :
     g = (((g.1.val : ℤ) : ZMod M), ((g.2.val : ℤ) : ZMod (longModulus M))) := by
   refine Prod.ext ?_ ?_
@@ -2035,11 +1918,6 @@ private theorem cast_pair_add (x y z w : ℤ) :
   · simp
 
 /- Down to the long modulus: `e_M s = e_n (m s)`. -/
-private theorem e_to_n (s : ℤ) :
-    L2a.e M s = L2a.e (longModulus M) ((cofactor M : ℤ) * s) :=
-  e_mod_cast (cofactor M) M (longModulus M) (cofactor_ne M) (M_ne M)
-    (Nat.mul_comm M (cofactor M)) s
-
 private theorem e_n_to_2n (s : ℤ) :
     L2a.e (longModulus M) s = L2a.e (2 * longModulus M) (2 * s) :=
   e_mod_cast 2 (longModulus M) (2 * longModulus M) two_ne_zero (longModulus_ne M) rfl s
@@ -2076,14 +1954,6 @@ private theorem metricPairing_lift (x y z w : ℤ) :
   refine L2a.e_eq_of_dvd ⟨y * w, ?_⟩
   rw [cofactor_cast M, two_longModulus_cast, longModulus_cast]
   ring
-
-theorem concrete_pairing_formula (g h : G M) :
-    metricPairing (gaussian M) g h =
-      pairingLift M g.1.val g.2.val h.1.val h.2.val := by
-  have key := metricPairing_lift M g.1.val g.2.val h.1.val h.2.val
-  rw [← G_eq_val_cast M g, ← G_eq_val_cast M h] at key
-  exact key
-
 
 theorem concrete_isMetricGaussian : IsMetricGaussian (gaussian M) := by
   refine ⟨gaussian_ne_zero M, gaussian_even M, ?_, ?_, ?_⟩
@@ -2143,34 +2013,6 @@ theorem concrete_isMetricGaussian : IsMetricGaussian (gaussian M) := by
     exact Prod.ext ((ZMod.val_eq_zero _).1 (by exact_mod_cast hX0))
       ((ZMod.val_eq_zero _).1 (by exact_mod_cast hY0))
 
-theorem epsilonAut_preserves_gaussian (g : G M) :
-    gaussian M (epsilonAut M g) = gaussian M g := by
-  show gaussian M (coordinate M (((g.1.val : ℕ) : ℤ) + ((g.2.val : ℕ) : ℤ))
-      ((cofactor M : ℤ) * ((g.1.val : ℕ) : ℤ) + ((M : ℤ) - 2) * ((g.2.val : ℕ) : ℤ))) =
-    gaussian M g
-  simp only [coordinate]
-  rw [gaussian_cast_eq]
-  show L2a.e M ((((g.1.val : ℕ) : ℤ) + ((g.2.val : ℕ) : ℤ)) ^ 2 +
-      (((g.1.val : ℕ) : ℤ) + ((g.2.val : ℕ) : ℤ)) *
-        ((cofactor M : ℤ) * ((g.1.val : ℕ) : ℤ) + ((M : ℤ) - 2) * ((g.2.val : ℕ) : ℤ))) *
-      L2a.e (2 * longModulus M)
-        ((((longModulus M : ℕ) : ℤ) + (M : ℤ) - 2) *
-          ((cofactor M : ℤ) * ((g.1.val : ℕ) : ℤ) +
-            ((M : ℤ) - 2) * ((g.2.val : ℕ) : ℤ)) ^ 2) =
-    L2a.e M (((g.1.val : ℕ) : ℤ) ^ 2 + ((g.1.val : ℕ) : ℤ) * ((g.2.val : ℕ) : ℤ)) *
-      L2a.e (2 * longModulus M)
-        ((((longModulus M : ℕ) : ℤ) + (M : ℤ) - 2) * ((g.2.val : ℕ) : ℤ) ^ 2)
-  rw [e_to_2n M, e_to_2n M, L2a.e_mul, L2a.e_mul]
-  obtain ⟨p1, hp1⟩ := two_dvd_mul_consec (((M : ℤ) - 3))
-  obtain ⟨p2, hp2⟩ := two_dvd_mul_consec (((M : ℤ) - 2))
-  refine L2a.e_eq_of_dvd ⟨p1 * ((g.1.val : ℕ) : ℤ) ^ 2 +
-      ((M : ℤ) - 2) * ((M : ℤ) - 2) * ((g.1.val : ℕ) : ℤ) * ((g.2.val : ℕ) : ℤ) +
-      p2 * ((g.2.val : ℕ) : ℤ) ^ 2, ?_⟩
-  rw [two_longModulus_cast, longModulus_cast, cofactor_cast]
-  linear_combination ((M : ℤ) * ((M : ℤ) - 3)) *
-    (hp1 * ((g.1.val : ℕ) : ℤ) ^ 2 + hp2 * ((g.2.val : ℕ) : ℤ) ^ 2)
-
-/- Exact agreement with L2a's e_M(i²−ij+j²), with its positive sign. -/
 theorem gaussian_iota (h : L2a.Index M) :
     gaussian M (iota M h) = L2a.gaussian M h := by
   show gaussian M (coordinate M (2 * ((h.2.val : ℕ) : ℤ) - ((h.1.val : ℕ) : ℤ))
@@ -2192,23 +2034,6 @@ theorem gaussian_iota (h : L2a.Index M) :
   rw [two_longModulus_cast, longModulus_cast, cofactor_cast]
   linear_combination ((M : ℤ) * ((M : ℤ) - 3)) * (((h.2.val : ℕ) : ℤ) ^ 2) * hp
 
-
-theorem pairing_mixed (g : G M) (h : L2a.Index M) :
-    metricPairing (gaussian M) g (iota M h) =
-      L2a.e M ((g.1.val : ℤ) * ((h.2.val : ℤ) - 2 * h.1.val) -
-        (g.2.val : ℤ) * h.1.val) := by
-  have hiota : iota M h = coordinate M (2 * ((h.2.val : ℕ) : ℤ) - ((h.1.val : ℕ) : ℤ))
-      ((cofactor M : ℤ) * ((h.2.val : ℕ) : ℤ)) := rfl
-  rw [hiota]
-  simp only [coordinate]
-  nth_rw 1 [G_eq_val_cast M g]
-  rw [metricPairing_lift M ((g.1.val : ℕ) : ℤ) ((g.2.val : ℕ) : ℤ)
-      (2 * ((h.2.val : ℕ) : ℤ) - ((h.1.val : ℕ) : ℤ))
-      ((cofactor M : ℤ) * ((h.2.val : ℕ) : ℤ)), e_n_to_2n M, e_to_2n M]
-  refine L2a.e_eq_of_dvd ⟨((h.2.val : ℕ) : ℤ) *
-      (((g.1.val : ℕ) : ℤ) + ((g.2.val : ℕ) : ℤ)), ?_⟩
-  rw [two_longModulus_cast, longModulus_cast, cofactor_cast]
-  ring
 
 theorem pairing_witnessW (h k : L2a.Index M) :
     metricPairing (gaussian M) (witnessW M h) (iota M k) =
@@ -2257,86 +2082,6 @@ theorem pairing_annihilatorGenerator (j : ℤ) (g : G M) :
   ring
 
 /- If `c` divides both the modulus and `x`, it divides the reduced value of `x`. -/
-private theorem dvd_val_cast {N : ℕ} [NeZero N] (x c : ℤ) (hcN : c ∣ ((N : ℕ) : ℤ))
-    (hcx : c ∣ x) : c ∣ ((((x : ZMod N).val : ℕ) : ℤ)) := by
-  have hv : ((((x : ZMod N).val : ℕ) : ℤ)) = x % ((N : ℕ) : ℤ) := ZMod.val_intCast x
-  obtain ⟨k, hk⟩ := hcx
-  obtain ⟨l, hl⟩ := hcN
-  rw [hv]
-  refine ⟨k - (x / ((N : ℕ) : ℤ)) * l, ?_⟩
-  linear_combination Int.mul_ediv_add_emod x ((N : ℕ) : ℤ) + hk - (x / ((N : ℕ) : ℤ)) * hl
-
-/- The annihilator of H is cyclic even when the pairing on H is degenerate. -/
-theorem orthogonal_iota :
-    {g : G M | ∀ h : L2a.Index M, metricPairing (gaussian M) g (iota M h) = 1} =
-      (AddSubgroup.zmultiples (annihilatorGenerator M) : Set (G M)) := by
-  have hgen : annihilatorGenerator M = coordinate M 0 (-(M : ℤ)) := rfl
-  ext g
-  simp only [SetLike.mem_coe]
-  refine ⟨fun hg => ?_, fun hmem h => ?_⟩
-  · have h4 : 4 ≤ M := Fact.out
-    have : Fact (1 < M) := ⟨by have := Fact.out (p := 4 ≤ M); omega⟩
-    have hv2 : (((((0 : ZMod M), (1 : ZMod M)) : L2a.Index M).2.val : ℕ) : ℤ) = 1 := by
-      show (((1 : ZMod M).val : ℕ) : ℤ) = 1
-      exact_mod_cast ZMod.val_one M
-    have hv1 : (((((0 : ZMod M), (1 : ZMod M)) : L2a.Index M).1.val : ℕ) : ℤ) = 0 := by
-      show (((0 : ZMod M).val : ℕ) : ℤ) = 0
-      simp
-    have hA := hg (((0 : ZMod M), (1 : ZMod M)) : L2a.Index M)
-    rw [pairing_mixed M g, hv2, hv1] at hA
-    obtain ⟨k1, hk1⟩ := (e_eq_one_iff_dvd (M_ne M) _).1 hA
-    ring_nf at hk1
-    have hX0 : ((g.1.val : ℕ) : ℤ) = 0 := by
-      have hlt : ((g.1.val : ℕ) : ℤ) < ((M : ℕ) : ℤ) := by
-        exact_mod_cast ZMod.val_lt g.1
-      have hge : (0 : ℤ) ≤ ((g.1.val : ℕ) : ℤ) := by exact_mod_cast Nat.zero_le _
-      have hMpos : (0 : ℤ) < ((M : ℕ) : ℤ) := by omega
-      have hk10 : k1 = 0 := by
-        rcases lt_trichotomy k1 0 with hk | hk | hk
-        · have hneg : ((M : ℕ) : ℤ) * k1 < 0 := mul_neg_of_pos_of_neg hMpos hk
-          omega
-        · exact hk
-        · have hle : ((M : ℕ) : ℤ) ≤ ((M : ℕ) : ℤ) * k1 := by
-            nlinarith
-          omega
-      rw [hk10, mul_zero] at hk1
-      omega
-    have hv2' : (((((1 : ZMod M), (0 : ZMod M)) : L2a.Index M).2.val : ℕ) : ℤ) = 0 := by
-      show (((0 : ZMod M).val : ℕ) : ℤ) = 0
-      simp
-    have hv1' : (((((1 : ZMod M), (0 : ZMod M)) : L2a.Index M).1.val : ℕ) : ℤ) = 1 := by
-      show (((1 : ZMod M).val : ℕ) : ℤ) = 1
-      exact_mod_cast ZMod.val_one M
-    have hB := hg (((1 : ZMod M), (0 : ZMod M)) : L2a.Index M)
-    rw [pairing_mixed M g, hv2', hv1'] at hB
-    obtain ⟨k2, hk2⟩ := (e_eq_one_iff_dvd (M_ne M) _).1 hB
-    ring_nf at hk2
-    rw [hX0] at hk2
-    ring_nf at hk2
-    obtain ⟨t, ht⟩ : ((M : ℕ) : ℤ) ∣ ((g.2.val : ℕ) : ℤ) := ⟨-k2, by linear_combination -hk2⟩
-    refine AddSubgroup.mem_zmultiples_iff.mpr ⟨-t, ?_⟩
-    have hgt : g = coordinate M 0 ((M : ℤ) * t) := by
-      rw [G_eq_val_cast M g]
-      simp only [coordinate]
-      refine Prod.ext ?_ ?_
-      · rw [hX0]
-      · rw [ht]
-    rw [hgt, hgen]
-    simp only [coordinate]
-    rw [smul_cast_pair M (-t) 0 (-(M : ℤ))]
-    refine Prod.ext ?_ ?_
-    · simp
-    · rw [Int.neg_mul_neg, Int.mul_comm t ((M : ℕ) : ℤ)]
-  · obtain ⟨z, hz⟩ := AddSubgroup.mem_zmultiples_iff.mp hmem
-    have hiota : iota M h = coordinate M (2 * ((h.2.val : ℕ) : ℤ) - ((h.1.val : ℕ) : ℤ))
-        ((cofactor M : ℤ) * ((h.2.val : ℕ) : ℤ)) := rfl
-    rw [← hz, pairing_annihilatorGenerator M z (iota M h), hiota,
-      e_eq_one_iff_dvd (cofactor_ne M)]
-    simp only [coordinate]
-    refine dvd_mul_of_dvd_right ?_ (-z)
-    exact dvd_val_cast ((cofactor M : ℤ) * ((h.2.val : ℕ) : ℤ)) ((cofactor M : ℕ) : ℤ)
-      (by refine ⟨((M : ℕ) : ℤ), ?_⟩; rw [longModulus_cast M, cofactor_cast M]; ring)
-      ⟨((h.2.val : ℕ) : ℤ), rfl⟩
 private theorem e_pow_nat {N : ℕ} (k : ℤ) (n : ℕ) :
     L2a.e N (((n : ℕ) : ℤ) * k) = (L2a.e N k) ^ n := by
   induction n with
@@ -2535,19 +2280,6 @@ def averagedFullConvolution (E : G M → ℂ) (h : L2a.Index M) : ℂ :=
     convolutionKernel M E h g * metricPairing (gaussian M) (shiftedW M h j) g) /
       ((M : ℂ) * (cofactor M : ℂ))
 
-private theorem pairing_shiftedW_iota (h k : L2a.Index M) (j : Fin (cofactor M)) :
-    metricPairing (gaussian M) (shiftedW M h j) (iota M k) =
-      metricPairing (gaussian M) (witnessW M h) (iota M k) := by
-  have hm : j.val • annihilatorGenerator M ∈
-      AddSubgroup.zmultiples (annihilatorGenerator M) := by
-    exact AddSubgroup.nsmul_mem _
-      (AddSubgroup.mem_zmultiples_iff.mpr ⟨1, by simp⟩) j.val
-  change j.val • annihilatorGenerator M ∈
-    (AddSubgroup.zmultiples (annihilatorGenerator M) : Set (G M)) at hm
-  rw [← orthogonal_iota M] at hm
-  have hp := hm k
-  rw [shiftedW, (concrete_isMetricGaussian M).add_left, hp, mul_one]
-
 private theorem sum_index_eq_fin (f : L2a.Index M → ℂ) :
     (∑ k : L2a.Index M, f k) =
       ∑ i : Fin M, ∑ j : Fin M, f ((i.val : ZMod M), (j.val : ZMod M)) := by
@@ -2594,18 +2326,6 @@ theorem subgroupConvolution_eq_L2a (E : G M → ℂ) (h : L2a.Index M) :
   ring
 
 /- First equality in (40), valid also at h=0. -/
-theorem average_over_annihilator (E : G M → ℂ) (h : L2a.Index M) :
-    subgroupConvolution M E h =
-      (∑ j : Fin (cofactor M), ∑ k : L2a.Index M,
-        convolutionKernel M E h (iota M k) *
-          metricPairing (gaussian M) (shiftedW M h j) (iota M k)) /
-            ((M : ℂ) * (cofactor M : ℂ)) := by
-  simp_rw [pairing_shiftedW_iota]
-  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  unfold subgroupConvolution
-  field_simp [cast_dimension_ne_zero M, cast_cofactor_ne_zero M]
-
-/- Second equality in (40), by the character filter for H. -/
 theorem average_extend_to_G (E : G M → ℂ) (h : L2a.Index M) :
     subgroupConvolution M E h = averagedFullConvolution M E h := by
   have hs : (∑ j : Fin (cofactor M), ∑ g : G M,
@@ -2784,10 +2504,6 @@ theorem subgroupConvolution_zero {E : G M → ℂ}
     sqrtCard_G M]
   field_simp [cast_dimension_ne_zero M]
   ring
-
-theorem restrict_origin {E : G M → ℂ} (hE : FQDInput M E) :
-    restrict M E 0 = L2a.sqrtEpsilon M ^ 3 := by
-  simpa only [restrict, Function.comp_apply, map_zero] using hE.origin
 
 theorem restrict_reflection {E : G M → ℂ} (hE : FQDInput M E)
     (h : L2a.Index M) (hh : h ≠ 0) :

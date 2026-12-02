@@ -38,6 +38,9 @@ const STUBS = {
   "@/lib/event": `export const guideFor = () => null, inEvent = () => false, isEventStep = () => false, valueOnly = () => false, routeAll = false;`,
   "@/lib/pendingprs": `export const getPending = async () => new Map(), pendingError = (id) => ({ error: "proof_pending", id });`,
   "@/lib/deskoffline": `export const countHandout = async () => {}, dbDown = () => false, DEGRADED_NEXT = {}, offlineLease = () => "x", offlineScores = async (m) => m;`,
+  // the merger's list of open pull requests (the caps): an empty fresh one unless a test sets prList
+  "@/lib/submissions": `export const getPrList = async () => globalThis.__deskStub.prList === undefined
+    ? { at: new Date().toISOString(), prs: [], queue: {} } : globalThis.__deskStub.prList;`,
 };
 registerHooks({
   resolve(specifier, context, next) {
@@ -100,4 +103,19 @@ test("a flagged problem already proved on main answers already_solved as before"
   } finally {
     state.solved = [];
   }
+});
+
+test("without a fresh list of open pull requests the desk hands out nothing (503, try again later)", async () => {
+  for (const list of [null, { at: new Date(Date.now() - 3 * 3600_000).toISOString(), prs: [], queue: {} }]) {
+    state.prList = list;
+    try {
+      const r = await ask(`problem=${OK}`);
+      assert.equal(r.status, 503);
+      assert.equal(r.body.error, "queue_state_unavailable");
+      assert.equal(r.body.lease, undefined);
+    } finally {
+      state.prList = undefined;
+    }
+  }
+  assert.equal((await ask(`problem=${OK}`)).status, 200);
 });

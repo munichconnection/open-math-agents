@@ -16,85 +16,39 @@ private lemma closed_eq_sum (k n m : ℕ) :
 private lemma choose_mul_factorial_eq (u x s : ℕ) (hsx : s ≤ x) :
     (u + x).choose (u + s) * (u + s).factorial =
       (u + x).choose u * u.factorial * x.choose s * s.factorial := by
-  have h1 : u + s ≤ u + x := Nat.add_le_add_left hsx u
-  have h2 : (u + x) - (u + s) = x - s := by omega
-  have ha : (u + x).choose (u + s) * (u + s).factorial * (x - s).factorial = (u + x).factorial := by
-    rw [← h2]
-    exact Nat.choose_mul_factorial_mul_factorial h1
-  have hb : (u + x).choose u * u.factorial * x.factorial = (u + x).factorial := by
-    rw [Nat.choose_symm_add]
-    exact Nat.add_choose_mul_factorial_mul_factorial u x
-  have hc : x.choose s * s.factorial * (x - s).factorial = x.factorial :=
-    Nat.choose_mul_factorial_mul_factorial hsx
-  have hpos : 0 < (x - s).factorial := Nat.factorial_pos (x - s)
-  apply Nat.eq_of_mul_eq_mul_right hpos
-  calc
-    (u + x).choose (u + s) * (u + s).factorial * (x - s).factorial
-      = (u + x).factorial := ha
-    _ = (u + x).choose u * u.factorial * x.factorial := hb.symm
-    _ = (u + x).choose u * u.factorial * (x.choose s * s.factorial * (x - s).factorial) := by
-          rw [hc]
-    _ = (u + x).choose u * u.factorial * x.choose s * s.factorial * (x - s).factorial := by
-          ring
+  apply Nat.cast_injective (R := ℚ)
+  push_cast
+  rw [Nat.cast_choose ℚ (show u + s ≤ u + x by omega),
+    Nat.cast_choose ℚ (show u ≤ u + x by omega),
+    Nat.cast_choose ℚ (show s ≤ x by omega),
+    show u + x - (u + s) = x - s by omega, show u + x - u = x by omega]
+  field_simp <;> ring
 
 private lemma choose_succ_mul_eq (n x s : ℕ) (hsx : s ≤ x) :
     (n + x + 1).choose n * n.factorial * x.choose s * s.factorial * (x + 1) =
       (n + x + 1).choose (n + s + 1) * (n + s + 1).factorial := by
-  have h1 : n + s + 1 ≤ n + x + 1 := by omega
-  have h2 : (n + x + 1) - (n + s + 1) = x - s := by omega
-  have ha : (n + x + 1).choose (n + s + 1) * (n + s + 1).factorial * (x - s).factorial =
-      (n + x + 1).factorial := by
-    rw [← h2]
-    exact Nat.choose_mul_factorial_mul_factorial h1
-  have hb : (n + x + 1).choose n * n.factorial * (x + 1).factorial = (n + x + 1).factorial := by
-    have h := Nat.add_choose_mul_factorial_mul_factorial n (x + 1)
-    rw [← Nat.choose_symm_add] at h
-    rwa [show n + (x + 1) = n + x + 1 by omega] at h
-  have hc : x.choose s * s.factorial * (x - s).factorial = x.factorial :=
-    Nat.choose_mul_factorial_mul_factorial hsx
-  have hpos : 0 < (x - s).factorial := Nat.factorial_pos (x - s)
-  apply Nat.eq_of_mul_eq_mul_right hpos
-  calc
-    (n + x + 1).choose n * n.factorial * x.choose s * s.factorial * (x + 1) * (x - s).factorial
-      = (n + x + 1).choose n * n.factorial * ((x + 1) * (x.choose s * s.factorial * (x - s).factorial)) := by
-          ring
-    _ = (n + x + 1).choose n * n.factorial * ((x + 1) * x.factorial) := by
-          rw [hc]
-    _ = (n + x + 1).choose n * n.factorial * (x + 1).factorial := by
-          rw [Nat.factorial_succ]
-    _ = (n + x + 1).factorial := hb
-    _ = (n + x + 1).choose (n + s + 1) * (n + s + 1).factorial * (x - s).factorial := ha.symm
+  apply Nat.cast_injective (R := ℚ)
+  push_cast
+  rw [Nat.cast_choose ℚ (show n ≤ n + x + 1 by omega),
+    Nat.cast_choose ℚ (show s ≤ x by omega),
+    Nat.cast_choose ℚ (show n + s + 1 ≤ n + x + 1 by omega),
+    show n + x + 1 - n = x + 1 by omega, show n + x + 1 - (n + s + 1) = x - s by omega]
+  rw [Nat.factorial_succ x]
+  push_cast
+  field_simp <;> ring
 
 private lemma choose_pred_mul_eq (n x s : ℕ) (hsx : s ≤ x) :
     (n + x + 1).choose n * n.factorial * x.choose s * s.factorial * (x + 1) =
       (x + 1 - s) * (n + x + 1).choose (n + s) * (n + s).factorial := by
-  have h1 : n + s ≤ n + x + 1 := by omega
-  have h2 : (n + x + 1) - (n + s) = x + 1 - s := by omega
-  have ha : (n + x + 1).choose (n + s) * (n + s).factorial * (x + 1 - s).factorial =
-      (n + x + 1).factorial := by
-    rw [← h2]
-    exact Nat.choose_mul_factorial_mul_factorial h1
-  have hfac : (x + 1 - s).factorial = (x + 1 - s) * (x - s).factorial := by
-    rw [show x + 1 - s = (x - s) + 1 by omega, Nat.factorial_succ]
-  have hb : (n + x + 1).choose n * n.factorial * (x + 1).factorial = (n + x + 1).factorial := by
-    have h := Nat.add_choose_mul_factorial_mul_factorial n (x + 1)
-    rw [← Nat.choose_symm_add] at h
-    rwa [show n + (x + 1) = n + x + 1 by omega] at h
-  have hc : x.choose s * s.factorial * (x - s).factorial = x.factorial :=
-    Nat.choose_mul_factorial_mul_factorial hsx
-  have hpos : 0 < (x - s).factorial := Nat.factorial_pos (x - s)
-  apply Nat.eq_of_mul_eq_mul_right hpos
-  calc
-    (n + x + 1).choose n * n.factorial * x.choose s * s.factorial * (x + 1) * (x - s).factorial
-      = (n + x + 1).choose n * n.factorial * ((x + 1) * (x.choose s * s.factorial * (x - s).factorial)) := by
-          ring
-    _ = (n + x + 1).choose n * n.factorial * (x + 1).factorial := by
-          rw [hc, ← Nat.factorial_succ]
-    _ = (n + x + 1).factorial := hb
-    _ = (n + x + 1).choose (n + s) * (n + s).factorial * ((x + 1 - s) * (x - s).factorial) := by
-          rw [← hfac, ha]
-    _ = (x + 1 - s) * (n + x + 1).choose (n + s) * (n + s).factorial * (x - s).factorial := by
-          ring
+  apply Nat.cast_injective (R := ℚ)
+  push_cast
+  rw [Nat.cast_choose ℚ (show n ≤ n + x + 1 by omega),
+    Nat.cast_choose ℚ (show s ≤ x by omega),
+    Nat.cast_choose ℚ (show n + s ≤ n + x + 1 by omega),
+    show n + x + 1 - n = x + 1 by omega, show n + x + 1 - (n + s) = x + 1 - s by omega]
+  rw [Nat.factorial_succ x, show x + 1 - s = (x - s) + 1 by omega, Nat.factorial_succ (x - s)]
+  push_cast
+  field_simp <;> ring
 
 private lemma sum_choose_rat (n x s : ℕ) (hsx : s ≤ x) :
     (n.factorial : ℚ) *

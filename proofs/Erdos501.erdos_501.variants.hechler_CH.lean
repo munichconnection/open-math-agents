@@ -1,6 +1,7 @@
 import FormalConjectures.ErdosProblems.«501»
 
-/-! Hechler's counterexample uses a well-order of the reals with countable initial segments. -/
+/-! Following @Genbox and Joshua Copeland, order the reals with countable initial segments.
+An infinite independent set would yield a bad sequence in the product of two well-orders. -/
 
 open Set MeasureTheory
 open scoped Cardinal ENNReal
@@ -24,15 +25,7 @@ theorem OMA.solution : type_of% @Erdos501.erdos_501.variants.hechler_CH := by
         (by simpa [α, Cardinal.mk_toType] using Cardinal.mk_Iio_lt (e x) (by simp [α])))
     change volume _ < 1
     rw [((hiio.preimage e.injective).mono fun _ h => h.1).measure_zero volume]; norm_num
-  · have hdec {x y} (hx : x ∈ X) (hy : y ∈ X) (hxy : e x < e y) : lvl y < lvl x :=
-      lt_of_not_ge fun hle => hInd hx hy (fun h => hxy.ne (congrArg e h)) ⟨hxy, hle⟩
-    obtain ⟨_, ⟨x₀, hx₀, rfl⟩, hmin⟩ := (wellFounded_lt (α := α)).has_min (e '' X) (hX.nonempty.image e)
-    have hmaps : MapsTo lvl X (Iic (lvl x₀)) := fun x hx => by
-      by_cases h : x = x₀
-      · subst x; exact Set.mem_Iic.2 le_rfl
-      · exact (hdec hx₀ hx (lt_of_le_of_ne (le_of_not_gt (hmin _ (mem_image_of_mem e hx)))
-          fun h' => h (e.injective h').symm)).le
-    have hinj : InjOn lvl X := fun x hx y hy hxy => by_contra fun hne =>
-      (lt_or_gt_of_ne fun h => hne (e.injective h)).elim
-        (fun h => (hdec hx hy h).ne hxy.symm) (fun h => (hdec hy hx h).ne hxy)
-    exact hX (Set.Finite.of_injOn hmaps hinj (Set.finite_Iic (lvl x₀)))
+  · let f := hX.natEmbedding X
+    obtain ⟨i, j, hij, hle⟩ := wellQuasiOrdered_le (fun n => (e (f n), lvl (f n)))
+    have hne : (f i : ℝ) ≠ f j := fun h => hij.ne (f.injective (Subtype.ext h))
+    exact hInd (f i).2 (f j).2 hne ⟨lt_of_le_of_ne hle.1 (e.injective.ne hne), hle.2⟩

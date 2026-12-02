@@ -139,7 +139,8 @@ published key. Online verification also shows the current review for the target 
    `OMA_VERDICT_SECRET`. `OMA_DB_SECRET` is accepted by Supabase through its SHA-256 (`api_secret_sha256`, migration 008).
 4. Every push to `main` runs `.github/workflows/deploy-cloudflare.yml` (repository secret `CLOUDFLARE_API_TOKEN`): it
    rebuilds the catalogue, re-imports D1 only when its version changed, deploys and smoke-tests the site.
-5. Nothing else to configure on GitHub: `/api/verdict` re-verifies each merged pull request with the GitHub API itself.
+5. Nothing else to configure on GitHub: the merging workflows prove themselves to `/api/verdict` with their GitHub OIDC
+   token (`lib/ghoidc.ts`). An anonymous request to `/api/verdict` records nothing (`lib/verdictcaller.ts`).
 6. Without the Supabase secrets the site still works as a catalogue and search engine; the desk answers 503.
 
 Local: `npm run build:vinext`, `npx vite preview --port 3123`, then `node scripts/seed_d1.mjs --local http://localhost:3123`.

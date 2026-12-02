@@ -18,8 +18,7 @@ lemma oma_ins {V : Type} (T : V → V → Prop) (hT : ∀ x y, x ≠ y → (T x 
     by_cases h : T a b
     · exact ⟨a :: b :: t, List.Perm.refl _, List.IsChain.cons_cons h hc, Or.inl rfl⟩
     · have hba : T b a := (hT a b hab).resolve_left h
-      have hct : t.IsChain T := (List.isChain_cons.mp hc).2
-      have hbt : ∀ y ∈ t.head?, T b y := (List.isChain_cons.mp hc).1
+      obtain ⟨hbt,hct⟩ := List.isChain_cons.mp hc
       obtain ⟨t', hp, hc', hh⟩ := ih hct (fun hm => ha (List.mem_cons_of_mem b hm))
       refine ⟨b :: t', ?_, ?_, Or.inr rfl⟩
       · exact (List.Perm.cons b hp).trans (List.Perm.swap a b t)
@@ -58,20 +57,10 @@ theorem OMA.solution : OMA.R_wp_sumner_s_conjecture_R1.H1 := by
   intro n hn T hT O _ hg
   obtain ⟨g, hg⟩ := hg
   obtain ⟨l, hl, hnd, hc⟩ := oma_path T hT.2.1 n (by simp; omega)
-  have hb : ∀ x : Fin n, (g x : ℕ) < l.length := by
-    intro x
-    have := (g x).2
-    omega
+  have hb (x : Fin n) : (g x : ℕ) < l.length := by simpa only [hl] using (g x).isLt
   refine ⟨fun x => l[(g x : ℕ)]'(hb x), ?_, ?_⟩
+  · exact fun _ _ h => g.injective (Fin.ext ((List.Nodup.getElem_inj_iff hnd).mp h))
   · intro x y hxy
-    have h := (List.Nodup.getElem_inj_iff hnd).mp hxy
-    exact g.injective (Fin.ext h)
-  · intro x y hxy
-    have e : (g y : ℕ) = g x + 1 := (hg x y).mp hxy
-    have h1 : (g x : ℕ) + 1 < l.length := by
-      have := (g y).2
-      omega
-    have h := hc.getElem (g x : ℕ) h1
-    show T l[(g x : ℕ)] l[(g y : ℕ)]
-    simp only [e]
-    exact h
+    have e := (hg x y).mp hxy
+    have h := hc.getElem (g x : ℕ) (e ▸ hb y)
+    simpa only [← e] using h

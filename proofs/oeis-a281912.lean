@@ -2,144 +2,52 @@ import OMAStatements.S_oeis_a281912
 import Mathlib
 
 namespace OMA.S_oeis_a281912
+open Finset Nat
 
-def F (n : ℕ) : ℚ := ∑ m ∈ Finset.range (n + 1), (((n + 1 - m).choose 2 : ℕ) : ℚ) / (m.factorial : ℚ)
+def kC (n : ℕ) : ℚ := ∑ p ∈ antidiagonal n, ((p.1 + 1 : ℕ) : ℚ) / p.2 !
 
-def E (n : ℕ) : ℚ := ∑ m ∈ Finset.range (n + 1), 1 / (m.factorial : ℚ)
+def kD (n : ℕ) : ℚ := ∑ p ∈ antidiagonal n, 1 / (p.2 ! : ℚ)
 
-def G (n : ℕ) : ℚ := ∑ m ∈ Finset.range n, ((n + 1 - m : ℕ) : ℚ) / (m.factorial : ℚ)
-
-theorem a_eq_F (n : ℕ) : a n = n.factorial * F n := by
-  unfold a F
+theorem kB (n : ℕ) : a n = n ! * ∑ k ∈ range (n + 1), ((k + 1).choose 2 : ℚ) / (n - k)! := by
+  rw [sum_range_succ', a, show Icc 2 (n + 1) = Ico 2 (n + 2) from rfl, sum_Ico_eq_sum_range]
   congr 1
-  have h1 : ∑ k ∈ Finset.Icc 2 (n + 1), ((k.choose 2 : ℕ) : ℚ) / ((n + 1 - k).factorial : ℚ)
-      = ∑ k ∈ Finset.range (n + 2), ((k.choose 2 : ℕ) : ℚ) / ((n + 1 - k).factorial : ℚ) := by
-    have : Finset.range (n + 2) = insert 0 (insert 1 (Finset.Icc 2 (n + 1))) := by
-      ext x; simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Icc]; omega
-    rw [this, Finset.sum_insert (by simp), Finset.sum_insert (by simp)]
-    simp
-  rw [h1, ← Finset.sum_range_reflect]
-  rw [Finset.sum_range_succ (n := n + 1)]
-  have h0 : n + 2 - 1 - (n + 1) = 0 := by omega
-  rw [h0]
-  simp only [Nat.choose_zero_succ, Nat.cast_zero, zero_div, add_zero]
-  apply Finset.sum_congr rfl
-  intro m hm
-  rw [Finset.mem_range] at hm
-  have h2 : n + 2 - 1 - m = n + 1 - m := by omega
-  rw [h2]
-  have : n + 1 - (n + 1 - m) = m := by omega
-  rw [this]
+  simp
+  refine sum_congr rfl fun k _ => ?_
+  rw [show n + 1 - (2 + k) = n - (k + 1) by omega, add_comm 2]
 
-theorem E_succ (n : ℕ) : E (n + 1) = E n + 1 / ((n + 1).factorial : ℚ) := by
-  unfold E; rw [Finset.sum_range_succ]
+theorem kE (n : ℕ) : e n = n ! * kD n := by
+  rw [e, kD, ← Nat.sum_antidiagonal_swap]
+  simp only [Prod.snd_swap]
+  rw [Nat.sum_antidiagonal_eq_sum_range_succ (fun i _ => 1 / (i ! : ℚ)), mul_sum]
+  simp [div_eq_mul_inv]
 
-theorem G_succ (n : ℕ) : G (n + 1) = G n + (E n - 1 / (n.factorial : ℚ)) + 2 / (n.factorial : ℚ) := by
-  have hE : E n - 1 / (n.factorial : ℚ) = ∑ m ∈ Finset.range n, 1 / (m.factorial : ℚ) := by
-    unfold E; rw [Finset.sum_range_succ]; ring
-  rw [hE]
-  unfold G
-  rw [Finset.sum_range_succ (n := n)]
-  have : ∀ m ∈ Finset.range n, ((n + 1 + 1 - m : ℕ) : ℚ) / (m.factorial : ℚ)
-      = ((n + 1 - m : ℕ) : ℚ) / (m.factorial : ℚ) + 1 / (m.factorial : ℚ) := by
-    intro m hm
-    rw [Finset.mem_range] at hm
-    have : n + 1 + 1 - m = (n + 1 - m) + 1 := by omega
-    rw [this]; push_cast; ring
-  rw [Finset.sum_congr rfl this, Finset.sum_add_distrib]
-  have : ((n + 1 + 1 - n : ℕ) : ℚ) = 2 := by
-    have : n + 1 + 1 - n = 2 := by omega
-    rw [this]; norm_num
-  rw [this]
-  try ring
-
-theorem G_eq (n : ℕ) : G n = n * E n := by
+theorem kF (n : ℕ) : n ! * kC n = n * (n ! * kD n) + 1 := by
   induction n with
-  | zero => simp [G, E]
+  | zero => simp [kC, kD]
   | succ n ih =>
-    rw [G_succ, ih, E_succ]
-    have : ((n + 1).factorial : ℚ) = (n + 1) * n.factorial := by
-      rw [Nat.factorial_succ]; push_cast; ring
-    have hn : (n.factorial : ℚ) ≠ 0 := by positivity
-    rw [this]
+    simp only [kC, kD, Nat.sum_antidiagonal_succ] at *
+    simp only [Nat.cast_succ, add_div, sum_add_distrib, factorial_succ] at *
     push_cast
     field_simp
-    ring
+    linear_combination (n + 1) * ih
 
-theorem F_succ (n : ℕ) : F (n + 1) = F n + (n * E n + 1 / (n.factorial : ℚ)) := by
-  rw [← G_eq]
-  unfold F G
-  rw [Finset.sum_range_succ _ (n + 1)]
-  have : ∀ m ∈ Finset.range (n + 1), (((n + 1 + 1 - m).choose 2 : ℕ) : ℚ) / (m.factorial : ℚ)
-      = (((n + 1 - m).choose 2 : ℕ) : ℚ) / (m.factorial : ℚ) + ((n + 1 - m : ℕ) : ℚ) / (m.factorial : ℚ) := by
-    intro m hm
-    rw [Finset.mem_range] at hm
-    have : n + 1 + 1 - m = (n + 1 - m) + 1 := by omega
-    rw [this, Nat.choose_succ_succ]
-    simp only [Nat.choose_one_right]
-    push_cast; ring
-  rw [Finset.sum_congr rfl this, Finset.sum_add_distrib]
-  rw [Finset.sum_range_succ (n := n) (f := fun m => ((n + 1 - m : ℕ) : ℚ) / (m.factorial : ℚ))]
-  simp
-  try ring
-
-theorem e_eq (n : ℕ) : e n = n.factorial * E n := by
-  unfold e E
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro k _
-  rw [div_eq_mul_one_div]
-
-theorem S_aux (k : ℕ) : Nat.stirlingSecond (k + 2) (k + 1) = (k + 2).choose 2 := by
-  induction k with
-  | zero => decide
-  | succ m ih =>
-    rw [Nat.stirlingSecond_succ_succ, Nat.stirlingSecond_self, ih, Nat.choose_succ_succ (m + 2) 1]
-    simp [Nat.choose_one_right]
-
-theorem S_succ (j : ℕ) : (Nat.stirlingSecond (1 + j) j : ℚ) = ((j + 1).choose 2 : ℕ) := by
-  rcases j with _ | k
-  · simp
-  · rw [show 1 + (k + 1) = k + 2 by omega, S_aux]
-
-theorem F_refl (n : ℕ) : F n = ∑ j ∈ Finset.range (n + 1), (((j + 1).choose 2 : ℕ) : ℚ) / ((n - j).factorial : ℚ) := by
-  unfold F
-  rw [← Finset.sum_range_reflect]
-  apply Finset.sum_congr rfl
-  intro m hm
-  rw [Finset.mem_range] at hm
-  have h2 : n + 1 - 1 - m = n - m := by omega
-  rw [h2]
-  have : n + 1 - (n - m) = m + 1 := by omega
-  rw [this]
-
-theorem part1 (n : ℕ) : a n = 2 * A 1 n / ((n : ℚ) + 1) := by
-  rw [a_eq_F, F_refl]
-  unfold A
-  have hf : ((1 + n).factorial : ℚ) = (n + 1) * n.factorial := by
-    rw [add_comm, Nat.factorial_succ]; push_cast; ring
-  have h2 : ((1 + 1).factorial : ℚ) = 2 := by norm_num [Nat.factorial]
-  have : ∀ j ∈ Finset.range (n + 1), ((1 + n).factorial : ℚ) * (Nat.stirlingSecond (1 + j) j : ℚ) / ((n - j).factorial : ℚ)
-      = ((1 + n).factorial : ℚ) * ((((j + 1).choose 2 : ℕ) : ℚ) / ((n - j).factorial : ℚ)) := by
-    intro j _
-    rw [S_succ, mul_div_assoc]
-  rw [Finset.sum_congr rfl this, ← Finset.mul_sum, hf, h2]
-  have hn : (n : ℚ) + 1 ≠ 0 := by positivity
+theorem part2 (n : ℕ) : a (n + 1) = (n + 1) * (a n + e (n + 1) - e n) := by
+  rw [kB, kB, kE, kE, ← Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => ((i + 1).choose 2 : ℚ) / j !), ← Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => ((i + 1).choose 2 : ℚ) / j !), Nat.sum_antidiagonal_succ]
+  have := kF n
+  simp only [kC, kD, Nat.sum_antidiagonal_succ, Nat.choose_succ_succ (_ + 1) 1, Nat.choose_one_right] at *
+  simp only [Nat.cast_add, add_div, sum_add_distrib, factorial_succ, zero_add, Nat.choose_eq_zero_of_lt one_lt_two] at *
+  push_cast at *
   field_simp
-
-theorem part2 (n : ℕ) (hn : 2 ≤ n) : a n = (n : ℚ) * (a (n - 1) + e n - e (n - 1)) := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-  simp only [Nat.add_sub_cancel]
-  rw [a_eq_F, a_eq_F, e_eq, e_eq, F_succ, E_succ]
-  have hf : ((k + 1).factorial : ℚ) = (k + 1) * k.factorial := by
-    rw [Nat.factorial_succ]; push_cast; ring
-  have hk : (k.factorial : ℚ) ≠ 0 := by positivity
-  rw [hf]
-  push_cast
-  field_simp
-  ring
+  linear_combination (n + 1) * this
 
 end OMA.S_oeis_a281912
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a281912.main := by
-  exact ⟨fun n hn => OMA.S_oeis_a281912.part1 n, fun n hn => OMA.S_oeis_a281912.part2 n hn⟩
+  refine ⟨fun n _ => ?_, fun n hn => ?_⟩
+  · rw [OMA.S_oeis_a281912.kB, OMA.S_oeis_a281912.A, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.sum_div]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [add_comm 1 n, add_comm 1 j, Nat.stirlingSecond_succ_self_left, Nat.factorial_succ n]
+    simp [Nat.factorial]
+    field_simp
+  · obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+    simpa using OMA.S_oeis_a281912.part2 k

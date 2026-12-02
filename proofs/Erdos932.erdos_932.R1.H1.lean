@@ -17,10 +17,8 @@ theorem OMA.solution : OMA.R_Erdos932_erdos_932_R1.H1 := by
     intro m hm
     simp only [Finset.mem_insert, Finset.mem_singleton] at hm
     rcases hm with rfl | rfl
-    · simp only [Finset.mem_filter, Finset.mem_Ioo]
-      exact ⟨⟨h1, by omega⟩, key _ h1 hq1⟩
-    · simp only [Finset.mem_filter, Finset.mem_Ioo]
-      exact ⟨⟨by omega, h2⟩, key _ (by omega) hq2⟩
+    · grind
+    · grind
   have hcard : ({m1, m2} : Finset ℕ).card = 2 := Finset.card_pair (by omega)
   show 2 ≤ _
   rw [← hcard]

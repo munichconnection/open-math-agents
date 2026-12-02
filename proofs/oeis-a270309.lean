@@ -1,5 +1,8 @@
 import OMAStatements.S_oeis_a270309
+-- Credit: @LordMike. Shortened from the proof by @zarnab222-dev.
 import Mathlib
+open Finset
+
 
 /-!
 # A270309: the row sums
@@ -18,72 +21,72 @@ With `6 (1^2 + ... + N^2) = N (N + 1) (2 N + 1)` this gives both formulas.
 open OMA.S_oeis_a270309
 
 theorem OMA.sq270309 (N : ℕ) :
-    6 * ∑ x ∈ Finset.Icc 1 N, x ^ 2 = N * (N + 1) * (2 * N + 1) := by
+    6 * ∑ x ∈ Icc 1 N, x ^ 2 = N * (N + 1) * (2 * N + 1) := by
   induction N with
   | zero => simp
   | succ N ih =>
-    rw [Finset.sum_Icc_succ_top (by omega), mul_add, ih]
+    rw [sum_Icc_succ_top (by omega), mul_add, ih]
     ring
 
 /-- The sum of row `n` is twice the sum of the squares `t n k ^ 2`, `k = 1, ..., n`. -/
-theorem OMA.row270309 (n : ℕ) : rowSum n = 2 * ∑ x ∈ Finset.Icc 1 n, t n x ^ 2 := by
+theorem OMA.row270309 (n : ℕ) : rowSum n = 2 * ∑ x ∈ Icc 1 n, t n x ^ 2 := by
   unfold rowSum
-  rw [← Finset.sum_filter_add_sum_filter_not (Finset.Icc 1 (2 * n)) (fun k => k ≤ n)]
-  have hA : ∑ x ∈ (Finset.Icc 1 (2 * n)).filter (fun k => k ≤ n), T n x =
-      ∑ x ∈ Finset.Icc 1 n, t n x ^ 2 := by
-    apply Finset.sum_nbij' (fun k => k) (fun k => k)
+  rw [← sum_filter_add_sum_filter_not (Icc 1 (2 * n)) (fun k => k ≤ n)]
+  have hA : ∑ x ∈ (Icc 1 (2 * n)).filter (fun k => k ≤ n), T n x =
+      ∑ x ∈ Icc 1 n, t n x ^ 2 := by
+    apply sum_nbij' (fun k => k) (fun k => k)
     · intro k hk
-      simp only [Finset.mem_filter, Finset.mem_Icc] at hk ⊢
+      simp only [mem_filter, mem_Icc] at hk ⊢
       omega
     · intro k hk
-      simp only [Finset.mem_filter, Finset.mem_Icc] at hk ⊢
+      simp only [mem_filter, mem_Icc] at hk ⊢
       omega
     · intro k _
       rfl
     · intro k _
       rfl
     · intro k hk
-      have h := (Finset.mem_filter.mp hk).2
+      have h := (mem_filter.mp hk).2
       simp only [T, if_pos h]
-  have hB : ∑ x ∈ (Finset.Icc 1 (2 * n)).filter (fun k => ¬ k ≤ n), T n x =
-      ∑ x ∈ Finset.Icc 1 n, t n x ^ 2 := by
-    apply Finset.sum_nbij' (fun k => 2 * n + 1 - k) (fun k => 2 * n + 1 - k)
+  have hB : ∑ x ∈ (Icc 1 (2 * n)).filter (fun k => ¬ k ≤ n), T n x =
+      ∑ x ∈ Icc 1 n, t n x ^ 2 := by
+    apply sum_nbij' (fun k => 2 * n + 1 - k) (fun k => 2 * n + 1 - k)
     · intro k hk
-      simp only [Finset.mem_filter, Finset.mem_Icc] at hk ⊢
+      simp only [mem_filter, mem_Icc] at hk ⊢
       omega
     · intro k hk
-      simp only [Finset.mem_filter, Finset.mem_Icc] at hk ⊢
+      simp only [mem_filter, mem_Icc] at hk ⊢
       omega
     · intro k hk
-      simp only [Finset.mem_filter, Finset.mem_Icc] at hk
+      simp only [mem_filter, mem_Icc] at hk
       omega
     · intro k hk
-      simp only [Finset.mem_Icc] at hk
+      simp only [mem_Icc] at hk
       omega
     · intro k hk
-      have h := (Finset.mem_filter.mp hk).2
+      have h := (mem_filter.mp hk).2
       simp only [T, if_neg h]
   rw [hA, hB]
   ring
 
 /-- For odd `n`, `k ↦ t n k` is an involution of `{1, ..., n}`. -/
 theorem OMA.odd270309 (n : ℕ) (hn : n % 2 = 1) :
-    ∑ x ∈ Finset.Icc 1 n, t n x ^ 2 = ∑ x ∈ Finset.Icc 1 n, x ^ 2 := by
-  apply Finset.sum_nbij' (fun k => t n k) (fun k => t n k)
+    ∑ x ∈ Icc 1 n, t n x ^ 2 = ∑ x ∈ Icc 1 n, x ^ 2 := by
+  apply sum_nbij' (fun k => t n k) (fun k => t n k)
   · intro k hk
-    simp only [Finset.mem_Icc] at hk ⊢
+    simp only [mem_Icc] at hk ⊢
     simp only [t]
     split_ifs <;> omega
   · intro k hk
-    simp only [Finset.mem_Icc] at hk ⊢
+    simp only [mem_Icc] at hk ⊢
     simp only [t]
     split_ifs <;> omega
   · intro k hk
-    simp only [Finset.mem_Icc] at hk
+    simp only [mem_Icc] at hk
     simp only [t]
     split_ifs <;> omega
   · intro k hk
-    simp only [Finset.mem_Icc] at hk
+    simp only [mem_Icc] at hk
     simp only [t]
     split_ifs <;> omega
   · intro k _
@@ -91,43 +94,43 @@ theorem OMA.odd270309 (n : ℕ) (hn : n % 2 = 1) :
 
 /-- For `n = 2 m`, the even and the odd `k` each give `1^2, ..., m^2`. -/
 theorem OMA.even270309 (m : ℕ) :
-    ∑ x ∈ Finset.Icc 1 (2 * m), t (2 * m) x ^ 2 = 2 * ∑ x ∈ Finset.Icc 1 m, x ^ 2 := by
+    ∑ x ∈ Icc 1 (2 * m), t (2 * m) x ^ 2 = 2 * ∑ x ∈ Icc 1 m, x ^ 2 := by
   have h1 : (2 * m) % 2 = 0 := by omega
-  rw [← Finset.sum_filter_add_sum_filter_not (Finset.Icc 1 (2 * m)) (fun k => k % 2 = 0)]
-  have hA : ∑ x ∈ (Finset.Icc 1 (2 * m)).filter (fun k => k % 2 = 0), t (2 * m) x ^ 2 =
-      ∑ x ∈ Finset.Icc 1 m, x ^ 2 := by
-    apply Finset.sum_nbij' (fun k => k / 2) (fun x => 2 * x)
+  rw [← sum_filter_add_sum_filter_not (Icc 1 (2 * m)) (fun k => k % 2 = 0)]
+  have hA : ∑ x ∈ (Icc 1 (2 * m)).filter (fun k => k % 2 = 0), t (2 * m) x ^ 2 =
+      ∑ x ∈ Icc 1 m, x ^ 2 := by
+    apply sum_nbij' (fun k => k / 2) (fun x => 2 * x)
     · intro k hk
-      simp only [Finset.mem_filter, Finset.mem_Icc] at hk ⊢
+      simp only [mem_filter, mem_Icc] at hk ⊢
       omega
     · intro x hx
-      simp only [Finset.mem_filter, Finset.mem_Icc] at hx ⊢
+      simp only [mem_filter, mem_Icc] at hx ⊢
       omega
     · intro k hk
-      simp only [Finset.mem_filter, Finset.mem_Icc] at hk
+      simp only [mem_filter, mem_Icc] at hk
       omega
     · intro x hx
       omega
     · intro k hk
-      have h2 := (Finset.mem_filter.mp hk).2
+      have h2 := (mem_filter.mp hk).2
       simp only [t, if_pos h1, if_pos h2]
-  have hB : ∑ x ∈ (Finset.Icc 1 (2 * m)).filter (fun k => ¬ k % 2 = 0), t (2 * m) x ^ 2 =
-      ∑ x ∈ Finset.Icc 1 m, x ^ 2 := by
-    apply Finset.sum_nbij' (fun k => m - (k - 1) / 2) (fun x => 2 * (m - x) + 1)
+  have hB : ∑ x ∈ (Icc 1 (2 * m)).filter (fun k => ¬ k % 2 = 0), t (2 * m) x ^ 2 =
+      ∑ x ∈ Icc 1 m, x ^ 2 := by
+    apply sum_nbij' (fun k => m - (k - 1) / 2) (fun x => 2 * (m - x) + 1)
     · intro k hk
-      simp only [Finset.mem_filter, Finset.mem_Icc] at hk ⊢
+      simp only [mem_filter, mem_Icc] at hk ⊢
       omega
     · intro x hx
-      simp only [Finset.mem_filter, Finset.mem_Icc] at hx ⊢
+      simp only [mem_filter, mem_Icc] at hx ⊢
       omega
     · intro k hk
-      simp only [Finset.mem_filter, Finset.mem_Icc] at hk
+      simp only [mem_filter, mem_Icc] at hk
       omega
     · intro x hx
-      simp only [Finset.mem_Icc] at hx
+      simp only [mem_Icc] at hx
       omega
     · intro k hk
-      have h2 := (Finset.mem_filter.mp hk).2
+      have h2 := (mem_filter.mp hk).2
       simp only [t, if_pos h1, if_neg h2]
       rw [Nat.mul_div_cancel_left m (by norm_num : 0 < 2)]
   rw [hA, hB]

@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a377224_R1
 import Mathlib
+-- oeis-a377224.R1.H1: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 -- Step oeis-a377224.R1.H1: hypothesis H1 of reduction oeis-a377224.R1
 -- Credit: @JamesSlash. Legendre's three-square theorem (Ankeny's proof via Dirichlet and Minkowski)
@@ -17,59 +19,6 @@ def S3 (k : ℕ) : Prop := ∃ x y z : ℕ, x ^ 2 + y ^ 2 + z ^ 2 = k
 /-- `n` is a sum of four squares, none of which is `7 ^ 2`. -/
 def Good (n : ℕ) : Prop :=
   ∃ a b c d : ℕ, a ≠ 7 ∧ b ≠ 7 ∧ c ≠ 7 ∧ d ≠ 7 ∧ a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2 = n
-
-/-- The key repair step: `1 ^ 2 + 7 ^ 2 = 5 ^ 2 + 5 ^ 2`, `1 + 7 ^ 2 + 7 ^ 2 = 3 ^ 2 + 3 ^ 2 + 9 ^ 2`
-and `1 + 3 * 7 ^ 2 = 12 ^ 2 + 2 ^ 2`. -/
-lemma good_one_add (x y z : ℕ) : Good (1 + x ^ 2 + y ^ 2 + z ^ 2) := by
-  by_cases hx : x = 7 <;> by_cases hy : y = 7 <;> by_cases hz : z = 7
-  · subst hx hy hz
-    exact ⟨12, 2, 0, 0, by decide, by decide, by decide, by decide, by norm_num⟩
-  · subst hx hy
-    exact ⟨3, 3, 9, z, by decide, by decide, by decide, hz, by ring⟩
-  · subst hx hz
-    exact ⟨3, 3, 9, y, by decide, by decide, by decide, hy, by ring⟩
-  · subst hx
-    exact ⟨5, 5, y, z, by decide, by decide, hy, hz, by ring⟩
-  · subst hy hz
-    exact ⟨3, 3, 9, x, by decide, by decide, by decide, hx, by ring⟩
-  · subst hy
-    exact ⟨5, 5, x, z, by decide, by decide, hx, hz, by ring⟩
-  · subst hz
-    exact ⟨5, 5, x, y, by decide, by decide, hx, hy, by ring⟩
-  · exact ⟨1, x, y, z, by decide, hx, hy, hz, by ring⟩
-
-/-- The whole statement, assuming the three-square theorem for the residues `1, 2, 3, 5, 6`
-modulo `8`. -/
-theorem good_of_three_squares
-    (T : ∀ k : ℕ, (k % 8 = 1 ∨ k % 8 = 2 ∨ k % 8 = 3 ∨ k % 8 = 5 ∨ k % 8 = 6) → S3 k) :
-    ∀ n : ℕ, Good n := by
-  intro n
-  have h4 : n % 4 = 0 ∨ n % 4 = 1 ∨ n % 4 = 2 ∨ n % 4 = 3 := by omega
-  rcases h4 with h | h | h | h
-  · -- double a representation of `n / 4`
-    obtain ⟨a, b, c, d, habcd⟩ := Nat.sum_four_squares (n / 4)
-    refine ⟨2 * a, 2 * b, 2 * c, 2 * d, by omega, by omega, by omega, by omega, ?_⟩
-    have : n = 4 * (n / 4) := by omega
-    rw [this, ← habcd]; ring
-  · -- `n = 4 K + 1`
-    obtain ⟨K, rfl⟩ : ∃ K, n = 4 * K + 1 := ⟨n / 4, by omega⟩
-    by_cases hK : K % 8 = 1 ∨ K % 8 = 2 ∨ K % 8 = 3 ∨ K % 8 = 5 ∨ K % 8 = 6
-    · obtain ⟨x, y, z, hxyz⟩ := T K hK
-      refine ⟨1, 2 * x, 2 * y, 2 * z, by decide, by omega, by omega, by omega, ?_⟩
-      rw [← hxyz]; ring
-    · by_cases hK0 : K = 0
-      · subst hK0
-        exact ⟨1, 0, 0, 0, by decide, by decide, by decide, by decide, by norm_num⟩
-      · obtain ⟨x, y, z, hxyz⟩ := T (K - 2) (by omega)
-        refine ⟨3, 2 * x, 2 * y, 2 * z, by decide, by omega, by omega, by omega, ?_⟩
-        have hK2 : K = (K - 2) + 2 := by omega
-        rw [hK2, ← hxyz]; ring
-  · obtain ⟨x, y, z, hxyz⟩ := T (n - 1) (by omega)
-    have hn : n = 1 + x ^ 2 + y ^ 2 + z ^ 2 := by omega
-    rw [hn]; exact good_one_add x y z
-  · obtain ⟨x, y, z, hxyz⟩ := T (n - 1) (by omega)
-    have hn : n = 1 + x ^ 2 + y ^ 2 + z ^ 2 := by omega
-    rw [hn]; exact good_one_add x y z
 
 /-- Reduction of the three-square theorem to squarefree numbers. -/
 theorem three_squares_of_squarefree

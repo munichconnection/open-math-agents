@@ -67,20 +67,14 @@ private lemma sum_a_Icc (i : ℕ) :
 private lemma t_det_ne_zero (N : ℕ) : (t N).det ≠ 0 := by
   have htri : (t N).BlockTriangular OrderDual.toDual := by
     intro i j hij
-    have hij' : i < j := OrderDual.toDual_lt_toDual.mp hij
-    unfold t
-    have hnot : ¬ ((j : ℕ) ≤ (i : ℕ) ∧ (i : ℕ) ≤ 2 * (j : ℕ)) := by
-      have : (i : ℕ) < (j : ℕ) := hij'
-      omega
-    rw [if_neg hnot]
+    have hij' : (i : ℕ) < j := OrderDual.toDual_lt_toDual.mp hij
+    simp [t, not_le.mpr hij']
   rw [Matrix.det_of_isLowerTriangular (t N) htri]
   rw [Finset.prod_ne_zero_iff]
   intro i _
   unfold t
-  have hcond : (i : ℕ) ≤ (i : ℕ) ∧ (i : ℕ) ≤ 2 * (i : ℕ) := by omega
-  rw [if_pos hcond]
-  have hne : ((((i : ℕ) + 2) / 2 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  exact one_div_ne_zero hne
+  rw [if_pos ⟨le_rfl, by omega⟩]
+  exact one_div_ne_zero (Nat.cast_ne_zero.mpr (by omega))
 
 private lemma t_mulVec_a (N : ℕ) :
     (t N).mulVec (fun j : Fin N => (a (j.val + 1) : ℚ)) =
@@ -118,20 +112,14 @@ private lemma t_mulVec_a (N : ℕ) :
 private lemma main_proof : ∀ n : ℕ,
     (a (n + 1) : ℚ) = ∑ k ∈ Finset.range (n + 1), A127793 n k * (((k + 2) / 2 : ℕ) : ℚ) := by
   intro n
-  let w : Fin (n + 1) → ℚ := fun j => (a (j.val + 1) : ℚ)
-  let v : Fin (n + 1) → ℚ := fun i => (((i.val + 2) / 2 : ℕ) : ℚ)
-  have hunit : IsUnit (t (n + 1)).det := isUnit_iff_ne_zero.mpr (t_det_ne_zero (n + 1))
-  have hmul : (t (n + 1))⁻¹ * t (n + 1) = 1 := Matrix.nonsing_inv_mul (t (n + 1)) hunit
-  have hvec : (t (n + 1))⁻¹.mulVec v = w := by
-    have hv : (t (n + 1)).mulVec w = v := t_mulVec_a (n + 1)
-    rw [← hv, Matrix.mulVec_mulVec, hmul, Matrix.one_mulVec]
-  have hentry := congrFun hvec ⟨n, Nat.lt_succ_self n⟩
-  have hEq : (a (n + 1) : ℚ) = ((t (n + 1))⁻¹.mulVec v) ⟨n, Nat.lt_succ_self n⟩ := hentry.symm
-  rw [hEq, Matrix.mulVec, dotProduct, Finset.sum_fin_eq_sum_range]
-  refine Finset.sum_congr rfl fun k hk => ?_
-  have hkn : k < n + 1 := Finset.mem_range.mp hk
-  have hle : k ≤ n := Nat.lt_succ_iff.mp hkn
-  simp [hkn, A127793, hle, v]
+  have h := congrArg (Matrix.mulVec (t (n + 1))⁻¹) (t_mulVec_a (n + 1))
+  rw [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _
+    (isUnit_iff_ne_zero.mpr (t_det_ne_zero _)), Matrix.one_mulVec] at h
+  have he := congrFun h ⟨n, Nat.lt_succ_self n⟩
+  rw [Matrix.mulVec, dotProduct, Finset.sum_fin_eq_sum_range] at he
+  exact he.trans (Finset.sum_congr rfl fun k hk => by
+    have hkn := Finset.mem_range.mp hk
+    simp [A127793, Nat.le_of_lt_succ hkn, hkn])
 
 end OMA.Proof_oeis_a000265
 

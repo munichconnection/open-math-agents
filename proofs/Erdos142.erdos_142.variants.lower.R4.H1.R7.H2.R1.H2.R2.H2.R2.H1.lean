@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R4_H1_R7_H2_R1_H2_R2_H2_R2
-import Mathlib
 -- Step Erdos142.erdos_142.variants.lower.R4.H1.R7.H2.R1.H2.R2.H2.R2.H1: hypothesis H1 of reduction Erdos142.erdos_142.variants.lower.R4.H1.R7.H2.R1.H2.R2.H2.R2
 -- Credit: @weed1231
 
@@ -18,4 +17,4 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R4_H1_R7_H2_R1_H2
   have hC : C ≤ (j : ℝ) ^ δ := le_trans (le_max_left _ _) hLd
   rw [hsplit, div_le_div_iff₀ (mul_pos hA hB) hA]
   have h1 : C * (2 : ℝ) ^ j ≤ (j : ℝ) ^ δ * (2 : ℝ) ^ j := mul_le_mul_of_nonneg_right hC hp0
-  nlinarith [mul_le_mul_of_nonneg_left h1 hA.le]
+  nlinarith

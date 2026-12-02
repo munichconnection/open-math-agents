@@ -39,11 +39,8 @@ theorem Spos (i : ℕ) : (1 : ℚ) ≤ S (i + 1) := by
   | zero => norm_num [S]
   | succ i ih =>
     rw [S]
-    have h1 : (-1 : ℚ) ^ (i + 1 + 1) ≤ 1 := by
-      rcases neg_one_pow_eq_or ℚ (i + 1 + 1) with h | h
-      · exact le_of_eq h
-      · rw [h]
-        norm_num
+    have h1 : (-1 : ℚ) ^ (i + 1 + 1) ≤ 1 :=
+      (le_abs_self _).trans_eq (abs_neg_one_pow _)
     have hi : (0 : ℚ) ≤ (i : ℚ) := Nat.cast_nonneg i
     have hS0 : (0 : ℚ) ≤ S (i + 1) := by linarith
     have hp := mul_nonneg hi hS0
@@ -60,11 +57,7 @@ theorem part1 (n : ℕ) (hn : 10 < n) (h : n % 10 ≠ 0) : a n = (n : ℚ) * a (
 theorem part2 (k : ℕ) (hk : 1 < k) : a (10 * k) = a (10 * k - 1) * S k / S (k - 1) := by
   obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
   obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
-  have hS : S (i + 1) ≠ 0 := by
-    have := Spos i
-    intro h0
-    rw [h0] at this
-    norm_num at this
+  have hS : S (i + 1) ≠ 0 := by linarith [Spos i]
   rw [Nat.add_sub_cancel, eq_div_iff hS, U (i + 1 + 1), U (i + 1), a_eq, a_eq]
   have e1 : 10 * (i + 1 + 1) / 10 = i + 1 + 1 := by omega
   have e2 : (10 * (i + 1 + 1) - 1) / 10 = i + 1 := by omega
@@ -77,4 +70,4 @@ theorem part2 (k : ℕ) (hk : 1 < k) : a (10 * k) = a (10 * k - 1) * S k / S (k 
 end A029577Aux
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a029577.main :=
-  ⟨fun n hn h => A029577Aux.part1 n hn h, fun k hk => A029577Aux.part2 k hk⟩
+  ⟨A029577Aux.part1, A029577Aux.part2⟩

@@ -246,38 +246,6 @@ theorem cV5 : (onCount 673 5 : ℚ) = 116 := by
   rw [show (5 : ℕ) = 2 * 2 + 1 by norm_num, cO 2 (by norm_num)]
   try norm_num
 
-theorem cV6 : (onCount 673 6 : ℚ) = 165 := by
-  rw [show (6 : ℕ) = 2 * 3 by norm_num, cE 3 (by norm_num)]
-  try norm_num
-
-theorem cV7 : (onCount 673 7 : ℚ) = 220 := by
-  rw [show (7 : ℕ) = 2 * 3 + 1 by norm_num, cO 3 (by norm_num)]
-  try norm_num
-
-theorem cV8 : (onCount 673 8 : ℚ) = 285 := by
-  rw [show (8 : ℕ) = 2 * 4 by norm_num, cE 4 (by norm_num)]
-  try norm_num
-
-theorem cV9 : (onCount 673 9 : ℚ) = 356 := by
-  rw [show (9 : ℕ) = 2 * 4 + 1 by norm_num, cO 4 (by norm_num)]
-  try norm_num
-
-theorem cV10 : (onCount 673 10 : ℚ) = 437 := by
-  rw [show (10 : ℕ) = 2 * 5 by norm_num, cE 5 (by norm_num)]
-  try norm_num
-
-theorem cV11 : (onCount 673 11 : ℚ) = 524 := by
-  rw [show (11 : ℕ) = 2 * 5 + 1 by norm_num, cO 5 (by norm_num)]
-  try norm_num
-
-theorem cV12 : (onCount 673 12 : ℚ) = 621 := by
-  rw [show (12 : ℕ) = 2 * 6 by norm_num, cE 6 (by norm_num)]
-  try norm_num
-
-theorem cV13 : (onCount 673 13 : ℚ) = 724 := by
-  rw [show (13 : ℕ) = 2 * 6 + 1 by norm_num, cO 6 (by norm_num)]
-  try norm_num
-
 def G (n : ℕ) : ℚ := ((8 : ℚ) * (n : ℚ) ^ 0 + (8 : ℚ) * (n : ℚ) ^ 1) + (-1 : ℚ) ^ n * ((-1 : ℚ) * (n : ℚ) ^ 0)
 
 theorem aG (n : ℕ) (hn : 2 ≤ n) : (a n : ℚ) = G n := by

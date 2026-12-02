@@ -68,15 +68,6 @@ lemma PQ (m : ℕ) : toFun (F m) (P m) = toFun (F m) (Q m) ∧ P m ≠ Q m := by
       have := congrFun h (Fin.castSucc i)
       simpa [P, Q] using this
 
-lemma pderiv_rename_castSucc_last {m : ℕ} (p : MvPolynomial (Fin m) ℂ) :
-    pderiv (Fin.last m) (rename Fin.castSucc p) = 0 := by
-  apply pderiv_eq_zero_of_notMem_vars
-  intro h
-  have := vars_rename Fin.castSucc p h
-  simp only [Finset.mem_image] at this
-  obtain ⟨j, -, hj⟩ := this
-  exact Fin.castSucc_ne_last j hj
-
 lemma det_F (m : ℕ) : (jacobian (F m)).det = 1 := by
   induction m with
   | zero => exact det_G3

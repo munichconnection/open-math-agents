@@ -75,9 +75,8 @@ theorem pnc : ¬ Cospherical (pts : Set (PP)) := by
   have h0 := ce s 0 (hs (mpt 0))
   have h3 := ce s 3 (hs (mpt 3))
   have h7 := ce s 7 (hs (mpt 7))
-  norm_num [q, show x 0 = -1 by decide, show y 0 = -1 by decide,
-    show x 3 = 1 by decide, show y 3 = 1 by decide,
-    show x 7 = 2 by decide, show y 7 = 2 by decide] at h0 h3 h7
+  dsimp [q, x, y] at h0 h3 h7
+  norm_num at h0 h3 h7
   linarith
 
 theorem pnl : ¬ Collinear ℝ (pts : Set (PP)) := by
@@ -91,10 +90,11 @@ theorem pnl : ¬ Collinear ℝ (pts : Set (PP)) := by
   change (x 1 : ℝ) = a * v 0 + (x 0 : ℝ) at ha0
   change (y 1 : ℝ) = a * v 1 + (y 0 : ℝ) at ha1
   change (x 2 : ℝ) = b * v 0 + (x 0 : ℝ) at hb0
-  norm_num [x, y] at ha0 ha1
-  have hane : a ≠ 0 := by intro h; norm_num [h] at ha1
-  have hv0 := ha0.resolve_left hane
-  norm_num [show x 2 = 1 by decide, show x 0 = -1 by decide, hv0] at hb0
+  dsimp [x, y] at ha0 ha1 hb0
+  norm_num at ha0 ha1 hb0
+  rcases ha0 with h | h
+  · norm_num [h] at ha1
+  · norm_num [h] at hb0
 
 noncomputable def cd (m : Fin 18) : Sphere (PP) :=
   let u : ℝ := (cu m : ℝ) / (den m : ℝ)
@@ -165,9 +165,8 @@ theorem OMA.solution : type_of% @Erdos506.erdos_506.variants.segre_n_eq_eight :=
   have hsub : {s : Sphere (PP) |
       3 ≤ {p ∈ (pts : Set (PP)) | p ∈ s}.ncard} ⊆ Set.range cd := by
     intro s hs
-    have hf : {p ∈ (pts : Set (PP)) | p ∈ s}.Finite :=
-      pts.finite_toSet.subset (fun _ h => h.1)
-    obtain ⟨a, b, c, ha, hb, hc, hab, hac, hbc⟩ := (Set.two_lt_ncard_iff hf).1 hs
+    obtain ⟨a, b, c, ha, hb, hc, hab, hac, hbc⟩ :=
+      (Set.two_lt_ncard_iff (pts.finite_toSet.sep _)).1 hs
     obtain ⟨i, rfl⟩ := pxi ha.1
     obtain ⟨j, rfl⟩ := pxi hb.1
     obtain ⟨k, rfl⟩ := pxi hc.1
@@ -175,7 +174,5 @@ theorem OMA.solution : type_of% @Erdos506.erdos_506.variants.segre_n_eq_eight :=
       (fun h => hac (congrArg point h)) (fun h => hbc (congrArg point h)) ha.2 hb.2 hc.2
   unfold Erdos506.numCircles
   have hrange : (Set.range cd).ncard ≤ 18 := by
-    rw [← Set.image_univ]
-    exact (Set.ncard_image_le (Set.toFinite _)).trans (by simp)
-  have hbound := (Set.ncard_le_ncard hsub (Set.finite_range _)).trans hrange
-  exact hbound.trans_lt (by decide)
+    simpa using Finite.card_range_le cd
+  exact lt_of_le_of_lt ((Set.ncard_le_ncard hsub).trans hrange) (by decide)

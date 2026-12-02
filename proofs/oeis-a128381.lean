@@ -56,30 +56,23 @@ lemma tau2 : tau 2 = -24 := by rw [tau_eq 1 (by norm_num)]; decide +kernel
 
 lemma tau3 : tau 3 = 252 := by rw [tau_eq 2 (by norm_num)]; decide +kernel
 
-lemma bto0 (g : ℕ → ℤ) : bto g 0 = g 0 := by simp [bto]
-
-lemma bto1 (g : ℕ → ℤ) : bto g 1 = g 0 + g 1 := by
-  simp [bto, Finset.sum_range_succ]
-
-lemma bto2 (g : ℕ → ℤ) : bto g 2 = g 0 + 2 * g 1 + g 2 := by
-  simp [bto, Finset.sum_range_succ]
-
 lemma iter (f : ℕ → ℤ) (k : ℕ) : (bto^[k] f) 0 = f 0 ∧ (bto^[k] f) 1 = k * f 0 + f 1 ∧
     (bto^[k] f) 2 = k ^ 2 * f 0 + 2 * k * f 1 + f 2 := by
   induction k with
   | zero => simp
   | succ k ih =>
     obtain ⟨h0, h1, h2⟩ := ih
-    rw [Function.iterate_succ_apply', bto0, bto1, bto2, h0, h1, h2]
-    refine ⟨rfl, ?_, ?_⟩ <;> push_cast <;> ring
+    simp [Function.iterate_succ_apply', bto, Finset.sum_range_succ, h0, h1, h2]
+    constructor <;> push_cast <;> ring
 
 end OMA.S_oeis_a128381
 
+open OMA.S_oeis_a128381 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a128381.main) := by
   intro h
   have h1 := (h.1 42 (by norm_num)).mp ⟨2, by
-    rw [(OMA.S_oeis_a128381.iter _ 42).2.2]
-    simp only [Nat.reduceAdd, OMA.S_oeis_a128381.tau1, OMA.S_oeis_a128381.tau2,
-      OMA.S_oeis_a128381.tau3]
+    rw [(iter _ 42).2.2]
+    simp only [Nat.reduceAdd, tau1, tau2,
+      tau3]
     norm_num⟩
   norm_num at h1

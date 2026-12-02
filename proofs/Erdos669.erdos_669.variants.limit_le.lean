@@ -2,6 +2,7 @@ import FormalConjectures.ErdosProblems.«669»
 
 /-! Each counted line contributes disjoint two-element subsets of the point set. -/
 
+-- Original proof: @Genbox. Shortening: @mnewlin.
 open Erdos669 Filter Topology
 open scoped EuclideanGeometry
 
@@ -31,16 +32,14 @@ theorem OMA.solution : type_of% @Erdos669.erdos_669.variants.limit_le := by
       Finset.disjoint_left.2 fun U hUL hUM => by
         obtain ⟨hUL1, hc⟩ := Finset.mem_powersetCard.mp hUL
         obtain ⟨p, q, hp, hq, hpq⟩ := Finset.one_lt_card_iff.mp (by omega : 1 < U.card)
-        obtain ⟨_, _, _, _, _, ha⟩ := (hfin.mem_toFinset.mp hL).1
-        obtain ⟨_, _, _, _, _, hc'⟩ := (hfin.mem_toFinset.mp hM).1
-        have hl : affineSpan ℝ {p, q} = L := by
-          rw [← ha]; exact affineSpan_pair_eq_of_mem_of_mem_of_ne
-            (ha ▸ (Finset.mem_filter.mp (hUL1 hp)).2) (ha ▸ (Finset.mem_filter.mp (hUL1 hq)).2) hpq
-        have hm : affineSpan ℝ {p, q} = M := by
-          rw [← hc']; exact affineSpan_pair_eq_of_mem_of_mem_of_ne
-            (hc' ▸ (Finset.mem_filter.mp ((Finset.mem_powersetCard.mp hUM).1 hp)).2)
-            (hc' ▸ (Finset.mem_filter.mp ((Finset.mem_powersetCard.mp hUM).1 hq)).2) hpq
-        exact hne (hl.symm.trans hm)
+        have span_eq (L) (hL : L ∈ Ls) (hU : U ∈ pairs L) : affineSpan ℝ {p, q} = L := by
+          obtain ⟨_, _, _, _, _, ha⟩ := (hfin.mem_toFinset.mp hL).1
+          have hsub := (Finset.mem_powersetCard.mp hU).1
+          rw [← ha]
+          exact affineSpan_pair_eq_of_mem_of_mem_of_ne
+            (ha ▸ (Finset.mem_filter.mp (hsub hp)).2)
+            (ha ▸ (Finset.mem_filter.mp (hsub hq)).2) hpq
+        exact hne ((span_eq L hL hUL).symm.trans (span_eq M hM hUM))
     have hsub : Ls.biUnion pairs ⊆ S.powersetCard 2 := fun U hU => by
       obtain ⟨L, _, hUL⟩ := Finset.mem_biUnion.mp hU
       obtain ⟨h1, h2⟩ := Finset.mem_powersetCard.mp hUL

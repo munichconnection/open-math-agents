@@ -59,13 +59,11 @@ theorem OMA.solution : OMA.R_InscribedSquare_inscribed_square_problem_R1.H1 := b
     · rw [e1_eq]; exact mem_shift (hn1 ha)
     · rw [e1_eq, e2_eq, add_assoc, ← smul_add]; exact mem_shift (hn2 ha)
     · rw [e2_eq]; exact mem_shift (hn3 ha)
-  have hle : volume K ≤ volume (K \ ((-(h • w1)) +ᵥ K)) +
-      volume (K \ ((-(h • (w1 + w3))) +ᵥ K)) + volume (K \ ((-(h • w3)) +ᵥ K)) :=
+  have hle :=
     (measure_mono (μ := volume) hsub).trans
       ((measure_union_le (μ := volume) _ _).trans
         (add_le_add (measure_union_le (μ := volume) _ _) le_rfl))
-  have hlt : volume (K \ ((-(h • w1)) +ᵥ K)) + volume (K \ ((-(h • (w1 + w3))) +ᵥ K)) +
-      volume (K \ ((-(h • w3)) +ᵥ K)) < volume K / 3 + volume K / 3 + volume K / 3 :=
+  have hlt :=
     ENNReal.add_lt_add (ENNReal.add_lt_add h1 h2) h3
   rw [ENNReal.add_thirds] at hlt
   exact lt_irrefl _ (hle.trans_lt hlt)

@@ -12,7 +12,7 @@ import OMAStatements.S_oeis_a351858
 
 namespace OMA.A351858
 
-open PowerSeries
+open PowerSeries Finset
 
 lemma coeff_one_add_X_pow (d k : ℕ) :
     coeff k (((1 : ℚ⟦X⟧) + X) ^ d) = (d.choose k : ℚ) := by
@@ -28,17 +28,17 @@ lemma unit_cancel (m : ℕ) :
 
 theorem formula (n : ℕ) :
     OMA.S_oeis_a351858.a n
-      = ∑ k ∈ Finset.range (n / 2 + 1), ((3 * n).choose k : ℚ) * ((n - k).choose k : ℚ) := by
+      = ∑ k ∈ range (n / 2 + 1), ((3 * n).choose k : ℚ) * ((n - k).choose k : ℚ) := by
   unfold OMA.S_oeis_a351858.a
   have hsplit : ((1 : ℚ⟦X⟧) + X + X ^ 2) ^ (3 * n)
-      = ∑ k ∈ Finset.range (3 * n + 1),
+      = ∑ k ∈ range (3 * n + 1),
           (X ^ 2) ^ k * ((1 : ℚ⟦X⟧) + X) ^ (3 * n - k) * ((3 * n).choose k : ℚ⟦X⟧) := by
     rw [show ((1 : ℚ⟦X⟧) + X + X ^ 2) = X ^ 2 + (1 + X) by ring, add_pow]
-  rw [hsplit, Finset.sum_mul, map_sum]
-  have hterm : ∀ k ∈ Finset.range (3 * n + 1),
+  rw [hsplit, sum_mul, map_sum]
+  have hterm : ∀ k ∈ range (3 * n + 1),
       coeff n ((X ^ 2) ^ k * ((1 : ℚ⟦X⟧) + X) ^ (3 * n - k) * ((3 * n).choose k : ℚ⟦X⟧)
           * (((1 : ℚ⟦X⟧) + X) ^ (2 * n))⁻¹)
-        = if k ∈ Finset.range (n / 2 + 1)
+        = if k ∈ range (n / 2 + 1)
             then ((3 * n).choose k : ℚ) * ((n - k).choose k : ℚ) else 0 := by
     intro k hk
     have hre : (X ^ 2) ^ k * ((1 : ℚ⟦X⟧) + X) ^ (3 * n - k) * ((3 * n).choose k : ℚ⟦X⟧)
@@ -47,28 +47,21 @@ theorem formula (n : ℕ) :
             * (((1 : ℚ⟦X⟧) + X) ^ (2 * n))⁻¹)) := by
       rw [← pow_mul]
       ring
+    have hm : k ∈ range (n / 2 + 1) ↔ 2 * k ≤ n := by simp only [mem_range]; omega
     rw [hre, coeff_X_pow_mul']
-    by_cases h2 : 2 * k ≤ n
-    · have hmem : k ∈ Finset.range (n / 2 + 1) := by
-        rw [Finset.mem_range]
-        omega
-      rw [if_pos h2, if_pos hmem]
-      have hpow : ((1 : ℚ⟦X⟧) + X) ^ (3 * n - k) * (((1 : ℚ⟦X⟧) + X) ^ (2 * n))⁻¹
+    simp only [hm]
+    split_ifs with h2
+    · have hpow : ((1 : ℚ⟦X⟧) + X) ^ (3 * n - k) * (((1 : ℚ⟦X⟧) + X) ^ (2 * n))⁻¹
           = ((1 : ℚ⟦X⟧) + X) ^ (n - k) := by
-        have : 3 * n - k = (n - k) + 2 * n := by omega
-        rw [this, pow_add, mul_assoc, unit_cancel, mul_one]
+        rw [show 3 * n - k = (n - k) + 2 * n by omega, pow_add, mul_assoc, unit_cancel, mul_one]
       rw [hpow, ← map_natCast (C (R := ℚ)), coeff_C_mul, coeff_one_add_X_pow]
       congr 1
-      have : n - 2 * k = (n - k) - k := by omega
-      rw [this, Nat.choose_symm (by omega)]
-    · have hmem : k ∉ Finset.range (n / 2 + 1) := by
-        rw [Finset.mem_range]
-        omega
-      rw [if_neg h2, if_neg hmem]
-  rw [Finset.sum_congr rfl hterm, Finset.sum_ite_mem]
+      rw [show n - 2 * k = (n - k) - k by omega, Nat.choose_symm (by omega)]
+    · rfl
+  rw [sum_congr rfl hterm, sum_ite_mem]
   congr 1
   ext k
-  simp only [Finset.mem_inter, Finset.mem_range]
+  simp only [mem_inter, mem_range]
   omega
 
 end OMA.A351858

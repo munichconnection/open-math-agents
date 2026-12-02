@@ -323,15 +323,31 @@ state_save() {
     else
       : > "$D/writer-receipt.cursor" || exit 1
     fi
-    python3 -I "$ROOT/base/tools/credit_retries.py" snapshot > "$D/credit_retry.txt"
+    # credit_tries.txt: failed tries so far, so the next runner keeps rotating through the whole list
+    # (tools/credit_retries.py TRIES). Best effort: it only orders retries, the list above is what must be whole.
+    python3 -I "$ROOT/base/tools/credit_retries.py" snapshot "$D/credit_tries.txt" > "$D/credit_retry.txt"
   ) 9>> "$ROOT/writer-receipt.lock" || return 1
+  [[ -e "$D/credit_tries.txt" ]] || : > "$D/credit_tries.txt" || return 1
+  # The one-shot credit backfill (tools/credit_backfill.py replaces its state file atomically: a copy is whole).
+  if [[ -e "$ROOT/credit_backfill.state" ]]; then cp "$ROOT/credit_backfill.state" "$D/credit_backfill.state" || return 1
+  else : > "$D/credit_backfill.state" || return 1; fi
+  # Flagged-statement holds (flaghold/<pr>.<head>: the id; .ctx: what the hold depended on, tools/flagged_hold.sh):
+  # "<pr>.<head>\t<id>\t<ctx line or empty>". Optional: an unreadable directory loses only skips, never a verdict.
+  (cd "$ROOT/flaghold" 2>/dev/null || exit 0
+   shopt -s nullglob
+   for F in [1-9]*; do
+     [[ $F =~ ^[1-9][0-9]{0,8}\.[0-9a-f]{40}$ && -f $F ]] || continue
+     N=$(head -c 200 "$F" 2>/dev/null | tr -cd "A-Za-z0-9_.'-") && [[ -n $N ]] || continue
+     X=""; [[ -f $F.ctx ]] && { IFS= read -r X < "$F.ctx" || X=""; }
+     printf '%s\t%s\t%s\n' "$F" "$N" "$X"
+   done; exit 0) > "$D/flaghold.tsv" || : > "$D/flaghold.tsv" || return 1
   date -u +%s > "$D/saved" || return 1
   tail -n 400 "$ROOT/vlog.txt" > "$D/vlog.txt" 2>/dev/null || : > "$D/vlog.txt"
   { tail -n 40 "$ROOT/merger_out.txt" 2>/dev/null; } > "$D/status.txt"
   if [[ -f "$ROOT/writer-decisions.log" ]]; then
     tail -n 2048 "$ROOT/writer-decisions.log" > "$D/writer-decisions.log" || return 1
   else : > "$D/writer-decisions.log" || return 1; fi
-  T=$(for F in queue.tsv done.list remerge.tsv rejected.txt credit_retry.txt writer-receipt.cursor writer-turns.tsv saved vlog.txt status.txt writer-decisions.log; do
+  T=$(for F in queue.tsv done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv flaghold.tsv saved vlog.txt status.txt writer-decisions.log; do
         printf '100644 blob %s\t%s\n' "$($G hash-object -w "$D/$F")" "$F"; done | $G mktree) || return 0
   C=$($G -c user.name=oma-merger -c user.email=oma-merger@users.noreply.github.com commit-tree "$T" -m "merger state") || return 0
   timeout 60 $G push -q --force origin "$C:refs/heads/merger-state" 2>/dev/null && echo "merger: state saved ($(wc -l < "$D/queue.tsv") queued)"
@@ -354,7 +370,7 @@ state_load() {  # a new merger (not a restart in place): what the previous one l
   [ $(( $(date -u +%s) - S )) -lt 43200 ] || { echo "merger: saved state too old, ignored"; return 0; }
   D=$(mktemp -d "$ROOT/state-load.XXXXXXXX") || return 1
   files=$($G ls-tree --name-only "$ref") || return 1
-  for F in queue.tsv done.list remerge.tsv rejected.txt credit_retry.txt writer-receipt.cursor writer-turns.tsv writer-decisions.log; do
+  for F in queue.tsv done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv writer-decisions.log flaghold.tsv; do
     if grep -Fqx "$F" <<< "$files"; then $G show "$ref:$F" > "$D/$F" || return 1
     elif [[ $F == queue.tsv || $F == done.list ]]; then return 1
     else : > "$D/$F" || return 1; fi   # older checkpoints predate some of the retry files
@@ -368,12 +384,28 @@ state_load() {  # a new merger (not a restart in place): what the previous one l
     if [[ "$F" =~ ^[0-9]+$ && "$N" =~ ^[0-9]+$ ]]; then echo "$N" > "$ROOT/remerge/$F" || return 1; fi
   done < "$D/remerge.tsv"
   cat "$D/rejected.txt" >> "$ROOT/rejected.txt" && cat "$D/credit_retry.txt" >> "$CREDIT_RETRY_FILE" || return 1
+  # flagged-statement holds and their contexts (state_save); a record that does not match its key is left out
+  local FK FP FHD FID X XV XP XH XI XO XC XF XT XE
+  while IFS=$'\t' read -r FK FID X; do
+    [[ $FK =~ ^([1-9][0-9]{0,8})\.([0-9a-f]{40})$ ]] || continue
+    FP=${BASH_REMATCH[1]}; FHD=${BASH_REMATCH[2]}
+    [[ $FID =~ ^[A-Za-z0-9_.\'-]+$ ]] || continue
+    mkdir -p "$ROOT/flaghold" && printf '%s\n' "$FID" > "$ROOT/flaghold/$FK" || return 1
+    read -r XV XP XH XI XO XC XF XT XE <<< "$X"
+    if [[ $XV == v1 && $XP == "$FP" && $XH == "$FHD" && $XI == "$FID" && $XO =~ ^[0-9a-f]{40,64}$ &&
+          $XC =~ ^([0-9a-f]{40,64}|-)$ && $XF =~ ^([0-9a-f]{40,64}|-)$ && $XT =~ ^[1-9][0-9]{9}$ && -z $XE ]]; then
+      printf '%s\n' "$X" > "$ROOT/flaghold/$FK.ctx" || return 1
+    fi
+  done < "$D/flaghold.tsv"
   if [[ -s "$D/writer-decisions.log" ]]; then
     mv "$D/writer-decisions.log" "$ROOT/writer-decisions.log" || return 1
   fi
   if [[ -s "$D/writer-receipt.cursor" ]]; then
     mv "$D/writer-receipt.cursor" "$ROOT/writer-receipt.cursor" || return 1
   fi
+  mv "$D/credit_backfill.state" "$ROOT/credit_backfill.state" || return 1   # empty when the checkpoint has none
+  # Failed tries of the previous runners (empty from a checkpoint that predates it: lowest numbers first, as before).
+  mv "$D/credit_tries.txt" "$ROOT/credit_tries.txt" || return 1
   # Preserve this immutable list of targets for optional, run-scoped batch recovery.
   mv "$D/queue.tsv" "$ROOT/restored-queue.tsv" || echo "merger: historical batch lookup unavailable" >&2
   rm -rf "$D"
@@ -591,12 +623,16 @@ list_pending_pulls() {
        (.author.login | endswith("[bot]") | not) then (.author.login + "[bot]") else .author.login end),
        review: any(.labels.nodes[]; .name == "needs-human-review"),
        moreLabels: .labels.pageInfo.hasNextPage}' open_page.json > open_page.jsonl || return 1
-    # A heavily labelled PR is rare. Resolve its complete label list via REST.
-    local n review
+    # A heavily labelled PR is rare. Resolve its complete label list via REST: the issue's labels, never pulls/<n>,
+    # whose read makes GitHub compute the pull request's mergeability (a test merge written under the repository's
+    # write lock). One true or false per page of labels.
+    local n review pages
     while read -r n; do
       [[ ! -e "$ROOT/budget_low" && $n =~ ^[0-9]+$ ]] || return 1
-      review=$(gh api "repos/$REPO/pulls/$n" --jq 'any(.labels[]; .name == "needs-human-review")') || return 1
-      [[ $review == true || $review == false ]] || return 1
+      pages=$(gh api "repos/$REPO/issues/$n/labels?per_page=100" --paginate \
+        --jq 'if type == "array" then any(.[]; .name == "needs-human-review") else error end') || return 1
+      [[ -n $pages ]] && ! grep -qvxE 'true|false' <<< "$pages" || return 1
+      if grep -qx true <<< "$pages"; then review=true; else review=false; fi
       jq -c --argjson n "$n" --argjson review "$review" 'if .number == $n then .review=$review else . end' \
         open_page.jsonl > resolved.jsonl && mv resolved.jsonl open_page.jsonl || return 1
     done < <(jq -r 'select(.moreLabels and (.review|not)) | .number' open_page.jsonl)
@@ -723,9 +759,22 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   if [ -n "$FH" ]; then
     if declare -F flagged_hold >/dev/null && FHMSG=$(flagged_hold "$FH" "$ROOT/base" "$B"); then
       echo "$(date -u +%H:%M:%S) #$PR run $ID.$ATT: $FHMSG, no verdict yet" >> "$ROOT/vlog.txt"
+      # the dispatcher skips this head's runs while nothing it depends on changes (tools/flagged_hold.sh)
+      if declare -F flaghold_note >/dev/null; then flaghold_note "$ROOT" "$PR" "$SHA" "$FH" || true; fi
       rm -f "$ROOT/done/$ID.$ATT"; return 0
     fi
-    rm -f "$ROOT/flaghold/$PR.$SHA"
+    rm -f "$ROOT/flaghold/$PR.$SHA" "$ROOT/flaghold/$PR.$SHA.ctx"
+  fi
+  # A pull request that answered 404 (tools/verdict_one.sh, pull_request_gone: first sighting saved in gone-prs/<n>) is
+  # read again only once OMA_GONE_AFTER has passed: no worker and no pull request read before then (a batch row costs
+  # no API read; a check-proof row still reads its run's jobs or downloads its artifact first). Kept for a retry like a
+  # failed worker, so a 404 that was transient costs a short delay, never the verdict.
+  local GS GA=${OMA_GONE_AFTER:-600}; [[ $GA =~ ^[0-9]{1,6}$ ]] || GA=600
+  GS=$( { head -c 12 "$ROOT/gone-prs/$PR" 2>/dev/null || true; } | tr -cd '0-9')
+  if [[ $GS =~ ^[1-9][0-9]{9}$ ]] && (( $(date -u +%s) - GS >= 0 && $(date -u +%s) - GS < GA )); then
+    ORDER_RETRY=1
+    echo "$(date -u +%H:%M:%S) #$PR run $ID.$ATT: answered 404 $(( $(date -u +%s) - GS ))s ago, read again after ${GA}s, no verdict yet" >> "$ROOT/vlog.txt"
+    return 0
   fi
   local RM; RM=$(cat "$ROOT/remerge/$PR" 2>/dev/null || echo 0)
   [ "$MODE" = remerge ] && [ "$RM" = 0 ] && RM=1               # requeued: accepted and reported before, merge again
@@ -752,7 +801,7 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
     esac
   fi
   local VT0; VT0=$(date +%s)
-  ( cd "$W" && VERDICT_MODE="$MODE" RELINT="$W/relint.json" RUN_ID="$ID" RUN_ATTEMPT="$ATT" HEAD_SHA="$SHA" RUN_URL="$URL" REMERGE="$RM" \
+  ( cd "$W" && VERDICT_MODE="$MODE" OMA_GONE_DIR="$ROOT/gone-prs" RELINT="$W/relint.json" RUN_ID="$ID" RUN_ATTEMPT="$ATT" HEAD_SHA="$SHA" RUN_URL="$URL" REMERGE="$RM" \
       timeout 900 bash "$B/tools/verdict_one.sh" ) > "$W/log.txt" 2>&1
   local RC=$? SUM VT; VT=$(( $(date +%s) - VT0 ))
   # GitHub health for the dispatcher's back-off (tools/merger_backoff.sh)
@@ -782,6 +831,7 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
     if [ -n "$FH" ]; then
       mkdir -p "$ROOT/flaghold" && printf '%s\n' "$FH" > "$ROOT/flaghold/$PR.$SHA"
       echo "$(date -u +%H:%M:%S) #$PR run $ID.$ATT: held: statement $FH is flagged, no verdict yet" >> "$ROOT/vlog.txt"
+      if declare -F flaghold_note >/dev/null; then flaghold_note "$ROOT" "$PR" "$SHA" "$FH" || true; fi
     fi
     rm -f "$ROOT/done/$ID.$ATT"; return 0
   fi
@@ -975,7 +1025,7 @@ fast_poll() {
 }
 slow_poll() {
   local LAST_WRITER_RECEIPTS=0
-  local LAST_SCAN=0 LAST_BATCH=0 LAST_OLD=0 OLDJOBS=1 LAST_CREDIT=0 LAST_SUCC=0 LAST_DEPLOY=0 LAST_BCHK=0 DEP="" DCH=0 N="" P="" SUCC_N="" LAST_LAT=0 LAT="" LATS="" LATC="" REQ_SHA="" CPID="" NOW REM B LAST_PROP=0 LAST_BACKLOG_COPY=0 LAST_REDO=0
+  local LAST_SCAN=0 LAST_BATCH=0 LAST_OLD=0 OLDJOBS=1 LAST_CREDIT=0 LAST_SUCC=0 LAST_DEPLOY=0 LAST_BCHK=0 DEP="" DCH=0 N="" P="" SUCC_N="" LAST_LAT=0 LAT="" LATS="" LATC="" REQ_SHA="" CPID="" NOW REM B LAST_PROP=0 LAST_BACKLOG_COPY=0 LAST_REDO=0 LAST_BACKFILL=0 BFPID=""
   while [ "$(date -u +%s)" -lt "$END" ]; do
     NOW=$(date -u +%s)
     if [ $(( NOW - LAST_SCAN )) -ge 600 ]; then LAST_SCAN=$NOW; scan 10800 | spool; fi
@@ -1066,6 +1116,16 @@ slow_poll() {
       LAST_CREDIT=$NOW
       timeout 300 flock -n "$ROOT/credit-retry.lock" python3 -I "$ROOT/base/tools/credit_retries.py" retry &
       CPID=$!
+    fi
+    # One-shot credit backfill (base/.github/merger-credit-backfill, tools/credit_backfill.py): merged pull requests
+    # missing from the ledger, at most 5 every 10 minutes, never while the budget is low. Its own state file
+    # (credit_backfill.state, in the checkpoint); the retry inbox above is never touched.
+    if [[ -r "$ROOT/base/.github/merger-credit-backfill" && -f "$ROOT/base/tools/credit_backfill.py" &&
+          ! -e "$ROOT/budget_low" ]] && (( NOW - LAST_BACKFILL >= 600 )) &&
+       { [[ -z $BFPID ]] || ! kill -0 "$BFPID" 2>/dev/null; }; then
+      LAST_BACKFILL=$NOW
+      timeout -k 5 300 python3 -I "$ROOT/base/tools/credit_backfill.py" "$ROOT" >> "$ROOT/merger_out.txt" 2>&1 &
+      BFPID=$!
     fi
     # community problem proposals (tools/proposal_vote.py) and review reports (tools/review_vote.py): the tallies run here every 30 minutes, because the separate
     # proposals.yml schedule waits behind the proof checks in the runner queue and its scheduled runs were never started
@@ -1175,6 +1235,10 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
       echo "$(date -u +%H:%M:%S) queue: ordering failed, keeping the current queue and incoming rows" >> "$ROOT/merger_out.txt"
     fi
     [ "$DROPPED" -gt 0 ] && echo "$(date -u +%H:%M:%S) queue: dropped $DROPPED duplicate check runs, ${#QL[@]} left" >> "$ROOT/merger_out.txt"
+    # one line for the runs that would only have been held again for a flagged statement (tools/merger_pick.sh)
+    if [[ ${FLAG_SKIPPED:-0} =~ ^[1-9][0-9]*$ ]]; then
+      echo "$(date -u +%H:%M:%S) queue: $FLAG_SKIPPED runs still held for a flagged statement (nothing changed on main since their hold), not dispatched" >> "$ROOT/vlog.txt"
+    fi
   fi
   # every free slot takes the next item at once
   if [[ ${OMA_DEDICATED_WRITER_STORE:-} == 1 ]] && (( NOW - LAST_WRITER_SNAPSHOT >= 10 )); then
@@ -1228,11 +1292,15 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
       echo "$(date -u +%H:%M:%S) queue: dropped a malformed row: $(printf '%s' "$ROW" | tr '\t' ' ' | cut -c1-160)" >> "$ROOT/merger_out.txt"
       i=$(( i - 1 )); continue   # this slot takes the next row in the same pass
     fi
-    if (( PICKED_SETTLED )); then
+    if (( PICKED_SETTLED )) || {
+      [[ $MODE == batch && $ATT == 3 && ( $CONC == success || $CONC == failure ) ]] &&
+        canonical_batch_identity "$ID" "$SHA" "$URL" "$TITLE" &&
+        [[ -f "$ROOT/done/pr.${TITLE#batch #}.$SHA" ]]
+    }; then
       # An independent worker has delivered this exact PR and head. The old
       # run can retire even when its artifact is unavailable on a cold runner.
       touch "done/$ID.$ATT" || { QI=$((QI - 1)); break; }
-      continue
+      i=$(( i - 1 )); continue
     fi
     if ! can_admit_review_slot "$i"; then QI=$(( QI - 1 )); break; fi
     if ! reserve_merger_turn "$ROW" "$ID.$ATT"; then

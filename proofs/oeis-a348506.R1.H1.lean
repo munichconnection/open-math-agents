@@ -1,5 +1,4 @@
 import OMAReductions.R_oeis_a348506_R1
-import Mathlib
 
 namespace USigmaNSF
 
@@ -14,10 +13,7 @@ theorem usigma_lt (k : ℕ) (hk : 0 < k) (hsq : ¬ Squarefree k) :
   obtain ⟨p, hp, hpp⟩ := hsq
   have hpk : p ∣ k := (Dvd.intro _ rfl).trans hpp
   have hpmem : p ∈ k.divisors := Nat.mem_divisors.mpr ⟨hpk, by omega⟩
-  have hpq : p ∣ k / p := by
-    obtain ⟨c, hc⟩ := hpp
-    rw [hc, Nat.mul_assoc, Nat.mul_div_cancel_left _ hp.pos]
-    exact Dvd.intro c rfl
+  have hpq : p ∣ k / p := by aesop
   have hnot : p ∉ k.divisors.filter (fun d => Nat.Coprime d (k / d)) := by
     intro hmem
     have hc : Nat.Coprime p (k / p) := (Finset.mem_filter.mp hmem).2

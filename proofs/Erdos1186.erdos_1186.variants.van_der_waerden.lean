@@ -1,5 +1,8 @@
 import FormalConjectures.ErdosProblems.«1186»
 
+/-! Count monochromatic progressions using Hales–Jewett boxes and a bound on the fibers. -/
+-- Shortening: @mnewlin; original proof credit retained below.
+
 -- Problem: Erdős Problem 1186 — van der Waerden
 -- Credit: @luciusacarr (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
@@ -80,13 +83,8 @@ theorem count (k : ℕ) (hk : 2 ≤ k) (M : ℕ)
     have e3 := h3 A D
     have e4 := h4 A D
     have hmul : D * (bf A D + sf A D * (k - 1)) ≤ q * B := Nat.mul_le_mul hDq e3
-    have hexp : A + D * bf A D + (k - 1) * (D * sf A D) = A + D * (bf A D + sf A D * (k - 1)) := by
-      ring
     have htot : A + D * bf A D + (k - 1) * (D * sf A D) ≤ n := by
-      rw [hexp]
-      calc A + D * (bf A D + sf A D * (k - 1)) ≤ q + q * B := Nat.add_le_add hAq hmul
-        _ = q * (B + 1) := by ring
-        _ ≤ n := hqn
+      nlinarith [hmul]
     have hds1 : 1 ≤ D * sf A D := Nat.mul_pos hD1 e1
     have hds : D * sf A D ≤ (k - 1) * (D * sf A D) :=
       Nat.le_mul_of_pos_left _ (by omega)
@@ -167,11 +165,7 @@ theorem OMA.solution : type_of% @Erdos1186.erdos_1186.variants.van_der_waerden :
       pow_le_pow_left₀ hnpos.le hnR 2
     rw [hε, le_div_iff₀ (by positivity), div_mul_eq_mul_div, one_mul,
       div_le_iff₀ (by positivity)]
-    calc (n : ℝ) ^ 2 ≤ (2 * (((B : ℝ) + 1) * (q : ℝ))) ^ 2 := hsq
-      _ = 4 * ((B : ℝ) + 1) ^ 2 * ((q : ℝ) * (q : ℝ)) := by ring
-      _ ≤ 4 * ((B : ℝ) + 1) ^ 2 * ((K : ℝ) * (minMonoCount k n : ℝ)) :=
-          mul_le_mul_of_nonneg_left hcR (by positivity)
-      _ = (minMonoCount k n : ℝ) * (4 * ((B : ℝ) + 1) ^ 2 * K) := by ring
+    nlinarith [mul_le_mul_of_nonneg_left hcR (sq_nonneg (2 * ((B : ℝ) + 1)))]
   have hcob : IsCoboundedUnder (· ≥ ·) atTop
       (fun n : ℕ => (minMonoCount k n : ℝ) / (n : ℝ) ^ 2) :=
     IsBoundedUnder.isCoboundedUnder_ge ⟨1, Filter.eventually_map.mpr (Filter.Eventually.of_forall hupper)⟩

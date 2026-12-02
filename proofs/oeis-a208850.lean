@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a208850
+-- oeis-a208850: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 /-!
 OEIS A208850 (Plouffe's conjecture): Sum_k a(k) e^(-k Pi) = (1/2) 2^(1/4) sqrt(2 + sqrt 2), where
@@ -1021,66 +1023,6 @@ lemma integral_inv_sqrt_pow_four_add_one :
   rw [hbeta]
   ring
 
-lemma θ3_exp_neg_pi_pow_four :
-    θ3 (Real.exp (-Real.pi)) ^ 4 = Real.pi / Real.Gamma (3 / 4) ^ 4 := by
-  set t := θ3 (Real.exp (-Real.pi))
-  have ht_pos : 0 < t := lt_of_lt_of_le (by norm_num)
-    (one_le_θ3 (Real.exp_pos _).le (exp_neg_pi_lt_inv_twenty.trans (by norm_num)))
-  have hratio : θ4 (Real.exp (-Real.pi)) ^ 2 = t ^ 2 / Real.sqrt 2 := by
-    have h := θ3_exp_neg_pi_sq_eq_sqrt_two_mul_θ4
-    have hsq2 : Real.sqrt 2 ≠ 0 := (Real.sqrt_pos.2 (by norm_num)).ne'
-    field_simp [hsq2]
-    linarith
-  have hJ_val : J (t ^ 2) (θ4 (Real.exp (-Real.pi)) ^ 2) = Real.pi := J_theta_eq_pi
-  have hscale : J (t ^ 2) (θ4 (Real.exp (-Real.pi)) ^ 2) =
-      (t ^ 2 / 2)⁻¹ * J 2 (Real.sqrt 2) := by
-    have h1 : t ^ 2 = (t ^ 2 / 2) * 2 := by ring
-    have h2 : θ4 (Real.exp (-Real.pi)) ^ 2 = (t ^ 2 / 2) * Real.sqrt 2 := by
-      rw [hratio]
-      have hsq2 : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
-      have hne : Real.sqrt 2 ≠ 0 := (Real.sqrt_pos.2 (by norm_num)).ne'
-      field_simp [hne]
-      nlinarith
-    conv_lhs => rw [h1, h2]
-    exact J_scale (by positivity)
-  have ht2 : t ^ 2 = Real.Gamma (1 / 4) ^ 2 / (2 * Real.pi * Real.sqrt Real.pi) := by
-    rw [hJ_val, J_two_sqrt_two_eq, integral_inv_sqrt_pow_four_add_one] at hscale
-    have ht2_ne : t ^ 2 ≠ 0 := (sq_pos_of_pos ht_pos).ne'
-    have hpi_ne : Real.pi ≠ 0 := Real.pi_pos.ne'
-    have hspi_ne : Real.sqrt Real.pi ≠ 0 := (Real.sqrt_pos.2 Real.pi_pos).ne'
-    field_simp [ht2_ne, hpi_ne, hspi_ne] at hscale ⊢
-    nlinarith
-  have ht4 : t ^ 4 = Real.Gamma (1 / 4) ^ 4 / (4 * Real.pi ^ 3) := by
-    have hsq : t ^ 4 = (t ^ 2) ^ 2 := by ring
-    rw [hsq, ht2, div_pow, mul_pow, mul_pow, Real.sq_sqrt Real.pi_pos.le]
-    ring
-  have hrefl : Real.Gamma (1 / 4) * Real.Gamma (3 / 4) = Real.pi * Real.sqrt 2 := by
-    have h := Real.Gamma_mul_Gamma_one_sub (1 / 4 : ℝ)
-    have h1 : (1 : ℝ) - 1 / 4 = 3 / 4 := by norm_num
-    have h2 : Real.pi * (1 / 4 : ℝ) = Real.pi / 4 := by ring
-    rw [h1, h2, Real.sin_pi_div_four] at h
-    have hsq2 : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
-    have hne : Real.sqrt 2 ≠ 0 := (Real.sqrt_pos.2 (by norm_num)).ne'
-    rw [h]
-    field_simp [hne]
-    nlinarith
-  have hrefl4 : Real.Gamma (1 / 4) ^ 4 * Real.Gamma (3 / 4) ^ 4 = 4 * Real.pi ^ 4 := by
-    have h := congrArg (· ^ 4) hrefl
-    rw [mul_pow, mul_pow] at h
-    have hs4 : Real.sqrt 2 ^ 4 = 4 := by
-      have : Real.sqrt 2 ^ 4 = (Real.sqrt 2 ^ 2) ^ 2 := by ring
-      rw [this, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-      norm_num
-    rw [hs4] at h
-    linarith
-  have hG34_pos : 0 < Real.Gamma (3 / 4) := Real.Gamma_pos_of_pos (by norm_num)
-  have hpi_ne : Real.pi ≠ 0 := Real.pi_pos.ne'
-  rw [ht4]
-  field_simp [hpi_ne, hG34_pos.ne']
-  nlinarith
-
-/- Part 3: Series convergence, Cauchy products, and final solution -/
-
 lemma theta3Coeff_nonneg (n : ℕ) : (0 : ℤ) ≤ OMA.S_oeis_a208850.theta3Coeff n := by
   unfold OMA.S_oeis_a208850.theta3Coeff
   split_ifs <;> norm_num
@@ -1123,42 +1065,6 @@ lemma hasSum_theta3Coeff {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q < 1) :
   rw [θ3_eq_one_add_two_tsum hq0 hq1]
   rw [← hasSum_nat_add_iff' 1]
   simpa using hhs
-
-lemma summable_cauchy_of_nonneg {f g : ℕ → ℝ} (hf0 : ∀ n, 0 ≤ f n) (hg0 : ∀ n, 0 ≤ g n)
-    (hf : Summable f) (hg : Summable g) :
-    Summable (fun n : ℕ => ∑ k ∈ Finset.range (n + 1), f k * g (n - k)) := by
-  refine summable_of_sum_range_le
-    (fun n => Finset.sum_nonneg (fun k _ => mul_nonneg (hf0 k) (hg0 (n - k))))
-    (c := (∑' i, f i) * (∑' j, g j)) (fun N => ?_)
-  have hsub : ∑ n ∈ Finset.range N, ∑ k ∈ Finset.range (n + 1), f k * g (n - k) ≤
-      (∑ i ∈ Finset.range N, f i) * (∑ j ∈ Finset.range N, g j) := by
-    rw [Finset.sum_mul_sum, ← Finset.sum_product', Finset.sum_sigma']
-    set S := (Finset.range N).sigma (fun n => Finset.range (n + 1))
-    set T := Finset.range N ×ˢ Finset.range N
-    set φ : (Σ _ : ℕ, ℕ) → ℕ × ℕ := fun p => (p.2, p.1 - p.2)
-    have hmap : ∑ p ∈ S, f p.2 * g (p.1 - p.2) =
-        ∑ q ∈ S.image φ, f q.1 * g q.2 := by
-      symm
-      refine Finset.sum_image (fun p₁ hp₁ p₂ hp₂ heq => ?_)
-      rcases p₁ with ⟨n₁, k₁⟩
-      rcases p₂ with ⟨n₂, k₂⟩
-      simp only [S, Finset.mem_coe, Finset.mem_sigma, Finset.mem_range] at hp₁ hp₂
-      simp only [φ, Prod.mk.injEq] at heq
-      have hk : k₁ = k₂ := heq.1
-      have hn : n₁ = n₂ := by omega
-      subst hk; subst hn; rfl
-    rw [hmap]
-    refine Finset.sum_le_sum_of_subset_of_nonneg ?_ (fun q _ _ => mul_nonneg (hf0 q.1) (hg0 q.2))
-    intro q hq
-    rcases Finset.mem_image.1 hq with ⟨⟨n, k⟩, hnk, rfl⟩
-    simp only [S, Finset.mem_sigma, Finset.mem_range] at hnk
-    simp only [T, φ, Finset.mem_product, Finset.mem_range]
-    omega
-  refine hsub.trans ?_
-  exact mul_le_mul (hf.sum_le_tsum (Finset.range N) (fun i _ => hf0 i))
-    (hg.sum_le_tsum (Finset.range N) (fun j _ => hg0 j))
-    (Finset.sum_nonneg (fun j _ => hg0 j)) (tsum_nonneg hf0)
-
 
 lemma theta3Coeff_nonneg' (n : ℕ) : (0 : ℝ) ≤ (OMA.S_oeis_a208850.theta3Coeff n : ℝ) := by
   exact_mod_cast theta3Coeff_nonneg n

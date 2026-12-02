@@ -1,6 +1,5 @@
 import OMAStatements.S_opg_a_diagram_about_funcoids_and_reloids
 
-namespace OMA.FuncoidDiagramAux
 
 open OMA.S_opg_a_diagram_about_funcoids_and_reloids
 
@@ -19,7 +18,6 @@ lemma outerReloid_not_le_bot (f : Funcoid Unit Unit) (hf : f.rel Set.univ Set.un
     exact hp
   exact Filter.NeBot.ne (Filter.pure_neBot (a := ((), ()))) (le_bot_iff.mp (hpure.trans hle))
 
-end OMA.FuncoidDiagramAux
 
 open OMA.S_opg_a_diagram_about_funcoids_and_reloids
 
@@ -31,4 +29,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_opg_a_diagram_about_funcoids_and_relo
     rw [h Unit Unit ⊥]
     exact ⟨Set.univ_nonempty, Set.univ_nonempty⟩
   obtain ⟨f, hf, hrel⟩ := h1
-  exact OMA.FuncoidDiagramAux.outerReloid_not_le_bot f hrel hf
+  exact outerReloid_not_le_bot f hrel hf

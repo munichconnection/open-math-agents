@@ -1,235 +1,131 @@
 import OMAStatements.S_oeis_a096969
 
-namespace OMA_oeis_a096969_Proof
+open OMA.S_oeis_a096969 Filter Topology
 
-open OMA.S_oeis_a096969
-open Filter Topology
+namespace A096969Proof
 
-private def dir {n : ℕ} (p q : Fin n × Fin n) : Fin 4 :=
-  if p.1 = q.1 ∧ p.2.val + 1 = q.2.val then 0
-  else if p.1 = q.1 ∧ q.2.val + 1 = p.2.val then 1
-  else if p.2 = q.2 ∧ p.1.val + 1 = q.1.val then 2
-  else 3
-
-private def step {n : ℕ} (p : Fin n × Fin n) (d : Fin 4) : ℕ × ℕ :=
-  match d with
+def move {n : ℕ} (p : Fin n × Fin n) (d : Fin 4) : ℕ × ℕ :=
+  match d.val with
   | 0 => (p.1.val, p.2.val + 1)
   | 1 => (p.1.val, p.2.val - 1)
   | 2 => (p.1.val + 1, p.2.val)
-  | 3 => (p.1.val - 1, p.2.val)
+  | _ => (p.1.val - 1, p.2.val)
 
-private lemma step_dir {n : ℕ} {p q : Fin n × Fin n} (hadj : GridAdj n p q) :
-    step p (dir p q) = (q.1.val, q.2.val) := by
-  unfold GridAdj at hadj
-  unfold dir
-  split_ifs with h1 h2 h3
-  · have := congrArg Fin.val h1.1; ext <;> dsimp [step] <;> omega
-  · have := congrArg Fin.val h2.1; ext <;> dsimp [step] <;> omega
-  · have := congrArg Fin.val h3.1; ext <;> dsimp [step] <;> omega
-  · have h4 : p.2 = q.2 ∧ q.1.val + 1 = p.1.val := by tauto
-    have := congrArg Fin.val h4.1; ext <;> dsimp [step] <;> omega
+lemma move_exists {n : ℕ} {p q : Fin n × Fin n} (h : GridAdj n p q) :
+    ∃ d, move p d = (q.1.val, q.2.val) := by
+  rcases h with ⟨he, hs | hs⟩ | ⟨he, hs | hs⟩
+  · exact ⟨0, Prod.ext (congrArg Fin.val he) hs⟩
+  · refine ⟨1, Prod.ext (congrArg Fin.val he) ?_⟩
+    change p.2.val - 1 = q.2.val
+    omega
+  · exact ⟨2, Prod.ext hs (congrArg Fin.val he)⟩
+  · refine ⟨3, Prod.ext ?_ (congrArg Fin.val he)⟩
+    change p.1.val - 1 = q.1.val
+    omega
 
-private lemma a_le (n : ℕ) (hn : 1 ≤ n) : a n ≤ n ^ 2 * 4 ^ (n ^ 2) := by
-  unfold a
-  have hpos : 0 < n ^ 2 := Nat.pow_pos hn
-  let enc : {f : Fin (n ^ 2) ≃ Fin n × Fin n //
-      ∀ i j : Fin (n ^ 2), j.val = i.val + 1 → GridAdj n (f i) (f j)} →
-      (Fin n × Fin n) × (Fin (n ^ 2) → Fin 4) :=
-    fun x => (x.1 ⟨0, hpos⟩,
-      fun i => if h : i.val + 1 < n ^ 2 then dir (x.1 i) (x.1 ⟨i.val + 1, h⟩) else 0)
-  have hinj : Function.Injective enc := by
-    intro x y hxy
-    have h0 : x.1 ⟨0, hpos⟩ = y.1 ⟨0, hpos⟩ := congrArg Prod.fst hxy
-    have hd : ∀ i : Fin (n ^ 2),
-        (if h : i.val + 1 < n ^ 2 then dir (x.1 i) (x.1 ⟨i.val + 1, h⟩) else 0) =
-        (if h : i.val + 1 < n ^ 2 then dir (y.1 i) (y.1 ⟨i.val + 1, h⟩) else 0) :=
-      congrFun (congrArg Prod.snd hxy)
-    have hval : ∀ k : ℕ, ∀ hk : k < n ^ 2, x.1 ⟨k, hk⟩ = y.1 ⟨k, hk⟩ := by
-      intro k
-      induction k with
-      | zero => intro _; exact h0
-      | succ k ih =>
-          intro hk1
-          have hk : k < n ^ 2 := Nat.lt_of_succ_lt hk1
-          let i : Fin (n ^ 2) := ⟨k, hk⟩
-          let j : Fin (n ^ 2) := ⟨k + 1, hk1⟩
-          have hi : x.1 i = y.1 i := ih hk
-          have hdi := hd i
-          simp only [i, dif_pos hk1] at hdi
-          change dir (x.1 i) (x.1 j) = dir (y.1 i) (y.1 j) at hdi
-          have hx_step := step_dir (x.2 i j rfl)
-          have hy_step := step_dir (y.2 i j rfl)
-          rw [hdi, hi, hy_step] at hx_step
-          ext
-          · exact (congrArg Prod.fst hx_step).symm
-          · exact (congrArg Prod.snd hx_step).symm
+lemma count_bound (n : ℕ) (hn : 0 < n) : a n ≤ 2 ^ (3 * n ^ 2) := by
+  classical
+  let P := {f : Fin (n ^ 2) ≃ Fin n × Fin n //
+    ∀ i j : Fin (n ^ 2), j.val = i.val + 1 → GridAdj n (f i) (f j)}
+  have steps (f : P) (i : Fin (n ^ 2)) :
+      ∃ d, ∀ j : Fin (n ^ 2), j.val = i.val + 1 →
+        move (f.val i) d = ((f.val j).1.val, (f.val j).2.val) := by
+    by_cases h : i.val + 1 < n ^ 2
+    · let j : Fin (n ^ 2) := ⟨i.val + 1, h⟩
+      obtain ⟨d, hd⟩ := move_exists (f.property i j rfl)
+      exact ⟨d, fun k hk => (Fin.ext hk : k = j) ▸ hd⟩
+    · exact ⟨0, fun j hj => False.elim (h (hj ▸ j.isLt))⟩
+  choose dir hdir using steps
+  let start : Fin (n ^ 2) := ⟨0, by positivity⟩
+  -- The initial cell and all successive moves recover the entire numbering.
+  let code (f : P) := (f.val start, dir f)
+  have hinj : Function.Injective code := by
+    intro f g he
+    have h₀ : f.val start = g.val start := congrArg Prod.fst he
+    have hd : dir f = dir g := congrArg Prod.snd he
     apply Subtype.ext
     apply Equiv.ext
-    intro i
-    exact hval i.val i.isLt
-  calc Fintype.card {f : Fin (n ^ 2) ≃ Fin n × Fin n //
-        ∀ i j : Fin (n ^ 2), j.val = i.val + 1 → GridAdj n (f i) (f j)}
-      ≤ Fintype.card ((Fin n × Fin n) × (Fin (n ^ 2) → Fin 4)) :=
-          Fintype.card_le_of_injective enc hinj
-    _ = n ^ 2 * 4 ^ (n ^ 2) := by
-          simp [Fintype.card_prod, Fintype.card_pi, sq]
+    rintro ⟨k, hk⟩
+    induction k with
+    | zero => exact h₀
+    | succ k ih =>
+      let i : Fin (n ^ 2) := ⟨k, by omega⟩
+      let j : Fin (n ^ 2) := ⟨k+1, hk⟩
+      have hi : f.val i = g.val i := ih i.isLt
+      have hf := hdir f i j rfl
+      rw [hi, hd] at hf
+      have eqv := hf.symm.trans (hdir g i j rfl)
+      exact Prod.ext (Fin.ext (congrArg Prod.fst eqv)) (Fin.ext (congrArg Prod.snd eqv))
+  calc
+    a n ≤ n ^ 2 * 4 ^ (n ^ 2) := by
+      simpa [a, P, sq, Fintype.card_prod, Fintype.card_fun, Nat.mul_assoc] using
+        (Fintype.card_le_of_injective code hinj)
+    _ ≤ 2 ^ (n ^ 2) * 4 ^ (n ^ 2) :=
+      Nat.mul_le_mul_right _ (Nat.lt_two_pow_self.le)
+    _ = 2 ^ (3 * n ^ 2) := by
+      rw [← mul_pow, pow_mul]
+      norm_num
 
-private lemma factorial_ge_half_pow (n : ℕ) (hn : 4 ≤ n) :
-    (n / 2) ^ (n / 2) ≤ n.factorial := by
-  let m := n / 2
-  have hm2 : 2 ≤ m := by omega
-  have hsub : Finset.Ico m (2 * m) ⊆ Finset.Ico 1 (n + 1) := by
-    intro k hk
-    rw [Finset.mem_Ico] at hk ⊢
-    omega
-  have hprod_le : ∏ _ ∈ Finset.Ico m (2 * m), m ≤ ∏ k ∈ Finset.Ico m (2 * m), k := by
-    refine Finset.prod_le_prod' fun k hk => ?_
-    exact (Finset.mem_Ico.mp hk).1
-  have hsub_le : ∏ k ∈ Finset.Ico m (2 * m), k ≤ ∏ k ∈ Finset.Ico 1 (n + 1), k := by
-    refine Finset.prod_le_prod_of_subset_of_one_le' hsub fun k hk _ => ?_
-    exact (Finset.mem_Ico.mp hk).1
-  have hfac_aux : ∀ N : ℕ, ∏ k ∈ Finset.Ico 1 (N + 1), k = N.factorial := by
-    intro N
-    induction N with
-    | zero => simp
-    | succ N ih =>
-        rw [Finset.prod_Ico_succ_top (by omega), ih, Nat.factorial_succ, mul_comm]
-  have hfac : ∏ k ∈ Finset.Ico 1 (n + 1), k = n.factorial := hfac_aux n
-  have hpow : ∏ _ ∈ Finset.Ico m (2 * m), m = m ^ m := by
-    rw [Finset.prod_const, Nat.card_Ico]
-    congr 1
-    omega
-  calc (n / 2) ^ (n / 2)
-      = ∏ _ ∈ Finset.Ico m (2 * m), m := hpow.symm
-    _ ≤ ∏ k ∈ Finset.Ico m (2 * m), k := hprod_le
-    _ ≤ ∏ k ∈ Finset.Ico 1 (n + 1), k := hsub_le
-    _ = n.factorial := hfac
+-- Each of the last m factors of (2m)! is at least 2^192.
+lemma factorial_bound (m : ℕ) (hm : 2 ^ 192 ≤ m) :
+    2 ^ (192 * m) ≤ (2 * m).factorial := by
+  calc
+    2 ^ (192 * m) = (2 ^ 192) ^ m := pow_mul _ _ _
+    _ ≤ (m + 1) ^ m := Nat.pow_le_pow_left (by omega) _
+    _ ≤ m.factorial * (m + 1) ^ m := Nat.le_mul_of_pos_left _ (Nat.factorial_pos _)
+    _ ≤ (2 * m).factorial := by
+      rw [two_mul]
+      exact Nat.factorial_mul_pow_le_factorial
 
-private lemma tendsto_logb_div_n :
-    Tendsto (fun n : ℕ => Real.logb (n.factorial : ℝ) (a n) / (n : ℝ)) atTop (𝓝 0) := by
-  have hbound : ∀ᶠ n : ℕ in atTop,
-      0 ≤ Real.logb (n.factorial : ℝ) (a n) / (n : ℝ) ∧
-      Real.logb (n.factorial : ℝ) (a n) / (n : ℝ) ≤
-        3 * (1 + Real.log 4) / Real.log ((n / 2 : ℕ) : ℝ) := by
-    rw [eventually_atTop]
-    refine ⟨4, fun n hn => ?_⟩
-    have hn_pos : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
-    have hm_ge : (2 : ℝ) ≤ ((n / 2 : ℕ) : ℝ) := by exact_mod_cast (by omega : 2 ≤ n / 2)
-    have hlog_m_pos : 0 < Real.log ((n / 2 : ℕ) : ℝ) := by
-      exact Real.log_pos (by linarith)
-    have hfac_ge : (((n / 2 : ℕ) : ℝ) ^ (n / 2)) ≤ (n.factorial : ℝ) := by
-      exact_mod_cast factorial_ge_half_pow n hn
-    have hpow_pos : (0 : ℝ) < (((n / 2 : ℕ) : ℝ) ^ (n / 2)) := by positivity
-    have hlog_fac : ((n / 2 : ℕ) : ℝ) * Real.log ((n / 2 : ℕ) : ℝ) ≤
-        Real.log (n.factorial : ℝ) := by
-      rw [← Real.log_pow]
-      exact Real.log_le_log hpow_pos hfac_ge
-    have hn_le_3m : (n : ℝ) ≤ 3 * ((n / 2 : ℕ) : ℝ) := by
-      exact_mod_cast (by omega : n ≤ 3 * (n / 2))
-    have hlog_fac_lb : ((n : ℝ) / 3) * Real.log ((n / 2 : ℕ) : ℝ) ≤
-        Real.log (n.factorial : ℝ) := by
-      have h1 : (n : ℝ) / 3 ≤ ((n / 2 : ℕ) : ℝ) := by linarith
-      nlinarith
-    have hlog_fac_pos : 0 < Real.log (n.factorial : ℝ) := by
-      have : 0 < ((n : ℝ) / 3) * Real.log ((n / 2 : ℕ) : ℝ) := by positivity
-      linarith
-    by_cases ha0 : a n = 0
-    · simp only [ha0, Nat.cast_zero, Real.logb_zero, zero_div, le_refl, true_and]
-      positivity
-    · have ha_pos : (0 : ℝ) < (a n : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero ha0
-      have ha_ge1 : (1 : ℝ) ≤ (a n : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero ha0
-      have hlog_a_nonneg : 0 ≤ Real.log (a n : ℝ) := Real.log_nonneg ha_ge1
-      have ha_ub : (a n : ℝ) ≤ (n : ℝ) ^ 2 * (4 : ℝ) ^ (n ^ 2) := by
-        exact_mod_cast a_le n (by omega)
-      have hlog_a_ub : Real.log (a n : ℝ) ≤ (n : ℝ) ^ 2 * (1 + Real.log 4) := by
-        have h1 : Real.log (a n : ℝ) ≤ Real.log ((n : ℝ) ^ 2 * (4 : ℝ) ^ (n ^ 2)) :=
-          Real.log_le_log ha_pos ha_ub
-        have h2 : Real.log ((n : ℝ) ^ 2 * (4 : ℝ) ^ (n ^ 2)) =
-            2 * Real.log (n : ℝ) + ((n ^ 2 : ℕ) : ℝ) * Real.log 4 := by
-          rw [Real.log_mul (by positivity) (by positivity), Real.log_pow, Real.log_pow]
-          push_cast
-          ring
-        have hlog_n : Real.log (n : ℝ) ≤ (n : ℝ) := by
-          have := Real.log_le_sub_one_of_pos hn_pos
-          linarith
-        have hn_ge4 : (4 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-        have h2n_le : 2 * (n : ℝ) ≤ (n : ℝ) ^ 2 := by nlinarith
-        have hsq : ((n ^ 2 : ℕ) : ℝ) = (n : ℝ) ^ 2 := by push_cast; ring
-        rw [h2, hsq] at h1
-        nlinarith
-      refine ⟨?_, ?_⟩
-      · rw [Real.logb]
-        positivity
-      · rw [Real.logb, div_div]
-        have hden : ((n : ℝ) ^ 2 / 3) * Real.log ((n / 2 : ℕ) : ℝ) ≤
-            Real.log (n.factorial : ℝ) * (n : ℝ) := by
-          nlinarith
-        have hden_pos : 0 < ((n : ℝ) ^ 2 / 3) * Real.log ((n / 2 : ℕ) : ℝ) := by positivity
-        calc Real.log (a n : ℝ) / (Real.log (n.factorial : ℝ) * (n : ℝ))
-            ≤ ((n : ℝ) ^ 2 * (1 + Real.log 4)) / (Real.log (n.factorial : ℝ) * (n : ℝ)) := by
-              exact div_le_div_of_nonneg_right hlog_a_ub (by positivity)
-          _ ≤ ((n : ℝ) ^ 2 * (1 + Real.log 4)) /
-                (((n : ℝ) ^ 2 / 3) * Real.log ((n / 2 : ℕ) : ℝ)) := by
-              exact div_le_div_of_nonneg_left (by positivity) hden_pos hden
-          _ = 3 * (1 + Real.log 4) / Real.log ((n / 2 : ℕ) : ℝ) := by
-              field_simp
-  have hlog_tend : Tendsto (fun n : ℕ => Real.log ((n / 2 : ℕ) : ℝ)) atTop atTop := by
-    refine Real.tendsto_log_atTop.comp ?_
-    rw [tendsto_atTop_atTop]
-    intro b
-    obtain ⟨M, hM⟩ := exists_nat_ge b
-    refine ⟨2 * M, fun n hn => ?_⟩
-    have : M ≤ n / 2 := by omega
-    have h1 : (M : ℝ) ≤ ((n / 2 : ℕ) : ℝ) := by exact_mod_cast this
-    linarith
-  have hzero : Tendsto (fun n : ℕ => 3 * (1 + Real.log 4) / Real.log ((n / 2 : ℕ) : ℝ))
-      atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop hlog_tend
-  exact squeeze_zero' (hbound.mono fun _ h => h.1) (hbound.mono fun _ h => h.2) hzero
+lemma upper (m : ℕ) (hm : 2 ^ 192 ≤ m) :
+    Real.logb ((2*m).factorial : ℝ) (a (2*m)) ≤ (m : ℝ)/16 := by
+  have hmpos : 0 < m := lt_of_lt_of_le (by positivity : 0 < 2 ^ 192) hm
+  have hmp : 0 < (m : ℝ) := by exact_mod_cast hmpos
+  by_cases hz : a (2*m) = 0
+  · rw [hz, Nat.cast_zero, Real.logb_zero]
+    positivity
+  have ha : 0 < (a (2*m) : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero hz
+  have hc : (a (2*m) : ℝ) ≤ (2 : ℝ) ^ (3 * (2*m)^2) := by
+    exact_mod_cast count_bound (2*m) (by positivity)
+  have hf : (2 : ℝ) ^ (192*m) ≤ ((2*m).factorial : ℝ) := by
+    exact_mod_cast factorial_bound m hm
+  have hnum := Real.log_le_log ha hc
+  have hden := Real.log_le_log (by positivity) hf
+  rw [Real.log_pow] at hnum hden
+  push_cast at hnum hden
+  have hl : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  have hpos : 0 < Real.log ((2*m).factorial : ℝ) := lt_of_lt_of_le (by positivity) hden
+  rw [Real.logb, div_le_iff₀ hpos]
+  calc
+    Real.log (a (2*m)) ≤ 3 * (2*(m : ℝ))^2 * Real.log 2 := hnum
+    _ = (m : ℝ)/16 * (192*m * Real.log 2) := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left hden (by positivity)
 
-end OMA_oeis_a096969_Proof
+end A096969Proof
 
-open OMA.S_oeis_a096969 Filter Topology in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a096969.main) := by
-  rintro ⟨c, hc09, _, htend⟩
-  let f : ℕ → ℝ := fun n => Real.logb (n.factorial : ℝ) (a n)
-  have hdiff : ∀ᶠ n : ℕ in atTop, (0.05 : ℝ) ≤ f (n + 1) - f n := by
-    have hlt : 0.05 < c := by linarith
-    exact htend.eventually (Ici_mem_nhds hlt)
-  rw [eventually_atTop] at hdiff
-  obtain ⟨N0, hN0⟩ := hdiff
-  have htel : ∀ k : ℕ, f N0 + 0.05 * (k : ℝ) ≤ f (N0 + k) := by
-    intro k
+  rintro ⟨c, hc, _, ht⟩
+  let L (n : ℕ) := Real.logb (n.factorial : ℝ) (a n)
+  have hinc : ∀ᶠ n : ℕ in atTop, (1:ℝ)/14 < L (n+1) - L n :=
+    ht.eventually_const_lt (by linarith)
+  obtain ⟨N, hN⟩ := eventually_atTop.1 hinc
+  let m := max N (2 ^ 192)
+  have hm : 2 ^ 192 ≤ m := le_max_right _ _
+  have hNm : N ≤ m := le_max_left _ _
+  -- Accumulate the lower bound on increments over the interval from m to 2m.
+  have hsum (k : ℕ) : L m + (k : ℝ)/14 ≤ L (m+k) := by
     induction k with
     | zero => simp
     | succ k ih =>
-        have hk := hN0 (N0 + k) (by omega)
-        have hpush : ((k + 1 : ℕ) : ℝ) = (k : ℝ) + 1 := by push_cast; ring
-        rw [hpush, ← Nat.add_assoc]
-        linarith
-  have hlim_lb : ∀ᶠ n : ℕ in atTop, f N0 / (n : ℝ) + 0.05 * (1 - (N0 : ℝ) / (n : ℝ)) ≤
-      f n / (n : ℝ) := by
-    rw [eventually_atTop]
-    refine ⟨max N0 1, fun n hn => ?_⟩
-    have hn1 : 1 ≤ n := le_trans (le_max_right _ _) hn
-    have hN0n : N0 ≤ n := le_trans (le_max_left _ _) hn
-    have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
-    have hsub := htel (n - N0)
-    have hadd : N0 + (n - N0) = n := Nat.add_sub_cancel' hN0n
-    have hcast : ((n - N0 : ℕ) : ℝ) = (n : ℝ) - (N0 : ℝ) := by
-      have : (N0 : ℝ) + ((n - N0 : ℕ) : ℝ) = (n : ℝ) := by exact_mod_cast hadd
+      have h := hN (m+k) (by omega)
+      rw [Nat.cast_succ]
+      change L m + ((k : ℝ) + 1)/14 ≤ L (m+k+1)
       linarith
-    rw [hadd, hcast] at hsub
-    have hdiv := div_le_div_of_nonneg_right hsub hn_pos.le
-    calc f N0 / (n : ℝ) + 0.05 * (1 - (N0 : ℝ) / (n : ℝ))
-        = (f N0 + 0.05 * ((n : ℝ) - (N0 : ℝ))) / (n : ℝ) := by
-          field_simp
-      _ ≤ f n / (n : ℝ) := hdiv
-  have htend_lhs : Tendsto (fun n : ℕ => f N0 / (n : ℝ) + 0.05 * (1 - (N0 : ℝ) / (n : ℝ)))
-      atTop (𝓝 (0 + 0.05 * (1 - 0))) := by
-    have hn_atTop : Tendsto (fun n : ℕ => (n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
-    exact (tendsto_const_nhds.div_atTop hn_atTop).add
-      (tendsto_const_nhds.mul (tendsto_const_nhds.sub (tendsto_const_nhds.div_atTop hn_atTop)))
-  have hcontra : (0 + 0.05 * (1 - 0) : ℝ) ≤ 0 :=
-    le_of_tendsto_of_tendsto htend_lhs OMA_oeis_a096969_Proof.tendsto_logb_div_n hlim_lb
+  have hnonneg : 0 ≤ L m :=
+    div_nonneg (Real.log_natCast_nonneg _) (Real.log_natCast_nonneg _)
+  have hlow := hsum m
+  rw [← two_mul] at hlow
+  have hu : L (2*m) ≤ (m : ℝ)/16 := A096969Proof.upper m hm
+  have hmpos : 0 < m := lt_of_lt_of_le (by positivity : 0 < 2 ^ 192) hm
+  have : 0 < (m : ℝ) := by exact_mod_cast hmpos
   linarith

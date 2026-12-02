@@ -1,17 +1,12 @@
 import FormalConjectures.ErdosProblems.«292»
-import Mathlib.Algebra.GCDMonoid.FinsetLemmas
-import Mathlib.NumberTheory.Chebyshev
-
-/-! Denominators strictly below `p ^ k` have LCM indivisible by `p ^ k`. -/
 
 open Finset in
 theorem OMA.solution : type_of% @Erdos292.erdos_292.variants.prime_pow := by
   rintro n ⟨s, hs, hn, hsum⟩ hw
   obtain ⟨p, k, hp, hk, rfl⟩ := (isPrimePow_nat_iff n).1 hw
-  simp only [one_div] at hsum
   have hL : (1 - ((p ^ k : ℕ) : ℚ)⁻¹).den ∣ (p ^ k - 1).lcmUpto := by
-    rw [← eq_sub_of_add_eq ((sum_erase_add s (fun d : ℕ => (d : ℚ)⁻¹) hn).trans hsum)]
-    refine (Finset.Rat.den_sum_dvd_lcm_den _ _).trans (lcm_dvd fun d hd => ?_)
+    rw [← eq_sub_of_add_eq ((sum_erase_add s (fun d : ℕ => (d : ℚ)⁻¹) hn).trans (by simpa using hsum))]
+    refine (Rat.den_sum_dvd_lcm_den _ _).trans (lcm_dvd fun d hd => ?_)
     obtain ⟨_, hm⟩ := mem_erase.1 hd
     obtain ⟨h0, _⟩ := mem_Icc.1 (hs hm)
     rw [Rat.inv_natCast_den_of_pos h0]

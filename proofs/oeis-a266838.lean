@@ -310,47 +310,9 @@ lemma claim1 : ∀ n : ℕ, 9 < n → (a n : ℤ) = 11001 * (a (n - 2) : ℤ) - 
 
 lemma claim2Tail : ∀ n : ℕ, 9 < n → (a n : ℚ) = -(-10000000 * (a (n - 6) : ℚ) + 10011000 * (a (n - 4) : ℚ) + -11001 * (a (n - 2) : ℚ)) := by
   intro n hn
-  by_cases small : n < 10
-  · interval_cases n
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, n = 2 * k + 10 ∨ n = 2 * k + 11 := by
-    exact ⟨(n - 10) / 2, by omega⟩
-  rcases hk with hk | hk
-  · have v0 : (a n : ℚ) = 1011100 * (1000 : ℚ) ^ (k + 3) := by
-      rw [show n = 2 * (k + 3) + 4 by omega]
-      exact value0 (k + 3)
-    have v1 : (a (n - 2) : ℚ) = 1011100 * (1000 : ℚ) ^ (k + 2) := by
-      rw [show n - 2 = 2 * (k + 2) + 4 by omega]
-      exact value0 (k + 2)
-    have v2 : (a (n - 6) : ℚ) = 1011100 * (1000 : ℚ) ^ k := by
-      rw [show n - 6 = 2 * k + 4 by omega]
-      exact value0 k
-    have v3 : (a (n - 4) : ℚ) = 1011100 * (1000 : ℚ) ^ (k + 1) := by
-      rw [show n - 4 = 2 * (k + 1) + 4 by omega]
-      exact value0 (k + 1)
-    simp only [v0, v1, v2, v3]
-    try rw [hk]
-    all_goals
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [pow1000 k]
-      all_goals ring
-  · have v0 : (a n : ℚ) = (-1 / 9) + (-11110100) * (1000 : ℚ) ^ (k + 3) + (100000000000 / 9) * (10000 : ℚ) ^ (k + 3) := by
-      rw [show n = 2 * (k + 3) + 5 by omega]
-      exact value1 (k + 3)
-    have v1 : (a (n - 2) : ℚ) = (-1 / 9) + (-11110100) * (1000 : ℚ) ^ (k + 2) + (100000000000 / 9) * (10000 : ℚ) ^ (k + 2) := by
-      rw [show n - 2 = 2 * (k + 2) + 5 by omega]
-      exact value1 (k + 2)
-    have v2 : (a (n - 6) : ℚ) = (-1 / 9) + (-11110100) * (1000 : ℚ) ^ k + (100000000000 / 9) * (10000 : ℚ) ^ k := by
-      rw [show n - 6 = 2 * k + 5 by omega]
-      exact value1 k
-    have v3 : (a (n - 4) : ℚ) = (-1 / 9) + (-11110100) * (1000 : ℚ) ^ (k + 1) + (100000000000 / 9) * (10000 : ℚ) ^ (k + 1) := by
-      rw [show n - 4 = 2 * (k + 1) + 5 by omega]
-      exact value1 (k + 1)
-    simp only [v0, v1, v2, v3]
-    try rw [hk]
-    all_goals
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [pow1000 k, pow10000 k]
-      all_goals ring
+  have h := congrArg (Int.cast : ℤ → ℚ) (claim1 n hn)
+  push_cast at h
+  linarith
 
 open PowerSeries in
 lemma claim2 : PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - X) * (1 + X) * (1 - 100 * X) * (1 + 100 * X) * (1 - 1000 * X ^ 2)) = 1 + 100 * X - 9991 * X ^ 2 - 99 * X ^ 3 - 88910 * X ^ 4 - 9990 * X ^ 5 - 10901100 * X ^ 6 - 99900 * X ^ 7 + 11000000 * X ^ 8 - 1000000 * X ^ 9 := by

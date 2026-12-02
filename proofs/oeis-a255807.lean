@@ -131,18 +131,9 @@ private lemma bSeq_zero (f : ℕ → ℕ) : bSeq f 0 = 1 := by
 
 private lemma fact_div_succ_mul (j i : ℕ) (hi : i ≤ j) :
     ((j + 1).factorial / (i + 1).factorial) * (i + 1) = (j + 1) * (j.factorial / i.factorial) := by
-  have hd1 : (i + 1).factorial ∣ (j + 1).factorial :=
-    factorial_dvd_factorial (by omega)
-  have hd2 : i.factorial ∣ j.factorial := factorial_dvd_factorial hi
   apply eq_of_mul_eq_mul_right (factorial_pos i)
-  calc ((j + 1).factorial / (i + 1).factorial) * (i + 1) * i.factorial
-      = ((j + 1).factorial / (i + 1).factorial) * (i + 1).factorial := by
-          rw [factorial_succ i]; ring
-    _ = (j + 1).factorial := Nat.div_mul_cancel hd1
-    _ = (j + 1) * j.factorial := factorial_succ j
-    _ = (j + 1) * (j.factorial / i.factorial * i.factorial) := by
-          rw [Nat.div_mul_cancel hd2]
-    _ = (j + 1) * (j.factorial / i.factorial) * i.factorial := by ring
+  rw [mul_assoc, ← factorial_succ i, Nat.div_mul_cancel (factorial_dvd_factorial (by omega)),
+    mul_assoc, Nat.div_mul_cancel (factorial_dvd_factorial hi), factorial_succ]
 
 private lemma fact_div_mul_r (j r i : ℕ) (hr2 : 2 ≤ r) (hrj : r ≤ j + 1) (hi : i ≤ j + 1 - r) :
     (j.factorial / i.factorial) * r =
@@ -150,8 +141,7 @@ private lemma fact_div_mul_r (j r i : ℕ) (hr2 : 2 ≤ r) (hrj : r ≤ j + 1) (
   have h1 : i ≤ j := by omega
   have hd1 : i.factorial ∣ j.factorial := factorial_dvd_factorial h1
   have hd2 : i.factorial ∣ (j + 1 - r).factorial := factorial_dvd_factorial hi
-  have hpos : 0 < (r - 1).factorial * (j + 1 - r).factorial * i.factorial := by positivity
-  apply eq_of_mul_eq_mul_right hpos
+  apply eq_of_mul_eq_mul_right (factorial_pos i)
   have hch : choose j (r - 1) * (r - 1).factorial * (j + 1 - r).factorial = j.factorial := by
     have := choose_mul_factorial_mul_factorial (show r - 1 ≤ j by omega)
     rwa [show j - (r - 1) = j + 1 - r by omega] at this
@@ -159,17 +149,9 @@ private lemma fact_div_mul_r (j r i : ℕ) (hr2 : 2 ≤ r) (hrj : r ≤ j + 1) (
     have hr_eq : r = (r - 1) + 1 := by omega
     conv_lhs => rw [hr_eq, factorial_succ]
     rw [← hr_eq]
-  calc (j.factorial / i.factorial) * r * ((r - 1).factorial * (j + 1 - r).factorial * i.factorial)
-      = (j.factorial / i.factorial * i.factorial) * r * (r - 1).factorial * (j + 1 - r).factorial := by ring
-    _ = j.factorial * r * (r - 1).factorial * (j + 1 - r).factorial := by rw [Nat.div_mul_cancel hd1]
-    _ = (choose j (r - 1) * (r - 1).factorial * (j + 1 - r).factorial) *
-          r * (r - 1).factorial * (j + 1 - r).factorial := by rw [← hch]
-    _ = choose j (r - 1) * (r * (r - 1).factorial) * (j + 1 - r).factorial *
-          ((r - 1).factorial * (j + 1 - r).factorial) := by ring
-    _ = choose j (r - 1) * r.factorial * ((j + 1 - r).factorial / i.factorial * i.factorial) *
-          ((r - 1).factorial * (j + 1 - r).factorial) := by rw [← hrf, Nat.div_mul_cancel hd2]
-    _ = choose j (r - 1) * r.factorial * ((j + 1 - r).factorial / i.factorial) *
-          ((r - 1).factorial * (j + 1 - r).factorial * i.factorial) := by ring
+  rw [mul_right_comm (j.factorial / i.factorial) r, Nat.div_mul_cancel hd1,
+    mul_assoc (choose j (r - 1) * r.factorial), Nat.div_mul_cancel hd2, hrf]
+  linear_combination r * hch.symm
 
 private lemma bSeq_succ (f : ℕ → ℕ) (j : ℕ) :
     bSeq f (j + 1) =

@@ -62,6 +62,8 @@ theorem one_add_le_B {p : ℕ} (hp : 2 ≤ p) :
   rw [e, div_le_div_iff₀ (by linarith) (by linarith)]
   nlinarith
 
+-- Multiplying the edge bounds cancels the factors attached to internal vertices.
+open Finset in
 theorem path_bound (g : ℕ → ℕ) (β : ℕ → ℚ) : ∀ (n : ℕ) (P : Finset ℕ), P.card = n →
     (∀ p ∈ P, 0 < p) →
     (∀ p ∈ P, g p ∈ P → g p < p) →
@@ -69,80 +71,30 @@ theorem path_bound (g : ℕ → ℕ) (β : ℕ → ℚ) : ∀ (n : ℕ) (P : Fin
     (∀ p ∈ P, 1 + 1 / (p : ℚ) ≤ β p) →
     (∀ p ∈ P, g p ∈ P → (1 + 1 / ((g p : ℕ) : ℚ)) * β p ≤ β (g p)) →
     ∏ p ∈ P, (1 + 1 / (p : ℚ)) ≤ ∏ q ∈ P.filter (fun q => g q ∉ P), β q := by
-  intro n
-  induction n with
-  | zero =>
-    intro P hP _ _ _ _ _
-    rw [Finset.card_eq_zero.mp hP]
-    simp
-  | succ n ih =>
-    intro P hcard hpos hlt hinj hβ hstep
-    have hne : P.Nonempty := Finset.card_pos.mp (by omega)
-    obtain ⟨q, hqP, hqmin⟩ : ∃ q ∈ P, ∀ p ∈ P, q ≤ p :=
-      ⟨P.min' hne, Finset.min'_mem P hne, fun p hp => Finset.min'_le P p hp⟩
-    have hgq : g q ∉ P := fun h => absurd (hqmin _ h) (not_le.mpr (hlt q hqP h))
-    have hβpos : ∀ p ∈ P, 0 < β p := fun p hp => by
-      have h0 : (0 : ℚ) ≤ 1 / (p : ℚ) := by positivity
-      linarith [hβ p hp]
-    have hmem : ∀ x, x ∈ P.erase q → x ∈ P := fun x hx => Finset.mem_of_mem_erase hx
-    have ih' := ih (P.erase q) (by rw [Finset.card_erase_of_mem hqP, hcard]; rfl)
-      (fun p hp => hpos p (hmem p hp))
-      (fun p hp hg => hlt p (hmem p hp) (hmem _ hg))
-      (fun p hp p' hp' hg he => hinj p (hmem p hp) p' (hmem p' hp') (hmem _ hg) he)
-      (fun p hp => hβ p (hmem p hp))
-      (fun p hp hg => hstep p (hmem p hp) (hmem _ hg))
-    have hqL : q ∈ P.filter (fun q => g q ∉ P) := Finset.mem_filter.mpr ⟨hqP, hgq⟩
-    have hrest0 : 0 ≤ ∏ x ∈ (P.filter (fun q => g q ∉ P)).erase q, β x :=
-      Finset.prod_nonneg fun x hx =>
-        (hβpos x (Finset.mem_filter.mp (Finset.mem_of_mem_erase hx)).1).le
-    have hq0 : (0 : ℚ) ≤ 1 + 1 / (q : ℚ) := by positivity
-    have key : (1 + 1 / (q : ℚ)) * ∏ x ∈ (P.erase q).filter (fun x => g x ∉ P.erase q), β x ≤
-        β q * ∏ x ∈ (P.filter (fun q => g q ∉ P)).erase q, β x := by
-      by_cases hpar : ∃ p ∈ P, g p = q
-      · obtain ⟨p, hpP, hpq⟩ := hpar
-        have hpne : p ≠ q := by
-          intro h
-          have := hlt p hpP (hpq ▸ hqP)
-          omega
-        have hset : (P.erase q).filter (fun x => g x ∉ P.erase q) =
-            insert p ((P.filter (fun q => g q ∉ P)).erase q) := by
-          ext x
-          simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_insert, not_and]
-          constructor
-          · rintro ⟨⟨hxq, hxP⟩, hx⟩
-            by_cases hgx : g x = q
-            · left
-              exact (hinj p hpP x hxP (hpq ▸ hqP) (hpq.trans hgx.symm)).symm
-            · right
-              exact ⟨hxq, hxP, fun h => hx hgx h⟩
-          · rintro (rfl | ⟨hxq, hxP, hx⟩)
-            · exact ⟨⟨hpne, hpP⟩, fun h => absurd hpq h⟩
-            · exact ⟨⟨hxq, hxP⟩, fun _ h => hx h⟩
-        have hnotin : p ∉ (P.filter (fun q => g q ∉ P)).erase q := by
-          intro h
-          exact (Finset.mem_filter.mp (Finset.mem_of_mem_erase h)).2 (hpq ▸ hqP)
-        rw [hset, Finset.prod_insert hnotin, ← mul_assoc]
-        refine mul_le_mul_of_nonneg_right ?_ hrest0
-        have := hstep p hpP (hpq ▸ hqP)
-        rwa [hpq] at this
-      · have hset : (P.erase q).filter (fun x => g x ∉ P.erase q) =
-            (P.filter (fun q => g q ∉ P)).erase q := by
-          ext x
-          simp only [Finset.mem_filter, Finset.mem_erase, not_and]
-          constructor
-          · rintro ⟨⟨hxq, hxP⟩, hx⟩
-            exact ⟨hxq, hxP, fun h => hx (fun hgx => hpar ⟨x, hxP, hgx⟩) h⟩
-          · rintro ⟨hxq, hxP, hx⟩
-            exact ⟨⟨hxq, hxP⟩, fun _ h => hx h⟩
-        rw [hset]
-        exact mul_le_mul_of_nonneg_right (hβ q hqP) hrest0
-    calc ∏ p ∈ P, (1 + 1 / (p : ℚ))
-        = (1 + 1 / (q : ℚ)) * ∏ p ∈ P.erase q, (1 + 1 / (p : ℚ)) :=
-          (Finset.mul_prod_erase P (fun p : ℕ => (1 + 1 / (p : ℚ))) hqP).symm
-      _ ≤ (1 + 1 / (q : ℚ)) * ∏ x ∈ (P.erase q).filter (fun x => g x ∉ P.erase q), β x :=
-          mul_le_mul_of_nonneg_left ih' hq0
-      _ ≤ β q * ∏ x ∈ (P.filter (fun q => g q ∉ P)).erase q, β x := key
-      _ = ∏ q ∈ P.filter (fun q => g q ∉ P), β q := Finset.mul_prod_erase _ β hqL
+  intro _ P _ _ _ inj base edge
+  let A := P.filter (fun p => g p ∈ P)
+  let I := A.image g
+  let W := fun p : ℕ => 1 + 1 / (p : ℚ)
+  have inside : I ⊆ P := by
+    rintro _ h
+    obtain ⟨p, hp, rfl⟩ := mem_image.mp h
+    exact (mem_filter.mp hp).2
+  have unique : Set.InjOn g (A : Set ℕ) := fun p hp q hq eq =>
+    inj p (mem_filter.mp hp).1 q (mem_filter.mp hq).1 (mem_filter.mp hp).2 eq
+  have pos (p) (hp : p ∈ P) : 0 < β p := lt_of_lt_of_le (by positivity) (base p hp)
+  have edges : (∏ q ∈ I, W q) * (∏ p ∈ A, β p) ≤ ∏ q ∈ I, β q := by
+    rw [show I = A.image g from rfl, prod_image unique, prod_image unique, ←prod_mul_distrib]
+    exact prod_le_prod (fun p hp => mul_nonneg (by dsimp [W]; positivity) (pos p (mem_filter.mp hp).1).le)
+      (fun p hp => edge p (mem_filter.mp hp).1 (mem_filter.mp hp).2)
+  have ends : (∏ p ∈ P \ I, W p) ≤ ∏ p ∈ P \ I, β p :=
+    prod_le_prod (fun _ _ => by dsimp [W]; positivity) (fun p hp => base p (mem_sdiff.mp hp).1)
+  have E := mul_le_mul ends edges
+    (mul_nonneg (prod_nonneg fun _ _ => by dsimp [W]; positivity)
+      (prod_nonneg fun p hp => (pos p (mem_filter.mp hp).1).le))
+    (prod_nonneg fun p hp => (pos p (mem_sdiff.mp hp).1).le)
+  rw [←mul_assoc, prod_sdiff inside, prod_sdiff inside,
+    ←prod_filter_mul_prod_filter_not P (fun p => g p∈P) β, mul_comm (∏ p ∈ A, β p)] at E
+  exact (le_of_mul_le_mul_right E (prod_pos fun p hp => pos p (mem_filter.mp hp).1))
 
 theorem tail_bound : ∀ (n : ℕ) (Q : Finset ℕ) (a : ℕ), Q.card = n → 4 ≤ a → (∀ q ∈ Q, a ≤ q) →
     (∀ q ∈ Q, ∀ q' ∈ Q, q < q' → 2 * q + 1 ≤ q') →
@@ -486,71 +438,50 @@ end Graham1052
 namespace Graham1052
 
 theorem child_cases {N c : ℕ} (hN0 : N ≠ 0) (hN : 2 ∣ N) (hc : c.Prime) (hc2 : c ≠ 2)
-    (hcN : c ∣ N) (hmin : ∀ c' : ℕ, c'.Prime → c' ≠ 2 → c' ∣ N → c ≤ c') :
+    (hcN : c ∣ N) (hmin : ∀ r : ℕ, r.Prime → r ≠ 2 → r ∣ N → c ≤ r) :
     (∃ i, N = c * 2 ^ i) ∨ 2 * c * c ≤ N := by
   obtain ⟨k, rfl⟩ := hcN
-  have hk0 : k ≠ 0 := by rintro rfl; simp at hN0
-  have hmul := Nat.ordProj_mul_ordCompl_eq_self k 2
-  by_cases ho1 : k / 2 ^ k.factorization 2 = 1
-  · left
-    refine ⟨k.factorization 2, ?_⟩
-    rw [ho1, mul_one] at hmul
-    rw [hmul]
-  · right
-    have hq := Nat.minFac_prime ho1
-    have hqo : (k / 2 ^ k.factorization 2).minFac ∣ k / 2 ^ k.factorization 2 := Nat.minFac_dvd _
-    have hodd : ¬ 2 ∣ k / 2 ^ k.factorization 2 := Nat.not_dvd_ordCompl Nat.prime_two hk0
-    have hq2 : (k / 2 ^ k.factorization 2).minFac ≠ 2 := fun h => by
-      have h' := hqo
-      rw [h] at h'
-      exact hodd h'
-    have hok : k / 2 ^ k.factorization 2 ∣ k := Dvd.intro_left _ hmul
-    have hopos : 0 < k / 2 ^ k.factorization 2 :=
-      Nat.pos_of_ne_zero fun h => by rw [h, mul_zero] at hmul; exact hk0 hmul.symm
-    have hcq : c ≤ (k / 2 ^ k.factorization 2).minFac :=
-      hmin _ hq hq2 ((hqo.trans hok).mul_left c)
-    have hco : c ≤ k / 2 ^ k.factorization 2 := hcq.trans (Nat.minFac_le hopos)
-    have hcop2c : Nat.Coprime 2 c := (Nat.coprime_primes Nat.prime_two hc).mpr (Ne.symm hc2)
-    have h2k : 2 ∣ k := (Nat.Coprime.dvd_mul_left hcop2c).mp hN
-    have hcop : Nat.Coprime 2 (k / 2 ^ k.factorization 2) :=
-      (Nat.Prime.coprime_iff_not_dvd Nat.prime_two).mpr hodd
-    have h2o : 2 * (k / 2 ^ k.factorization 2) ≤ k :=
-      Nat.le_of_dvd (Nat.pos_of_ne_zero hk0) (Nat.Coprime.mul_dvd_of_dvd_of_dvd hcop h2k hok)
-    calc 2 * c * c = c * (2 * c) := by ring
-      _ ≤ c * (2 * (k / 2 ^ k.factorization 2)) := Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ hco)
-      _ ≤ c * k := Nat.mul_le_mul_left _ h2o
+  have hk : k ≠ 0 := by rintro rfl; simp at hN0
+  let o := ordCompl[2] k
+  have split := Nat.ordProj_mul_ordCompl_eq_self k 2
+  by_cases one : o = 1
+  · change ordCompl[2] k = 1 at one
+    rw [one, mul_one] at split
+    exact Or.inl ⟨_, congrArg (c * ·) split.symm⟩
+  · have odd : ¬ 2 ∣ o := Nat.not_dvd_ordCompl Nat.prime_two hk
+    have fac := Nat.minFac_dvd o
+    have ok : o ∣ k := Nat.ordCompl_dvd k 2
+    have co := (hmin _ (Nat.minFac_prime one) (fun e => odd (e ▸ fac))
+      ((fac.trans ok).mul_left c)).trans (Nat.minFac_le (Nat.ordCompl_pos 2 hk))
+    have even := (Nat.Coprime.dvd_mul_left ((Nat.coprime_primes Nat.prime_two hc).mpr hc2.symm)).mp hN
+    have two := Nat.le_of_dvd (Nat.pos_of_ne_zero hk)
+      (((Nat.Prime.coprime_iff_not_dvd Nat.prime_two).mpr odd).mul_dvd_of_dvd_of_dvd even ok)
+    right
+    calc 2*c*c = c*(2*c) := by ring
+         _ ≤ c*k := Nat.mul_le_mul_left c ((Nat.mul_le_mul_left 2 co).trans two)
 
-theorem R127 {p : ℕ} (hp : p.Prime) (hd : 127 ∣ p + 1)
-    (hmin : ∀ c' : ℕ, c'.Prime → c' ≠ 2 → c' ∣ p + 1 → 127 ≤ c') : 32257 ≤ p := by
-  by_contra hlt
-  have hp2 : p ≠ 2 := by rintro rfl; omega
-  have h2 : 2 ∣ p + 1 := by
-    rcases hp.eq_two_or_odd with h | h
-    · exact absurd h hp2
-    · omega
-  rcases child_cases (by omega) h2 (by norm_num) (by norm_num) hd hmin with ⟨i, hi⟩ | h
-  · have hi8 : i < 8 := by
-      by_contra hcon
-      have : 2 ^ 8 ≤ 2 ^ i := Nat.pow_le_pow_right (by norm_num) (by omega)
-      omega
-    interval_cases i <;> (obtain rfl : p = _ := Nat.succ_injective hi) <;> norm_num at hp
+theorem least_child_power_bound {p c J : ℕ} (hp : p.Prime) (hc : c.Prime) (hc2 : c ≠ 2)
+    (hc3 : 3 < c) (hd : c ∣ p+1) (hmin : ∀ r : ℕ, r.Prime → r ≠ 2 → r ∣ p+1 → c ≤ r)
+    (table : ∀ i : Fin J, ¬ (c*2^(i:ℕ)-1).Prime) :
+    min (c*2^J-1) (2*c*c-1) ≤ p := by
+  have cp := Nat.le_of_dvd (Nat.succ_pos p) hd
+  have even : 2 ∣ p+1 := by rcases hp.eq_two_or_odd with h | h <;> omega
+  rcases child_cases (by omega) even hc hc2 hd hmin with ⟨i, e⟩ | big
+  · have ge : J ≤ i := by
+      by_contra! lt
+      have eq : c*2^i-1=p := by omega
+      exact table ⟨i,lt⟩ (eq ▸ hp)
+    have := Nat.mul_le_mul_left c (Nat.pow_le_pow_right (by decide : 0 < 2) ge)
+    omega
   · omega
 
-theorem R103 {p : ℕ} (hp : p.Prime) (hd : 103 ∣ p + 1)
-    (hmin : ∀ c' : ℕ, c'.Prime → c' ≠ 2 → c' ∣ p + 1 → 103 ≤ c') : 823 ≤ p := by
-  by_contra hlt
-  have hp2 : p ≠ 2 := by rintro rfl; omega
-  have h2 : 2 ∣ p + 1 := by
-    rcases hp.eq_two_or_odd with h | h
-    · exact absurd h hp2
-    · omega
-  rcases child_cases (by omega) h2 (by norm_num) (by norm_num) hd hmin with ⟨i, hi⟩ | h
-  · have hi8 : i < 3 := by
-      by_contra hcon
-      have : 2 ^ 3 ≤ 2 ^ i := Nat.pow_le_pow_right (by norm_num) (by omega)
-      omega
-    interval_cases i <;> (obtain rfl : p = _ := Nat.succ_injective hi) <;> norm_num at hp
-  · omega
+theorem R127 {p : ℕ} (hp : p.Prime) (hd : 127 ∣ p+1)
+    (hmin : ∀ r : ℕ, r.Prime → r ≠ 2 → r ∣ p+1 → 127 ≤ r) : 32257 ≤ p :=
+  least_child_power_bound (J:=8) hp (by norm_num) (by decide) (by decide) hd hmin (by intro i; fin_cases i <;> norm_num)
+
+theorem R103 {p : ℕ} (hp : p.Prime) (hd : 103 ∣ p+1)
+    (hmin : ∀ r : ℕ, r.Prime → r ≠ 2 → r ∣ p+1 → 103 ≤ r) : 823 ≤ p :=
+  least_child_power_bound (J:=3) hp (by norm_num) (by decide) (by decide) hd hmin (by intro i; fin_cases i <;> norm_num)
 
 theorem R7 {p : ℕ} (hp : p.Prime) (h7 : 7 ∣ p + 1) (h3 : ¬ 3 ∣ p + 1) (h5 : ¬ 5 ∣ p + 1)
     (h13 : ¬ 13 ∣ p + 1) (h49 : ¬ 7 * 7 ∣ p + 1) (hne : p ≠ 13) : 223 ≤ p := by

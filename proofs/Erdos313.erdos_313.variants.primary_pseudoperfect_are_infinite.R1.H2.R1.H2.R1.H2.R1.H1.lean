@@ -41,13 +41,7 @@ theorem realPoints : ∀ R c p : ℕ, 4 < R → 3 < p → c*p = R+1 →
   refine ⟨![t, t, t, t, y], ?_, by simpa using lt_of_lt_of_le Bt ylow, ?_⟩
   · intro i
     fin_cases i <;> simp <;> linarith
-  · have e0 : (Finset.univ.erase (0:Fin 5)) = {1,2,3,4} := by decide
-    have e1 : (Finset.univ.erase (1:Fin 5)) = {0,2,3,4} := by decide
-    have e2 : (Finset.univ.erase (2:Fin 5)) = {0,1,3,4} := by decide
-    have e3 : (Finset.univ.erase (3:Fin 5)) = {0,1,2,4} := by decide
-    have e4 : (Finset.univ.erase (4:Fin 5)) = {0,1,2,3} := by decide
-    simp only [Fin.prod_univ_five, Fin.sum_univ_five, e0, e1, e2, e3, e4]
-    simp
+  · simp [← Finset.filter_ne', Finset.prod_filter, Fin.sum_univ_succ, Fin.prod_univ_succ]
     have key : y * (c * t ^ 4 - 4 * R * t ^ 3) = R * t ^ 4 + 1 := by
       rw [den, hy]; field_simp
     linear_combination key

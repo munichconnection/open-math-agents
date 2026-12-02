@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a389540
 import Mathlib
 
+open PowerSeries
+
 namespace OMA.Helpers
 
 open PowerSeries
@@ -50,62 +52,62 @@ end OMA.Helpers
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a389540.main := by
   intro A h0 h1 hE
-  set G : PowerSeries ℤ := PowerSeries.X - A with hGdef
-  have hG0 : PowerSeries.coeff 0 G = 0 := by
+  set G : PowerSeries ℤ := X - A with hGdef
+  have hG0 : coeff 0 G = 0 := by
     simp [hGdef]
     simpa using h0
-  have hG1 : PowerSeries.coeff 1 G = 0 := by
+  have hG1 : coeff 1 G = 0 := by
     simp [hGdef, h1]
-  obtain ⟨K, hK⟩ : (PowerSeries.X : PowerSeries ℤ) ^ 2 ∣ G := by
-    rw [PowerSeries.X_pow_dvd_iff]
+  obtain ⟨K, hK⟩ : (X : PowerSeries ℤ) ^ 2 ∣ G := by
+    rw [X_pow_dvd_iff]
     intro m hm
     interval_cases m
     · exact hG0
     · exact hG1
-  have hsub : PowerSeries.HasSubst (2 * PowerSeries.X - 2 * A : PowerSeries ℤ) := by
-    apply PowerSeries.HasSubst.of_constantCoeff_zero'
+  have hsub : HasSubst (2 * X - 2 * A : PowerSeries ℤ) := by
+    apply HasSubst.of_constantCoeff_zero'
     simp [h0]
-  have h2G : (2 * PowerSeries.X - 2 * A : PowerSeries ℤ) = 2 * G := by
+  have h2G : (2 * X - 2 * A : PowerSeries ℤ) = 2 * G := by
     rw [hGdef]; ring
-  have hA : A = PowerSeries.X - PowerSeries.X ^ 2 * K := by
+  have hA : A = X - X ^ 2 * K := by
     rw [← hK, hGdef]; ring
-  have hS : PowerSeries.subst (2 * PowerSeries.X - 2 * A) A =
-      2 * G - (2 * G) ^ 2 * PowerSeries.subst (2 * PowerSeries.X - 2 * A) K := by
-    rw [congrArg (PowerSeries.subst (2 * PowerSeries.X - 2 * A)) hA]
-    rw [PowerSeries.subst_sub hsub, PowerSeries.subst_mul hsub, PowerSeries.subst_pow hsub,
-      PowerSeries.subst_X hsub, h2G]
+  have hS : subst (2 * X - 2 * A) A =
+      2 * G - (2 * G) ^ 2 * subst (2 * X - 2 * A) K := by
+    rw [congrArg (subst (2 * X - 2 * A)) hA]
+    rw [subst_sub hsub, subst_mul hsub, subst_pow hsub,
+      subst_X hsub, h2G]
   rw [hS] at hE
-  set S := PowerSeries.subst (2 * PowerSeries.X - 2 * A) K with hSdef
+  set S := subst (2 * X - 2 * A) K with hSdef
   -- coefficientwise form of the functional equation
-  have key : ∀ n : ℕ, ∃ d : ℤ, PowerSeries.coeff n G = 2 * d + (if n = 2 then 1 else 0) +
-      (if n % 2 = 0 then PowerSeries.coeff (n / 2) G ^ 2 else 0) := by
+  have key : ∀ n : ℕ, ∃ d : ℤ, coeff n G = 2 * d + (if n = 2 then 1 else 0) +
+      (if n % 2 = 0 then coeff (n / 2) G ^ 2 else 0) := by
     intro n
-    have hn := congrArg (PowerSeries.coeff n) hE
+    have hn := congrArg (coeff n) hE
     obtain ⟨c, hc⟩ := OMA.Helpers.a389540_sq G n
-    have hAG : A = PowerSeries.X - G := by rw [hGdef]; ring
+    have hAG : A = X - G := by rw [hGdef]; ring
     rw [hAG] at hn
     have e1 : (2 * G - (2 * G) ^ 2 * S : PowerSeries ℤ) =
-        2 * G - PowerSeries.C (4 : ℤ) * (G ^ 2 * S) := by
+        2 * G - C (4 : ℤ) * (G ^ 2 * S) := by
       simp only [map_ofNat]; ring
-    have e2 : (2 * (PowerSeries.X - G) ^ 2 : PowerSeries ℤ) =
-        PowerSeries.C (2 : ℤ) * PowerSeries.X ^ 2 - PowerSeries.C (4 : ℤ) * (PowerSeries.X * G) +
-          PowerSeries.C (2 : ℤ) * G ^ 2 := by
+    have e2 : (2 * (X - G) ^ 2 : PowerSeries ℤ) =
+        C (2 : ℤ) * X ^ 2 - C (4 : ℤ) * (X * G) +
+          C (2 : ℤ) * G ^ 2 := by
       simp only [map_ofNat]; ring
     rw [e1, e2] at hn
-    have e3 : (2 * G : PowerSeries ℤ) = PowerSeries.C (2 : ℤ) * G := by simp only [map_ofNat]
+    have e3 : (2 * G : PowerSeries ℤ) = C (2 : ℤ) * G := by simp only [map_ofNat]
     rw [e3] at hn
-    simp only [map_sub, map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow] at hn
+    simp only [map_sub, map_add, coeff_C_mul, coeff_X_pow] at hn
     rw [hc] at hn
     rcases n with _ | n
     · refine ⟨0, ?_⟩
       simp [hG0]
-    · rw [PowerSeries.coeff_succ_X_mul] at hn
-      refine ⟨PowerSeries.coeff (n + 1) (G ^ 2 * S) +
-        c - PowerSeries.coeff n G, ?_⟩
+    · rw [coeff_succ_X_mul] at hn
+      refine ⟨coeff (n + 1) (G ^ 2 * S) +
+        c - coeff n G, ?_⟩
       split_ifs at hn ⊢ <;> linarith
   intro n hn
   -- parity of the coefficients of G
-  have par : ∀ n : ℕ, (Odd (PowerSeries.coeff n G) ↔ (2 ≤ n ∧ ∃ k : ℕ, n = 2 ^ k)) := by
+  have par : ∀ n : ℕ, (Odd (coeff n G) ↔ (2 ≤ n ∧ ∃ k : ℕ, n = 2 ^ k)) := by
     intro n
     induction n using Nat.strong_induction_on with
     | _ n ih =>
@@ -119,7 +121,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a389540.main := by
           · have hm1 : m = 1 := by omega
             subst hm1
             have e : (2 : ℤ) * d + (if 2 * 1 = 2 then 1 else 0) +
-                (if 2 * 1 % 2 = 0 then PowerSeries.coeff (2 * 1 / 2) G ^ 2 else 0) = 2 * d + 1 := by
+                (if 2 * 1 % 2 = 0 then coeff (2 * 1 / 2) G ^ 2 else 0) = 2 * d + 1 := by
               norm_num [hG1]
             rw [hd, e]
             refine ⟨fun _ => ⟨le_refl _, 1, by norm_num⟩, fun _ => ⟨d, rfl⟩⟩
@@ -141,10 +143,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a389540.main := by
           · rintro ⟨_, k, hk⟩
             have := OMA.Helpers.a389540_pow2_of_odd hk (by omega)
             omega
-  have hAn : PowerSeries.coeff n A = (if n = 1 then 1 else 0) - PowerSeries.coeff n G := by
-    rw [hGdef, map_sub, PowerSeries.coeff_X]
+  have hAn : coeff n A = (if n = 1 then 1 else 0) - coeff n G := by
+    rw [hGdef, map_sub, coeff_X]
     ring
-  show Odd (PowerSeries.coeff n A) ↔ _
+  show Odd (coeff n A) ↔ _
   rw [hAn]
   rcases Nat.lt_or_ge n 2 with hlt | hge
   · have hn1 : n = 1 := by omega

@@ -103,21 +103,12 @@ lemma tent_sum (K : ℝ) (N : ℕ) :
       push_cast at h
       linarith
 
-lemma call_diff (N : ℕ) (hN : N ≠ 0) (K : ℝ) :
+lemma call_diff (N : ℕ) (K : ℝ) :
     |(∫ x, max (x - K) 0 ∂(mu N)) - ∫ x, max (x - K) 0 ∂(nu N)| ≤ (N : ℝ)⁻¹ * 2⁻¹ := by
-  rw [integral_mu, integral_nu, ← mul_sub, ← Finset.sum_sub_distrib]
-  have hsum : ∑ k ∈ Finset.range N, (max (2 * (k : ℝ) - K) 0 -
-      (2⁻¹ * max (2 * (k : ℝ) - 1 - K) 0 + 2⁻¹ * max (2 * (k : ℝ) + 1 - K) 0)) =
-      -∑ k ∈ Finset.range N, tent K k := by
-    rw [← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl (fun k _ => ?_)
-    unfold tent
-    ring
-  rw [hsum, abs_mul, abs_neg, abs_of_nonneg (tent_sum K N).1,
-    abs_of_nonneg (by positivity)]
+  rw [abs_sub_comm, integral_nu, integral_mu, ← mul_sub, ← Finset.sum_sub_distrib]
+  change |(N : ℝ)⁻¹ * (∑ k ∈ Finset.range N, tent K k)| ≤ _
+  rw [abs_mul, abs_of_nonneg (tent_sum K N).1, abs_of_nonneg (by positivity)]
   exact mul_le_mul_of_nonneg_left (tent_sum K N).2.1 (by positivity)
-
-
 
 /-- The even integers. -/
 def Ev : Set ℝ := Set.range (fun k : ℤ => 2 * (k : ℝ))
@@ -154,28 +145,16 @@ lemma coupling_ge (N : ℕ) (γ : Measure (ℝ × ℝ))
   obtain ⟨hp, h1, h2⟩ := hγ
   have mE : MeasurableSet Evᶜ := (Set.countable_range _).measurableSet.compl
   have mO : MeasurableSet Odᶜ := (Set.countable_range _).measurableSet.compl
-  have hE : γ (Prod.fst ⁻¹' Evᶜ) = 0 := by
-    have e := Measure.map_apply (μ := γ) measurable_fst mE
-    rw [h1] at e
-    rw [← e]
-    exact mu_Ev N
-  have hO : γ (Prod.snd ⁻¹' Odᶜ) = 0 := by
-    have e := Measure.map_apply (μ := γ) measurable_snd mO
-    rw [h2] at e
-    rw [← e]
-    exact nu_Od N
   have aE : ∀ᵐ p ∂γ, p.1 ∈ Ev := by
     rw [ae_iff]
-    exact hE
+    exact (Measure.map_apply (μ := γ) measurable_fst mE).symm.trans (h1 ▸ mu_Ev N)
   have aO : ∀ᵐ p ∂γ, p.2 ∈ Od := by
     rw [ae_iff]
-    exact hO
+    exact (Measure.map_apply (μ := γ) measurable_snd mO).symm.trans (h2 ▸ nu_Od N)
   calc (1 : ENNReal) = ∫⁻ _, 1 ∂γ := by simp
     _ ≤ ∫⁻ p, ENNReal.ofReal |p.1 - p.2| ∂γ := by
       refine lintegral_mono_ae ?_
-      filter_upwards [aE, aO] with p hx hy
-      obtain ⟨k, hk⟩ := hx
-      obtain ⟨j, hj⟩ := hy
+      filter_upwards [aE, aO] with p ⟨k,hk⟩ ⟨j,hj⟩
       rw [← hk, ← hj]
       have e : 2 * (k : ℝ) - (2 * (j : ℝ) + 1) = ((2 * k - 2 * j - 1 : ℤ) : ℝ) := by
         push_cast
@@ -202,16 +181,12 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_227770.main) := by
     push_cast
     linarith [Nat.le_ceil ((ε : ℝ)⁻¹)]
   have hsmall : (N : ℝ)⁻¹ * 2⁻¹ < ε := by
-    have hNpos : (0 : ℝ) < N := by positivity
-    have : (N : ℝ)⁻¹ < ε := by
-      rw [inv_lt_comm₀ hNpos hε']
-      exact hNε
-    have : 0 < (N : ℝ)⁻¹ := by positivity
-    linarith
+    have inv : (N : ℝ)⁻¹ < ε := (inv_lt_comm₀ (by positivity) hε').2 hNε
+    linarith [show 0 ≤ (N:ℝ)⁻¹ by positivity]
   have := prob_mu N hN
   have := prob_nu N hN
   have hC : OMA.S_mo_227770.CallClose (ε : ℝ) (mu N) (nu N) := fun K =>
-    ⟨integrable_mu N hN _, integrable_nu N hN _, (call_diff N hN K).trans_lt hsmall⟩
+    ⟨integrable_mu N hN _, integrable_nu N hN _, (call_diff N K).trans_lt hsmall⟩
   obtain ⟨γ, hγ, hlt⟩ := H ε hε (mu N) (nu N) inferInstance inferInstance hC
   have hge := coupling_ge N γ hγ
   have : (f ε : ENNReal) < 1 := by exact_mod_cast hfε

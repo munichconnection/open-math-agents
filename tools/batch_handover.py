@@ -30,11 +30,12 @@ def inventory(repo, run, read):
                   and str(a["workflow_run"]["id"]) == run)
 
 
-def restored_rows(root, repo, runs, floor):
-    pending = {run: {} for run in runs}
+def checkpoint_rows(path, repo, floor, runs=None):
+    boundary = datetime.datetime.fromtimestamp(floor, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    pending = {run: {} for run in runs} if runs is not None else {}
     base = re.escape(f"https://github.com/{repo}/actions/runs/")
     link = re.compile(base + r"([1-9][0-9]{0,18})#pr-([1-9][0-9]*)-([0-9a-f]{12})")
-    for line in (root / "restored-queue.tsv").read_text().splitlines():
+    for line in path.read_text().splitlines():
         fields = line.split("\t")
         if len(fields) != 8:
             continue
@@ -46,9 +47,10 @@ def restored_rows(root, repo, runs, floor):
         source = link.fullmatch(url)
         if (mode != "batch" or attempt != "3" or conclusion not in ("success", "failure")
                 or not re.fullmatch(prefix + r"(?:-r[1-9][0-9]*)?", vid)
-                or not source or source[1] not in runs or source.groups()[1:] != (pr[1], head[:12]) or when >= floor):
+                or not source or (runs is not None and source[1] not in runs)
+                or source.groups()[1:] != (pr[1], head[:12]) or when >= boundary):
             continue
-        pending[source[1]][line] = (vid, int(pr[1]), head)
+        pending.setdefault(source[1], {})[line] = (vid, int(pr[1]), head)
     return pending
 
 
@@ -69,8 +71,7 @@ def historical_sources(root, repo, floor, heads, merges):
     runs = {run: expiry for run, expiry in runs.items() if expiry > now}
     if not runs:
         return
-    boundary = datetime.datetime.fromtimestamp(floor, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    restored = restored_rows(root, repo, runs, boundary)
+    restored = checkpoint_rows(root / "restored-queue.tsv", repo, floor, runs)
     deadline = time.monotonic() + HISTORICAL_SECONDS
     unread_runs = []
     for run in runs:
@@ -164,3 +165,50 @@ def fetch_historical_run(root, repo, entry, deadline):
         tmp.replace(dest)
         if kept:
             yield dest, base, pending
+
+
+def recovery_report(checkpoint, refs, repo, floor):
+    """Count checkpoint rows still eligible for historical lookup, before checking the original artifacts."""
+    heads, merges = {}, set()
+    pattern = re.compile(r"([0-9a-f]{40})\trefs/pull/([1-9][0-9]*)/(head|merge)")
+    with refs.open() as lines:
+        for line in lines:
+            ref = pattern.fullmatch(line.rstrip("\n"))
+            if ref:
+                sha, number, kind = ref.groups()
+                if kind == "head":
+                    heads[int(number)] = sha
+                else:
+                    merges.add(int(number))
+    if not heads:
+        raise ValueError("no pull request head refs in the supplied listing")
+    with (checkpoint / "done.list").open() as lines:
+        done = {line.rstrip("\n") for line in lines}
+    counts = []
+    for run, rows in checkpoint_rows(checkpoint / "queue.tsv", repo, floor).items():
+        eligible = accepted = 0
+        for row, (vid, pr, head) in rows.items():
+            if (heads.get(pr) != head or pr not in merges or vid + ".3" in done or f"pr.{pr}.{head}" in done):
+                continue
+            eligible += 1
+            accepted += row.split("\t")[5] == "success"
+        counts.append((run, len(rows), eligible, accepted))
+    return sorted(counts, key=lambda item: (-item[2], int(item[0])))
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Rank historical batch runs using local checkpoint and Git ref files.")
+    parser.add_argument("checkpoint", type=Path, help="directory containing queue.tsv and done.list from the same commit")
+    parser.add_argument("--repo", required=True, help="owner/repository from the original Actions links")
+    parser.add_argument("--refs", type=Path, required=True, help="git ls-remote listing of refs/pull/*/head and refs/pull/*/merge")
+    parser.add_argument("--floor", type=int, required=True, help="Unix timestamp below which a verdict needs recovery")
+    args = parser.parse_args()
+    try:
+        rows = recovery_report(args.checkpoint, args.refs, args.repo, args.floor)
+    except (OSError, ValueError, OverflowError) as error:
+        parser.error(str(error))
+    print("run", "checkpoint_rows", "eligible_rows", "accepted_rows", sep="\t")
+    for row in rows:
+        print(*row, sep="\t")

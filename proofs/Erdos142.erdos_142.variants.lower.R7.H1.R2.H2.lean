@@ -1,86 +1,69 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R7_H1_R2
 import Mathlib
 
--- Step Erdos142.erdos_142.variants.lower.R7.H1.R2.H2: hypothesis H2 of reduction Erdos142.erdos_142.variants.lower.R7.H1.R2
--- Credit: @futurum-dev
+/-!
+Step Erdos142.erdos_142.variants.lower.R7.H1.R2.H2: hypothesis of reduction Erdos142.erdos_142.variants.lower.R7.H1.R2.
 
-/-! Cut [1, N] into q = N / M + 1 blocks of length M; the part of a progression-free set in each block
+Cut [1, N] into q = N / M + 1 blocks of length M; the part of a progression-free set in each block
 translates into [1, M], so r k N <= q * r k M <= (2 N / M) r k M.
 
-Source: the lemmas in namespace A below (interval covering submultiplicativity of r) are taken from the
-merged proof file proofs/Erdos142.erdos_142.variants.lower.R3.H2.R2.H1.R3.H1.lean of this repository,
-by that file's author. -/
+The lemmas in namespace A below (interval covering submultiplicativity of r) follow the merged proof
+file proofs/Erdos142.erdos_142.variants.lower.R3.H2.R2.H1.R3.H1.lean of this repository.
+-/
 
 namespace A
 
 open Erdos142 Finset
 
-lemma af {A : Set ℕ} {k : ℕ} (hk : 1 < k) :
-    A.IsAPOfLengthFree k ↔ ¬ ∃ a d : ℕ, 0 < d ∧ ∀ i < k, a + i * d ∈ A := by
-  have hk' : (1 : ℕ∞) < (k : ℕ∞) := by exact_mod_cast hk
-  constructor
-  · rintro hA ⟨a, d, hd, tt⟩
-    let f (i : ℕ) := a + i * d
-    let T := (range k).image f
-    have hf : Function.Injective f := fun i j hij =>
-      Nat.eq_of_mul_eq_mul_right hd (Nat.add_left_cancel hij)
-    have hT : ((T : Finset ℕ) : Set ℕ) = {a + n • d | (n : ℕ) (_ : n < (k : ℕ∞))} := by
-      ext x; simp [T, f]
-    have zc : T.card = k := by simp [T, card_image_of_injective _ hf]
-    have zs : (T : Set ℕ) ⊆ A := by
-      intro x hx
-      obtain ⟨i, hi, rfl⟩ := mem_image.1 hx
-      exact tt i (mem_range.1 hi)
-    exact hk'.not_ge (hA _ zs ⟨a, d, by simp [zc], hT⟩)
-  · intro hno T zs hT
-    obtain ⟨a, d, zc, tt⟩ := hT
-    have zm (i : ℕ) (hi : i < k) : a + i * d ∈ T := by
-      rw [tt]; exact ⟨i, by exact_mod_cast hi, by simp⟩
-    have hd : 0 < d := by
-      by_contra! h
-      have he : d = 0 := Nat.eq_zero_of_le_zero h
-      have hs : T = {a} := by
-        apply Set.Subset.antisymm
-        · rw [tt, he]; rintro _ ⟨i, -, rfl⟩; simp
-        · apply Set.singleton_subset_iff.2; simpa using zm 0 (by omega)
-      rw [hs] at zc
-      exact hk'.ne (by simpa using zc)
-    exact (hno ⟨a, d, hd, fun i hi => zs (zm i hi)⟩).elim
+lemma hf0 (k : ℕ) : (∅ : Set ℕ).IsAPOfLengthFree k := by
+  rintro t ht hAP
+  have h : t = ∅ := by simpa using ht
+  rw [h] at hAP
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · exact zero_le_one
+  · exact absurd hAP (Set.not_isAPOfLength_empty (by exact_mod_cast hk))
 
-lemma em {k : ℕ} (hk : 1 < k) (N : ℕ) :
+lemma shift {M k : ℕ} {t : Set ℕ} (h : t.IsAPOfLength k) :
+    ((fun x => M + x) '' t).IsAPOfLength k := by
+  obtain ⟨a, d, hc, he⟩ := h
+  refine ⟨M + a, d, ?_, ?_⟩
+  · change ((fun x => M + x) '' t).encard = (k : ℕ∞)
+    rw [Set.InjOn.encard_image (fun x _ y _ hxy => Nat.add_left_cancel hxy)]
+    exact hc
+  · rw [he]
+    ext x
+    constructor
+    · rintro ⟨y, ⟨i, hi, rfl⟩, h2⟩
+      exact ⟨i, hi, by rw [Nat.add_assoc]; exact h2⟩
+    · rintro ⟨i, hi, rfl⟩
+      exact ⟨a + i • d, ⟨i, hi, rfl⟩, by rw [Nat.add_assoc]⟩
+
+lemma em {k : ℕ} (N : ℕ) :
     ∃ S : Finset ℕ, S ⊆ Icc 1 N ∧ (S : Set ℕ).IsAPOfLengthFree k ∧
       r k N = S.card := by
   let C : Set ℕ := {m | ∃ S : Finset ℕ, ∃ _ : S ⊆ Icc 1 N,
     ∃ _ : (S : Set ℕ).IsAPOfLengthFree k, S.card = m}
-  have hz : 0 ∈ C := by
-    refine ⟨∅, empty_subset _, (af hk).2 ?_, rfl⟩
-    rintro ⟨a, d, -, h⟩
-    simpa using h 0 (by omega)
-  have hb : BddAbove C := by
-    refine ⟨N, ?_⟩
-    rintro _ ⟨S, hS, -, rfl⟩
-    simpa using card_le_card hS
+  have hz : 0 ∈ C := ⟨∅, empty_subset _, by simpa using hf0 k, rfl⟩
+  have hb : BddAbove C := ⟨N, by rintro _ ⟨S, hS, -, rfl⟩; simpa using card_le_card hS⟩
   obtain ⟨S, hS, hf, he⟩ := Nat.sSup_mem ⟨0, hz⟩ hb
   exact ⟨S, hS, hf, he.symm⟩
 
 lemma cr {k N : ℕ} {S : Finset ℕ} (hS : S ⊆ Icc 1 N)
     (hf : (S : Set ℕ).IsAPOfLengthFree k) : S.card ≤ r k N := by
   unfold r Set.IsAPOfLengthFree.maxCard
-  refine le_csSup ?_ ⟨S, hS, hf, rfl⟩
-  refine ⟨N, ?_⟩
+  refine le_csSup ⟨N, ?_⟩ ⟨S, hS, hf, rfl⟩
   rintro _ ⟨U, hU, -, rfl⟩
   simpa using card_le_card hU
 
-lemma rm {k : ℕ} (hk : 1 < k) : Monotone (r k) := by
+lemma rm {k : ℕ} : Monotone (r k) := by
   intro M N hMN
-  obtain ⟨S, hS, hf, zc⟩ := em hk M
+  obtain ⟨S, hS, hf, zc⟩ := em M
   rw [zc]
   exact cr (hS.trans (Icc_subset_Icc_right hMN)) hf
 
-lemma ra {k : ℕ} (hk : 1 < k) (M N : ℕ) :
-    r k (M + N) ≤ r k M + r k N := by
+lemma ra {k : ℕ} (M N : ℕ) : r k (M + N) ≤ r k M + r k N := by
   classical
-  obtain ⟨S, hS, hf, zc⟩ := em hk (M + N)
+  obtain ⟨S, hS, hf, zc⟩ := em (M + N)
   let L := S.filter (· ≤ M)
   let R := S.filter (fun x => ¬ x ≤ M)
   let U := (Icc 1 N).filter (fun x => M + x ∈ S)
@@ -92,62 +75,54 @@ lemma ra {k : ℕ} (hk : 1 < k) (M N : ℕ) :
     · exact fun T hT hAP => hf T (hT.trans (filter_subset _ _)) hAP
   have hU : U.card ≤ r k N := by
     apply cr (filter_subset _ _)
-    rw [af hk] at hf ⊢
-    rintro ⟨a, d, hd, h⟩
-    refine hf ⟨M + a, d, hd, fun i hi => ?_⟩
-    have hm := (mem_filter.1 (h i hi)).2
-    simpa [Nat.add_assoc] using hm
+    intro t ht hAP
+    exact hf _ (by rintro _ ⟨x, hx, rfl⟩; exact (mem_filter.1 (ht hx)).2) (shift hAP)
   have hRU : R.card ≤ U.card := by
-    have hinj : Set.InjOn (fun x : ℕ => x - M) (R : Set ℕ) := by
-      intro x hx y hy hxy
-      dsimp at hxy
-      have hxM : ¬ x ≤ M := (mem_filter.1 hx).2
-      have hyM : ¬ y ≤ M := (mem_filter.1 hy).2
-      omega
-    rw [← card_image_of_injOn hinj]
-    apply card_le_card
-    intro z hz
-    obtain ⟨x, hxR, rfl⟩ := mem_image.1 hz
-    obtain ⟨hxS, hxM⟩ := mem_filter.1 hxR
-    have hxI := mem_Icc.1 (hS hxS)
-    refine mem_filter.2 ⟨mem_Icc.2 ⟨by omega, by omega⟩, ?_⟩
-    have hadd : M + (x - M) = x := by omega
-    rwa [hadd]
-  have zp : S.card = L.card + R.card :=
-    (card_filter_add_card_filter_not (· ≤ M)).symm
-  omega
+    refine card_le_card_of_injOn (fun x => x - M) ?_ ?_
+    · intro x hx
+      obtain ⟨hxS, hxM⟩ := mem_filter.1 hx
+      obtain ⟨hx1, hxN⟩ := mem_Icc.1 (hS hxS)
+      have hMx : M < x := lt_of_not_ge hxM
+      refine mem_filter.2 ⟨mem_Icc.2 ⟨?_, ?_⟩, ?_⟩
+      · exact Nat.succ_le_of_lt (Nat.sub_pos_of_lt hMx)
+      · exact (Nat.sub_le_sub_right hxN M).trans_eq (by rw [Nat.add_comm M N]; exact Nat.add_sub_cancel N M)
+      · rw [Nat.add_sub_cancel' hMx.le]
+        exact hxS
+    · intro x hx y hy hxy
+      obtain ⟨-, hxM⟩ := mem_filter.1 hx
+      obtain ⟨-, hyM⟩ := mem_filter.1 hy
+      have hx' : M ≤ x := (lt_of_not_ge hxM).le
+      have hy' : M ≤ y := (lt_of_not_ge hyM).le
+      have hxy' : x - M = y - M := hxy
+      calc x = x - M + M := (Nat.sub_add_cancel hx').symm
+        _ = y - M + M := by rw [hxy']
+        _ = y := Nat.sub_add_cancel hy'
+  have zp : S.card = L.card + R.card := (card_filter_add_card_filter_not (· ≤ M)).symm
+  calc r k (M + N) = S.card := zc
+    _ = L.card + R.card := zp
+    _ ≤ r k M + r k N := Nat.add_le_add hL (hRU.trans hU)
 
-theorem rl {k q M N : ℕ} (hk : 2 ≤ k) (hN : N ≤ q * M) :
-    r k N ≤ q * r k M := by
-  have hk1 : 1 < k := by omega
+theorem rl {k q M N : ℕ} (hN : N ≤ q * M) : r k N ≤ q * r k M := by
   have zq : ∀ m : ℕ, r k (m * M) ≤ m * r k M := by
     intro m
     induction m with
     | zero =>
-      simp
-      obtain ⟨S, hS, -, zc⟩ := em hk1 0
-      have hemp : S = ∅ := by
-        ext x
-        simp only [notMem_empty, iff_false]
-        intro hx
-        have := mem_Icc.1 (hS hx)
-        omega
-      rw [zc, hemp]
-      rfl
+      obtain ⟨S, hS, -, zc⟩ := em (k := k) 0
+      have h0 : S = ∅ := by simpa using hS
+      simp [zc, h0]
     | succ m ih =>
-      calc
-        r k ((m + 1) * M) = r k (m * M + M) := by ring
-        _ ≤ r k (m * M) + r k M := ra hk1 (m * M) M
+      calc r k ((m + 1) * M) = r k (m * M + M) := by ring
+        _ ≤ r k (m * M) + r k M := ra (m * M) M
         _ ≤ m * r k M + r k M := Nat.add_le_add_right ih _
         _ = (m + 1) * r k M := by ring
-  exact (rm hk1 hN).trans (zq q)
+  exact (rm hN).trans (zq q)
 
 end A
 
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R7_H1_R2.H2 := by
   intro k M N hk hM hMN
   have h : Erdos142.r k N ≤ (N / M + 1) * Erdos142.r k M := by
-    refine A.rl (k := k) (by omega) ?_
+    refine A.rl (k := k) (q := N / M + 1) (M := M) (N := N) ?_
     rw [Nat.add_mul, one_mul]
     exact (Nat.lt_div_mul_add hM).le
   have h2 : Erdos142.r k N * M ≤ Erdos142.r k M * (2 * N) :=

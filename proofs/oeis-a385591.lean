@@ -35,14 +35,12 @@ lemma f3_irr : Irreducible f3 := by
   rw [hp.irreducible_iff_irreducible_map_fraction_map (K := ℚ)]
   apply irreducible_of_degree_le_three_of_not_isRoot
   · have h : (f3.map (algebraMap ℤ ℚ)).natDegree = 2 := by
-      unfold f3; simp only [Polynomial.map_add, Polynomial.map_mul, Polynomial.map_pow, map_C,
-        map_X]
+      unfold f3; simp [map_C, map_X]
       compute_degree!
     rw [h]; decide
   · intro x hx
     unfold f3 at hx
-    simp only [IsRoot, Polynomial.map_add, Polynomial.map_mul, Polynomial.map_pow, map_C,
-      map_X, eval_add, eval_mul, eval_pow, eval_C, eval_X] at hx
+    simp [map_C, map_X, eval_add, eval_mul, eval_pow, eval_C, eval_X] at hx
     norm_num at hx
     nlinarith [sq_nonneg (35 * x + 63 / 2)]
 
@@ -51,14 +49,12 @@ lemma f4_irr : Irreducible f4 := by
   rw [hp.irreducible_iff_irreducible_map_fraction_map (K := ℚ)]
   apply irreducible_of_degree_le_three_of_not_isRoot
   · have h : (f4.map (algebraMap ℤ ℚ)).natDegree = 2 := by
-      unfold f4; simp only [Polynomial.map_add, Polynomial.map_mul, Polynomial.map_pow, map_C,
-        map_X]
+      unfold f4; simp [map_C, map_X]
       compute_degree!
     rw [h]; decide
   · intro x hx
     unfold f4 at hx
-    simp only [IsRoot, Polynomial.map_add, Polynomial.map_mul, Polynomial.map_pow, map_C,
-      map_X, eval_add, eval_mul, eval_pow, eval_C, eval_X] at hx
+    simp [map_C, map_X, eval_add, eval_mul, eval_pow, eval_C, eval_X] at hx
     norm_num at hx
     nlinarith [sq_nonneg (350 * x + 305)]
 

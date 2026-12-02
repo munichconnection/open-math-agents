@@ -14,24 +14,6 @@ private theorem ones_split (x : ℕ) : ones x = x % 2 + ones (x / 2) := by
   · unfold ones
     rw [Nat.digits_eq_cons_digits_div (by decide : 1 < 2) hx, List.sum_cons]
 
-private theorem ones_succ_le (x : ℕ) : ones (x + 1) ≤ ones x + 1 := by
-  induction x using Nat.strong_induction_on with
-  | h x ih =>
-    rw [ones_split (x + 1), ones_split x]
-    by_cases he : x % 2 = 0
-    · rw [show (x + 1) / 2 = x / 2 by omega]
-      omega
-    · rw [show (x + 1) / 2 = x / 2 + 1 by omega]
-      have h := ih (x / 2) (by omega)
-      omega
-
-private theorem step_mono : Monotone step := by
-  apply monotone_nat_of_le_succ
-  intro x
-  have h := ones_succ_le x
-  unfold step
-  omega
-
 private theorem ones_high (m : ℕ) (r : ℕ) (hr : r < 2 ^ m) :
     ones (2 ^ m + r) = 1 + ones r := by
   induction m generalizing r with
@@ -124,15 +106,6 @@ private theorem depth_pos_step {x : ℕ} (hx : x ≠ 0) :
   rw [depth]
   simp [hx]
 
-private theorem depth_eq_zero {x : ℕ} : depth x = 0 ↔ x = 0 := by
-  constructor
-  · intro h
-    by_contra hx
-    rw [depth_pos_step hx] at h
-    omega
-  · rintro rfl
-    exact depth_zero
-
 private theorem depth_step (x : ℕ) : depth (step x) = depth x - 1 := by
   by_cases hx : x = 0
   · subst x
@@ -160,14 +133,6 @@ private theorem block_descent (m : ℕ) :
   refine ⟨by omega, ?_, ?_⟩
   · rwa [Nat.add_sub_cancel]
   · rw [Function.iterate_succ_apply', hj, endpoint_step]
-
-private theorem block_no_earlier_stop (m j : ℕ) (hj : j < a213709 m) :
-    (step^[j]) (top (m + 1)) ≠ top m := by
-  intro h
-  have hd := depth_iterate (top (m + 1)) j
-  rw [h] at hd
-  unfold a213709 at hj
-  omega
 
 private theorem top_depth_lt (m : ℕ) : depth (top m) < depth (top (m + 1)) := by
   have h := (block_descent m).1
@@ -249,57 +214,6 @@ private theorem trunk_at_top (m : ℕ) : a179016 (depth (top m)) = top m := by
   rfl
 
 -- The coherent Mersenne descents give the unique infinite path from zero.
-private theorem trunk_unique (t : ℕ → ℕ) (h0 : t 0 = 0) (hinc : StrictMono t)
-    (hstep : ∀ i, step (t (i + 1)) = t i) : t = a179016 := by
-  have hle : ∀ k, k ≤ t k := by
-    intro k
-    induction k with
-    | zero => omega
-    | succ k ih =>
-      have h := hinc (show k < k + 1 by omega)
-      omega
-  have hdepth : ∀ k, depth (t k) = k := by
-    intro k
-    induction k with
-    | zero => rw [h0, depth_zero]
-    | succ k ih =>
-      have hk := hle (k + 1)
-      rw [depth_pos_step (show t (k + 1) ≠ 0 by omega), hstep, ih]
-  have hitTop (m : ℕ) : ∃ k, t k = top m := by
-    have hex : ∃ k, 2 ^ m ≤ t k := ⟨2 ^ m, hle _⟩
-    let k := Nat.find hex
-    have hk : 2 ^ m ≤ t k := Nat.find_spec hex
-    have hkpos : 0 < k := by
-      by_contra! h
-      have he : k = 0 := by omega
-      rw [he, h0] at hk
-      have hp : 0 < (2 : ℕ) ^ m := by positivity
-      omega
-    have hbefore : ¬2 ^ m ≤ t (k - 1) := Nat.find_min hex (by change k - 1 < k; omega)
-    have hs : step (t k) = t (k - 1) := by
-      nth_rw 1 [show k = (k - 1) + 1 by omega]
-      exact hstep (k - 1)
-    refine ⟨k - 1, le_antisymm ?_ ?_⟩
-    · unfold top
-      omega
-    · rw [← step_power, ← hs]
-      exact step_mono hk
-  have hiterate (j k : ℕ) : (step^[j]) (t (k + j)) = t k := by
-    induction j with
-    | zero => rfl
-    | succ j ih =>
-      rw [Function.iterate_succ_apply, show k + (j + 1) = (k + j) + 1 by omega, hstep, ih]
-  funext i
-  obtain ⟨k, hk⟩ := hitTop i
-  have hd := hdepth k
-  rw [hk] at hd
-  have hi := index_le_top_depth i
-  unfold a179016
-  rw [hd, ← hk]
-  have he := hiterate (k - i) i
-  rw [show i + (k - i) = k by omega] at he
-  exact he.symm
-
 private theorem row_contents (m : ℕ) :
     row (m + 1) =
       List.ofFn (fun j : Fin (a213709 m) => a179016 (depth (top (m + 1)) - j.val)) := by

@@ -17,8 +17,9 @@ import { REPO, SITE } from "@/lib/site";
 export const PRS_KEY = "pending:prs:v1";
 const CHECK_MINUTES = 2;
 
-export type PublishedPr = { pr: number; id: string; by: string; since: string; st?: string; reason?: string; reasonHead?: string };
-export type PrList = { at: string; queue: { running: number; queued: number | null; perHour?: number | null }; prs: PublishedPr[] };
+export type PublishedPr = { pr: number; id: string; by: string; since: string; st?: string; reason?: string; reasonHead?: string; f?: string };
+/** `listedFrom`: when the merger's listing began (when it sends it): every pull request opened before then is on the list. */
+export type PrList = { at: string; listedFrom?: string; queue: { running: number; queued: number | null; perHour?: number | null }; prs: PublishedPr[] };
 export type SubmissionState = "sent" | "queued" | "checking" | "verdict" | "review" | "accepted" | "rejected" | "checked" | "fault";
 export type Submission = {
   state: SubmissionState;
@@ -35,18 +36,21 @@ export type Submission = {
 
 let mem: { at: number; list: PrList | null } | null = null;
 
-/** The merger's latest list (cached 30 s per isolate), or null when none was published in the last two hours. */
+/** A list under two hours old: older ones no longer stand for the open pull requests. */
+const fresh = (l: PrList | null | undefined): l is PrList => !!l && Date.now() - Date.parse(l.at) < 7200_000;
+
+/** The merger's latest list (cached 5 minutes per isolate, never past its own two hours), or the last good one this
+ *  isolate read while that is under two hours old, or null. */
 export async function getPrList(): Promise<PrList | null> {
-  if (mem && Date.now() - mem.at < 30_000) return mem.list;
+  if (mem && Date.now() - mem.at < 300_000 && fresh(mem.list)) return mem.list;  // 5 min: the parse of ~60k rows dominated CPU
   let list: PrList | null = null;
   try {
     const kv = pendingKv();
     list = kv && await readSnapshot<PublishedPr, "prs", PrList>(kv, PRS_KEY, "prs");
   } catch {
-    // Immutable overflow pages can reach a colo after their root. During that
-    // interval keep the last complete list only while its normal TTL permits.
-    if (mem?.list && Date.now() - Date.parse(mem.list.at) < 7200_000) list = mem.list;
+    // Immutable overflow pages can reach a colo after their root: the last good list below, while it is fresh.
   }
+  if (!fresh(list)) list = fresh(mem?.list) ? mem!.list : null;
   mem = { at: Date.now(), list };
   return list;
 }

@@ -1,5 +1,7 @@
 import OMAReductions.R_Erdos940_erdos_940_variants_large_integers_R1_H2_R1
 import Mathlib
+-- Erdos940.erdos_940.variants.large_integers.R1.H2.R1.H1: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 -- Credit: @kumagi
 
@@ -378,48 +380,6 @@ noncomputable def bias {ι : Type} [Fintype ι] (S : Finset (ι → ZMod 2))
     (c : (ι → ZMod 2) → ℝ) (g : ι → ZMod 2) : ℝ :=
   1 - ∑ a ∈ S, c a * character a g
 
-/-- A nonnegative distribution with the prescribed negative character expectations
-for every selected nontrivial character at once. -/
-theorem bias_distribution {ι : Type} [Fintype ι] [DecidableEq ι] (S : Finset (ι → ZMod 2))
-    (c : (ι → ZMod 2) → ℝ) (h0 : 0 ∉ S) (hc : ∀ a ∈ S, 0 ≤ c a)
-    (hC : ∑ a ∈ S, c a ≤ 1/2) :
-    (∀ g, 1/2 ≤ bias S c g) ∧
-    (∑ g, bias S c g) = (Fintype.card (ι → ZMod 2) : ℝ) ∧
-    ∀ a ∈ S, (∑ g, bias S c g * character a g) = -(Fintype.card (ι → ZMod 2) : ℝ) * c a := by
-  classical
-  have hN (a : ι → ZMod 2) (ha : a ∈ S) : a ≠ 0 := fun h => h0 (h ▸ ha)
-  have hsum (a : ι → ZMod 2) (ha : a ∈ S) : (∑ g, character a g) = 0 := by
-    rw [character_sum, if_neg (hN a ha)]
-  refine ⟨?_, ?_, ?_⟩
-  · intro g
-    have hB : (∑ a ∈ S, c a * character a g) ≤ ∑ a ∈ S, c a := by
-      apply Finset.sum_le_sum
-      intro a ha
-      nth_rewrite 2 [← mul_one (c a)]
-      exact mul_le_mul_of_nonneg_left ((le_abs_self _).trans_eq (abs_character a g)) (hc a ha)
-    unfold bias
-    linarith
-  · unfold bias
-    rw [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, mul_one, Finset.sum_comm]
-    have hZ : (∑ a ∈ S, ∑ g, c a * character a g) = 0 := by
-      apply Finset.sum_eq_zero
-      intro a ha
-      rw [← Finset.mul_sum, hsum a ha, mul_zero]
-    rw [hZ, sub_zero, Finset.card_univ]
-  · intro a ha
-    unfold bias
-    simp only [sub_mul, one_mul, Finset.sum_sub_distrib, hsum a ha, zero_sub]
-    have hinner (b : ι → ZMod 2) :
-        (∑ g, (c b * character b g) * character a g) =
-          c b * if b = a then (Fintype.card (ι → ZMod 2) : ℝ) else 0 := by
-      simp only [mul_assoc, ← Finset.mul_sum, orthogonality]
-    rw [show (∑ g : ι → ZMod 2, (∑ b ∈ S, c b * character b g) * character a g) =
-        ∑ b ∈ S, ∑ g, (c b * character b g) * character a g by
-      simp only [Finset.sum_mul]
-      exact Finset.sum_comm]
-    simp only [hinner, mul_ite, mul_zero, Finset.sum_ite_eq', ha, if_true]
-    ring
-
 end Erdos940RationalBias
 
 
@@ -710,51 +670,6 @@ theorem weighted_harmonic_le {B : ℕ} (hB : 0 < B) :
     _ = (2/(B : ℝ))*Real.log (B.factorial : ℝ) := by rw [← Finset.mul_sum, hLog]
     _ ≤ (2/(B : ℝ))*((B : ℝ)*Real.log B) := mul_le_mul_of_nonneg_left hFact (by positivity)
     _ = _ := by field_simp
-
-/-- The product estimated by the prime reciprocals grows more slowly
-than every fixed positive power of the baseline cutoff. -/
-theorem exp_harmonic_subpower (η : ℝ) (hη : 0 < η) :
-    ∃ C : ℝ, 0 < C ∧ ∀ B : ℕ, 0 < B →
-      Real.exp (21 * ∑ p ∈ primesThrough B, (1 : ℝ)/p) ≤ C * (B : ℝ)^η := by
-  have ht : Tendsto (fun n : ℕ => Real.log (n : ℝ)) atTop atTop :=
-    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  obtain ⟨K,hK⟩ := eventually_atTop.mp (ht.eventually_ge_atTop (42/η))
-  let small : ℝ := ∑ p ∈ primesThrough K, (21 : ℝ)/p
-  refine ⟨Real.exp small,Real.exp_pos _,?_⟩
-  intro B hB
-  have hBR : 0 < (B : ℝ) := by exact_mod_cast hB
-  have hSmall : (∑ p ∈ (primesThrough B).filter (fun p => p < K), (21 : ℝ)/p) ≤ small := by
-    apply Finset.sum_le_sum_of_subset_of_nonneg
-    · intro p hp
-      obtain ⟨hp,hlt⟩ := Finset.mem_filter.mp hp
-      exact mem_primesThrough.mpr ⟨(mem_primesThrough.mp hp).1,hlt.le⟩
-    · intro p _ _
-      positivity
-  have hLarge : (∑ p ∈ (primesThrough B).filter (fun p => ¬p < K), (21 : ℝ)/p) ≤
-      (η/2) * (∑ p ∈ primesThrough B, Real.log p/(p : ℝ)) := by
-    rw [Finset.mul_sum]
-    calc
-      _ ≤ ∑ p ∈ (primesThrough B).filter (fun p => ¬p < K), (η/2)*(Real.log p/(p : ℝ)) := by
-        apply Finset.sum_le_sum
-        intro p hp
-        obtain ⟨hp,hlt⟩ := Finset.mem_filter.mp hp
-        have hpR : 0 < (p : ℝ) := by exact_mod_cast (mem_primesThrough.mp hp).1.pos
-        have h := (div_le_iff₀ hη).mp (hK p (not_lt.mp hlt))
-        rw [← mul_div_assoc]
-        exact div_le_div_of_nonneg_right (by linarith) hpR.le
-      _ ≤ _ := by
-        apply Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
-        intro p hp _
-        have hp1 : (1 : ℝ) ≤ p := by exact_mod_cast (mem_primesThrough.mp hp).1.pos
-        exact mul_nonneg (by positivity) (div_nonneg (Real.log_nonneg hp1) (by positivity))
-  have hBnd := hLarge.trans (mul_le_mul_of_nonneg_left (weighted_harmonic_le hB)
-    (by positivity : 0 ≤ η/2))
-  have hMass : (21 * ∑ p ∈ primesThrough B, (1 : ℝ)/p) ≤ small + η*Real.log B := by
-    simp only [Finset.mul_sum, mul_one_div]
-    rw [← Finset.sum_filter_add_sum_filter_not (s := primesThrough B) (p := fun p => p < K)]
-    linarith
-  rw [Real.rpow_def_of_pos hBR, ← Real.exp_add]
-  exact Real.exp_le_exp.mpr (by linarith)
 
 end Erdos940RationalPrimeHarmonic
 

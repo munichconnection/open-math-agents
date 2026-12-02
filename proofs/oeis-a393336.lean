@@ -1,42 +1,30 @@
 import OMAStatements.S_oeis_a393336
 
--- Credit: @bnb9001
--- The binary words (01)^k and (10)^k 1001 (least significant digit first) have weights k and -k.
-
+-- The original bit-pair proof is due to @bnb9001.
+-- Starting from 1001 (of weight zero), prepend 01 or 10 in little-endian order.
+-- Each pair changes the weight by one, independently of its starting position.
 open OMA.S_oeis_a393336
 
-def f : ℕ → ℕ
-  | 0 => 0
-  | k + 1 => 0 + 2 * (1 + 2 * f k)
+private def Reach (z : ℤ) := ∃ n ≠ 0, ∀ p, weight (Nat.digits 2 n) p = z
 
-def g : ℕ → ℕ
-  | 0 => 9
-  | k + 1 => 1 + 2 * (0 + 2 * g k)
-
-theorem hf : ∀ k p, weight (Nat.digits 2 (f k)) p = k
-  | 0, p => by simp [f, weight]
-  | k + 1, p => by
-    rw [f, Nat.digits_add 2 one_lt_two 0 _ (by norm_num) (by simp),
-      Nat.digits_add 2 one_lt_two 1 _ (by norm_num) (by simp)]
-    simp [weight, hf k]
-    ring
-
-theorem g0 (k : ℕ) : g k ≠ 0 := by cases k <;> simp [g]
-
-theorem hg : ∀ k p, weight (Nat.digits 2 (g k)) p = -k
-  | 0, p => by
-    simp [g, weight]
-    ring
-  | k + 1, p => by
-    rw [g, Nat.digits_add 2 one_lt_two 1 _ (by norm_num) (by simp),
-      Nat.digits_add 2 one_lt_two 0 _ (by norm_num) (by simp [g0])]
-    simp [weight, hg k]
-    ring
+private theorem reachNext {z} (b : ℕ) (hb : b < 2) (h : Reach z) :
+    Reach (if b = 0 then z + 1 else z - 1) := by
+  obtain ⟨n, hn, h⟩ := h
+  refine ⟨b + 2 * (1 - b + 2*n), by omega, fun p => ?_⟩
+  rw [Nat.digits_add 2 (by decide) b _ hb (by omega),
+    Nat.digits_add 2 (by decide) (1-b) n (by omega) (Or.inr hn)]
+  obtain rfl | rfl : b = 0 ∨ b = 1 := by omega
+  all_goals simp [weight, h] <;> omega
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a393336.main := by
   intro z
-  rcases lt_or_ge 0 z with hz | hz
-  · obtain ⟨k, rfl⟩ : ∃ k : ℕ, z = (k + 1 : ℕ) := ⟨(z - 1).toNat, by omega⟩
-    exact ⟨f (k + 1), by rw [a, if_neg (by simp [f]), hf]⟩
-  · obtain ⟨k, rfl⟩ : ∃ k : ℕ, z = -(k : ℤ) := ⟨(-z).toNat, by omega⟩
-    exact ⟨g k, by rw [a, if_neg (g0 k), hg]⟩
+  have h : Reach z := by
+    induction z using Int.induction_on with
+    | zero =>
+      refine ⟨9, by decide, fun p => ?_⟩
+      rw [show Nat.digits 2 9 = [1,0,0,1] by decide +kernel]
+      simp [weight] <;> omega
+    | succ i h => exact reachNext 0 (by decide) h
+    | pred i h => exact reachNext 1 (by decide) h
+  obtain ⟨n, hn, h⟩ := h
+  exact ⟨n, by simpa [a, hn] using h 1⟩

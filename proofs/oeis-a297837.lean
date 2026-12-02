@@ -1,239 +1,83 @@
 import OMAStatements.S_oeis_a297837
 import Mathlib
 
--- Generic argument. Writing b n = n + J + 2 with a J < b n < a (J + 1), the recurrence becomes
--- a n = (c + 1) n + (t + 2 + d) + J + δ with δ ∈ {0, 1}, and two-sided bounds on a n - α n follow by
--- strong induction, where θ (c + θ) = 1 and α = c + 1 + θ.
-
-namespace OMA.Compl
-
-lemma not_both {a b : ℕ → ℕ} (hc : ∀ m : ℕ, 0 < m → (m ∈ Set.range a ↔ m ∉ Set.range b))
-    {i j : ℕ} (h : a i = b j) : b j = 0 := by
-  by_contra h0
-  exact ((hc (b j) (by omega)).1 ⟨i, h⟩) ⟨j, rfl⟩
-
-lemma cover {a b : ℕ → ℕ} (hc : ∀ m : ℕ, 0 < m → (m ∈ Set.range a ↔ m ∉ Set.range b))
-    {m : ℕ} (hm : 0 < m) : (∃ i, a i = m) ∨ ∃ j, b j = m := by
-  by_cases h : m ∈ Set.range b
-  · exact Or.inr h
-  · exact Or.inl ((hc m hm).2 h)
-
-lemma next_b {b : ℕ → ℕ} (hb : StrictMono b) {n k x : ℕ} (hk : b k = x) (h1 : b n < x)
-    (h2 : ∀ j, b n < b j → x ≤ b j) : b (n + 1) = x := by
-  have h3 : n < k := hb.lt_iff_lt.1 (by omega)
-  have h4 : b (n + 1) ≤ b k := hb.monotone h3
-  have h5 := h2 (n + 1) (hb (Nat.lt_succ_self n))
-  omega
-
-lemma b_ge {b : ℕ → ℕ} (hb : StrictMono b) (h0 : b 0 = 3) (n : ℕ) : n + 3 ≤ b n := by
-  induction n with
-  | zero => omega
-  | succ k ih => have h : b k < b (k + 1) := hb (by omega); omega
-
-theorem structure_b {a b : ℕ → ℕ} (ha : StrictMono a) (hb : StrictMono b)
-    (hc : ∀ m : ℕ, 0 < m → (m ∈ Set.range a ↔ m ∉ Set.range b))
-    (a1 : a 1 = 2) (b0 : b 0 = 3) (t : ℕ) (c d : ℤ) (hc2 : 2 ≤ c) (hd : -3 ≤ d)
-    (hr : ∀ m : ℕ, (a (m + 2) : ℤ) = 2 * b (m + t + 1) - b (m + t) + c * (m + 2) + d) :
-    ∀ n, ∃ J, 1 ≤ J ∧ b n = n + J + 2 ∧ a J < b n ∧ b n < a (J + 1) ∧
-      (∀ k, n = k + 1 → (b n = b k + 1 ∨ (b n = b k + 2 ∧ b n = a J + 1 ∧ 2 ≤ J))) := by
-  have hbg := b_ge hb b0
-  have hlow : ∀ m : ℕ, (m : ℤ) + t + 5 + c * (m + 2) + d ≤ a (m + 2) := by
-    intro m
-    have h1 := hr m
-    have h2 := hbg (m + t + 1)
-    have h3 := hb (Nat.lt_succ_self (m + t))
-    have h4 : b (m + t) < b (m + t + 1) := h3
-    omega
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    match n, ih with
-    | 0, _ =>
-      refine ⟨1, le_rfl, by omega, by omega, ?_, fun k hk => by omega⟩
-      have h2 := hlow 0
-      have h3 : 3 ≠ a 2 := fun h => by
-        have := not_both hc (i := 2) (j := 0) (by omega)
-        omega
-      push_cast at h2
-      have h5 : a 1 < a 2 := ha (by norm_num)
-      show b 0 < a 2
-      omega
-    | n + 1, ih =>
-      obtain ⟨J, hJ1, hbn, hJa, hJb, -⟩ := ih n (by omega)
-      have hlt : b n < b (n + 1) := hb (Nat.lt_succ_self n)
-      by_cases hcase : b n + 1 = a (J + 1)
-      · -- the next value is a (J+1), and the one after it belongs to b
-        obtain ⟨m, rfl⟩ : ∃ m, J = m + 1 := ⟨J - 1, by omega⟩
-        have hl := hlow m
-        have hgrow : a (m + 2) + 2 ≤ a (m + 3) := by
-          have hmul : 2 * ((m : ℤ) + 2) ≤ c * (m + 2) :=
-            mul_le_mul_of_nonneg_right hc2 (by positivity)
-          have hcase' : b n + 1 = a (m + 2) := hcase
-          have hidx : m + t + 1 ≤ n := by omega
-          have hgap : b (m + t + 1) ≤ b (m + t) + 2 := by
-            obtain ⟨J', -, -, -, -, h⟩ := ih (m + t + 1) (by omega)
-            rcases h (m + t) rfl with h | h <;> omega
-          have e1 := hr m
-          have e2 := hr (m + 1)
-          have hs : b (m + t + 1) < b (m + t + 2) := hb (by omega)
-          rw [show m + 1 + t + 1 = m + t + 2 by omega, show m + 1 + t = m + t + 1 by omega,
-            show m + 1 + 2 = m + 3 by omega] at e2
-          push_cast at e2
-          have e3 : c * ((m : ℤ) + 1 + 2) = c * (m + 2) + c := by ring
-          rw [e3] at e2
-          omega
-        have hcase' : b n + 1 = a (m + 2) := hcase
-        have hne : ∀ i, a i ≠ b n + 2 := by
-          intro i hi
-          have h1 : m + 2 < i := ha.lt_iff_lt.1 (by omega)
-          have h2 : a (m + 3) ≤ a i := ha.monotone h1
-          omega
-        obtain ⟨k, hk⟩ : ∃ j, b j = b n + 2 := by
-          rcases cover hc (m := b n + 2) (by omega) with ⟨i, hi⟩ | h
-          · exact absurd hi (hne i)
-          · exact h
-        have hnext : b (n + 1) = b n + 2 := by
-          refine next_b hb hk (by omega) fun j hj => ?_
-          by_contra hcon
-          have := not_both hc (i := m + 2) (j := j) (by omega)
-          omega
-        have h3 : a (m + 3) ≠ b (n + 1) := fun h => by
-          have := not_both hc h
-          omega
-        refine ⟨m + 2, by omega, by omega, by omega, ?_, ?_⟩
-        · show b (n + 1) < a (m + 3)
-          omega
-        · intro k hk
-          have : k = n := by omega
-          subst this
-          right
-          exact ⟨hnext, by omega, by omega⟩
-      · have hne : ∀ i, a i ≠ b n + 1 := by
-          intro i hi
-          have h1 : J < i := ha.lt_iff_lt.1 (by omega)
-          have h2 : a (J + 1) ≤ a i := ha.monotone h1
-          omega
-        obtain ⟨k, hk⟩ : ∃ j, b j = b n + 1 := by
-          rcases cover hc (m := b n + 1) (by omega) with ⟨i, hi⟩ | h
-          · exact absurd hi (hne i)
-          · exact h
-        have hnext : b (n + 1) = b n + 1 :=
-          next_b hb hk (by omega) fun j hj => by omega
-        refine ⟨J, hJ1, by omega, by omega, by omega, fun k hk => ?_⟩
-        have : k = n := by omega
-        subst this
-        exact Or.inl hnext
-
-theorem bounds {a b : ℕ → ℕ} (ha : StrictMono a) (hb : StrictMono b)
-    (hc : ∀ m : ℕ, 0 < m → (m ∈ Set.range a ↔ m ∉ Set.range b))
-    (a1 : a 1 = 2) (b0 : b 0 = 3) (t : ℕ) (c d : ℤ) (hc2 : 2 ≤ c) (hd : -3 ≤ d)
-    (hr : ∀ m : ℕ, (a (m + 2) : ℤ) = 2 * b (m + t + 1) - b (m + t) + c * (m + 2) + d)
-    (θ L U : ℝ) (hθ0 : 0 < θ) (hθ : θ * (c + θ) = 1)
-    (hA : t + 3 + d + θ * (t - L) ≤ U)
-    (hB : L ≤ t + 2 + d + θ * (t + 1 - c - θ - U))
-    (hC : t + 3 + d - 2 * θ ≤ U) (hD : L ≤ t + 3 + d - 2 * θ) :
-    ∀ n : ℕ, 2 ≤ n → L ≤ (a n : ℝ) - (c + 1 + θ) * n ∧ (a n : ℝ) - (c + 1 + θ) * n ≤ U := by
-  have hS := structure_b ha hb hc a1 b0 t c d hc2 hd hr
-  have hlow : ∀ m : ℕ, (m : ℤ) + t + 5 + c * (m + 2) + d ≤ a (m + 2) := by
-    intro m
-    have h1 := hr m
-    have h2 := b_ge hb b0 (m + t + 1)
-    have h4 : b (m + t) < b (m + t + 1) := hb (by omega)
-    omega
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro hn
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
-    obtain ⟨J, hJ1, hbn, hJa, hJb, hgap⟩ := hS (m + t + 1)
-    have hrec := hr m
-    have hg := hgap (m + t) rfl
-    have hval : ∃ e : ℤ, 0 ≤ e ∧ e ≤ 1 ∧ (J = 1 → e = 0) ∧
-        (a (m + 2) : ℤ) = (c + 1) * (m + 2) + t + 2 + d + J + e := by
-      rcases hg with h | ⟨h, -, hJ2⟩
-      · refine ⟨0, le_rfl, by norm_num, fun _ => rfl, ?_⟩
-        have e3 : (c + 1) * ((m : ℤ) + 2) = c * (m + 2) + m + 2 := by ring
-        rw [e3]; omega
-      · refine ⟨1, by norm_num, le_rfl, fun h => by omega, ?_⟩
-        have e3 : (c + 1) * ((m : ℤ) + 2) = c * (m + 2) + m + 2 := by ring
-        rw [e3]; omega
-    obtain ⟨e, he0, he1, heJ, hval⟩ := hval
-    have hvalR : (a (m + 2) : ℝ) = (c + 1) * (m + 2) + t + 2 + d + J + e := by exact_mod_cast hval
-    have he0R : (0 : ℝ) ≤ e := by exact_mod_cast he0
-    have he1R : (e : ℝ) ≤ 1 := by exact_mod_cast he1
-    have hm0 : (0 : ℝ) ≤ m := Nat.cast_nonneg m
-    have hidx : 2 ≤ J → J + 1 < m + 2 := by
-      intro hJ2
-      obtain ⟨q, rfl⟩ : ∃ q, J = q + 2 := ⟨J - 2, by omega⟩
-      have hl := hlow q
-      have hmul : 2 * ((q : ℤ) + 2) ≤ c * (q + 2) :=
-        mul_le_mul_of_nonneg_right hc2 (by positivity)
-      omega
-    push_cast
-    constructor
-    · by_cases h2 : J = 1 ∧ m = 0
-      · obtain ⟨rfl, rfl⟩ := h2
-        rw [hvalR]
-        push_cast
-        nlinarith
-      · have hlt : J + 1 < m + 2 := by
-          by_cases hJ2 : 2 ≤ J
-          · exact hidx hJ2
-          · omega
-        have hu := (ih (J + 1) hlt (by omega)).2
-        have hbR : ((m + t + 1 + J + 2 : ℕ) : ℝ) + 1 ≤ a (J + 1) := by
-          have : m + t + 1 + J + 2 + 1 ≤ a (J + 1) := by omega
-          exact_mod_cast this
-        push_cast at hu hbR
-        have key : (m : ℝ) + 2 + t + 1 - c - θ - U ≤ (c + θ) * J := by nlinarith
-        have key2 := mul_le_mul_of_nonneg_left key hθ0.le
-        have key3 : θ * ((c + θ) * J) = J := by rw [← mul_assoc, hθ, one_mul]
-        rw [hvalR]
-        nlinarith
-    · by_cases hJ2 : 2 ≤ J
-      · have hl := (ih J (by have := hidx hJ2; omega) hJ2).1
-        have hbR : (a J : ℝ) + 1 ≤ ((m + t + 1 + J + 2 : ℕ) : ℝ) := by
-          have : a J + 1 ≤ m + t + 1 + J + 2 := by omega
-          exact_mod_cast this
-        push_cast at hbR
-        have key : (c + θ) * J ≤ (m : ℝ) + 2 + t - L := by nlinarith
-        have key2 := mul_le_mul_of_nonneg_left key hθ0.le
-        have key3 : θ * ((c + θ) * J) = J := by rw [← mul_assoc, hθ, one_mul]
-        rw [hvalR]
-        nlinarith
-      · have hJe : J = 1 := by omega
-        have he : e = 0 := heJ hJe
-        subst hJe he
-        rw [hvalR]
-        push_cast
-        nlinarith
-
-end OMA.Compl
+-- Credit: ＠zanperko (Žan Perko), shorter proof
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a297837.main := by
-  intro a b ha hb hc a0 a1 b0 b1 hrec n hn
-  have h0 : (0:ℝ) ≤ Real.sqrt 5 := Real.sqrt_nonneg 5
-  have hs : Real.sqrt 5 * Real.sqrt 5 = 5 := Real.mul_self_sqrt (by norm_num)
-  have hl : (2.236:ℝ) < Real.sqrt 5 := by nlinarith
-  have hu : Real.sqrt 5 < 2.237 := by nlinarith
-  have hr : ∀ m : ℕ, (a (m + 2) : ℤ) =
-      2 * b (m + 0 + 1) - b (m + 0) + (4 : ℤ) * (m + 2) + (0 : ℤ) := by
+  intro a b s v c d f o t e n w
+  have r : ∀ m, a (m+1+1) + b m = 2 * b (m+1) + 4*m+8 := fun m => by
+    have h := e (m+1+1) (by omega)
+    simp [d, f] at h
+    omega
+  have g : ∀ n, n + 3 ≤ b n := fun n => by simpa [o] using v.add_le_nat n 0
+  have M : ∀ n, b n < b (n+1) := fun n => v n.lt_succ_self
+  have K : ∀ n y J, b n < y → a J < y → y < a (J+1) → b (n+1) ≤ y := fun n y J h p q => by
+    obtain ⟨k, rfl⟩ := not_imp_comm.1 (c y (by omega)).2 fun ⟨i, h⟩ => by
+      have := @s.lt_iff_lt _ _ _ _ _ J i
+      have := @s.lt_iff_lt _ _ _ _ _ i (J+1)
+      omega
+    exact v.monotone (v.lt_iff_lt.1 h)
+  have S : ∀ n, ∃ j, b n = n+j+3 ∧ a (j+1) < b n ∧ b n < a (j+1+1) ∧
+      ∀ k, n = k+1 → b n ≤ b k + 1 + min j 1 := by
+    intro n
+    induction' n using Nat.strong_induction_on with n I
+    rcases n with _ | n
+    · exact ⟨0, by omega, by simp [*], by have := r 0; simp at this ⊢; omega, by simp⟩
+    · obtain ⟨j, G, H, L, -⟩ := I n n.lt_succ_self
+      have := M n
+      by_cases F : b n + 1 = a (j+1+1)
+      · have := r j
+        have := r (j+1)
+        have := g (j+1)
+        have := M j
+        have := M (j+1)
+        obtain ⟨_, -, -, -, h⟩ := I (j+1) (by omega)
+        have := h j rfl
+        have := K n (b n + 2) (j+1+1) (by omega) (by omega) (by omega)
+        have : b (n+1) ≠ a (j+1+1) := fun h => (c _ (by omega)).1 ⟨_, rfl⟩ ⟨_, h⟩
+        exact ⟨j+1, by omega, by omega, by omega, fun k h => by cases h; omega⟩
+      · have := K n (b n + 1) (j+1) (by omega) (by omega) (by omega)
+        exact ⟨j, by omega, by omega, by omega, fun k h => by cases h; omega⟩
+  have x := Real.mul_self_sqrt (Nat.ofNat_nonneg 5 : (0:ℝ) ≤ 5)
+  have z : 0 ≤ √5 - 2 := by nlinarith [Real.sqrt_nonneg 5]
+  have C : 2.2 ≤ √5 := by nlinarith
+  have D : √5 ≤ 2.25 := by nlinarith
+  have B : ∀ n, 1/2 ≤ a (n+1+1) - (3+√5)*(n+1+1) ∧ a (n+1+1) - (3+√5)*(n+1+1) ≤ 2.9 := by
     intro m
-    have h := hrec (m + 2) (by omega)
-    rw [a0, a1] at h
-    simp only [show m + 2 - 1 = m + 1 by omega, show m + 2 - 2 = m by omega] at h
-    simp only [Nat.add_zero]
-    push_cast at h ⊢
+    induction' m using Nat.strong_induction_on with m I
+    obtain ⟨j, G, H, L, N⟩ := S (m+1)
+    have := N m rfl
+    have := r m
+    have := M m
+    have E : j < m ∨ m = 0 ∧ j = 0 := by
+      rcases j with _ | q
+      · omega
+      · have := r q
+        have := g (q+1)
+        have := M q
+        omega
+    have q : √5*√5*j = 5*j := by rw [x]
+    constructor
+    · obtain ⟨O, R⟩ : 5*m+13+j ≤ a (m+1+1) ∧ m+j+5 ≤ a (j+1+1) := by omega
+      rify at O R
+      rcases E with h | ⟨rfl, -⟩
+      · have u := (I j h).2
+        nlinarith
+      · norm_num at O ⊢
+        linarith
+    · rcases j with _ | j
+      · have P : a (m+1+1) ≤ 5*m+13 := by omega
+        rify at P
+        nlinarith
+      · obtain ⟨P, Q⟩ : a (m+1+1) ≤ 5*m+15+j ∧ a (j+1+1) ≤ m+j+4 := by omega
+        rify at P Q
+        have l := (I j (by omega)).1
+        push_cast at q
+        nlinarith
+  rcases n with _ | _ | k
+  · omega
+  · norm_num [f]
     linarith
-  rcases Nat.lt_or_ge n 2 with h | h
-  · have hn1 : n = 1 := by omega
-    subst hn1
-    rw [a1]
+  · have := (B k).2
     push_cast
-    nlinarith
-  · have hb' := OMA.Compl.bounds ha hb hc a1 b0 0 4 (0) (by norm_num) (by norm_num) hr
-      (Real.sqrt 5 - 2) (0.54) (2.89) (by linarith) (by push_cast; nlinarith) (by push_cast; nlinarith)
-      (by push_cast; nlinarith) (by push_cast; nlinarith) (by push_cast; nlinarith) n h
-    push_cast at hb'
-    obtain ⟨h1, h2⟩ := hb'
-    nlinarith
+    linarith

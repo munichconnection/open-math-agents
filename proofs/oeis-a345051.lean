@@ -2,19 +2,6 @@ import OMAStatements.S_oeis_a345051
 
 namespace OMA.S_oeis_a345051
 
-
-
-
-
-
-
-
-
-
-
-
-
-
 /-! ### The radical and the two auxiliary quantities -/
 
 lemma rad_dvd (n : ℕ) : rad n ∣ n := Nat.prod_primeFactors_dvd n
@@ -352,38 +339,6 @@ theorem conjecture : A345051 = A000396 ∪ A166374 ∧ Disjoint A000396 A166374 
     intro k hk hk'
     simp only [A000396, A166374, Set.mem_setOf_eq] at hk hk'
     exact disjoint_main hk ((deriv_eq_totient_iff hk'.1).mp hk'.2)
-
-/-! ### Controls from the entries -/
-
-lemma deriv_two : deriv 2 = 1 := by
-  unfold deriv
-  rw [Nat.Prime.primeFactors Nat.prime_two, Finset.sum_singleton,
-    Nat.Prime.factorization_self Nat.prime_two]
-
-/-- Controls: 2 (2' = phi(2) = 1) and 6 (perfect) are terms of A345051, as in its data; 1 is
-not, since A345048(1) = 0 and A345049(1) = -1. -/
-lemma controls : 2 ∈ A345051 ∧ 6 ∈ A345051 ∧ 1 ∉ A345051 := by
-  have hu := conjecture.1
-  refine ⟨?_, ?_, ?_⟩
-  · rw [hu]
-    right
-    refine ⟨by norm_num, ?_⟩
-    rw [deriv_two]
-    rfl
-  · rw [hu]
-    left
-    show Nat.Perfect 6
-    rw [Nat.perfect_iff_sum_divisors_eq_two_mul (by norm_num)]
-    decide
-  · rw [hu]
-    rintro (h | ⟨-, h⟩)
-    · exact absurd h (by
-        rw [show (A000396 : Set ℕ) = {k | Nat.Perfect k} from rfl, Set.mem_setOf_eq,
-          Nat.perfect_iff_sum_divisors_eq_two_mul (by norm_num)]
-        decide)
-    · have h0 : deriv 1 = 0 := by simp [deriv]
-      rw [h0] at h
-      simp at h
 
 end OMA.S_oeis_a345051
 

@@ -1299,26 +1299,18 @@ def x1_3 : List ℕ := [13, 11, 7, 61, 31, 5]
 def y1_3 : List ℕ := [3]
 
 set_option maxHeartbeats 0 in
-theorem c1_3 : search facTree 5 []
-    50 x1_3 y1_3 13 (opens 5 x1_3) (succProd x1_3) (listProd x1_3) (cands 5 x1_3 13) = true := by
-  decide +kernel
-
 theorem d1_3 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 5) : St P x1_3 y1_3 13 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c1_3
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x0_1 : List ℕ := [61, 31, 5]
 def y0_1 : List ℕ := [3]
 
 set_option maxHeartbeats 0 in
-theorem c0_1 : search facTree 5 [(x1_3, y1_3, 13)]
-    50 x0_1 y0_1 7 (opens 5 x0_1) (succProd x0_1) (listProd x0_1) (cands 5 x0_1 7) = true := by
-  decide +kernel
-
 theorem d0_1 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 5) : St P x0_1 y0_1 7 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x1_3, y1_3, 13)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
-    · exact d1_3 C) _ _ _ _ (by norm_num) c0_1
+    · exact d1_3 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 -- Case 2 (c2 = 17, 35 chunks, 19,170 nodes)
 
@@ -1326,468 +1318,328 @@ def x2_18361 : List ℕ := [7, 5, 61, 31, 17]
 def y2_18361 : List ℕ := [11, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_18361 : search facTree 17 []
-    50 x2_18361 y2_18361 13 (opens 17 x2_18361) (succProd x2_18361) (listProd x2_18361) (cands 17 x2_18361 13) = true := by
-  decide +kernel
-
 theorem d2_18361 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_18361 y2_18361 13 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c2_18361
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_16114 : List ℕ := [157, 127, 103, 79, 43, 23, 13, 11, 7, 5, 61, 31, 17]
 def y2_16114 : List ℕ := [19, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_16114 : search facTree 17 []
-    50 x2_16114 y2_16114 313 (opens 17 x2_16114) (succProd x2_16114) (listProd x2_16114) (cands 17 x2_16114 313) = true := by
-  decide +kernel
-
 theorem d2_16114 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_16114 y2_16114 313 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c2_16114
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_14280 : List ℕ := [6007, 3301, 751, 607, 127, 47, 43, 19, 13, 11, 7, 5, 61, 31, 17]
 def y2_14280 : List ℕ := [5503, 1663, 1213, 1117, 151, 103, 37, 23, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_14280 : search facTree 17 []
-    50 x2_14280 y2_14280 6007 (opens 17 x2_14280) (succProd x2_14280) (listProd x2_14280) (cands 17 x2_14280 6007) = true := by
-  decide +kernel
-
 theorem d2_14280 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_14280 y2_14280 6007 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c2_14280
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_12627 : List ℕ := [208807, 131071, 8191, 1663, 751, 607, 127, 47, 43, 19, 13, 11, 7, 5, 61, 31, 17]
 def y2_12627 : List ℕ := [190753, 52201, 19423, 16381, 6007, 5503, 1213, 1117, 151, 103, 37, 23, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_12627 : search facTree 17 []
-    50 x2_12627 y2_12627 208807 (opens 17 x2_12627) (succProd x2_12627) (listProd x2_12627) (cands 17 x2_12627 208807) = true := by
-  decide +kernel
-
 theorem d2_12627 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_12627 y2_12627 208807 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c2_12627
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_11656 : List ℕ := [208807, 190753, 131071, 8191, 1663, 751, 607, 127, 47, 43, 19, 13, 11, 7, 5, 61, 31,
     17]
 def y2_11656 : List ℕ := [262111, 52201, 19423, 16381, 6007, 5503, 1213, 1117, 151, 103, 37, 23, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_11656 : search facTree 17 []
-    50 x2_11656 y2_11656 417613 (opens 17 x2_11656) (succProd x2_11656) (listProd x2_11656) (cands 17 x2_11656 417613) = true := by
-  decide +kernel
-
 theorem d2_11656 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_11656 y2_11656 417613 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c2_11656
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_11652 : List ℕ := [190753, 131071, 8191, 1663, 751, 607, 127, 47, 43, 19, 13, 11, 7, 5, 61, 31, 17]
 def y2_11652 : List ℕ := [52201, 19423, 16381, 6007, 5503, 1213, 1117, 151, 103, 37, 23, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_11652 : search facTree 17 [(x2_11656, y2_11656, 417613)]
-    50 x2_11652 y2_11652 190753 (opens 17 x2_11652) (succProd x2_11652) (listProd x2_11652) (cands 17 x2_11652 190753) = true := by
-  decide +kernel
-
 theorem d2_11652 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_11652 y2_11652 190753 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x2_11656, y2_11656, 417613)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
-    · exact d2_11656 C) _ _ _ _ (by norm_num) c2_11652
+    · exact d2_11656 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_11167 : List ℕ := [524287, 52201, 8191, 1663, 751, 607, 127, 47, 43, 19, 13, 11, 7, 5, 61, 31, 17]
 def y2_11167 : List ℕ := [1689607, 1048573, 1048447, 262111, 190753, 131071, 19423, 16381, 6007, 5503, 1213,
     1117, 151, 103, 37, 23, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_11167 : search facTree 17 []
-    50 x2_11167 y2_11167 2097145 (opens 17 x2_11167) (succProd x2_11167) (listProd x2_11167) (cands 17 x2_11167 2097145) = true := by
-  decide +kernel
-
 theorem d2_11167 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_11167 y2_11167 2097145 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c2_11167
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_11155 : List ℕ := [52201, 8191, 1663, 751, 607, 127, 47, 43, 19, 13, 11, 7, 5, 61, 31, 17]
 def y2_11155 : List ℕ := [190753, 131071, 19423, 16381, 6007, 5503, 1213, 1117, 151, 103, 37, 23, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_11155 : search facTree 17 [(x2_11167, y2_11167, 2097145)]
-    50 x2_11155 y2_11155 208801 (opens 17 x2_11155) (succProd x2_11155) (listProd x2_11155) (cands 17 x2_11155 208801) = true := by
-  decide +kernel
-
 theorem d2_11155 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_11155 y2_11155 208801 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x2_11167, y2_11167, 2097145)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
-    · exact d2_11167 C) _ _ _ _ (by norm_num) c2_11155
+    · exact d2_11167 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_11141 : List ℕ := [1663, 751, 607, 127, 47, 43, 19, 13, 11, 7, 5, 61, 31, 17]
 def y2_11141 : List ℕ := [6007, 5503, 1213, 1117, 151, 103, 37, 23, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_11141 : search facTree 17 [(x2_11155, y2_11155, 208801), (x2_11652, y2_11652, 190753),
-    (x2_12627, y2_12627, 208807)]
-    50 x2_11141 y2_11141 6649 (opens 17 x2_11141) (succProd x2_11141) (listProd x2_11141) (cands 17 x2_11141 6649) = true := by
-  decide +kernel
-
 theorem d2_11141 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_11141 y2_11141 6649 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x2_11155, y2_11155, 208801), (x2_11652, y2_11652, 190753),
+    (x2_12627, y2_12627, 208807)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact d2_11155 C
     · exact d2_11652 C
-    · exact d2_12627 C) _ _ _ _ (by norm_num) c2_11141
+    · exact d2_12627 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_11128 : List ℕ := [607, 127, 47, 43, 19, 13, 11, 7, 5, 61, 31, 17]
 def y2_11128 : List ℕ := [151, 103, 37, 23, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_11128 : search facTree 17 [(x2_11141, y2_11141, 6649), (x2_14280, y2_14280, 6007)]
-    50 x2_11128 y2_11128 607 (opens 17 x2_11128) (succProd x2_11128) (listProd x2_11128) (cands 17 x2_11128 607) = true := by
-  decide +kernel
-
 theorem d2_11128 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_11128 y2_11128 607 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x2_11141, y2_11141, 6649), (x2_14280, y2_14280, 6007)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact d2_11141 C
-    · exact d2_14280 C) _ _ _ _ (by norm_num) c2_11128
+    · exact d2_14280 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_9989 : List ℕ := [19423, 16381, 8191, 607, 103, 47, 43, 19, 13, 11, 7, 5, 61, 31, 17]
 def y2_9989 : List ℕ := [13183, 5503, 1213, 823, 751, 151, 127, 37, 23, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_9989 : search facTree 17 []
-    50 x2_9989 y2_9989 38845 (opens 17 x2_9989) (succProd x2_9989) (listProd x2_9989) (cands 17 x2_9989 38845) = true := by
-  decide +kernel
-
 theorem d2_9989 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_9989 y2_9989 38845 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c2_9989
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_9532 : List ℕ := [19423, 13183, 8191, 607, 103, 47, 43, 19, 13, 11, 7, 5, 61, 31, 17]
 def y2_9532 : List ℕ := [16381, 5503, 1213, 823, 751, 151, 127, 37, 23, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_9532 : search facTree 17 []
-    50 x2_9532 y2_9532 38845 (opens 17 x2_9532) (succProd x2_9532) (listProd x2_9532) (cands 17 x2_9532 38845) = true := by
-  decide +kernel
-
 theorem d2_9532 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_9532 y2_9532 38845 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c2_9532
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_9244 : List ℕ := [607, 103, 47, 43, 19, 13, 11, 7, 5, 61, 31, 17]
 def y2_9244 : List ℕ := [151, 127, 37, 23, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_9244 : search facTree 17 [(x2_9532, y2_9532, 38845), (x2_9989, y2_9989, 38845)]
-    50 x2_9244 y2_9244 607 (opens 17 x2_9244) (succProd x2_9244) (listProd x2_9244) (cands 17 x2_9244 607) = true := by
-  decide +kernel
-
 theorem d2_9244 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_9244 y2_9244 607 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x2_9532, y2_9532, 38845), (x2_9989, y2_9989, 38845)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact d2_9532 C
-    · exact d2_9989 C) _ _ _ _ (by norm_num) c2_9244
+    · exact d2_9989 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_9236 : List ℕ := [47, 43, 19, 13, 11, 7, 5, 61, 31, 17]
 def y2_9236 : List ℕ := [37, 23, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_9236 : search facTree 17 [(x2_9244, y2_9244, 607), (x2_11128, y2_11128, 607)]
-    50 x2_9236 y2_9236 93 (opens 17 x2_9236) (succProd x2_9236) (listProd x2_9236) (cands 17 x2_9236 93) = true := by
-  decide +kernel
-
 theorem d2_9236 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_9236 y2_9236 93 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x2_9244, y2_9244, 607), (x2_11128, y2_11128, 607)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact d2_9244 C
-    · exact d2_11128 C) _ _ _ _ (by norm_num) c2_9236
+    · exact d2_11128 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_7262 : List ℕ := [262111, 131071, 18541, 9133, 8191, 4567, 571, 191, 127, 73, 37, 19, 13, 11, 7, 5, 61,
     31, 17]
 def y2_7262 : List ℕ := [73063, 16381, 9343, 131, 103, 47, 43, 23, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_7262 : search facTree 17 []
-    50 x2_7262 y2_7262 262111 (opens 17 x2_7262) (succProd x2_7262) (listProd x2_7262) (cands 17 x2_7262 262111) = true := by
-  decide +kernel
-
 theorem d2_7262 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_7262 y2_7262 262111 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c2_7262
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_7260 : List ℕ := [18541, 9133, 8191, 4567, 571, 191, 127, 73, 37, 19, 13, 11, 7, 5, 61, 31, 17]
 def y2_7260 : List ℕ := [73063, 16381, 9343, 131, 103, 47, 43, 23, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_7260 : search facTree 17 [(x2_7262, y2_7262, 262111)]
-    50 x2_7260 y2_7260 74161 (opens 17 x2_7260) (succProd x2_7260) (listProd x2_7260) (cands 17 x2_7260 74161) = true := by
-  decide +kernel
-
 theorem d2_7260 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_7260 y2_7260 74161 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x2_7262, y2_7262, 262111)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
-    · exact d2_7262 C) _ _ _ _ (by norm_num) c2_7260
+    · exact d2_7262 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_6607 : List ℕ := [16381, 9133, 8191, 4567, 571, 191, 127, 73, 37, 19, 13, 11, 7, 5, 61, 31, 17]
 def y2_6607 : List ℕ := [223087, 149503, 131071, 74167, 73063, 18541, 9343, 131, 103, 47, 43, 23, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_6607 : search facTree 17 []
-    50 x2_6607 y2_6607 262081 (opens 17 x2_6607) (succProd x2_6607) (listProd x2_6607) (cands 17 x2_6607 262081) = true := by
-  decide +kernel
-
 theorem d2_6607 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_6607 y2_6607 262081 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c2_6607
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_6515 : List ℕ := [571, 191, 127, 73, 37, 19, 13, 11, 7, 5, 61, 31, 17]
 def y2_6515 : List ℕ := [131, 103, 47, 43, 23, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_6515 : search facTree 17 [(x2_6607, y2_6607, 262081), (x2_7260, y2_7260, 74161)]
-    50 x2_6515 y2_6515 2281 (opens 17 x2_6515) (succProd x2_6515) (listProd x2_6515) (cands 17 x2_6515 2281) = true := by
-  decide +kernel
-
 theorem d2_6515 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_6515 y2_6515 2281 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x2_6607, y2_6607, 262081), (x2_7260, y2_7260, 74161)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact d2_6607 C
-    · exact d2_7260 C) _ _ _ _ (by norm_num) c2_6515
+    · exact d2_7260 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_5487 : List ℕ := [262111, 131071, 13183, 8191, 4201, 191, 103, 73, 37, 19, 13, 11, 7, 5, 61, 31, 17]
 def y2_5487 : List ℕ := [149503, 16381, 9343, 823, 131, 127, 47, 43, 23, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_5487 : search facTree 17 []
-    50 x2_5487 y2_5487 262111 (opens 17 x2_5487) (succProd x2_5487) (listProd x2_5487) (cands 17 x2_5487 262111) = true := by
-  decide +kernel
-
 theorem d2_5487 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_5487 y2_5487 262111 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c2_5487
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_5467 : List ℕ := [191, 103, 73, 37, 19, 13, 11, 7, 5, 61, 31, 17]
 def y2_5467 : List ℕ := [131, 127, 47, 43, 23, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_5467 : search facTree 17 [(x2_5487, y2_5487, 262111)]
-    50 x2_5467 y2_5467 191 (opens 17 x2_5467) (succProd x2_5467) (listProd x2_5467) (cands 17 x2_5467 191) = true := by
-  decide +kernel
-
 theorem d2_5467 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_5467 y2_5467 191 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x2_5487, y2_5487, 262111)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
-    · exact d2_5487 C) _ _ _ _ (by norm_num) c2_5467
+    · exact d2_5487 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_5460 : List ℕ := [37, 19, 13, 11, 7, 5, 61, 31, 17]
 def y2_5460 : List ℕ := [47, 43, 23, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_5460 : search facTree 17 [(x2_5467, y2_5467, 191), (x2_6515, y2_6515, 2281)]
-    50 x2_5460 y2_5460 73 (opens 17 x2_5460) (succProd x2_5460) (listProd x2_5460) (cands 17 x2_5460 73) = true := by
-  decide +kernel
-
 theorem d2_5460 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_5460 y2_5460 73 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x2_5467, y2_5467, 191), (x2_6515, y2_6515, 2281)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact d2_5467 C
-    · exact d2_6515 C) _ _ _ _ (by norm_num) c2_5460
+    · exact d2_6515 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_4781 : List ℕ := [75181, 37591, 127, 47, 37, 19, 13, 11, 7, 5, 61, 31, 17]
 def y2_4781 : List ℕ := [131071, 39103, 36607, 27823, 21163, 15391, 13441, 9397, 9151, 8191, 3847, 3301, 2287,
     1663, 1627, 1033, 751, 571, 103, 73, 43, 23, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_4781 : search facTree 17 []
-    50 x2_4781 y2_4781 150361 (opens 17 x2_4781) (succProd x2_4781) (listProd x2_4781) (cands 17 x2_4781 150361) = true := by
-  decide +kernel
-
 theorem d2_4781 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_4781 y2_4781 150361 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c2_4781
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_4597 : List ℕ := [127, 47, 37, 19, 13, 11, 7, 5, 61, 31, 17]
 def y2_4597 : List ℕ := [3847, 3301, 2287, 1663, 1627, 1033, 751, 571, 103, 73, 43, 23, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_4597 : search facTree 17 [(x2_4781, y2_4781, 150361)]
-    50 x2_4597 y2_4597 4033 (opens 17 x2_4597) (succProd x2_4597) (listProd x2_4597) (cands 17 x2_4597 4033) = true := by
-  decide +kernel
-
 theorem d2_4597 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_4597 y2_4597 4033 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x2_4781, y2_4781, 150361)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
-    · exact d2_4781 C) _ _ _ _ (by norm_num) c2_4597
+    · exact d2_4781 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_3531 : List ℕ := [1663, 191, 43, 37, 19, 13, 11, 7, 5, 61, 31, 17]
 def y2_3531 : List ℕ := [1117, 127, 103, 73, 47, 23, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_3531 : search facTree 17 []
-    50 x2_3531 y2_3531 1663 (opens 17 x2_3531) (succProd x2_3531) (listProd x2_3531) (cands 17 x2_3531 1663) = true := by
-  decide +kernel
-
 theorem d2_3531 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_3531 y2_3531 1663 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c2_3531
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_3524 : List ℕ := [43, 37, 19, 13, 11, 7, 5, 61, 31, 17]
 def y2_3524 : List ℕ := [127, 103, 73, 47, 23, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_3524 : search facTree 17 [(x2_3531, y2_3531, 1663)]
-    50 x2_3524 y2_3524 169 (opens 17 x2_3524) (succProd x2_3524) (listProd x2_3524) (cands 17 x2_3524 169) = true := by
-  decide +kernel
-
 theorem d2_3524 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_3524 y2_3524 169 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x2_3531, y2_3531, 1663)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
-    · exact d2_3531 C) _ _ _ _ (by norm_num) c2_3524
+    · exact d2_3531 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_3512 : List ℕ := [19, 13, 11, 7, 5, 61, 31, 17]
 def y2_3512 : List ℕ := [23, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_3512 : search facTree 17 [(x2_3524, y2_3524, 169), (x2_4597, y2_4597, 4033), (x2_5460, y2_5460, 73),
-    (x2_9236, y2_9236, 93)]
-    50 x2_3512 y2_3512 37 (opens 17 x2_3512) (succProd x2_3512) (listProd x2_3512) (cands 17 x2_3512 37) = true := by
-  decide +kernel
-
 theorem d2_3512 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_3512 y2_3512 37 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x2_3524, y2_3524, 169), (x2_4597, y2_4597, 4033), (x2_5460, y2_5460, 73),
+    (x2_9236, y2_9236, 93)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact d2_3524 C
     · exact d2_4597 C
     · exact d2_5460 C
-    · exact d2_9236 C) _ _ _ _ (by norm_num) c2_3512
+    · exact d2_9236 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_1863 : List ℕ := [1663, 607, 367, 127, 23, 19, 13, 11, 7, 5, 61, 31, 17]
 def y2_1863 : List ℕ := [1213, 733, 571, 151, 103, 43, 37, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_1863 : search facTree 17 []
-    50 x2_1863 y2_1863 3325 (opens 17 x2_1863) (succProd x2_1863) (listProd x2_1863) (cands 17 x2_1863 3325) = true := by
-  decide +kernel
-
 theorem d2_1863 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_1863 y2_1863 3325 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c2_1863
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_681 : List ℕ := [524287, 308101, 131071, 1213, 607, 367, 127, 23, 19, 13, 11, 7, 5, 61, 31, 17]
 def y2_681 : List ℕ := [1048573, 585727, 152671, 126151, 72643, 64591, 38167, 36607, 11743, 9151, 8191, 3301,
     2287, 1663, 733, 571, 151, 103, 43, 37, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_681 : search facTree 17 []
-    50 x2_681 y2_681 2097145 (opens 17 x2_681) (succProd x2_681) (listProd x2_681) (cands 17 x2_681 2097145) = true := by
-  decide +kernel
-
 theorem d2_681 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_681 y2_681 2097145 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c2_681
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_670 : List ℕ := [131071, 1213, 607, 367, 127, 23, 19, 13, 11, 7, 5, 61, 31, 17]
 def y2_670 : List ℕ := [126151, 72643, 64591, 38167, 36607, 11743, 9151, 8191, 3301, 2287, 1663, 733, 571, 151,
     103, 43, 37, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_670 : search facTree 17 [(x2_681, y2_681, 2097145)]
-    50 x2_670 y2_670 131071 (opens 17 x2_670) (succProd x2_670) (listProd x2_670) (cands 17 x2_670 131071) = true := by
-  decide +kernel
-
 theorem d2_670 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_670 y2_670 131071 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x2_681, y2_681, 2097145)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
-    · exact d2_681 C) _ _ _ _ (by norm_num) c2_670
+    · exact d2_681 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_520 : List ℕ := [1213, 607, 367, 127, 23, 19, 13, 11, 7, 5, 61, 31, 17]
 def y2_520 : List ℕ := [733, 571, 151, 103, 43, 37, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_520 : search facTree 17 [(x2_670, y2_670, 131071)]
-    50 x2_520 y2_520 1213 (opens 17 x2_520) (succProd x2_520) (listProd x2_520) (cands 17 x2_520 1213) = true := by
-  decide +kernel
-
 theorem d2_520 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_520 y2_520 1213 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x2_670, y2_670, 131071)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
-    · exact d2_670 C) _ _ _ _ (by norm_num) c2_520
+    · exact d2_670 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_422 : List ℕ := [127, 23, 19, 13, 11, 7, 5, 61, 31, 17]
 def y2_422 : List ℕ := [151, 103, 43, 37, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_422 : search facTree 17 [(x2_520, y2_520, 1213), (x2_1863, y2_1863, 3325)]
-    50 x2_422 y2_422 253 (opens 17 x2_422) (succProd x2_422) (listProd x2_422) (cands 17 x2_422 253) = true := by
-  decide +kernel
-
 theorem d2_422 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_422 y2_422 253 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x2_520, y2_520, 1213), (x2_1863, y2_1863, 3325)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact d2_520 C
-    · exact d2_1863 C) _ _ _ _ (by norm_num) c2_422
+    · exact d2_1863 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_12 : List ℕ := [23, 19, 13, 11, 7, 5, 61, 31, 17]
 def y2_12 : List ℕ := [43, 37, 3]
 
 set_option maxHeartbeats 0 in
-theorem c2_12 : search facTree 17 [(x2_422, y2_422, 253)]
-    50 x2_12 y2_12 89 (opens 17 x2_12) (succProd x2_12) (listProd x2_12) (cands 17 x2_12 89) = true := by
-  decide +kernel
-
 theorem d2_12 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_12 y2_12 89 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x2_422, y2_422, 253)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
-    · exact d2_422 C) _ _ _ _ (by norm_num) c2_12
+    · exact d2_422 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_4 : List ℕ := [13, 11, 7, 5, 61, 31, 17]
 def y2_4 : List ℕ := [3]
 
 set_option maxHeartbeats 0 in
-theorem c2_4 : search facTree 17 [(x2_12, y2_12, 89), (x2_3512, y2_3512, 37), (x2_16114, y2_16114, 313)]
-    50 x2_4 y2_4 13 (opens 17 x2_4) (succProd x2_4) (listProd x2_4) (cands 17 x2_4 13) = true := by
-  decide +kernel
-
 theorem d2_4 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_4 y2_4 13 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x2_12, y2_12, 89), (x2_3512, y2_3512, 37), (x2_16114, y2_16114, 313)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact d2_12 C
     · exact d2_3512 C
-    · exact d2_16114 C) _ _ _ _ (by norm_num) c2_4
+    · exact d2_16114 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x2_1 : List ℕ := [5, 61, 31, 17]
 def y2_1 : List ℕ := [3]
 
 set_option maxHeartbeats 0 in
-theorem c2_1 : search facTree 17 [(x2_4, y2_4, 13), (x2_18361, y2_18361, 13)]
-    50 x2_1 y2_1 5 (opens 17 x2_1) (succProd x2_1) (listProd x2_1) (cands 17 x2_1 5) = true := by
-  decide +kernel
-
 theorem d2_1 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x2_1 y2_1 5 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x2_4, y2_4, 13), (x2_18361, y2_18361, 13)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact d2_4 C
-    · exact d2_18361 C) _ _ _ _ (by norm_num) c2_1
+    · exact d2_18361 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x0_2 : List ℕ := [61, 31, 17]
 def y0_2 : List ℕ := [3]
 
 set_option maxHeartbeats 0 in
-theorem c0_2 : search facTree 17 [(x2_1, y2_1, 5)]
-    50 x0_2 y0_2 5 (opens 17 x0_2) (succProd x0_2) (listProd x0_2) (cands 17 x0_2 5) = true := by
-  decide +kernel
-
 theorem d0_2 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 17) : St P x0_2 y0_2 5 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x2_1, y2_1, 5)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
-    · exact d2_1 C) _ _ _ _ (by norm_num) c0_2
+    · exact d2_1 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 -- Case 3 (c2 = 257, 42 chunks, 24,160 nodes)
 
@@ -1795,397 +1647,277 @@ def x3_21406 : List ℕ := [191, 127, 103, 73, 47, 37, 19, 13, 7, 5, 257, 61, 43
 def y3_21406 : List ℕ := [23, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_21406 : search facTree 257 []
-    50 x3_21406 y3_21406 191 (opens 257 x3_21406) (succProd x3_21406) (listProd x3_21406) (cands 257 x3_21406 191) = true := by
-  decide +kernel
-
 theorem d3_21406 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_21406 y3_21406 191 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c3_21406
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_21403 : List ℕ := [73, 47, 37, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_21403 : List ℕ := [23, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_21403 : search facTree 257 [(x3_21406, y3_21406, 191)]
-    50 x3_21403 y3_21403 73 (opens 257 x3_21403) (succProd x3_21403) (listProd x3_21403) (cands 257 x3_21403 73) = true := by
-  decide +kernel
-
 theorem d3_21403 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_21403 y3_21403 73 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x3_21406, y3_21406, 191)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
-    · exact d3_21406 C) _ _ _ _ (by norm_num) c3_21403
+    · exact d3_21406 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_19531 : List ℕ := [751, 733, 367, 151, 103, 47, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_19531 : List ℕ := [127, 37, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_19531 : search facTree 257 []
-    50 x3_19531 y3_19531 751 (opens 257 x3_19531) (succProd x3_19531) (listProd x3_19531) (cands 257 x3_19531 751) = true := by
-  decide +kernel
-
 theorem d3_19531 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_19531 y3_19531 751 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c3_19531
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_17882 : List ℕ := [308101, 8191, 6007, 1471, 1213, 751, 607, 127, 103, 47, 23, 19, 13, 7, 5, 257, 61, 43,
     31, 11]
 def y3_17882 : List ℕ := [262111, 210943, 131071, 26161, 16381, 13183, 823, 367, 151, 37, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_17882 : search facTree 257 []
-    50 x3_17882 y3_17882 308101 (opens 257 x3_17882) (succProd x3_17882) (listProd x3_17882) (cands 257 x3_17882 308101) = true := by
-  decide +kernel
-
 theorem d3_17882 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_17882 y3_17882 308101 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c3_17882
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_17794 : List ℕ := [8191, 6007, 1471, 1213, 751, 607, 127, 103, 47, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_17794 : List ℕ := [26161, 16381, 13183, 823, 367, 151, 37, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_17794 : search facTree 257 [(x3_17882, y3_17882, 308101)]
-    50 x3_17794 y3_17794 131041 (opens 257 x3_17794) (succProd x3_17794) (listProd x3_17794) (cands 257 x3_17794 131041) = true := by
-  decide +kernel
-
 theorem d3_17794 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_17794 y3_17794 131041 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x3_17882, y3_17882, 308101)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
-    · exact d3_17882 C) _ _ _ _ (by norm_num) c3_17794
+    · exact d3_17882 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_16560 : List ℕ := [19423, 16381, 13183, 11743, 8191, 607, 367, 127, 103, 47, 23, 19, 13, 7, 5, 257, 61,
     43, 31, 11]
 def y3_16560 : List ℕ := [1213, 823, 751, 733, 151, 37, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_16560 : search facTree 257 []
-    50 x3_16560 y3_16560 77689 (opens 257 x3_16560) (succProd x3_16560) (listProd x3_16560) (cands 257 x3_16560 77689) = true := by
-  decide +kernel
-
 theorem d3_16560 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_16560 y3_16560 77689 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c3_16560
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_16541 : List ℕ := [367, 127, 103, 47, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_16541 : List ℕ := [151, 37, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_16541 : search facTree 257 [(x3_16560, y3_16560, 77689)]
-    50 x3_16541 y3_16541 367 (opens 257 x3_16541) (succProd x3_16541) (listProd x3_16541) (cands 257 x3_16541 367) = true := by
-  decide +kernel
-
 theorem d3_16541 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_16541 y3_16541 367 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x3_16560, y3_16560, 77689)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
-    · exact d3_16560 C) _ _ _ _ (by norm_num) c3_16541
+    · exact d3_16560 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_16537 : List ℕ := [127, 103, 47, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_16537 : List ℕ := [37, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_16537 : search facTree 257 [(x3_16541, y3_16541, 367), (x3_17794, y3_17794, 131041)]
-    50 x3_16537 y3_16537 127 (opens 257 x3_16537) (succProd x3_16537) (listProd x3_16537) (cands 257 x3_16537 127) = true := by
-  decide +kernel
-
 theorem d3_16537 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_16537 y3_16537 127 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x3_16541, y3_16541, 367), (x3_17794, y3_17794, 131041)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact d3_16541 C
-    · exact d3_17794 C) _ _ _ _ (by norm_num) c3_16537
+    · exact d3_17794 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_16535 : List ℕ := [47, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_16535 : List ℕ := [37, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_16535 : search facTree 257 [(x3_16537, y3_16537, 127), (x3_19531, y3_19531, 751)]
-    50 x3_16535 y3_16535 93 (opens 257 x3_16535) (succProd x3_16535) (listProd x3_16535) (cands 257 x3_16535 93) = true := by
-  decide +kernel
-
 theorem d3_16535 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_16535 y3_16535 93 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x3_16537, y3_16537, 127), (x3_19531, y3_19531, 751)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact d3_16537 C
-    · exact d3_19531 C) _ _ _ _ (by norm_num) c3_16535
+    · exact d3_19531 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_12866 : List ℕ := [1202743, 1048573, 783421, 524287, 391711, 150343, 131071, 18793, 12241, 9397, 8191,
     6121, 3061, 1663, 1531, 733, 383, 367, 127, 37, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_12866 : List ℕ := [1048447, 262111, 97927, 24481, 16381, 311, 191, 137, 103, 73, 47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_12866 : search facTree 257 []
-    50 x3_12866 y3_12866 1202743 (opens 257 x3_12866) (succProd x3_12866) (listProd x3_12866) (cands 257 x3_12866 1202743) = true := by
-  decide +kernel
-
 theorem d3_12866 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_12866 y3_12866 1202743 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c3_12866
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_12158 : List ℕ := [1202743, 1048447, 783421, 524287, 391711, 150343, 131071, 18793, 12241, 9397, 8191,
     6121, 3061, 1663, 1531, 733, 383, 367, 127, 37, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_12158 : List ℕ := [1048573, 262111, 97927, 24481, 16381, 311, 191, 137, 103, 73, 47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_12158 : search facTree 257 []
-    50 x3_12158 y3_12158 1202743 (opens 257 x3_12158) (succProd x3_12158) (listProd x3_12158) (cands 257 x3_12158 1202743) = true := by
-  decide +kernel
-
 theorem d3_12158 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_12158 y3_12158 1202743 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c3_12158
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_12125 : List ℕ := [783421, 524287, 391711, 150343, 131071, 18793, 12241, 9397, 8191, 6121, 3061, 1663,
     1531, 733, 383, 367, 127, 37, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_12125 : List ℕ := [262111, 97927, 24481, 16381, 311, 191, 137, 103, 73, 47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_12125 : search facTree 257 [(x3_12158, y3_12158, 1202743), (x3_12866, y3_12866, 1202743)]
-    50 x3_12125 y3_12125 783421 (opens 257 x3_12125) (succProd x3_12125) (listProd x3_12125) (cands 257 x3_12125 783421) = true := by
-  decide +kernel
-
 theorem d3_12125 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_12125 y3_12125 783421 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x3_12158, y3_12158, 1202743), (x3_12866, y3_12866, 1202743)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact d3_12158 C
-    · exact d3_12866 C) _ _ _ _ (by norm_num) c3_12125
+    · exact d3_12866 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_12124 : List ℕ := [524287, 391711, 150343, 131071, 18793, 12241, 9397, 8191, 6121, 3061, 1663, 1531, 733,
     383, 367, 127, 37, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_12124 : List ℕ := [262111, 97927, 24481, 16381, 311, 191, 137, 103, 73, 47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_12124 : search facTree 257 [(x3_12125, y3_12125, 783421)]
-    50 x3_12124 y3_12124 524287 (opens 257 x3_12124) (succProd x3_12124) (listProd x3_12124) (cands 257 x3_12124 524287) = true := by
-  decide +kernel
-
 theorem d3_12124 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_12124 y3_12124 524287 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x3_12125, y3_12125, 783421)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
-    · exact d3_12125 C) _ _ _ _ (by norm_num) c3_12124
+    · exact d3_12125 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_11389 : List ℕ := [1048573, 524287, 262111, 150343, 131071, 18793, 12241, 9397, 8191, 6121, 3061, 1663,
     1531, 733, 383, 367, 127, 37, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_11389 : List ℕ := [524221, 391711, 97927, 24481, 16381, 311, 191, 137, 103, 73, 47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_11389 : search facTree 257 []
-    50 x3_11389 y3_11389 1048573 (opens 257 x3_11389) (succProd x3_11389) (listProd x3_11389) (cands 257 x3_11389 1048573) = true := by
-  decide +kernel
-
 theorem d3_11389 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_11389 y3_11389 1048573 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c3_11389
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_11118 : List ℕ := [262111, 150343, 131071, 18793, 12241, 9397, 8191, 6121, 3061, 1663, 1531, 733, 383,
     367, 127, 37, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_11118 : List ℕ := [391711, 97927, 24481, 16381, 311, 191, 137, 103, 73, 47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_11118 : search facTree 257 [(x3_11389, y3_11389, 1048573)]
-    50 x3_11118 y3_11118 524221 (opens 257 x3_11118) (succProd x3_11118) (listProd x3_11118) (cands 257 x3_11118 524221) = true := by
-  decide +kernel
-
 theorem d3_11118 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_11118 y3_11118 524221 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x3_11389, y3_11389, 1048573)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
-    · exact d3_11389 C) _ _ _ _ (by norm_num) c3_11118
+    · exact d3_11389 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_10983 : List ℕ := [150343, 131071, 18793, 12241, 9397, 8191, 6121, 3061, 1663, 1531, 733, 383, 367, 127,
     37, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_10983 : List ℕ := [97927, 24481, 16381, 311, 191, 137, 103, 73, 47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_10983 : search facTree 257 [(x3_11118, y3_11118, 524221), (x3_12124, y3_12124, 524287)]
-    50 x3_10983 y3_10983 150343 (opens 257 x3_10983) (succProd x3_10983) (listProd x3_10983) (cands 257 x3_10983 150343) = true := by
-  decide +kernel
-
 theorem d3_10983 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_10983 y3_10983 150343 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x3_11118, y3_11118, 524221), (x3_12124, y3_12124, 524287)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact d3_11118 C
-    · exact d3_12124 C) _ _ _ _ (by norm_num) c3_10983
+    · exact d3_12124 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_10217 : List ℕ := [131071, 97927, 18793, 12241, 9397, 8191, 6121, 3061, 1663, 1531, 733, 383, 367, 127,
     37, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_10217 : List ℕ := [24481, 16381, 311, 191, 137, 103, 73, 47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_10217 : search facTree 257 []
-    50 x3_10217 y3_10217 131071 (opens 257 x3_10217) (succProd x3_10217) (listProd x3_10217) (cands 257 x3_10217 131071) = true := by
-  decide +kernel
-
 theorem d3_10217 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_10217 y3_10217 131071 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c3_10217
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_10216 : List ℕ := [97927, 18793, 12241, 9397, 8191, 6121, 3061, 1663, 1531, 733, 383, 367, 127, 37, 23,
     19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_10216 : List ℕ := [24481, 16381, 311, 191, 137, 103, 73, 47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_10216 : search facTree 257 [(x3_10217, y3_10217, 131071)]
-    50 x3_10216 y3_10216 97927 (opens 257 x3_10216) (succProd x3_10216) (listProd x3_10216) (cands 257 x3_10216 97927) = true := by
-  decide +kernel
-
 theorem d3_10216 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_10216 y3_10216 97927 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x3_10217, y3_10217, 131071)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
-    · exact d3_10217 C) _ _ _ _ (by norm_num) c3_10216
+    · exact d3_10217 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_10215 : List ℕ := [18793, 12241, 9397, 8191, 6121, 3061, 1663, 1531, 733, 383, 367, 127, 37, 23, 19, 13,
     7, 5, 257, 61, 43, 31, 11]
 def y3_10215 : List ℕ := [24481, 16381, 311, 191, 137, 103, 73, 47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_10215 : search facTree 257 [(x3_10216, y3_10216, 97927), (x3_10983, y3_10983, 150343)]
-    50 x3_10215 y3_10215 75169 (opens 257 x3_10215) (succProd x3_10215) (listProd x3_10215) (cands 257 x3_10215 75169) = true := by
-  decide +kernel
-
 theorem d3_10215 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_10215 y3_10215 75169 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x3_10216, y3_10216, 97927), (x3_10983, y3_10983, 150343)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact d3_10216 C
-    · exact d3_10983 C) _ _ _ _ (by norm_num) c3_10215
+    · exact d3_10983 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_9397 : List ℕ := [524287, 391711, 131071, 16381, 12241, 9397, 8191, 6121, 3061, 1663, 1531, 733, 383, 367,
     127, 37, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_9397 : List ℕ := [97927, 24481, 18793, 311, 191, 137, 103, 73, 47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_9397 : search facTree 257 []
-    50 x3_9397 y3_9397 524287 (opens 257 x3_9397) (succProd x3_9397) (listProd x3_9397) (cands 257 x3_9397 524287) = true := by
-  decide +kernel
-
 theorem d3_9397 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_9397 y3_9397 524287 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c3_9397
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_9323 : List ℕ := [3061, 1663, 1531, 733, 383, 367, 127, 37, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_9323 : List ℕ := [311, 191, 137, 103, 73, 47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_9323 : search facTree 257 [(x3_9397, y3_9397, 524287), (x3_10215, y3_10215, 75169)]
-    50 x3_9323 y3_9323 6121 (opens 257 x3_9323) (succProd x3_9323) (listProd x3_9323) (cands 257 x3_9323 6121) = true := by
-  decide +kernel
-
 theorem d3_9323 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_9323 y3_9323 6121 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x3_9397, y3_9397, 524287), (x3_10215, y3_10215, 75169)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact d3_9397 C
-    · exact d3_10215 C) _ _ _ _ (by norm_num) c3_9323
+    · exact d3_10215 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_8497 : List ℕ := [8191, 1663, 367, 191, 127, 37, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_8497 : List ℕ := [733, 137, 103, 73, 47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_8497 : search facTree 257 []
-    50 x3_8497 y3_8497 8191 (opens 257 x3_8497) (succProd x3_8497) (listProd x3_8497) (cands 257 x3_8497 8191) = true := by
-  decide +kernel
-
 theorem d3_8497 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_8497 y3_8497 8191 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c3_8497
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_9288 : List ℕ := [127, 37, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_9288 : List ℕ := [191, 137, 103, 73, 47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_9288 : search facTree 257 [(x3_9323, y3_9323, 6121)]
-    50 x3_9288 y3_9288 253 (opens 257 x3_9288) (succProd x3_9288) (listProd x3_9288) (cands 257 x3_9288 253) = true := by
-  decide +kernel
-
 theorem d3_9288 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_9288 y3_9288 253 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x3_9323, y3_9323, 6121)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
-    · exact d3_9323 C) _ _ _ _ (by norm_num) c3_9288
+    · exact d3_9323 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_7241 : List ℕ := [6121, 3061, 1531, 383, 367, 103, 37, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_7241 : List ℕ := [823, 733, 191, 137, 127, 73, 47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_7241 : search facTree 257 []
-    50 x3_7241 y3_7241 6121 (opens 257 x3_7241) (succProd x3_7241) (listProd x3_7241) (cands 257 x3_7241 6121) = true := by
-  decide +kernel
-
 theorem d3_7241 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_7241 y3_7241 6121 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c3_7241
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_7014 : List ℕ := [103, 37, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_7014 : List ℕ := [191, 137, 127, 73, 47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_7014 : search facTree 257 [(x3_7241, y3_7241, 6121)]
-    50 x3_7014 y3_7014 205 (opens 257 x3_7014) (succProd x3_7014) (listProd x3_7014) (cands 257 x3_7014 205) = true := by
-  decide +kernel
-
 theorem d3_7014 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_7014 y3_7014 205 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x3_7241, y3_7241, 6121)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
-    · exact d3_7241 C) _ _ _ _ (by norm_num) c3_7014
+    · exact d3_7241 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_6010 : List ℕ := [131071, 9343, 8191, 4783, 383, 73, 37, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_6010 : List ℕ := [98047, 16381, 1663, 1531, 1471, 367, 311, 191, 137, 127, 103, 47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_6010 : search facTree 257 []
-    50 x3_6010 y3_6010 131071 (opens 257 x3_6010) (succProd x3_6010) (listProd x3_6010) (cands 257 x3_6010 131071) = true := by
-  decide +kernel
-
 theorem d3_6010 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_6010 y3_6010 131071 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c3_6010
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_4451 : List ℕ := [11743, 9343, 8191, 367, 73, 37, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_4451 : List ℕ := [16381, 8807, 7591, 6143, 5693, 1663, 733, 383, 311, 191, 137, 127, 103, 47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_4451 : search facTree 257 []
-    50 x3_4451 y3_4451 46969 (opens 257 x3_4451) (succProd x3_4451) (listProd x3_4451) (cands 257 x3_4451 46969) = true := by
-  decide +kernel
-
 theorem d3_4451 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_4451 y3_4451 46969 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c3_4451
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_4138 : List ℕ := [8807, 8191, 367, 73, 37, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_4138 : List ℕ := [7591, 6143, 5693, 1663, 733, 383, 311, 191, 137, 127, 103, 47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_4138 : search facTree 257 []
-    50 x3_4138 y3_4138 8807 (opens 257 x3_4138) (succProd x3_4138) (listProd x3_4138) (cands 257 x3_4138 8807) = true := by
-  decide +kernel
-
 theorem d3_4138 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_4138 y3_4138 8807 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c3_4138
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_4137 : List ℕ := [8191, 367, 73, 37, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_4137 : List ℕ := [7591, 6143, 5693, 1663, 733, 383, 311, 191, 137, 127, 103, 47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_4137 : search facTree 257 [(x3_4138, y3_4138, 8807), (x3_4451, y3_4451, 46969)]
-    50 x3_4137 y3_4137 8191 (opens 257 x3_4137) (succProd x3_4137) (listProd x3_4137) (cands 257 x3_4137 8191) = true := by
-  decide +kernel
-
 theorem d3_4137 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_4137 y3_4137 8191 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x3_4138, y3_4138, 8807), (x3_4451, y3_4451, 46969)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact d3_4138 C
-    · exact d3_4451 C) _ _ _ _ (by norm_num) c3_4137
+    · exact d3_4451 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_2532 : List ℕ := [131071, 76333, 38167, 8191, 6143, 367, 73, 37, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_2532 : List ℕ := [30367, 24571, 16381, 11743, 9343, 7591, 5693, 1663, 733, 383, 311, 191, 137, 127, 103,
     47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_2532 : search facTree 257 []
-    50 x3_2532 y3_2532 131071 (opens 257 x3_2532) (succProd x3_2532) (listProd x3_2532) (cands 257 x3_2532 131071) = true := by
-  decide +kernel
-
 theorem d3_2532 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_2532 y3_2532 131071 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c3_2532
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_937 : List ℕ := [786271, 524287, 131071, 24571, 8191, 6143, 367, 73, 37, 23, 19, 13, 7, 5, 257, 61, 43,
     31, 11]
@@ -2193,174 +1925,126 @@ def y3_937 : List ℕ := [262111, 152671, 149503, 38167, 30367, 16381, 11743, 93
     311, 191, 137, 127, 103, 47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_937 : search facTree 257 []
-    50 x3_937 y3_937 786271 (opens 257 x3_937) (succProd x3_937) (listProd x3_937) (cands 257 x3_937 786271) = true := by
-  decide +kernel
-
 theorem d3_937 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_937 y3_937 786271 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c3_937
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_1632 : List ℕ := [149503, 24571, 8191, 6143, 367, 73, 37, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_1632 : List ℕ := [131071, 38167, 30367, 16381, 11743, 9343, 7591, 5693, 1663, 733, 383, 311, 191, 137,
     127, 103, 47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_1632 : search facTree 257 []
-    50 x3_1632 y3_1632 149503 (opens 257 x3_1632) (succProd x3_1632) (listProd x3_1632) (cands 257 x3_1632 149503) = true := by
-  decide +kernel
-
 theorem d3_1632 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_1632 y3_1632 149503 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c3_1632
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_881 : List ℕ := [131071, 24571, 8191, 6143, 367, 73, 37, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_881 : List ℕ := [38167, 30367, 16381, 11743, 9343, 7591, 5693, 1663, 733, 383, 311, 191, 137, 127, 103,
     47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_881 : search facTree 257 [(x3_937, y3_937, 786271)]
-    50 x3_881 y3_881 131071 (opens 257 x3_881) (succProd x3_881) (listProd x3_881) (cands 257 x3_881 131071) = true := by
-  decide +kernel
-
 theorem d3_881 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_881 y3_881 131071 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x3_937, y3_937, 786271)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
-    · exact d3_937 C) _ _ _ _ (by norm_num) c3_881
+    · exact d3_937 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_874 : List ℕ := [24571, 8191, 6143, 367, 73, 37, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_874 : List ℕ := [16381, 11743, 9343, 7591, 5693, 1663, 733, 383, 311, 191, 137, 127, 103, 47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_874 : search facTree 257 [(x3_881, y3_881, 131071), (x3_1632, y3_1632, 149503)]
-    50 x3_874 y3_874 24571 (opens 257 x3_874) (succProd x3_874) (listProd x3_874) (cands 257 x3_874 24571) = true := by
-  decide +kernel
-
 theorem d3_874 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_874 y3_874 24571 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x3_881, y3_881, 131071), (x3_1632, y3_1632, 149503)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact d3_881 C
-    · exact d3_1632 C) _ _ _ _ (by norm_num) c3_874
+    · exact d3_1632 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_871 : List ℕ := [8191, 6143, 367, 73, 37, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_871 : List ℕ := [11743, 9343, 7591, 5693, 1663, 733, 383, 311, 191, 137, 127, 103, 47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_871 : search facTree 257 [(x3_874, y3_874, 24571), (x3_2532, y3_2532, 131071)]
-    50 x3_871 y3_871 16381 (opens 257 x3_871) (succProd x3_871) (listProd x3_871) (cands 257 x3_871 16381) = true := by
-  decide +kernel
-
 theorem d3_871 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_871 y3_871 16381 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x3_874, y3_874, 24571), (x3_2532, y3_2532, 131071)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact d3_874 C
-    · exact d3_2532 C) _ _ _ _ (by norm_num) c3_871
+    · exact d3_2532 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_771 : List ℕ := [367, 73, 37, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_771 : List ℕ := [5693, 1663, 733, 383, 311, 191, 137, 127, 103, 47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_771 : search facTree 257 [(x3_871, y3_871, 16381), (x3_4137, y3_4137, 8191)]
-    50 x3_771 y3_771 5857 (opens 257 x3_771) (succProd x3_771) (listProd x3_771) (cands 257 x3_771 5857) = true := by
-  decide +kernel
-
 theorem d3_771 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_771 y3_771 5857 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x3_871, y3_871, 16381), (x3_4137, y3_4137, 8191)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact d3_871 C
-    · exact d3_4137 C) _ _ _ _ (by norm_num) c3_771
+    · exact d3_4137 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_5916 : List ℕ := [383, 73, 37, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_5916 : List ℕ := [367, 311, 191, 137, 127, 103, 47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_5916 : search facTree 257 [(x3_6010, y3_6010, 131071)]
-    50 x3_5916 y3_5916 383 (opens 257 x3_5916) (succProd x3_5916) (listProd x3_5916) (cands 257 x3_5916 383) = true := by
-  decide +kernel
-
 theorem d3_5916 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_5916 y3_5916 383 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x3_6010, y3_6010, 131071)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
-    · exact d3_6010 C) _ _ _ _ (by norm_num) c3_5916
+    · exact d3_6010 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_714 : List ℕ := [37, 23, 19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_714 : List ℕ := [47, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_714 : search facTree 257 [(x3_771, y3_771, 5857), (x3_5916, y3_5916, 383), (x3_7014, y3_7014, 205),
-    (x3_8497, y3_8497, 8191), (x3_9288, y3_9288, 253)]
-    50 x3_714 y3_714 73 (opens 257 x3_714) (succProd x3_714) (listProd x3_714) (cands 257 x3_714 73) = true := by
-  decide +kernel
-
 theorem d3_714 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_714 y3_714 73 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x3_771, y3_771, 5857), (x3_5916, y3_5916, 383), (x3_7014, y3_7014, 205),
+    (x3_8497, y3_8497, 8191), (x3_9288, y3_9288, 253)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact d3_771 C
     · exact d3_5916 C
     · exact d3_7014 C
     · exact d3_8497 C
-    · exact d3_9288 C) _ _ _ _ (by norm_num) c3_714
+    · exact d3_9288 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_21400 : List ℕ := [19, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_21400 : List ℕ := [23, 17, 3]
 
 set_option maxHeartbeats 0 in
-theorem c3_21400 : search facTree 257 [(x3_21403, y3_21403, 73)]
-    50 x3_21400 y3_21400 37 (opens 257 x3_21400) (succProd x3_21400) (listProd x3_21400) (cands 257 x3_21400 37) = true := by
-  decide +kernel
-
 theorem d3_21400 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_21400 y3_21400 37 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x3_21403, y3_21403, 73)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
-    · exact d3_21403 C) _ _ _ _ (by norm_num) c3_21400
+    · exact d3_21403 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_5 : List ℕ := [17, 13, 7, 5, 257, 61, 43, 31, 11]
 def y3_5 : List ℕ := [3]
 
 set_option maxHeartbeats 0 in
-theorem c3_5 : search facTree 257 []
-    50 x3_5 y3_5 17 (opens 257 x3_5) (succProd x3_5) (listProd x3_5) (cands 257 x3_5 17) = true := by
-  decide +kernel
-
 theorem d3_5 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_5 y3_5 17 → False :=
-  chunk_sound facTree C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c3_5
+  chunk_sound facTree C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x3_4 : List ℕ := [13, 7, 5, 257, 61, 43, 31, 11]
 def y3_4 : List ℕ := [3]
 
 set_option maxHeartbeats 0 in
-theorem c3_4 : search facTree 257 [(x3_5, y3_5, 17), (x3_714, y3_714, 73), (x3_16535, y3_16535, 93),
-    (x3_21400, y3_21400, 37)]
-    50 x3_4 y3_4 13 (opens 257 x3_4) (succProd x3_4) (listProd x3_4) (cands 257 x3_4 13) = true := by
-  decide +kernel
-
 theorem d3_4 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x3_4 y3_4 13 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x3_5, y3_5, 17), (x3_714, y3_714, 73), (x3_16535, y3_16535, 93),
+    (x3_21400, y3_21400, 37)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact d3_5 C
     · exact d3_714 C
     · exact d3_16535 C
-    · exact d3_21400 C) _ _ _ _ (by norm_num) c3_4
+    · exact d3_21400 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 def x0_3 : List ℕ := [257, 61, 43, 31, 11]
 def y0_3 : List ℕ := [3]
 
 set_option maxHeartbeats 0 in
-theorem c0_3 : search facTree 257 [(x3_4, y3_4, 13)]
-    50 x0_3 y0_3 5 (opens 257 x0_3) (succProd x0_3) (listProd x0_3) (cands 257 x0_3 5) = true := by
-  decide +kernel
-
 theorem d0_3 {m : ℕ} {P : Finset ℕ} (C : Ctx P m 257) : St P x0_3 y0_3 5 → False :=
-  chunk_sound facTree C _ (fun X Y N hmem => by
+  chunk_sound facTree C [(x3_4, y3_4, 13)] (fun X Y N hmem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
-    · exact d3_4 C) _ _ _ _ (by norm_num) c0_3
+    · exact d3_4 C) 50 _ _ _ (by norm_num) (by decide +kernel)
 
 -- Section 8. The step.
 

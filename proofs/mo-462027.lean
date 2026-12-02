@@ -26,8 +26,7 @@ lemma dbl_inj : Function.Injective dbl := by
   apply Multiplicative.toAdd.injective
   funext i
   have := h' i
-  simp only [dbl, dblA, AddMonoidHom.toMultiplicative_apply_apply, AddMonoidHom.coe_mk,
-    ZeroHom.coe_mk, toAdd_ofAdd] at this
+  simp [dbl, dblA, toAdd_ofAdd] at this
   split_ifs at this <;> omega
 
 lemma par_surj : Function.Surjective par := by
@@ -53,8 +52,7 @@ lemma range_eq : dbl.range = par.ker := by
     refine ⟨Multiplicative.ofAdd (fun i => if i = 0 then c else Multiplicative.toAdd x i), ?_⟩
     apply Multiplicative.toAdd.injective
     funext i
-    simp only [dbl, dblA, AddMonoidHom.toMultiplicative_apply_apply, AddMonoidHom.coe_mk,
-      ZeroHom.coe_mk, toAdd_ofAdd]
+    simp [dbl, dblA, toAdd_ofAdd]
     split_ifs with hi
     · subst hi; push_cast at hc; rw [hc]
     · ring

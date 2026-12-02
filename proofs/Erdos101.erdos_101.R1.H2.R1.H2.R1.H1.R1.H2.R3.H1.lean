@@ -35,13 +35,11 @@ private lemma diag_line_eq {p q : ℝ²} (hpq : p ≠ q) (hd : p 0 - p 1 = q 0 -
       have hz_eq : z 1 - p 1 = z 0 - p 0 := by linarith
       ext i
       fin_cases i
-      · simp only [vadd_eq_add, vsub_eq_sub, PiLp.add_apply, PiLp.smul_apply,
-          smul_eq_mul, PiLp.sub_apply]
+      · simp [vadd_eq_add, vsub_eq_sub, smul_eq_mul]
         dsimp [t]
         field_simp [sub_ne_zero.mpr h0.symm]
         ring
-      · simp only [vadd_eq_add, vsub_eq_sub, PiLp.add_apply, PiLp.smul_apply,
-          smul_eq_mul, PiLp.sub_apply]
+      · simp [vadd_eq_add, vsub_eq_sub, smul_eq_mul]
         dsimp [t]
         rw [hsub_eq]
         field_simp [sub_ne_zero.mpr h0.symm]
@@ -62,9 +60,9 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H2_R1_H2_R1_H1_R1_H2_R3.H1 :=
     obtain ⟨hbT, hbd⟩ := Finset.mem_filter.mp hb
     have hane : (a.1 : ℝ²) ≠ (a.2.1 : ℝ²) := fun h => hnv a haT (congrArg (fun x : ℝ² => x 0) h)
     have hbne : (b.1 : ℝ²) ≠ (b.2.1 : ℝ²) := fun h => hnv b hbT (congrArg (fun x : ℝ² => x 0) h)
-    have hla : (line[ℝ, (a.1 : ℝ²), (a.2.1 : ℝ²)] : Set ℝ²) =
+    have hla : line[ℝ, (a.1 : ℝ²), (a.2.1 : ℝ²)] =
         {z : ℝ² | z 0 - z 1 = (a.1 : ℝ²) 0 - (a.1 : ℝ²) 1} := diag_line_eq hane had
-    have hlb : (line[ℝ, (b.1 : ℝ²), (b.2.1 : ℝ²)] : Set ℝ²) =
+    have hlb : line[ℝ, (b.1 : ℝ²), (b.2.1 : ℝ²)] =
         {z : ℝ² | z 0 - z 1 = (b.1 : ℝ²) 0 - (b.1 : ℝ²) 1} := diag_line_eq hbne hbd
     have hline_eq : line[ℝ, (a.1 : ℝ²), (a.2.1 : ℝ²)] = line[ℝ, (b.1 : ℝ²), (b.2.1 : ℝ²)] :=
       SetLike.coe_injective (by rw [hla, hlb, heq])

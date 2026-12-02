@@ -1,10 +1,4 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R1_H1_R1_H1_R3
-import Mathlib.Data.Nat.Factorization.Basic
-import Mathlib.Data.ZMod.Basic
-import Mathlib.GroupTheory.OrderOfElement
-import Mathlib.NumberTheory.Divisors
-import Mathlib.Tactic.IntervalCases
-import Mathlib.Tactic.Positivity
 
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 8192 in

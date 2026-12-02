@@ -77,34 +77,23 @@ lemma hf (r : ℕ) : 2 * f r = (r : ℤ) * ((r : ℤ) - 1) * uu r := by
 
 end OMA.S_oeis_a001278
 
+open OMA.S_oeis_a001278
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a001278.main := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
-  open OMA.S_oeis_a001278 in
   have d0 := a_second m
-  open OMA.S_oeis_a001278 in
   have d1 := a_second (m + 1)
-  open OMA.S_oeis_a001278 in
   have d2 := a_second (m + 2)
-  open OMA.S_oeis_a001278 in
   have d3 := a_second (m + 3)
-  open OMA.S_oeis_a001278 in
   have d4 := a_second (m + 4)
-  open OMA.S_oeis_a001278 in
   have hf0 := hf m
-  open OMA.S_oeis_a001278 in
   have hf1 := hf (m + 1)
-  open OMA.S_oeis_a001278 in
   have hf2 := hf (m + 2)
-  open OMA.S_oeis_a001278 in
   have hf3 := hf (m + 3)
-  open OMA.S_oeis_a001278 in
   have hf4 := hf (m + 4)
-  open OMA.S_oeis_a001278 in
   have u0 := hu m
-  open OMA.S_oeis_a001278 in
   have u1 := hu (m + 1)
-  open OMA.S_oeis_a001278 in
   have u2 := hu (m + 2)
   simp only [show m + 6 - 1 = m + 5 from rfl, show m + 6 - 2 = m + 4 from rfl, show m + 6 - 3 = m + 3 from rfl,
     show m + 6 - 4 = m + 2 from rfl, show m + 6 - 5 = m + 1 from rfl, show m + 6 - 6 = m from rfl]

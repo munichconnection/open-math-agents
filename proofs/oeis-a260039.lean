@@ -14,19 +14,11 @@ open OMA.S_oeis_a260039
 
 theorem cat_q (u : ℕ) :
     (catalan u : ℚ) = ((2 * u).factorial : ℚ) / ((u.factorial : ℚ) * ((u + 1).factorial : ℚ)) := by
-  have h1 := succ_mul_catalan_eq_centralBinom u
-  rw [Nat.centralBinom_eq_two_mul_choose] at h1
-  have h2 := Nat.choose_mul_factorial_mul_factorial (show u ≤ 2 * u by omega)
-  rw [show 2 * u - u = u by omega] at h2
-  have h3 : (u + 1) * catalan u * u.factorial * u.factorial = (2 * u).factorial := by
-    rw [h1]; exact h2
-  have h4 : ((u : ℚ) + 1) * (catalan u : ℚ) * (u.factorial : ℚ) * (u.factorial : ℚ) =
-      ((2 * u).factorial : ℚ) := by exact_mod_cast h3
-  have hf : (u.factorial : ℚ) ≠ 0 := by positivity
-  have hf1 : ((u + 1).factorial : ℚ) ≠ 0 := by positivity
-  rw [eq_div_iff (mul_ne_zero hf hf1), Nat.factorial_succ]
+  rw [catalan_eq_centralBinom_div, Nat.cast_div (Nat.succ_dvd_centralBinom u) (by positivity),
+    Nat.centralBinom_eq_two_mul_choose, Nat.cast_choose ℚ (by omega),
+    show 2 * u - u = u by omega, Nat.factorial_succ]
   push_cast
-  linear_combination h4
+  field_simp
 
 theorem hb (u : ℕ) : b 0 u = (c u : ℚ) := by
   simp only [b, c]

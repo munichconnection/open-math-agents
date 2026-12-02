@@ -24,6 +24,8 @@ Lean 4.33.1, and prove equivalence with the supplied OMA recurrence.
 open Finset
 open scoped BigOperators
 
+private abbrev mo : ArithmeticFunction ℤ := ArithmeticFunction.moebius
+
 namespace GB01A2321
 
 theorem sum_gcd_multiplicity (n : ℕ) (hn : 0 < n) (F : ℕ → ℚ) :
@@ -66,18 +68,18 @@ decreasing_by
 
 theorem coprime_mertens_cancel (n : ℕ) (hn : 1 < n) :
     (∑ j ∈ (Icc 1 (n - 1)).filter (fun j => j.Coprime n),
-      ∑ d ∈ Icc 1 ((n - 1) / j), (ArithmeticFunction.moebius d : ℚ)) =
-        -(ArithmeticFunction.moebius n : ℚ) := by
+      ∑ d ∈ Icc 1 ((n - 1) / j), (mo d : ℚ)) =
+        -(mo n : ℚ) := by
   classical
   have hn0 : n ≠ 0 := by omega
   let r : ArithmeticFunction ℚ :=
-    ⟨fun d => if d ∣ n then (ArithmeticFunction.moebius d : ℚ) else 0, by simp⟩
+    ⟨fun d => if d ∣ n then (mo d : ℚ) else 0, by simp⟩
   let c : ArithmeticFunction ℚ := (ArithmeticFunction.zeta : ArithmeticFunction ℚ) * r
   have hc (j : ℕ) (hj : 0 < j) : c j = if j.Coprime n then 1 else 0 := by
     change ((ArithmeticFunction.zeta : ArithmeticFunction ℚ) * r) j = _
     rw [ArithmeticFunction.coe_zeta_mul_apply]
     change (∑ d ∈ j.divisors,
-      if d ∣ n then (ArithmeticFunction.moebius d : ℚ) else 0) = _
+      if d ∣ n then (mo d : ℚ) else 0) = _
     rw [← Finset.sum_filter]
     have hg0 : j.gcd n ≠ 0 := (Nat.gcd_pos_of_pos_left n hj).ne'
     have hcommon : j.divisors.filter (fun d => d ∣ n) = (j.gcd n).divisors := by
@@ -90,7 +92,7 @@ theorem coprime_mertens_cancel (n : ℕ) (hn : 1 < n) :
     rw [ArithmeticFunction.coe_mul_zeta_apply] at hmu
     simpa only [ArithmeticFunction.intCoe_apply, ArithmeticFunction.one_apply,
       Nat.Coprime] using hmu
-  have hcancel : c * (ArithmeticFunction.moebius : ArithmeticFunction ℚ) = r := by
+  have hcancel : c * (mo : ArithmeticFunction ℚ) = r := by
     dsimp [c]
     rw [mul_comm (ArithmeticFunction.zeta : ArithmeticFunction ℚ) r, mul_assoc,
       ArithmeticFunction.coe_zeta_mul_coe_moebius, mul_one]
@@ -103,23 +105,23 @@ theorem coprime_mertens_cancel (n : ℕ) (hn : 1 < n) :
     omega
   calc
     _ = ∑ j ∈ Ioc 0 (n - 1),
-        c j * ∑ d ∈ Ioc 0 ((n - 1) / j), (ArithmeticFunction.moebius d : ℚ) := by
+        c j * ∑ d ∈ Ioc 0 ((n - 1) / j), (mo d : ℚ) := by
       rw [Finset.sum_filter]
       apply Finset.sum_congr rfl
       intro j hj
       rw [hc j (Finset.mem_Ioc.mp hj).1]
       split_ifs <;> simp
     _ = ∑ m ∈ Ioc 0 (n - 1),
-        (c * (ArithmeticFunction.moebius : ArithmeticFunction ℚ)) m := by
+        (c * (mo : ArithmeticFunction ℚ)) m := by
       simpa only [ArithmeticFunction.intCoe_apply] using
         (ArithmeticFunction.sum_Ioc_mul_eq_sum_sum c
-          (ArithmeticFunction.moebius : ArithmeticFunction ℚ) (n - 1)).symm
+          (mo : ArithmeticFunction ℚ) (n - 1)).symm
     _ = ∑ m ∈ Ioc 0 (n - 1), r m := by rw [hcancel]
-    _ = ∑ d ∈ n.properDivisors, (ArithmeticFunction.moebius d : ℚ) := by
+    _ = ∑ d ∈ n.properDivisors, (mo d : ℚ) := by
       change (∑ m ∈ Ioc 0 (n - 1),
-        if m ∣ n then (ArithmeticFunction.moebius m : ℚ) else 0) = _
+        if m ∣ n then (mo m : ℚ) else 0) = _
       rw [← Finset.sum_filter, hproper]
-    _ = -(ArithmeticFunction.moebius n : ℚ) := by
+    _ = -(mo n : ℚ) := by
       have hmu := congrArg (fun f : ArithmeticFunction ℚ => f n)
         (ArithmeticFunction.coe_moebius_mul_coe_zeta (R := ℚ))
       rw [ArithmeticFunction.coe_mul_zeta_apply, ArithmeticFunction.one_apply,
@@ -131,52 +133,52 @@ theorem coprime_mertens_cancel (n : ℕ) (hn : 1 < n) :
 
 theorem totient_weighted_moebius (n : ℕ) :
     (∑ d ∈ n.divisors,
-      (Nat.totient (n / d) : ℚ) * d * (ArithmeticFunction.moebius d : ℚ)) =
-        (ArithmeticFunction.moebius n : ℚ) := by
+      (Nat.totient (n / d) : ℚ) * d * (mo d : ℚ)) =
+        (mo n : ℚ) := by
   classical
   let ident : ArithmeticFunction ℚ := ⟨fun d => (d : ℚ), by simp⟩
   let weighted : ArithmeticFunction ℚ :=
-    ⟨fun d => (d : ℚ) * (ArithmeticFunction.moebius d : ℚ), by simp⟩
+    ⟨fun d => (d : ℚ) * (mo d : ℚ), by simp⟩
   let phi : ArithmeticFunction ℚ := ⟨fun d => (Nat.totient d : ℚ), by simp⟩
   have hinv : ident * weighted = 1 := by
     ext m
     calc
       (ident * weighted) m =
           (m : ℚ) * ((ArithmeticFunction.zeta : ArithmeticFunction ℚ) *
-            (ArithmeticFunction.moebius : ArithmeticFunction ℚ)) m := by
+            (mo : ArithmeticFunction ℚ)) m := by
         rw [ArithmeticFunction.mul_apply, ArithmeticFunction.mul_apply, Finset.mul_sum]
         apply Finset.sum_congr rfl
         intro p hp
         have hprod := (Nat.mem_divisorsAntidiagonal.mp hp).1
         have hp0 : p.1 ≠ 0 := Nat.left_ne_zero_of_mem_divisorsAntidiagonal hp
-        change (p.1 : ℚ) * ((p.2 : ℚ) * (ArithmeticFunction.moebius p.2 : ℚ)) =
+        change (p.1 : ℚ) * ((p.2 : ℚ) * (mo p.2 : ℚ)) =
           (m : ℚ) * ((ArithmeticFunction.zeta p.1 : ℚ) *
-            (ArithmeticFunction.moebius p.2 : ℚ))
+            (mo p.2 : ℚ))
         rw [ArithmeticFunction.zeta_apply_ne hp0]
         simp only [Nat.cast_one, one_mul]
         rw [← mul_assoc, ← Nat.cast_mul, hprod]
       _ = (1 : ArithmeticFunction ℚ) m := by
         rw [ArithmeticFunction.coe_zeta_mul_coe_moebius, ArithmeticFunction.one_apply]
         split_ifs with hm <;> simp [hm]
-  have hphi : phi = (ArithmeticFunction.moebius : ArithmeticFunction ℚ) * ident := by
+  have hphi : phi = (mo : ArithmeticFunction ℚ) * ident := by
     have hsum : (ArithmeticFunction.zeta : ArithmeticFunction ℚ) * phi = ident := by
       ext m
       rw [ArithmeticFunction.coe_zeta_mul_apply]
       change (∑ d ∈ m.divisors, (Nat.totient d : ℚ)) = (m : ℚ)
       exact_mod_cast Nat.sum_totient m
     rw [← hsum, ← mul_assoc, ArithmeticFunction.coe_moebius_mul_coe_zeta, one_mul]
-  have hmain : phi * weighted = (ArithmeticFunction.moebius : ArithmeticFunction ℚ) := by
+  have hmain : phi * weighted = (mo : ArithmeticFunction ℚ) := by
     rw [hphi, mul_assoc, hinv, mul_one]
   have he := congrArg (fun f : ArithmeticFunction ℚ => f n) hmain
   rw [ArithmeticFunction.mul_apply,
     Nat.sum_divisorsAntidiagonal' (fun a b => phi a * weighted b)] at he
   change (∑ d ∈ n.divisors,
-    (Nat.totient (n / d) : ℚ) * ((d : ℚ) * (ArithmeticFunction.moebius d : ℚ))) =
-      (ArithmeticFunction.moebius n : ℚ) at he
+    (Nat.totient (n / d) : ℚ) * ((d : ℚ) * (mo d : ℚ))) =
+      (mo n : ℚ) at he
   simpa only [mul_assoc] using he
 
 
-theorem T_symm (n k : ℕ) : T n k = T k n := by
+theorem q17 (n k : ℕ) : T n k = T k n := by
   by_cases hn : n = 0
   · subst n
     rw [T.eq_def, T.eq_def]
@@ -193,20 +195,20 @@ theorem T_symm (n k : ℕ) : T n k = T k n := by
     rw [T.eq_def]
     simp only [hn, hk, or_self, ↓reduceDIte, h]
 
-theorem T_border (n : ℕ) (hn : 3 ≤ n) :
+theorem q15 (n : ℕ) (hn : 3 ≤ n) :
     T n 1 = (-T (n - 1) 1 - ∑ i ∈ Icc 2 (n - 1), T n i) /
       (n + 1) + T (n - 1) 1 := by
   rw [T.eq_def]
   simp only [show ¬ (n = 0 ∨ 1 = 0) by omega, show ¬n < 1 by omega,
     show ¬n ≤ 2 by omega, ↓reduceDIte, sum_attach]
 
-theorem T_diagonal (n : ℕ) (hn : 2 ≤ n) :
+theorem q11 (n : ℕ) (hn : 2 ≤ n) :
     T n n = -∑ i ∈ Icc 1 (n - 1), T n i := by
   rw [T.eq_def]
   simp only [show ¬ (n = 0 ∨ n = 0) by omega, lt_self_iff_false,
     show n ≠ 1 by omega, ↓reduceDIte, sum_attach]
 
-theorem T_interior (n k : ℕ) (hk : 2 ≤ k) (hkn : k < n) :
+theorem q12 (n k : ℕ) (hk : 2 ≤ k) (hkn : k < n) :
     T n k = T k ((n - 1) % k + 1) := by
   rw [T.eq_def]
   simp only [show ¬ (n = 0 ∨ k = 0) by omega, show ¬n < k by omega,
@@ -214,8 +216,8 @@ theorem T_interior (n k : ℕ) (hk : 2 ≤ k) (hkn : k < n) :
 
 
 
-def lastQuotient (n k : ℕ) : ℕ :=
-  if hk : k ≤ 1 then n else lastQuotient k (n % k)
+def q7 (n k : ℕ) : ℕ :=
+  if hk : k ≤ 1 then n else q7 k (n % k)
 termination_by k
 decreasing_by exact Nat.mod_lt _ (by omega)
 
@@ -377,15 +379,15 @@ lemma signed_bezout_step {n k a b : ℕ}
 lemma lastQuotient_of_signed_bezout {n k a b : ℕ}
     (hk : 1 < k) (hkn : k < n) (ha : 0 < a) (hhalf : 2 * a ≤ n)
     (hd : k * a = n * b + 1 ∨ k * a + 1 = n * b) :
-    lastQuotient n k = (n - 1) / a := by
+    q7 n k = (n - 1) / a := by
   induction k using Nat.strong_induction_on generalizing n a b with
   | h k ih =>
     have step := signed_bezout_step hk hkn ha hhalf hd
     rcases step with ⟨hs, hb, hbhalf, hstep⟩
-    rw [lastQuotient, dif_neg (by omega)]
+    rw [q7, dif_neg (by omega)]
     by_cases hsone : n % k = 1
     · simp only [hsone, ↓reduceIte] at hstep
-      rw [hsone, lastQuotient, dif_pos (by omega), hstep]
+      rw [hsone, q7, dif_pos (by omega), hstep]
     · simp only [hsone, ↓reduceIte] at hstep
       obtain ⟨c, hcDet, hquot⟩ := hstep
       rw [ih (n % k) (Nat.mod_lt _ (by omega)) (by omega)
@@ -432,7 +434,7 @@ lemma min_inverse_signed_bezout {n k : ℕ} (hn : 1 < n)
 
 theorem lastQuotient_eq_inverse {n k : ℕ} (hk : 1 < k)
     (hkn : k < n) (hcop : k.Coprime n) :
-    lastQuotient n k =
+    q7 n k =
       (n - 1) / min (((k : ZMod n)⁻¹).val) (n - ((k : ZMod n)⁻¹).val) := by
   have hh := min_inverse_signed_bezout (by omega : 1 < n) hk hkn hcop
   dsimp only at hh
@@ -440,7 +442,7 @@ theorem lastQuotient_eq_inverse {n k : ℕ} (hk : 1 < k)
   exact lastQuotient_of_signed_bezout hk hkn ha hhalf hd
 
 
-theorem granvik_interior_of_somos
+theorem q1
     (A : ℕ → ℕ → ℚ)
     (hsym : ∀ a b, A a b = A b a)
     (hred : ∀ n k, 2 ≤ k → k < n → A n k = A k ((n - 1) % k + 1))
@@ -516,12 +518,12 @@ theorem granvik_interior_of_somos
 theorem reduced_border_sum (n : ℕ) (hn : 1 < n) :
     (∑ u ∈ (Finset.Icc 1 (n - 1)).filter (fun u => u.Coprime n),
       (2 + ∑ d ∈ Finset.Icc 1 ((n - 1) / min u (n - u)),
-        (ArithmeticFunction.moebius d : ℚ))) =
-      (Nat.totient n : ℚ) - 2 * (ArithmeticFunction.moebius n : ℚ) := by
+        (mo d : ℚ))) =
+      (Nat.totient n : ℚ) - 2 * (mo n : ℚ) := by
   classical
   let U := (Finset.Icc 1 (n - 1)).filter (fun u => u.Coprime n)
   let B : ℕ → ℚ := fun m => 2 + ∑ d ∈ Finset.Icc 1 m,
-    (ArithmeticFunction.moebius d : ℚ)
+    (mo d : ℚ)
   change (∑ u ∈ U, B ((n - 1) / min u (n - u))) = _
   have hB1 : B 1 = 3 := by
     norm_num [B, ArithmeticFunction.moebius_apply_one]
@@ -577,15 +579,15 @@ theorem reduced_border_sum (n : ℕ) (hn : 1 < n) :
         omega
       exact ⟨⟨by omega, by omega⟩, hcop.symm⟩
   have hplain : (∑ u ∈ U, B ((n - 1) / u)) =
-      2 * (U.card : ℚ) - (ArithmeticFunction.moebius n : ℚ) := by
+      2 * (U.card : ℚ) - (mo n : ℚ) := by
     change (∑ u ∈ U,
       (2 + ∑ d ∈ Finset.Icc 1 ((n - 1) / u),
-        (ArithmeticFunction.moebius d : ℚ))) = _
+        (mo d : ℚ))) = _
     rw [Finset.sum_add_distrib]
     have hc := coprime_mertens_cancel n hn
     change (∑ u ∈ U, ∑ d ∈ Finset.Icc 1 ((n - 1) / u),
-      (ArithmeticFunction.moebius d : ℚ)) =
-        -(ArithmeticFunction.moebius n : ℚ) at hc
+      (mo d : ℚ)) =
+        -(mo n : ℚ) at hc
     rw [hc]
     simp only [Finset.sum_const, nsmul_eq_mul]
     ring
@@ -596,27 +598,27 @@ theorem reduced_border_sum (n : ℕ) (hn : 1 < n) :
   simp only [hplain, hcard] at hsum
   linarith
 
-def border (n : ℕ) : ℚ :=
-  2 + ∑ d ∈ Icc 1 n, (ArithmeticFunction.moebius d : ℚ)
+def q18 (n : ℕ) : ℚ :=
+  2 + ∑ d ∈ Icc 1 n, (mo d : ℚ)
 
 def model (n k : ℕ) : ℚ :=
   if n = 0 ∨ k = 0 then 0
   else if n = 1 ∧ k = 1 then 1
-  else if n = 1 ∨ k = 1 then border (max n k)
-  else if 1 < n.gcd k then (n.gcd k : ℚ) * (ArithmeticFunction.moebius (n.gcd k) : ℚ)
-  else border (lastQuotient (max n k) (min n k))
+  else if n = 1 ∨ k = 1 then q18 (max n k)
+  else if 1 < n.gcd k then (n.gcd k : ℚ) * (mo (n.gcd k) : ℚ)
+  else q18 (q7 (max n k) (min n k))
 
-theorem model_symm (n k : ℕ) : model n k = model k n := by
+theorem q13 (n k : ℕ) : model n k = model k n := by
   simp only [model, or_comm, and_comm, Nat.gcd_comm, max_comm, min_comm]
 
-theorem model_border (n : ℕ) (hn : 2 ≤ n) : model n 1 = border n := by
+theorem q8 (n : ℕ) (hn : 2 ≤ n) : model n 1 = q18 n := by
   simp [model, show n ≠ 0 by omega, show n ≠ 1 by omega, max_eq_left (by omega : 1 ≤ n)]
 
-theorem model_diagonal (n : ℕ) (hn : 2 ≤ n) :
-    model n n = (n : ℚ) * (ArithmeticFunction.moebius n : ℚ) := by
+theorem q3 (n : ℕ) (hn : 2 ≤ n) :
+    model n n = (n : ℚ) * (mo n : ℚ) := by
   simp [model, show n ≠ 0 by omega, show n ≠ 1 by omega, show 1 < n by omega]
 
-theorem model_interior (n k : ℕ) (hk : 2 ≤ k) (hkn : k < n) :
+theorem q4 (n k : ℕ) (hk : 2 ≤ k) (hkn : k < n) :
     model n k = model k ((n - 1) % k + 1) := by
   let r := (n - 1) % k + 1
   have hr0 : 0 < r := by dsimp [r]; omega
@@ -636,8 +638,8 @@ theorem model_interior (n k : ℕ) (hk : 2 ≤ k) (hkn : k < n) :
     conv_rhs => rw [hn, Nat.gcd_add_mul_left_left, Nat.gcd_comm]
   change model n k = model k r
   have hleft : model n k =
-      if 1 < n.gcd k then (n.gcd k : ℚ) * (ArithmeticFunction.moebius (n.gcd k) : ℚ)
-      else border (lastQuotient n k) := by
+      if 1 < n.gcd k then (n.gcd k : ℚ) * (mo (n.gcd k) : ℚ)
+      else q18 (q7 n k) := by
     simp [model, hn0, hn1, hk0, hk1, max_eq_left hkn.le, min_eq_right hkn.le]
   rw [hleft]
   by_cases hc : 1 < n.gcd k
@@ -653,12 +655,12 @@ theorem model_interior (n k : ℕ) (hk : 2 ≤ k) (hkn : k < n) :
       omega
     have hmod : n % k = r := by
       rw [hn, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hrlt]
-    have hlast : lastQuotient n k = lastQuotient k r := by
-      rw [lastQuotient, dif_neg (by omega), hmod]
+    have hlast : q7 n k = q7 k r := by
+      rw [q7, dif_neg (by omega), hmod]
     rw [if_neg hc, hlast]
     by_cases hr1 : r = 1
-    · rw [hr1, model_border k hk]
-      simp [lastQuotient]
+    · rw [hr1, q8 k hk]
+      simp [q7]
     · simp [model, hk0, hk1, hr0.ne', hr1, hg, hc,
         max_eq_left hrk, min_eq_right hrk]
 
@@ -697,18 +699,18 @@ theorem sum_inverse (n : ℕ) (hn : 1 < n) (f : ℕ → ℚ) :
   · intro k hk
     exact ⟨p k, hp k hk, hpp k hk⟩
 
-def granvik (n k : ℕ) : ℚ :=
+def q16 (n k : ℕ) : ℚ :=
   if hz : n = 0 ∨ k = 0 then 0
   else if hn : n = 1 then
     if hk : k ≤ 2 then k
-    else (-granvik 1 (k - 1) -
-      ∑ i ∈ (Icc 2 (k - 1)).attach, granvik i k) / (k + 1) + granvik 1 (k - 1)
+    else (-q16 1 (k - 1) -
+      ∑ i ∈ (Icc 2 (k - 1)).attach, q16 i k) / (k + 1) + q16 1 (k - 1)
   else if hk : k = 1 then
     if hn : n ≤ 2 then n
-    else (-granvik (n - 1) 1 -
-      ∑ i ∈ (Icc 2 (n - 1)).attach, granvik n i) / (n + 1) + granvik (n - 1) 1
-  else if hnk : k ≤ n then -∑ i ∈ (Icc 1 (k - 1)).attach, granvik (n - i) k
-  else -∑ i ∈ (Icc 1 (n - 1)).attach, granvik (k - i) n
+    else (-q16 (n - 1) 1 -
+      ∑ i ∈ (Icc 2 (n - 1)).attach, q16 n i) / (n + 1) + q16 (n - 1) 1
+  else if hnk : k ≤ n then -∑ i ∈ (Icc 1 (k - 1)).attach, q16 (n - i) k
+  else -∑ i ∈ (Icc 1 (n - 1)).attach, q16 (k - i) n
 termination_by 3 * max n k +
   if n = 1 ∨ k = 1 then 1 else if n = k then 2 else 0
 decreasing_by
@@ -716,7 +718,7 @@ decreasing_by
   all_goals try (have := Finset.mem_Icc.mp i.property)
   all_goals split_ifs <;> omega
 
-def granvikRule (A : ℕ → ℕ → ℚ) (n k : ℕ) : ℚ :=
+def q9 (A : ℕ → ℕ → ℚ) (n k : ℕ) : ℚ :=
   if hz : n = 0 ∨ k = 0 then 0
   else if hn : n = 1 then
     if hk : k ≤ 2 then k
@@ -729,8 +731,8 @@ def granvikRule (A : ℕ → ℕ → ℚ) (n k : ℕ) : ℚ :=
   else if hnk : k ≤ n then -∑ i ∈ (Icc 1 (k - 1)).attach, A (n - i) k
   else -∑ i ∈ (Icc 1 (n - 1)).attach, A (k - i) n
 
-theorem T_granvikRule (n k : ℕ) : T n k = granvikRule T n k := by
-  unfold granvikRule
+theorem T_granvikRule (n k : ℕ) : T n k = q9 T n k := by
+  unfold q9
   by_cases hz : n = 0 ∨ k = 0
   · rw [T.eq_def]
     simp only [hz, ↓reduceDIte]
@@ -750,10 +752,10 @@ theorem T_granvikRule (n k : ℕ) : T n k = granvikRule T n k := by
         norm_num
     · simp only [hk, ↓reduceDIte]
       rw [Finset.sum_attach (Icc 2 (k - 1)) (fun i => T i k)]
-      rw [T_symm 1 k, T_border k (by omega), T_symm (k - 1) 1]
+      rw [q17 1 k, q15 k (by omega), q17 (k - 1) 1]
       have hs : (∑ i ∈ Icc 2 (k - 1), T k i) =
           ∑ i ∈ Icc 2 (k - 1), T i k := by
-        exact Finset.sum_congr rfl (fun i _ => T_symm k i)
+        exact Finset.sum_congr rfl (fun i _ => q17 k i)
       rw [hs]
   · simp only [hn, ↓reduceDIte]
     by_cases hk : k = 1
@@ -768,54 +770,54 @@ theorem T_granvikRule (n k : ℕ) : T n k = granvikRule T n k := by
           norm_num
       · simp only [hn2, ↓reduceDIte]
         rw [Finset.sum_attach (Icc 2 (n - 1)) (fun i => T n i)]
-        exact T_border n (by omega)
+        exact q15 n (by omega)
     · simp only [hk, ↓reduceDIte]
       by_cases hnk : k ≤ n
       · simp only [hnk, ↓reduceDIte]
         rw [Finset.sum_attach (Icc 1 (k - 1)) (fun i => T (n - i) k)]
-        exact granvik_interior_of_somos T T_symm T_interior T_diagonal n k (by omega) hnk
+        exact q1 T q17 q12 q11 n k (by omega) hnk
       · simp only [hnk, ↓reduceDIte]
         rw [Finset.sum_attach (Icc 1 (n - 1)) (fun i => T (k - i) n)]
-        rw [T_symm n k]
-        exact granvik_interior_of_somos T T_symm T_interior T_diagonal k n (by omega) (by omega)
+        rw [q17 n k]
+        exact q1 T q17 q12 q11 k n (by omega) (by omega)
 
-theorem granvik_unique (A : ℕ → ℕ → ℚ)
-    (hA : ∀ n k, A n k = granvikRule A n k) (n k : ℕ) :
-    A n k = granvik n k := by
-  fun_induction granvik n k <;>
+theorem q5 (A : ℕ → ℕ → ℚ)
+    (hA : ∀ n k, A n k = q9 A n k) (n k : ℕ) :
+    A n k = q16 n k := by
+  fun_induction q16 n k <;>
     rw [hA] <;>
     clear hA <;>
-    simp_all only [granvikRule, ↓reduceDIte]
+    simp_all only [q9, ↓reduceDIte]
 
-theorem T_eq_granvik (n k : ℕ) : T n k = granvik n k :=
-  granvik_unique T T_granvikRule n k
+theorem T_eq_granvik (n k : ℕ) : T n k = q16 n k :=
+  q5 T T_granvikRule n k
 
-theorem T_published_unique (A : ℕ → ℕ → ℚ)
-    (hA : ∀ n k, A n k = granvikRule A n k) (n k : ℕ) :
+theorem q2 (A : ℕ → ℕ → ℚ)
+    (hA : ∀ n k, A n k = q9 A n k) (n k : ℕ) :
     T n k = A n k :=
-  (T_eq_granvik n k).trans (granvik_unique A hA n k).symm
+  (T_eq_granvik n k).trans (q5 A hA n k).symm
 
-theorem border_step (n : ℕ) (hn : 1 < n) :
-    border n = border (n - 1) + (ArithmeticFunction.moebius n : ℚ) := by
+theorem q10 (n : ℕ) (hn : 1 < n) :
+    q18 n = q18 (n - 1) + (mo n : ℚ) := by
   have hs := Finset.sum_Icc_succ_top (a := 1) (b := n - 1)
-    (by omega : 1 ≤ n - 1 + 1) (fun d => (ArithmeticFunction.moebius d : ℚ))
+    (by omega : 1 ≤ n - 1 + 1) (fun d => (mo d : ℚ))
   have hlast : n - 1 + 1 = n := by omega
   rw [hlast] at hs
-  simp only [border]
+  simp only [q18]
   rw [hs]
   ring
 
 theorem model_coprime_sum (n : ℕ) (hn : 1 < n) :
     (∑ k ∈ (Icc 1 (n - 1)).filter (fun k => k.Coprime n), model n k) =
-      (Nat.totient n : ℚ) - (ArithmeticFunction.moebius n : ℚ) := by
+      (Nat.totient n : ℚ) - (mo n : ℚ) := by
   classical
   haveI : NeZero n := ⟨by omega⟩
   let U := (Icc 1 (n - 1)).filter (fun k => k.Coprime n)
-  let f : ℕ → ℚ := fun u => border ((n - 1) / min u (n - u))
-  have hstep := border_step n hn
+  let f : ℕ → ℚ := fun u => q18 ((n - 1) / min u (n - u))
+  have hstep := q10 n hn
   have hpoint (k : ℕ) (hk : k ∈ U) :
       model n k = f (((k : ZMod n)⁻¹).val) +
-        if k = 1 then (ArithmeticFunction.moebius n : ℚ) else 0 := by
+        if k = 1 then (mo n : ℚ) else 0 := by
     obtain ⟨hki, hcop⟩ := Finset.mem_filter.mp hk
     obtain ⟨hk1, hkN⟩ := Finset.mem_Icc.mp hki
     have hkn : k < n := by omega
@@ -823,48 +825,48 @@ theorem model_coprime_sum (n : ℕ) (hn : 1 < n) :
     · subst k
       have hinv : (((1 : ℕ) : ZMod n)⁻¹).val = 1 := by
         simp only [Nat.cast_one, ZMod.inv_one, ZMod.val_one'' (by omega : n ≠ 1)]
-      change model n 1 = border ((n - 1) /
+      change model n 1 = q18 ((n - 1) /
         min (((1 : ℕ) : ZMod n)⁻¹).val (n - (((1 : ℕ) : ZMod n)⁻¹).val)) + _
-      rw [model_border n (by omega), hinv]
+      rw [q8 n (by omega), hinv]
       simp only [min_eq_left (by omega : 1 ≤ n - 1), Nat.div_one, if_pos rfl]
       exact hstep
     · have hg : n.gcd k = 1 := hcop.symm
       have hn0 : n ≠ 0 := by omega
       have hn1 : n ≠ 1 := by omega
       have hk0 : k ≠ 0 := by omega
-      have hmodel : model n k = border (lastQuotient n k) := by
+      have hmodel : model n k = q18 (q7 n k) := by
         simp [model, hn0, hn1, hk0, hkone, hg,
           max_eq_left hkn.le, min_eq_right hkn.le]
       rw [hmodel, lastQuotient_eq_inverse (by omega : 1 < k) hkn hcop]
       simp only [f, if_neg hkone, add_zero]
   have hsum : (∑ k ∈ U, model n k) =
       (∑ k ∈ U, f (((k : ZMod n)⁻¹).val)) +
-        ∑ k ∈ U, if k = 1 then (ArithmeticFunction.moebius n : ℚ) else 0 := by
+        ∑ k ∈ U, if k = 1 then (mo n : ℚ) else 0 := by
     rw [← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl hpoint
   have hinverse : (∑ k ∈ U, f (((k : ZMod n)⁻¹).val)) =
       ∑ k ∈ U, f k := sum_inverse n hn f
   have hborder : (∑ k ∈ U, f k) =
-      (Nat.totient n : ℚ) - 2 * (ArithmeticFunction.moebius n : ℚ) := by
-    simpa only [U, f, border] using reduced_border_sum n hn
+      (Nat.totient n : ℚ) - 2 * (mo n : ℚ) := by
+    simpa only [U, f, q18] using reduced_border_sum n hn
   have hone : 1 ∈ U := by
     simp [U, show 1 ≤ n - 1 by omega]
   have hsingle : (∑ k ∈ U,
-      if k = 1 then (ArithmeticFunction.moebius n : ℚ) else 0) =
-        (ArithmeticFunction.moebius n : ℚ) := by
+      if k = 1 then (mo n : ℚ) else 0) =
+        (mo n : ℚ) := by
     simp [hone]
   change (∑ k ∈ U, model n k) = _
   rw [hsum, hinverse, hborder, hsingle]
   ring
 
-theorem model_row_sum (n : ℕ) (hn : 2 ≤ n) :
+theorem q6 (n : ℕ) (hn : 2 ≤ n) :
     (∑ k ∈ Icc 1 (n - 1), model n k) =
-      -(n : ℚ) * (ArithmeticFunction.moebius n : ℚ) := by
+      -(n : ℚ) * (mo n : ℚ) := by
   classical
   have hn0 : 0 < n := by omega
   have hn1 : n ≠ 1 := by omega
   let U := (Icc 1 (n - 1)).filter (fun k => k.Coprime n)
-  let w : ℕ → ℚ := fun d => (d : ℚ) * (ArithmeticFunction.moebius d : ℚ)
+  let w : ℕ → ℚ := fun d => (d : ℚ) * (mo d : ℚ)
   have hU : (range n).filter (fun k => k.Coprime n) = U := by
     ext k
     simp only [mem_filter, mem_range, U, mem_Icc]
@@ -880,7 +882,7 @@ theorem model_row_sum (n : ℕ) (hn : 2 ≤ n) :
   have hcard : U.card = Nat.totient n := by
     rw [← hU]
     simpa only [Nat.coprime_comm] using (Nat.totient_eq_card_coprime n).symm
-  have hgcd : (∑ k ∈ range n, w (n.gcd k)) = (ArithmeticFunction.moebius n : ℚ) := by
+  have hgcd : (∑ k ∈ range n, w (n.gcd k)) = (mo n : ℚ) := by
     rw [← totient_weighted_moebius n]
     simpa only [w, mul_assoc] using sum_gcd_multiplicity n hn0 w
   have hpoint (k : ℕ) (_hk : k ∈ range n) :
@@ -905,7 +907,7 @@ theorem model_row_sum (n : ℕ) (hn : 2 ≤ n) :
       simp [model, w, hk0, hc, hn0.ne', hn1, hk1, hg]
   have hcorrection :
       (∑ k ∈ range n, if k.Coprime n then model n k - 1 else 0) =
-        -(ArithmeticFunction.moebius n : ℚ) := by
+        -(mo n : ℚ) := by
     rw [← sum_filter, hU, sum_sub_distrib]
     have hc := model_coprime_sum n (by omega)
     change (∑ k ∈ U, model n k) = _ at hc
@@ -926,10 +928,10 @@ theorem model_row_sum (n : ℕ) (hn : 2 ≤ n) :
   linarith
 
 theorem model_granvikRule (n k : ℕ) :
-    model n k = granvikRule model n k := by
+    model n k = q9 model n k := by
   have hdiag (m : ℕ) (hm : 2 ≤ m) :
       model m m = -∑ i ∈ Icc 1 (m - 1), model m i := by
-    rw [model_diagonal m hm, model_row_sum m hm]
+    rw [q3 m hm, q6 m hm]
     ring
   have hborder (m : ℕ) (hm : 3 ≤ m) :
       model m 1 = (-model (m - 1) 1 -
@@ -940,15 +942,15 @@ theorem model_granvikRule (n k : ℕ) :
         Nat.sub_add_cancel (by omega : 1 ≤ m)] using
         (Finset.sum_eq_sum_Ico_succ_bot (by omega : 1 < m) (fun i => model m i))
     have hsum : (∑ i ∈ Icc 2 (m - 1), model m i) =
-        -(m : ℚ) * (ArithmeticFunction.moebius m : ℚ) - border m := by
-      have hrow := model_row_sum m (by omega : 2 ≤ m)
-      rw [hsplit, model_border m (by omega)] at hrow
+        -(m : ℚ) * (mo m : ℚ) - q18 m := by
+      have hrow := q6 m (by omega : 2 ≤ m)
+      rw [hsplit, q8 m (by omega)] at hrow
       linarith
-    rw [model_border m (by omega), model_border (m - 1) (by omega), hsum,
-      border_step m (by omega)]
+    rw [q8 m (by omega), q8 (m - 1) (by omega), hsum,
+      q10 m (by omega)]
     field_simp [show (m : ℚ) + 1 ≠ 0 by positivity]
     ring
-  unfold granvikRule
+  unfold q9
   by_cases hz : n = 0 ∨ k = 0
   · simp only [model, hz, ↓reduceIte, ↓reduceDIte]
   simp only [hz, ↓reduceDIte]
@@ -958,14 +960,14 @@ theorem model_granvikRule (n k : ℕ) :
     by_cases hk : k ≤ 2
     · simp only [hk, ↓reduceDIte]
       interval_cases k <;>
-        norm_num [model, border, show Icc 1 2 = {1, 2} by decide,
+        norm_num [model, q18, show Icc 1 2 = {1, 2} by decide,
           ArithmeticFunction.moebius_apply_prime Nat.prime_two] at *
     · simp only [hk, ↓reduceDIte]
       rw [Finset.sum_attach (Icc 2 (k - 1)) (fun i => model i k)]
-      rw [model_symm 1 k, hborder k (by omega), model_symm (k - 1) 1]
+      rw [q13 1 k, hborder k (by omega), q13 (k - 1) 1]
       have hs : (∑ i ∈ Icc 2 (k - 1), model k i) =
           ∑ i ∈ Icc 2 (k - 1), model i k := by
-        exact Finset.sum_congr rfl (fun i _ => model_symm k i)
+        exact Finset.sum_congr rfl (fun i _ => q13 k i)
       rw [hs]
   · simp only [hn, ↓reduceDIte]
     by_cases hk : k = 1
@@ -974,7 +976,7 @@ theorem model_granvikRule (n k : ℕ) :
       by_cases hn2 : n ≤ 2
       · simp only [hn2, ↓reduceDIte]
         interval_cases n <;>
-          norm_num [model, border, show Icc 1 2 = {1, 2} by decide,
+          norm_num [model, q18, show Icc 1 2 = {1, 2} by decide,
             ArithmeticFunction.moebius_apply_prime Nat.prime_two] at *
       · simp only [hn2, ↓reduceDIte]
         rw [Finset.sum_attach (Icc 2 (n - 1)) (fun i => model n i)]
@@ -983,30 +985,30 @@ theorem model_granvikRule (n k : ℕ) :
       by_cases hnk : k ≤ n
       · simp only [hnk, ↓reduceDIte]
         rw [Finset.sum_attach (Icc 1 (k - 1)) (fun i => model (n - i) k)]
-        exact granvik_interior_of_somos model model_symm model_interior hdiag n k (by omega) hnk
+        exact q1 model q13 q4 hdiag n k (by omega) hnk
       · simp only [hnk, ↓reduceDIte]
         rw [Finset.sum_attach (Icc 1 (n - 1)) (fun i => model (k - i) n)]
-        rw [model_symm n k]
-        exact granvik_interior_of_somos model model_symm model_interior hdiag k n
+        rw [q13 n k]
+        exact q1 model q13 q4 hdiag k n
           (by omega) (by omega)
 
 /-- The diagonal is n times the Möbius function, and the first row beyond its
 initial cell is two plus the Möbius summatory function. -/
 theorem result :
-    (∀ n : ℕ, 1 ≤ n → T n n = (n : ℚ) * (ArithmeticFunction.moebius n : ℚ)) ∧
+    (∀ n : ℕ, 1 ≤ n → T n n = (n : ℚ) * (mo n : ℚ)) ∧
     (∀ k : ℕ, 2 ≤ k → T 1 k =
-      2 + ∑ j ∈ Icc 1 k, (ArithmeticFunction.moebius j : ℚ)) := by
+      2 + ∑ j ∈ Icc 1 k, (mo j : ℚ)) := by
   have heq : ∀ n k, T n k = model n k :=
-    T_published_unique model model_granvikRule
+    q2 model model_granvikRule
   constructor
   · intro n hn
     rw [heq n n]
     by_cases hn1 : n = 1
     · subst n
       norm_num [model]
-    · exact model_diagonal n (by omega)
+    · exact q3 n (by omega)
   · intro k hk
-    rw [heq 1 k, model_symm 1 k, model_border k hk]
+    rw [heq 1 k, q13 1 k, q8 k hk]
     rfl
 
 end GB01A2321
@@ -1014,16 +1016,16 @@ end GB01A2321
 
 namespace GB01A2321
 
-lemma ico_eq_icc (a b : ℕ) (hb : 0 < b) :
+lemma q14 (a b : ℕ) (hb : 0 < b) :
     Finset.Ico a b = Finset.Icc a (b - 1) := by
   ext i
   simp only [Finset.mem_Ico, Finset.mem_Icc]
   omega
 
 lemma oma_rule (n k : ℕ) :
-    OMA.S_oeis_a192763.T n k = granvikRule OMA.S_oeis_a192763.T n k := by
+    OMA.S_oeis_a192763.T n k = q9 OMA.S_oeis_a192763.T n k := by
   rw [OMA.S_oeis_a192763.T.eq_def]
-  unfold granvikRule
+  unfold q9
   by_cases hz : n = 0 ∨ k = 0
   · simp [hz]
   have hn0 : n ≠ 0 := by omega
@@ -1037,7 +1039,7 @@ lemma oma_rule (n k : ℕ) :
     · subst k; norm_num
     have hk3 : ¬ k ≤ 2 := by omega
     simp only [true_and, true_or, hk1, hk2, hk3, false_or, false_and, ↓reduceIte, ↓reduceDIte, and_false]
-    rw [ico_eq_icc 2 k (by omega)]
+    rw [q14 2 k (by omega)]
   · simp only [hn, false_and, false_or, ↓reduceIte, ↓reduceDIte, and_false]
     by_cases hk : k = 1
     · subst k
@@ -1045,16 +1047,16 @@ lemma oma_rule (n k : ℕ) :
       · subst n; norm_num
       have hn3 : ¬ n ≤ 2 := by omega
       simp only [true_and, and_true, hn2, hn3, ↓reduceIte, ↓reduceDIte, and_false]
-      rw [ico_eq_icc 2 n (by omega)]
+      rw [q14 2 n (by omega)]
     · simp only [hk, and_false, ↓reduceIte, ↓reduceDIte, and_false]
-      rw [ico_eq_icc 1 k (by omega), ico_eq_icc 1 n (by omega)]
+      rw [q14 1 k (by omega), q14 1 n (by omega)]
       split_ifs <;> rfl
 
 end GB01A2321
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a192763.main := by
   have heq : ∀ a b, GB01A2321.T a b = OMA.S_oeis_a192763.T a b :=
-    GB01A2321.T_published_unique OMA.S_oeis_a192763.T GB01A2321.oma_rule
+    GB01A2321.q2 OMA.S_oeis_a192763.T GB01A2321.oma_rule
   constructor
   · intro n hn
     rw [← heq n n]

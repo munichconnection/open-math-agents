@@ -130,38 +130,9 @@ private lemma claim2 (n k : ℕ) (hk1 : 1 ≤ k) (hk4 : k ≠ 4) :
 private lemma choose_add_sub_eq_prod (n m : ℕ) :
     (Nat.choose (n + m - 1) m : ℚ) * (m.factorial : ℚ) =
       ∏ i ∈ Finset.range m, ((n : ℚ) + (i : ℚ)) := by
-  cases m with
-  | zero => simp
-  | succ m =>
-    have hsub : n + (m + 1) - 1 = n + m := by omega
-    rw [hsub]
-    have hnat : Nat.choose (n + m) (m + 1) * (m + 1).factorial =
-        ∏ i ∈ Finset.range (m + 1), (n + i) := by
-      have hdesc := Nat.descFactorial_eq_factorial_mul_choose (n + m) (m + 1)
-      rw [mul_comm] at hdesc
-      rw [← hdesc]
-      rw [Nat.descFactorial_eq_prod_range]
-      cases n with
-      | zero =>
-        simp only [zero_add]
-        have h1 : ∏ i ∈ Finset.range (m + 1), (m - i) = 0 := by
-          apply Finset.prod_eq_zero (Finset.mem_range.mpr (Nat.lt_succ_self m))
-          simp
-        have h2 : ∏ i ∈ Finset.range (m + 1), i = 0 := by
-          apply Finset.prod_eq_zero (Finset.mem_range.mpr (Nat.succ_pos m))
-          rfl
-        rw [h1, h2]
-      | succ n' =>
-        refine Finset.prod_bij (fun i _ => m - i) ?_ ?_ ?_ ?_
-        · intro i hi; simp only [Finset.mem_range] at hi ⊢; omega
-        · intro i1 hi1 i2 hi2 h; simp only [Finset.mem_range] at hi1 hi2; omega
-        · intro i hi; refine ⟨m - i, ?_, ?_⟩
-          · simp only [Finset.mem_range] at hi ⊢; omega
-          · simp only [Finset.mem_range] at hi; omega
-        · intro i hi; simp only [Finset.mem_range] at hi; omega
-    have hcast := congrArg (Nat.cast (R := ℚ)) hnat
-    push_cast at hcast
-    exact hcast
+  have h := Nat.ascFactorial_eq_factorial_mul_choose' n m
+  rw [Nat.ascFactorial_eq_prod_range] at h
+  exact_mod_cast (by simpa only [mul_comm] using h.symm)
 
 private lemma claim3 (k n : ℕ) :
     (Lagrange.interpolate (Finset.range (k + 1)) (Nat.cast (R := ℚ))

@@ -1,4 +1,6 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R3_H2_R1
+-- Erdos1052.erdos_1052.R2.H1.R1.H1.R3.H2.R1.H1: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 /-!
 # Step Erdos1052.erdos_1052.R2.H1.R1.H1.R3.H2.R1.H1
@@ -131,21 +133,6 @@ lemma prodSR {n : ℕ} (h2 : 2 ∈ n.primeFactors) :
       (1 + 2 ^ n.factorization 2) * (∏ q ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p ≠ 1), (1 + q ^ n.factorization q)) * ∏ p ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1), (1 + p) := by
   rw [← mul_prod_erase _ _ h2, split, prod_union (disj n), prod_S_one_add,
     mul_comm (∏ p ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1), (1 + p)), mul_assoc]
-
-/-- An odd prime dividing a divisor of `2 n` divides `n` and is an odd prime factor. -/
-lemma mem_erase_of_dvd {n q m : ℕ} (hn0 : n ≠ 0) (hq : q.Prime) (hq2 : q ≠ 2) (hqm : q ∣ m)
-    (hm : m ∣ 2 * n) : q ∈ n.primeFactors.erase 2 := by
-  have hq2n := hqm.trans hm
-  have hqn : q ∣ n := by
-    rcases (Nat.Prime.dvd_mul hq).mp hq2n with h | h
-    · exact absurd ((Nat.prime_dvd_prime_iff_eq hq Nat.prime_two).mp h) hq2
-    · exact h
-  exact mem_erase.mpr ⟨hq2, Nat.mem_primeFactors.mpr ⟨hq, hqn, hn0⟩⟩
-
-lemma fermat_dvd {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (ha : 1 ≤ n.factorization 2) :
-    1 + 2 ^ n.factorization 2 ∣ 2 * n := by
-  rw [← prod2n hn]
-  exact dvd_prod_of_mem (fun p => 1 + p ^ n.factorization p) (two_mem hn.2.ne' ha)
 
 end Erdos1052R2Lin
 

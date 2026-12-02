@@ -1,7 +1,7 @@
 import OMAReductions.R_CollatzConjecture_collatz_conjecture_R3_H1_R1
 
--- Proof of CollatzConjecture.collatz_conjecture.R3.H1.R1.H1
--- Credit: @Twalways
+-- The descent and block-checking lemmas come from the original proof by @Twalways.
+-- Checking every seed in one interval removes the separate residue class arguments.
 
 open CollatzConjecture
 
@@ -51,12 +51,9 @@ private lemma checkBlock_sound {f : ℕ → Bool} : ∀ d lo q : ℕ,
     · exact checkBlock_sound d lo q h.1 h1 hlt
     · exact checkBlock_sound d (lo + 2 ^ d) q h.2 (by omega) (by rw [pow_succ'] at h2; omega)
 
-private def check4k3 (k : ℕ) : Bool :=
-  let n := 4 * k + 3
-  if Nat.ble 50000 n then true
-  else dropsBelow n 230 n
-
-private lemma checkAll_ok : checkBlock check4k3 0 14 = true := by decide +kernel
+private lemma checkAll_ok : checkBlock (fun n => dropsBelow n 220 n) 2 16 = true := by
+  apply Bool.and_eq_true_iff.mpr
+  constructor <;> apply Bool.and_eq_true_iff.mpr <;> constructor <;> decide +kernel
 
 private lemma collatz_pos {x : ℕ} (hx : 1 ≤ x) : 1 ≤ collatzStep x := by
   unfold collatzStep
@@ -80,39 +77,8 @@ theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R3_H1_R1.H1 :=
     intro h1 hhi
     by_cases hn1 : n = 1
     · exact ⟨0, by simp [hn1]⟩
-    · have hdrop : ∃ i : ℕ, collatzStep^[i] n < n := by
-        by_cases h2 : n % 2 = 0
-        · refine ⟨1, ?_⟩
-          have he : Even n := Nat.even_iff.mpr h2
-          simp only [Function.iterate_one, collatzStep, if_pos he]
-          omega
-        · by_cases h4 : n % 4 = 1
-          · refine ⟨3, ?_⟩
-            have ho0 : ¬ Even n := by rw [Nat.even_iff]; omega
-            have hs1 : collatzStep n = 3 * n + 1 := by simp [collatzStep, ho0]
-            have he1 : Even (3 * n + 1) := Nat.even_iff.mpr (by omega)
-            have hs2 : collatzStep (3 * n + 1) = (3 * n + 1) / 2 := by simp [collatzStep, he1]
-            have he2 : Even ((3 * n + 1) / 2) := Nat.even_iff.mpr (by omega)
-            have hs3 : collatzStep ((3 * n + 1) / 2) = ((3 * n + 1) / 2) / 2 := by simp [collatzStep, he2]
-            have h3 : collatzStep^[3] n = ((3 * n + 1) / 2) / 2 := by
-              simp only [Function.iterate_succ_apply, Function.iterate_zero_apply, hs1, hs2, hs3]
-            rw [h3]
-            omega
-          · have hmod : n % 4 = 3 := by omega
-            have hk_lt : n / 4 < 2 ^ 14 := by omega
-            have hok : check4k3 (n / 4) = true :=
-              checkBlock_sound 14 0 (n / 4) checkAll_ok (by omega) (by omega)
-            dsimp only [check4k3] at hok
-            have hdiv : 4 * (n / 4) + 3 = n := by omega
-            rw [hdiv] at hok
-            have hble : Nat.ble 50000 n = false := by
-              cases hc : Nat.ble 50000 n
-              · rfl
-              · have := Nat.ble_eq.mp hc; omega
-            rw [hble] at hok
-            simp only [Bool.false_eq_true, ↓reduceIte] at hok
-            exact dropsBelow_sound n 230 n hok
-      obtain ⟨i, hi⟩ := hdrop
+    · obtain ⟨i, hi⟩ := dropsBelow_sound n 220 n
+        (checkBlock_sound (f := fun m => dropsBelow m 220 m) 16 2 n checkAll_ok (by omega) (by omega))
       have hpos : 1 ≤ collatzStep^[i] n := collatz_iter_pos h1 i
       obtain ⟨t, ht⟩ := ih (collatzStep^[i] n) hi hpos (lt_trans hi hhi)
       exact ⟨t + i, by rw [Function.iterate_add_apply, ht]⟩

@@ -1,6 +1,5 @@
 import OMAStatements.S_mo_490379
 import Mathlib
-
 open OMA.S_mo_490379
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_490379.main) := by
@@ -17,4 +16,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_490379.main) := by
   have h12 : (1:R) = 2 := by
     simpa [realize, f, g, Polynomial.eval₂_mul_X] using hh
   have hcancel : (1:R) + 0 = 1 + 1 := by simpa only [add_zero, one_add_one_eq_two] using h12
-  exact zero_ne_one (add_left_cancel hcancel)
+  aesop

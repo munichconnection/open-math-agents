@@ -19,55 +19,25 @@ lemma maxDigit_le_nine (x : ℕ) : maxDigit x ≤ 9 := by
   have hlt : d < 10 := Nat.digits_lt_base (by norm_num) hd
   omega
 
-lemma foldr_max_eq_zero : ∀ (L : List ℕ), L.foldr max 0 = 0 → ∀ d ∈ L, d = 0
-  | [], _, _, h => nomatch h
-  | d :: t, h, x, hx => by
-    simp only [List.foldr_cons, Nat.max_eq_zero_iff] at h
-    rcases List.mem_cons.mp hx with rfl | hx'
-    · exact h.1
-    · exact foldr_max_eq_zero t h.2 x hx'
-
-lemma ofDigits_eq_zero : ∀ (L : List ℕ), (∀ d ∈ L, d = 0) → Nat.ofDigits 10 L = 0
-  | [], _ => rfl
-  | d :: t, h => by
-    simp [Nat.ofDigits_cons, h d (List.mem_cons_self ..),
-      ofDigits_eq_zero t (fun x hx => h x (List.mem_cons_of_mem d hx))]
+lemma le_foldr_max {L : List ℕ} {d : ℕ} (hd : d ∈ L) : d ≤ L.foldr max 0 := by
+  induction L with
+  | nil => simp at hd
+  | cons a L ih =>
+    rcases List.mem_cons.mp hd with rfl | hd
+    · exact le_max_left _ _
+    · exact (ih hd).trans (le_max_right _ _)
 
 lemma maxDigit_pos {x : ℕ} (hx : x ≠ 0) : 1 ≤ maxDigit x := by
-  by_contra h
-  have h0 : maxDigit x = 0 := by omega
-  have hall : ∀ d ∈ Nat.digits 10 x, d = 0 := foldr_max_eq_zero _ h0
-  have hx0 : x = 0 := by
-    rw [← Nat.ofDigits_digits 10 x]
-    exact ofDigits_eq_zero _ hall
-  omega
+  have hne : Nat.digits 10 x ≠ [] := Nat.digits_ne_nil_iff_ne_zero.mpr hx
+  exact (Nat.pos_of_ne_zero (Nat.getLast_digit_ne_zero 10 hx)).trans_le
+    (le_foldr_max (List.getLast_mem hne))
 
-lemma ofDigits_mod_nine : ∀ L : List ℕ, Nat.ofDigits 10 L % 9 = L.sum % 9
-  | [] => rfl
-  | d :: t => by
-    rw [Nat.ofDigits_cons, List.sum_cons]
-    have ih := ofDigits_mod_nine t
-    omega
+lemma ofDigits_mod_nine (L : List ℕ) : Nat.ofDigits 10 L % 9 = L.sum % 9 := by
+  simpa [Nat.ofDigits_one] using Nat.ofDigits_mod 10 9 L
 
 lemma reverse_mod_nine (x : ℕ) : reverse x % 9 = x % 9 := by
   unfold reverse
   rw [ofDigits_mod_nine, List.sum_reverse, ← ofDigits_mod_nine, Nat.ofDigits_digits]
-
-lemma ofDigits_append (L1 L2 : List ℕ) :
-    Nat.ofDigits 10 (L1 ++ L2) = Nat.ofDigits 10 L1 + 10 ^ L1.length * Nat.ofDigits 10 L2 := by
-  induction L1 with
-  | nil => simp [Nat.ofDigits]
-  | cons d t ih =>
-    simp only [List.cons_append, Nat.ofDigits_cons, List.length_cons, ih]
-    ring
-
-lemma ofDigits_lt_pow : ∀ L : List ℕ, (∀ d ∈ L, d < 10) → Nat.ofDigits 10 L < 10 ^ L.length
-  | [], _ => by simp [Nat.ofDigits]
-  | d :: t, h => by
-    simp only [Nat.ofDigits_cons, List.length_cons]
-    have hd : d < 10 := h d (List.mem_cons_self ..)
-    have ih := ofDigits_lt_pow t (fun x hx => h x (List.mem_cons_of_mem d hx))
-    omega
 
 lemma small_fixed : ∀ x < 100, maxDigit x = 9 → reverse x = x + 9 → x = 89 := by
   decide
@@ -79,7 +49,7 @@ lemma no_large_fixed {x : ℕ} (hx : 100 ≤ x) (hrev : reverse x = x + 9) : Fal
   have hofL : Nat.ofDigits 10 L = x := Nat.ofDigits_digits 10 x
   have hL_len : 3 ≤ L.length := by
     by_contra hlt
-    have h1 : x < 10 ^ L.length := by rw [← hofL]; exact ofDigits_lt_pow L hL_lt
+    have h1 : x < 10 ^ L.length := by rw [← hofL]; exact Nat.ofDigits_lt_base_pow_length (by decide) hL_lt
     have h2 : L.length ≤ 2 := by omega
     have h3 : 10 ^ L.length ≤ 10 ^ 2 := Nat.pow_le_pow_right (by norm_num) h2
     omega
@@ -106,10 +76,10 @@ lemma no_large_fixed {x : ℕ} (hx : 100 ≤ x) (hrev : reverse x = x + 9) : Fal
         grind
       -- Express x in terms of d0, d1, M, a
       have hx_decomp : x = d0 + 10 * d1 + 100 * Nat.ofDigits 10 M + 100 * 10 ^ k * a := by
-        rw [← hofL, hL_eq, Nat.ofDigits_cons, Nat.ofDigits_cons, ofDigits_append]
+        rw [← hofL, hL_eq, Nat.ofDigits_cons, Nat.ofDigits_cons, Nat.ofDigits_append]
         simp [Nat.ofDigits]
         ring
-      have hM_bound : Nat.ofDigits 10 M < 10 ^ k := ofDigits_lt_pow M hM_lt
+      have hM_bound : Nat.ofDigits 10 M < 10 ^ k := Nat.ofDigits_lt_base_pow_length (by decide) hM_lt
       have hx_upper : x < (a + 1) * (100 * 10 ^ k) := by grind
       -- Express reverse x
       have hLrev : L.reverse = a :: (M.reverse ++ [d1, d0]) := by grind
@@ -117,7 +87,7 @@ lemma no_large_fixed {x : ℕ} (hx : 100 ≤ x) (hrev : reverse x = x + 9) : Fal
           a + 10 * Nat.ofDigits 10 M.reverse + 10 * 10 ^ k * d1 + 100 * 10 ^ k * d0 := by
         unfold reverse
         change Nat.ofDigits 10 L.reverse = _
-        rw [hLrev, Nat.ofDigits_cons, ofDigits_append]
+        rw [hLrev, Nat.ofDigits_cons, Nat.ofDigits_append]
         simp [Nat.ofDigits, List.length_reverse]
         ring
       -- Step A: Compare mod 10 to determine d0
@@ -126,7 +96,7 @@ lemma no_large_fixed {x : ℕ} (hx : 100 ≤ x) (hrev : reverse x = x + 9) : Fal
       have hd0_pos : 1 ≤ d0 := by
         by_contra h0
         have hMr_lt : Nat.ofDigits 10 M.reverse < 10 ^ k := by
-          have := ofDigits_lt_pow M.reverse (fun d hd => hM_lt d (List.mem_reverse.mp hd))
+          have := Nat.ofDigits_lt_base_pow_length (by decide) (fun d hd => hM_lt d (List.mem_reverse.mp hd))
           grind
         have hrev_lt : reverse x < 100 * 10 ^ k := by nlinarith
         have hx_ge : 100 * 10 ^ k ≤ x := by

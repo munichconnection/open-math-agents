@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a287639
-import Mathlib
 
 namespace OMA.A287639Proof
 
@@ -29,8 +28,7 @@ theorem le_sum_of_mem' : ∀ (l : List ℕ) (k : ℕ), k ∈ l → k ≤ l.sum
 
 theorem wt_eq (n : ℕ) : wt n = n % 2 + wt (n / 2) := by
   rcases Nat.eq_zero_or_pos n with h0 | hn
-  · subst h0
-    simp [wt]
+  · grind
   · unfold wt
     rw [Nat.digits_def' (by norm_num) hn]
     rcases Nat.mod_two_eq_zero_or_one n with h | h <;> rw [h] <;> simp <;> omega
@@ -40,8 +38,8 @@ theorem wt_two_pow_sub_one (K : ℕ) : wt (2 ^ K - 1) = K := by
   | zero => simp [wt]
   | succ K ih =>
     have hpos : 0 < 2 ^ K := pow_pos (by norm_num) K
-    have h2 : (2 ^ (K + 1) - 1) % 2 = 1 := by rw [pow_succ]; omega
-    have h3 : (2 ^ (K + 1) - 1) / 2 = 2 ^ K - 1 := by rw [pow_succ]; omega
+    have h2 : (2 ^ (K + 1) - 1) % 2 = 1 := by omega
+    have h3 : (2 ^ (K + 1) - 1) / 2 = 2 ^ K - 1 := by omega
     have h4 := wt_eq (2 ^ (K + 1) - 1)
     rw [h2, h3, ih] at h4
     omega
@@ -66,10 +64,8 @@ theorem count_le (B : ℕ) :
         have hw := wt_eq s
         rw [pow_succ] at hs
         refine ⟨s / 2, ?_, ?_⟩
-        · rw [Finset.mem_filter, Finset.mem_range]
-          constructor <;> omega
-        · show 2 * (s / 2) = s
-          omega
+        · grind
+        · omega
       calc _ ≤ _ := Finset.card_le_card hsub
         _ ≤ _ := Finset.card_image_le
         _ ≤ (B + 1) ^ 0 := ih 0
@@ -85,16 +81,12 @@ theorem count_le (B : ℕ) :
         rcases Nat.mod_two_eq_zero_or_one s with h | h
         · left
           refine ⟨s / 2, ?_, ?_⟩
-          · rw [Finset.mem_filter, Finset.mem_range]
-            constructor <;> omega
-          · show 2 * (s / 2) = s
-            omega
+          · grind
+          · omega
         · right
           refine ⟨s / 2, ?_, ?_⟩
-          · rw [Finset.mem_filter, Finset.mem_range]
-            constructor <;> omega
-          · show 2 * (s / 2) + 1 = s
-            omega
+          · grind
+          · omega
       have hpow : (B + 1) ^ w ≤ (B + 1 + 1) ^ w := Nat.pow_le_pow_left (by omega) w
       calc _ ≤ _ := Finset.card_le_card hsub
         _ ≤ _ := Finset.card_union_le _ _
@@ -125,12 +117,7 @@ theorem shift_count (c X B : ℕ) (h : c + X ≤ 2 ^ B) :
 
 theorem step9 (B : ℕ) (hB : 14 ≤ B) : (B + 3) ^ 9 ≤ 2 * (B + 2) ^ 9 := by
   have h1 : (16 * (B + 3)) ^ 9 ≤ (17 * (B + 2)) ^ 9 := Nat.pow_le_pow_left (by omega) 9
-  rw [mul_pow, mul_pow] at h1
-  have h3 : 16 ^ 9 * (B + 3) ^ 9 ≤ 16 ^ 9 * (2 * (B + 2) ^ 9) := by
-    calc 16 ^ 9 * (B + 3) ^ 9 ≤ 17 ^ 9 * (B + 2) ^ 9 := h1
-      _ ≤ (2 * 16 ^ 9) * (B + 2) ^ 9 := Nat.mul_le_mul (by norm_num) (le_refl _)
-      _ = 16 ^ 9 * (2 * (B + 2) ^ 9) := by ring
-  exact Nat.le_of_mul_le_mul_left h3 (by norm_num)
+  grind
 
 theorem big_pow' (d : ℕ) : 4 * (64 + d + 2) ^ 9 ≤ 2 ^ (64 + d) := by
   induction d with
@@ -145,11 +132,7 @@ theorem big_pow' (d : ℕ) : 4 * (64 + d + 2) ^ 9 ≤ 2 ^ (64 + d) := by
 theorem exists_B (K : ℕ) : ∃ B, 2 * (B + 2) ^ 9 + K + 1 < 2 ^ B := by
   refine ⟨64 + K, ?_⟩
   have h1 := big_pow' K
-  have h2 : 2 * (K + 1) < 2 ^ (64 + K) := by
-    calc 2 * (K + 1) < 4 * (K + 1) := by omega
-      _ ≤ 2 ^ 64 * 2 ^ K := Nat.mul_le_mul (by norm_num) (lt_two_pow' K)
-      _ = 2 ^ (64 + K) := (pow_add 2 64 K).symm
-  omega
+  grind
 
 -- The greedy sequence
 
@@ -192,8 +175,7 @@ theorem pre_eq_map (n : ℕ) : pre n = (List.range n).map (fun i => a (i + 1)) :
   | zero => rfl
   | succ n ih =>
     rcases Nat.eq_zero_or_pos n with h0 | hn
-    · subst h0
-      rfl
+    · aesop
     · rw [pre_succ n hn, List.range_succ, List.map_append, ← ih]
       simp only [List.map_cons, List.map_nil]
       rw [a_succ n hn]
@@ -201,9 +183,7 @@ theorem pre_eq_map (n : ℕ) : pre n = (List.range n).map (fun i => a (i + 1)) :
 theorem mem_pre (n k : ℕ) : k ∈ pre n ↔ ∃ j, 1 ≤ j ∧ j ≤ n ∧ a j = k := by
   rw [pre_eq_map, List.mem_map]
   constructor
-  · rintro ⟨i, hi, rfl⟩
-    rw [List.mem_range] at hi
-    exact ⟨i + 1, by omega, by omega, rfl⟩
+  · grind
   · rintro ⟨j, hj1, hj2, rfl⟩
     refine ⟨j - 1, List.mem_range.mpr (by omega), ?_⟩
     show a (j - 1 + 1) = a j
@@ -223,7 +203,7 @@ theorem a_ne (i j : ℕ) (hi : 1 ≤ i) (hij : i < j) : a i ≠ a j := by
   have h1 := (mem_S.mp (a_succ_mem t (by omega))).2.1
   apply h1
   rw [mem_pre]
-  exact ⟨i, hi, by omega, h⟩
+  grind
 
 theorem a_inj (i j : ℕ) (hi : 1 ≤ i) (hj : 1 ≤ j) (h : a i = a j) : i = j := by
   rcases lt_trichotomy i j with hlt | heq | hgt
@@ -234,11 +214,7 @@ theorem a_inj (i j : ℕ) (hi : 1 ≤ i) (hj : 1 ≤ j) (h : a i = a j) : i = j 
 theorem unbounded (X : ℕ) : ∃ n, 1 ≤ n ∧ X ≤ a n := by
   by_contra hcon
   push_neg at hcon
-  have hmaps : ∀ n ∈ Finset.Icc 1 (X + 1), a n ∈ Finset.range X := by
-    intro n hn
-    rw [Finset.mem_Icc] at hn
-    rw [Finset.mem_range]
-    exact hcon n hn.1
+  have hmaps : ∀ n ∈ Finset.Icc 1 (X + 1), a n ∈ Finset.range X := by grind
   have hinj : Set.InjOn a (Finset.Icc 1 (X + 1) : Set ℕ) := by
     intro i hi j hj hij
     rw [Finset.mem_coe, Finset.mem_Icc] at hi hj
@@ -255,10 +231,8 @@ theorem exists_bound (T : ℕ) : ∃ K, ∀ j, j ≤ T → a j ≤ K := by
     obtain ⟨K, hK⟩ := ih
     refine ⟨max K (a (T + 1)), fun j hj => ?_⟩
     rcases Nat.lt_or_ge j (T + 1) with h | h
-    · exact le_trans (hK j (by omega)) (le_max_left _ _)
-    · have h1 : j = T + 1 := by omega
-      rw [h1]
-      exact le_max_right _ _
+    · grind
+    · grind
 
 -- Surjectivity
 
@@ -273,14 +247,14 @@ theorem no_least_missing (m : ℕ) (hm : 1 ≤ m) (hmiss : ∀ n, 1 ≤ n → a 
       intro hM
       obtain ⟨T, hT1, hT⟩ := ih (by omega)
       rcases Nat.eq_zero_or_pos M with h0 | hMpos
-      · exact ⟨T, hT1, fun k hk1 hk2 => absurd hk2 (by omega)⟩
+      · aesop
       · obtain ⟨j, hj1, hj⟩ := hprev M hMpos (by omega)
         refine ⟨max T j, le_trans hT1 (le_max_left T j), fun k hk1 hk2 => ?_⟩
         rw [mem_pre]
         rcases Nat.lt_or_ge k M with h | h
         · obtain ⟨i, hi1, hi2, hi3⟩ := (mem_pre T k).mp (hT k hk1 h)
           exact ⟨i, hi1, le_trans hi2 (le_max_left T j), hi3⟩
-        · exact ⟨j, hj1, le_max_right T j, by omega⟩
+        · grind
   obtain ⟨T, hT1, hTm⟩ := hT m (le_refl _)
   -- (A) from step T on, a t + m has weight at most 9 (else m would be the next term)
   have hA : ∀ t, T ≤ t → wt (a t + m) ≤ 9 := by
@@ -293,42 +267,25 @@ theorem no_least_missing (m : ℕ) (hm : 1 ≤ m) (hmiss : ∀ n, 1 ≤ n → a 
       · intro hmem
         obtain ⟨j, hj1, _, hj3⟩ := (mem_pre t m).mp hmem
         exact hmiss j hj1 hj3
-      · show 10 ≤ wt (a t + m)
-        omega
+      · tauto
     have hle := a_succ_le t (by omega) m hmS
     have hmem := mem_S.mp (a_succ_mem t (by omega))
     rcases Nat.lt_or_ge (a (t + 1)) m with h | h
     · apply hmem.2.1
       obtain ⟨j, hj1, hj2, hj3⟩ := (mem_pre T _).mp (hTm _ hmem.1 h)
       exact (mem_pre t _).mpr ⟨j, hj1, by omega, hj3⟩
-    · exact hmiss (t + 1) (by omega) (by omega)
+    · grind
   obtain ⟨K, hK⟩ := exists_bound T
   -- a value g > K with wt (m + g) ≥ 10 never occurs
-  have hG : ∀ g, K < g → 10 ≤ wt (m + g) → ∀ n, 1 ≤ n → a n ≠ g := by
-    intro g hg hw n hn h
-    rcases Nat.lt_or_ge n T with h1 | h1
-    · have := hK n (by omega)
-      omega
-    · have := hA n h1
-      rw [h, add_comm] at this
-      omega
+  have hG : ∀ g, K < g → 10 ≤ wt (m + g) → ∀ n, 1 ≤ n → a n ≠ g := by grind
   obtain ⟨B, hB⟩ := exists_B (K + m)
   have hex : ∃ n, 1 ≤ n ∧ 2 ^ B ≤ a n := unbounded (2 ^ B)
   obtain ⟨n0, hn0, hmin⟩ : ∃ n0, (1 ≤ n0 ∧ 2 ^ B ≤ a n0) ∧
       ∀ i, i < n0 → ¬ (1 ≤ i ∧ 2 ^ B ≤ a i) :=
     ⟨Nat.find hex, Nat.find_spec hex, fun i hi => Nat.find_min hex hi⟩
-  have hn0_2 : 2 ≤ n0 := by
-    by_contra h
-    have h1 : n0 = 1 := by omega
-    have h2 := hn0.2
-    rw [h1, a_one] at h2
-    omega
+  have hn0_2 : 2 ≤ n0 := by grind
   obtain ⟨t, rfl⟩ : ∃ t, n0 = t + 1 := ⟨n0 - 1, by omega⟩
-  have hat : a t < 2 ^ B := by
-    have h := hmin t (by omega)
-    push_neg at h
-    exact h (by omega)
-  have hat1 : 2 ^ B ≤ a (t + 1) := hn0.2
+  have hat : a t < 2 ^ B := by grind
   -- (B) at step t, every unused g < 2 ^ B was rejected
   have hrej : ∀ g, K < g → g < 2 ^ B → 10 ≤ wt (m + g) → wt (a t + g) ≤ 9 := by
     intro g hg1 hg2 hw
@@ -340,8 +297,7 @@ theorem no_least_missing (m : ℕ) (hm : 1 ≤ m) (hmiss : ∀ n, 1 ≤ n → a 
       · intro hmem
         obtain ⟨j, hj1, _, hj3⟩ := (mem_pre t g).mp hmem
         exact hG g hg1 hw j hj1 hj3
-      · show 10 ≤ wt (a t + g)
-        omega
+      · tauto
     have := a_succ_le t (by omega) g hgS
     omega
   -- counting: (K, 2 ^ B) is covered by two sets of low-weight shifts
@@ -353,9 +309,7 @@ theorem no_least_missing (m : ℕ) (hm : 1 ≤ m) (hmiss : ∀ n, 1 ≤ n → a 
     rw [Finset.mem_union, Finset.mem_filter, Finset.mem_filter, Finset.mem_range]
     by_cases hw : wt (m + g) ≤ 9
     · exact Or.inl ⟨hg.2, hw⟩
-    · push_neg at hw
-      exact Or.inr ⟨hg.2, hrej g (by omega) hg.2 (by omega)⟩
-  have hpow : 2 ^ (B + 1) = 2 * 2 ^ B := by rw [pow_succ]; ring
+    · grind
   have hc1 := shift_count m (2 ^ B) (B + 1) (by omega)
   have hc2 := shift_count (a t) (2 ^ B) (B + 1) (by omega)
   have e : B + 1 + 1 = B + 2 := by omega
@@ -375,8 +329,4 @@ theorem surj (m : ℕ) : 1 ≤ m → ∃ n, 1 ≤ n ∧ a n = m := by
 
 end OMA.A287639Proof
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a287639.main := by
-  refine ⟨?_, ?_, ?_⟩
-  · exact OMA.A287639Proof.a_pos
-  · exact OMA.A287639Proof.a_inj
-  · exact OMA.A287639Proof.surj
+theorem OMA.solution : type_of% @OMA.S_oeis_a287639.main := by grind [OMA.A287639Proof.a_pos, OMA.A287639Proof.a_inj, OMA.A287639Proof.surj]

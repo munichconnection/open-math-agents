@@ -34,15 +34,9 @@ private lemma hmul_assoc (f g h : ℕ → ℤ) : hmul (hmul f g) h = hmul f (hmu
     simp only [egf, PowerSeries.coeff_mk, hmul, Int.cast_sum, Finset.sum_div]
     refine Finset.sum_congr rfl fun k hk => ?_
     have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-    have hch : (Nat.choose n k : ℚ) * (Nat.factorial k : ℚ) * (Nat.factorial (n - k) : ℚ) =
-        (Nat.factorial n : ℚ) := by
-      exact_mod_cast Nat.choose_mul_factorial_mul_factorial hkn
-    have hfk : (Nat.factorial k : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
-    have hfnk : (Nat.factorial (n - k) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (n - k))
-    have hfn : (Nat.factorial n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
     push_cast
-    field_simp [hfk, hfnk, hfn]
-    linear_combination (u k : ℚ) * (v (n - k) : ℚ) * hch.symm
+    rw [Nat.cast_choose ℚ hkn]
+    field_simp <;> ring
   have heq : egf (hmul (hmul f g) h) = egf (hmul f (hmul g h)) := by
     rw [← hegf_mul, ← hegf_mul, ← hegf_mul, ← hegf_mul, mul_assoc]
   funext n
@@ -373,18 +367,12 @@ private theorem main_proved :
       simp only [hmul, Int.cast_sum, Finset.sum_div]
       refine Finset.sum_congr rfl fun i hi => ?_
       have him : i ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-      have hch : (Nat.choose m i : ℚ) * (Nat.factorial i : ℚ) * (Nat.factorial (m - i) : ℚ) =
-          (Nat.factorial m : ℚ) := by
-        exact_mod_cast Nat.choose_mul_factorial_mul_factorial him
-      have hfi : (Nat.factorial i : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero i)
-      have hfmi : (Nat.factorial (m - i) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (m - i))
-      have hfm : (Nat.factorial m : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
       have hc_eq : (c (m - i) : ℚ) = if 4 ∣ m - i then (1 : ℚ) else -1 := by
         simp only [c]; split_ifs <;> norm_num
       rw [← hc_eq]
       push_cast
-      field_simp [hfi, hfmi, hfm]
-      linear_combination (a i : ℚ) * (c (m - i) : ℚ) * hch.symm
+      rw [Nat.cast_choose ℚ him]
+      field_simp <;> ring
     simp only [PowerSeries.coeff_mk] at hm
     rw [hL] at hm
     have hfm : (Nat.factorial m : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)

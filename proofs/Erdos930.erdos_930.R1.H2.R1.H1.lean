@@ -1,13 +1,8 @@
 import OMAReductions.R_Erdos930_erdos_930_R1_H2_R1
-
--- Step Erdos930.erdos_930.R1.H2.R1.H1: hypothesis H1 of reduction Erdos930.erdos_930.R1.H2.R1
--- Credit: @dogaozden
+-- Credit: @Oceanswave
+/-! A natural number with prime valuation `1` at some prime cannot be a perfect `l`-th power (`l > 1`). -/
 
 theorem OMA.solution : OMA.R_Erdos930_erdos_930_R1_H2_R1.H1 := by
-  intro r I₁ I₂ hp hpow
-  obtain ⟨p, _, hp1⟩ := hp
-  obtain ⟨m, l, hl, hml⟩ := hpow
-  rw [← hml, Nat.factorization_pow] at hp1
-  simp only [Finsupp.smul_apply, smul_eq_mul] at hp1
-  have := Nat.eq_one_of_mul_eq_one_right hp1
-  omega
+  rintro r I₁ I₂ ⟨p, _, hp⟩ ⟨m, l, hl, hm⟩
+  rw [← hm, Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul] at hp
+  exact (by omega : l ≠ 1) (Nat.eq_one_of_mul_eq_one_right hp)

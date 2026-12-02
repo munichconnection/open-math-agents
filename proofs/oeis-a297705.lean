@@ -74,45 +74,17 @@ private lemma a_eq_ballot_sum (n : ℕ) :
   rw [if_neg hk1]
   have hsub1 : k + 1 + 2 * j - 1 = k + 2 * j := by omega
   rw [hsub1]
-  have hrf_neg := rf_neg_eq (show k ≤ n by omega) (show j ≤ n - k by omega)
-  have hrf_n := rf_nat_add_one n j
-  have hrf_k := rf_nat_add_two k j
-  have hch_nk : (n.choose k : ℚ) * (k.factorial : ℚ) * ((n - k).factorial : ℚ) = (n.factorial : ℚ) := by
-    have := Nat.choose_mul_factorial_mul_factorial (show k ≤ n by omega)
-    exact_mod_cast this
-  have hch_nj : (((n + j).choose (k + 2 * j) : ℕ) : ℚ) * ((k + 2 * j).factorial : ℚ) * ((n - k - j).factorial : ℚ) =
-      ((n + j).factorial : ℚ) := by
-    have hle : k + 2 * j ≤ n + j := by omega
-    have hsub2 : n + j - (k + 2 * j) = n - k - j := by omega
-    have := Nat.choose_mul_factorial_mul_factorial hle
-    rw [hsub2] at this
-    exact_mod_cast this
-  have hfac_k1 : ((k + 1).factorial : ℚ) = ((k : ℚ) + 1) * (k.factorial : ℚ) := by
-    rw [Nat.factorial_succ]; push_cast; ring
-  have hpos_rf : rf ((k : ℚ) + 2) j ≠ 0 := by
-    intro h0
-    rw [h0, zero_mul] at hrf_k
-    have : (0 : ℚ) < ((k + 1 + j).factorial : ℚ) := by positivity
-    linarith
-  have hden1 : rf ((k : ℚ) + 2) j * (j.factorial : ℚ) ≠ 0 := mul_ne_zero hpos_rf (by positivity)
-  have hden2 : ((k + 1 + j).factorial : ℚ) * (j.factorial : ℚ) ≠ 0 := by positivity
-  have hpos_all : (k.factorial : ℚ) * ((n - k).factorial : ℚ) * (n.factorial : ℚ) *
-      ((n - k - j).factorial : ℚ) * ((k + 2 * j).factorial : ℚ) ≠ 0 := by positivity
-  -- Clear denominators via polynomial multiplication!
-  have h4 : (-4 : ℚ) ^ j = (-1 : ℚ) ^ j * (4 : ℚ) ^ j := by rw [← mul_pow]; ring
-  have hneg1 : (-1 : ℚ) ^ j * (-1 : ℚ) ^ j = 1 := by rw [← mul_pow]; norm_num
-  have h1 : (n.choose k : ℚ) = (n.factorial : ℚ) / ((k.factorial : ℚ) * ((n - k).factorial : ℚ)) := by
-    rw [eq_div_iff (by positivity)]; linarith
   have h2 : rf ((k : ℚ) - n) j = (-1 : ℚ) ^ j * ((n - k).factorial : ℚ) / ((n - k - j).factorial : ℚ) := by
-    rw [eq_div_iff (by positivity)]; exact hrf_neg
+    rw [eq_div_iff (by positivity)]; exact rf_neg_eq (by omega) (by omega)
   have h3 : rf ((n : ℚ) + 1) j = ((n + j).factorial : ℚ) / (n.factorial : ℚ) := by
-    rw [eq_div_iff (by positivity)]; exact hrf_n
+    rw [eq_div_iff (by positivity)]; exact rf_nat_add_one n j
   have h5 : rf ((k : ℚ) + 2) j = ((k + 1 + j).factorial : ℚ) / ((k + 1).factorial : ℚ) := by
-    rw [eq_div_iff (by positivity)]; exact hrf_k
-  have h6 : (((n + j).choose (k + 2 * j) : ℕ) : ℚ) =
-      ((n + j).factorial : ℚ) / (((k + 2 * j).factorial : ℚ) * ((n - k - j).factorial : ℚ)) := by
-    rw [eq_div_iff (by positivity)]; linarith
-  rw [h1, h2, h3, h5, h6, h4, hfac_k1]
+    rw [eq_div_iff (by positivity)]; exact rf_nat_add_two k j
+  rw [Nat.cast_choose ℚ (show k ≤ n by omega),
+    Nat.cast_choose ℚ (show k + 2 * j ≤ n + j by omega), h2, h3, h5,
+    show n + j - (k + 2 * j) = n - k - j by omega, Nat.factorial_succ k]
+  push_cast
+  rw [show (-4 : ℚ) ^ j = (-1 : ℚ) ^ j * 4 ^ j by rw [← mul_pow]; norm_num]
   have hnf1 : (k.factorial : ℚ) ≠ 0 := by positivity
   have hnf2 : ((n - k).factorial : ℚ) ≠ 0 := by positivity
   have hnf3 : (n.factorial : ℚ) ≠ 0 := by positivity
@@ -125,7 +97,6 @@ private lemma a_eq_ballot_sum (n : ℕ) :
   push_cast
   ring_nf
   rw [show (-1 : ℚ) ^ (j * 2) = 1 by rw [mul_comm, pow_mul]; norm_num]
-  ring
 
 /-!
 ## Part 2: Catalan series `C_s` and ballot power identity `coeff j (C_s ^ m) = catBallot m j`

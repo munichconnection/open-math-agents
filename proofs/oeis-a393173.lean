@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a393173
+import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.RingTheory.PowerSeries.Expand
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic
@@ -19,57 +21,12 @@ private lemma zmod2_ps_sub (f g : PowerSeries (ZMod 2)) : f - g = f + g := by
 
 private lemma coeff_sq_zmod2 (f : PowerSeries (ZMod 2)) (n : ℕ) :
     PowerSeries.coeff n (f ^ 2) = if Even n then PowerSeries.coeff (n / 2) f else 0 := by
-  rw [sq, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-    (fun i j => PowerSeries.coeff i f * PowerSeries.coeff j f)]
-  let t : ℕ → ZMod 2 := fun i => PowerSeries.coeff i f * PowerSeries.coeff (n - i) f
-  have hsym : ∀ i ≤ n, t (n - i) = t i := by
-    intro i hi; dsimp only [t]; rw [Nat.sub_sub_self hi, mul_comm]
-  let L := (Finset.range (n + 1)).filter (fun i => i < n - i)
-  let R := (Finset.range (n + 1)).filter (fun i => n - i < i)
-  let M := (Finset.range (n + 1)).filter (fun i => i = n - i)
-  have hpart : Finset.range (n + 1) = L ∪ (R ∪ M) := by
-    ext i; simp only [L, R, M, Finset.mem_union, Finset.mem_filter, Finset.mem_range]
-    constructor
-    · intro hi
-      rcases lt_trichotomy i (n - i) with h | h | h
-      · exact Or.inl ⟨hi, h⟩
-      · exact Or.inr (Or.inr ⟨hi, h⟩)
-      · exact Or.inr (Or.inl ⟨hi, h⟩)
-    · rintro (⟨hi, _⟩ | ⟨hi, _⟩ | ⟨hi, _⟩) <;> exact hi
-  have hd1 : Disjoint L (R ∪ M) := by
-    rw [Finset.disjoint_left]; intro i h1 h2
-    simp only [L, R, M, Finset.mem_union, Finset.mem_filter] at h1 h2; omega
-  have hd2 : Disjoint R M := by
-    rw [Finset.disjoint_left]; intro i h1 h2
-    simp only [R, M, Finset.mem_filter] at h1 h2; omega
-  have hLR : ∑ i ∈ L, t i = ∑ i ∈ R, t i := by
-    refine Finset.sum_bij (fun i _ => n - i) ?_ ?_ ?_ ?_
-    · intro i hi; simp only [L, R, Finset.mem_filter, Finset.mem_range] at hi ⊢; omega
-    · intro i1 h1 i2 h2 heq; simp only [L, Finset.mem_filter, Finset.mem_range] at h1 h2; omega
-    · intro j hj; simp only [L, R, Finset.mem_filter, Finset.mem_range] at hj ⊢
-      exact ⟨n - j, ⟨by omega, by omega⟩, by omega⟩
-    · intro i hi; simp only [L, Finset.mem_filter, Finset.mem_range] at hi
-      exact (hsym i (by omega)).symm
-  change ∑ i ∈ Finset.range (n + 1), t i = _
-  rw [hpart, Finset.sum_union hd1, Finset.sum_union hd2, hLR, ← add_assoc]
-  have hadd2 : ∀ x : ZMod 2, x + x = 0 := by decide
-  rw [hadd2, zero_add]
-  by_cases hev : Even n
-  · rw [if_pos hev]
-    have hM : M = {n / 2} := by
-      ext i; simp only [M, Finset.mem_filter, Finset.mem_range, Finset.mem_singleton]
-      rcases hev with ⟨m, rfl⟩; omega
-    rw [hM, Finset.sum_singleton]
-    dsimp only [t]
-    have hsub : n - n / 2 = n / 2 := by rcases hev with ⟨m, rfl⟩; omega
-    rw [hsub]
-    have hsq : ∀ x : ZMod 2, x * x = x := by decide
-    exact hsq _
-  · rw [if_neg hev]
-    have hM : M = ∅ := by
-      ext i; simp only [M, Finset.mem_filter, Finset.mem_range, Finset.notMem_empty, iff_false]
-      rintro ⟨_, heq⟩; exact hev ⟨i, by omega⟩
-    rw [hM, Finset.sum_empty]
+  have h : PowerSeries.expand 2 (by decide) f = f ^ 2 := by
+    simpa only [ZMod.frobenius_zmod, MvPowerSeries.map_id, RingHom.id_apply,
+      PowerSeries.expand] using
+      (MvPowerSeries.map_frobenius_expand (σ := Unit) (R := ZMod 2) 2 (by decide) (f := f))
+  rw [← h, PowerSeries.coeff_expand]
+  simp only [even_iff_two_dvd]
 
 private lemma odd_iff_zmod2_eq_one (z : ℤ) : Odd z ↔ (z : ZMod 2) = 1 := by
   constructor

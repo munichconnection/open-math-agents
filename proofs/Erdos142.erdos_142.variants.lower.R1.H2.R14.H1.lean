@@ -1,5 +1,7 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R14
 import Mathlib
+
+open Set.IsAPOfLengthFree
 /-!
 Erdős 142, step lower.R1.H2.R14.H1: the extremal density is almost decreasing,
 r_k(N) * M ≤ 2 * (r_k(M) * N) for M ≤ N and every k.
@@ -20,15 +22,15 @@ namespace E142Dens
 
 theorem card_le_maxCard {k N : ℕ} {S : Finset ℕ} (hS : S ⊆ Finset.Icc 1 N)
     (hfree : (S : Set ℕ).IsAPOfLengthFree k) :
-    S.card ≤ Set.IsAPOfLengthFree.maxCard k N := by
-  unfold Set.IsAPOfLengthFree.maxCard
+    S.card ≤ maxCard k N := by
+  unfold maxCard
   apply le_csSup
   · refine ⟨N, ?_⟩
     rintro _ ⟨U, hU, _, rfl⟩
     exact (Finset.card_mono hU).trans_eq (Nat.card_Icc 1 N)
   · exact ⟨S, hS, hfree, rfl⟩
 
-theorem maxCard_monotone (k : ℕ) : Monotone (Set.IsAPOfLengthFree.maxCard k) := by
+theorem maxCard_monotone (k : ℕ) : Monotone (maxCard k) := by
   intro M N hMN
   apply csSup_le'
   rintro _ ⟨S, hS, hfree, rfl⟩
@@ -49,15 +51,15 @@ theorem isAPOfLength_translate {t : Set ℕ} {k : ℕ} (ht : t.IsAPOfLength k) (
       exact ⟨a + i • d, ⟨i, hi, rfl⟩, by simp [Nat.add_assoc]⟩
 
 theorem maxCard_add_le (k M N : ℕ) :
-    Set.IsAPOfLengthFree.maxCard k (M + N) ≤
-      Set.IsAPOfLengthFree.maxCard k M + Set.IsAPOfLengthFree.maxCard k N := by
+    maxCard k (M + N) ≤
+      maxCard k M + maxCard k N := by
   classical
   apply csSup_le'
   rintro _ ⟨S, hS, hfree, rfl⟩
   let L := S.filter fun x ↦ x ≤ M
   let R := S.filter fun x ↦ ¬ x ≤ M
   let T := R.image fun x ↦ x - M
-  have hL : L.card ≤ Set.IsAPOfLengthFree.maxCard k M := by
+  have hL : L.card ≤ maxCard k M := by
     apply card_le_maxCard
     · intro x hx
       obtain ⟨hxS, hxM⟩ := Finset.mem_filter.mp hx
@@ -65,7 +67,7 @@ theorem maxCard_add_le (k M N : ℕ) :
     · intro t ht h
       apply hfree t _ h
       exact ht.trans (fun _ hx ↦ (Finset.mem_filter.mp hx).1)
-  have hT : T.card ≤ Set.IsAPOfLengthFree.maxCard k N := by
+  have hT : T.card ≤ maxCard k N := by
     apply card_le_maxCard
     · intro x hx
       obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx
@@ -91,7 +93,7 @@ theorem maxCard_add_le (k M N : ℕ) :
 
 /-- Subadditivity iterated: `r_k(q * M) ≤ q * r_k(M)`. -/
 lemma maxCard_mul_le (k M : ℕ) : ∀ q : ℕ, 1 ≤ q →
-    Set.IsAPOfLengthFree.maxCard k (q * M) ≤ q * Set.IsAPOfLengthFree.maxCard k M := by
+    maxCard k (q * M) ≤ q * maxCard k M := by
   intro q hq
   induction q, hq using Nat.le_induction with
   | base => simp
@@ -101,7 +103,7 @@ lemma maxCard_mul_le (k M : ℕ) : ∀ q : ℕ, 1 ≤ q →
 
 /-- The extremal density is almost decreasing. -/
 lemma density_almost_decreasing (k : ℕ) {M N : ℕ} (hMN : M ≤ N) :
-    Set.IsAPOfLengthFree.maxCard k N * M ≤ 2 * (Set.IsAPOfLengthFree.maxCard k M * N) := by
+    maxCard k N * M ≤ 2 * (maxCard k M * N) := by
   rcases Nat.eq_zero_or_pos M with rfl | hM
   · simp
   have hNq : N ≤ (N / M + 1) * M := by
@@ -113,11 +115,11 @@ lemma density_almost_decreasing (k : ℕ) {M N : ℕ} (hMN : M ≤ N) :
     rw [add_mul, one_mul]
     omega
   have h1 := (maxCard_monotone k hNq).trans (maxCard_mul_le k M (N / M + 1) (Nat.le_add_left 1 _))
-  calc Set.IsAPOfLengthFree.maxCard k N * M
-      ≤ ((N / M + 1) * Set.IsAPOfLengthFree.maxCard k M) * M := Nat.mul_le_mul_right _ h1
-    _ = Set.IsAPOfLengthFree.maxCard k M * ((N / M + 1) * M) := by ring
-    _ ≤ Set.IsAPOfLengthFree.maxCard k M * (2 * N) := Nat.mul_le_mul_left _ hqM
-    _ = 2 * (Set.IsAPOfLengthFree.maxCard k M * N) := by ring
+  calc maxCard k N * M
+      ≤ ((N / M + 1) * maxCard k M) * M := Nat.mul_le_mul_right _ h1
+    _ = maxCard k M * ((N / M + 1) * M) := by ring
+    _ ≤ maxCard k M * (2 * N) := Nat.mul_le_mul_left _ hqM
+    _ = 2 * (maxCard k M * N) := by ring
 
 end E142Dens
 

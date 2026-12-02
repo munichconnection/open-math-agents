@@ -23,5 +23,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a265735.main := by
   have := Real.pi_gt_three
   have : (q.den : ℝ) < q.num := by nlinarith [(div_le_one (by linarith)).2 hd]
   have : (q.den : ℤ) < q.num := by exact_mod_cast this
-  simp only [Set.mem_prod, Set.mem_Icc, Set.mem_Iic]
-  omega
+  grind

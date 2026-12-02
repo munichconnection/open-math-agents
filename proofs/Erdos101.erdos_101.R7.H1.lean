@@ -1,13 +1,13 @@
 import OMAReductions.R_Erdos101_erdos_101_R7
+import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 -- uses note #217837
 -- uses note #217839
 -- uses note #217841
 -- uses note #217842
 
-/-! Affine normalization for the four-pencil reduction in PR 44153.
-The prerequisite reduction merged at fca8876eedd4338969bc3f98f5941037d99d97b5.
-Revalidated against upstream 9fe3e66910717242f2a438b8966fffaf7b06a049 with the official checker:
-accepted, with only propext, Classical.choice, and Quot.sound. -/
+/-! Affine normalization for the four-pencil reduction.
+The counting and incidence arguments are from the merged proof. Translating one endpoint
+to zero and reflecting its chord onto the vertical axis gives the normalization. -/
 
 namespace Erdos101.FourPencils
 
@@ -94,52 +94,22 @@ private theorem map_injective (e : ℝ² ≃ᵃ[ℝ] ℝ²) :
     (s:=L),← AffineSubspace.mem_map_iff_mem_of_injective (f:=e.toAffineMap) e.injective
     (s:=M),eq]
 
-/-- A rotation with a nonzero scale, followed by translation of the origin
-in the domain, puts the line through two distinct points on the vertical axis. -/
-private theorem normalize_chord (a b : ℝ²) (ne : a≠b) :
-    ∃ e : ℝ² ≃ᵃ[ℝ] ℝ², e a 0=0 ∧ e b 0=0 := by
-  let u : ℝ := b 0-a 0
-  let v : ℝ := b 1-a 1
-  have hn : u≠0 ∨ v≠0 := by
-    by_contra! h
-    exact ne (r2_ext (by dsimp [u] at h; linarith [h.1]) (by dsimp [v] at h; linarith [h.2]))
-  let f : ℝ² →ₗ[ℝ] ℝ² :=
-    { toFun := fun z => WithLp.toLp 2 ![u*z 1-v*z 0,u*z 0+v*z 1]
-      map_add' := by
-        intro x y
-        apply r2_ext
-        · change u*(x 1+y 1)-v*(x 0+y 0)=(u*x 1-v*x 0)+(u*y 1-v*y 0)
-          ring
-        · change u*(x 0+y 0)+v*(x 1+y 1)=(u*x 0+v*x 1)+(u*y 0+v*y 1)
-          ring
-      map_smul' := by
-        intro r x
-        apply r2_ext
-        · change u*(r*x 1)-v*(r*x 0)=r*(u*x 1-v*x 0)
-          ring
-        · change u*(r*x 0)+v*(r*x 1)=r*(u*x 0+v*x 1)
-          ring }
-  have pos : 0 < u^2+v^2 := by
-    rcases hn with h|h
-    · exact add_pos_of_pos_of_nonneg (sq_pos_of_ne_zero h) (sq_nonneg v)
-    · exact add_pos_of_nonneg_of_pos (sq_nonneg u) (sq_pos_of_ne_zero h)
-  have fi : Function.Injective f := by
-    intro x y h
-    have h0 : u*x 1-v*x 0=u*y 1-v*y 0 := congrArg (fun z : ℝ² => z 0) h
-    have h1 : u*x 0+v*x 1=u*y 0+v*y 1 := congrArg (fun z : ℝ² => z 1) h
-    apply r2_ext
-    · apply mul_left_cancel₀ pos.ne'
-      linear_combination u*h1-v*h0
-    · apply mul_left_cancel₀ pos.ne'
-      linear_combination u*h0+v*h1
-  let E := LinearEquiv.ofInjectiveEndo f fi
-  let e := (AffineEquiv.constVAdd ℝ ℝ² (-a)).trans E.toAffineEquiv
-  have formula (z : ℝ²) : e z 0 = u*(z 1-a 1)-v*(z 0-a 0) := by
-    change E (-a+z) 0 = _
-    rw [LinearEquiv.coe_ofInjectiveEndo]
-    change u*(-a 1+z 1)-v*(-a 0+z 0)=_
-    ring
-  exact ⟨e,by simp [formula],by simp [formula,u,v]; ring⟩
+/-- Translate the first endpoint to zero. A reflection sends the chord vector to a
+vertical vector of the same norm. -/
+private theorem normalize_chord (a b : ℝ²) :
+    ∃ e : ℝ² ≃ᵃ[ℝ] ℝ², e a 0 = 0 ∧ e b 0 = 0 := by
+  let v := b - a
+  let w : ℝ² := EuclideanSpace.single (1 : Fin 2) ‖v‖
+  let R := (Submodule.span ℝ {v - w}).orthogonal.reflection
+  have hw : ‖v‖ = ‖w‖ := by simp [w]
+  have hr : R v = w := Submodule.reflection_sub hw
+  refine ⟨(AffineEquiv.constVAdd ℝ ℝ² (-a)).trans R.toLinearEquiv.toAffineEquiv, ?_, ?_⟩
+  · change R (-a + a) 0 = 0
+    simp
+  · change R (-a + b) 0 = 0
+    have eq : -a + b = v := (add_comm _ _).trans (sub_eq_add_neg b a).symm
+    rw [eq, hr]
+    exact single_one_apply_zero _
 
 private theorem affine_four_count (e : ℝ² ≃ᵃ[ℝ] ℝ²) (S : Finset ℝ²) :
     (linesWithPointsFor 4 (S:Set ℝ²)).ncard ≤
@@ -171,7 +141,7 @@ theorem affine_normalization : OMA.R_Erdos101_erdos_101_R7.H1 := by
   have aS (k : Fin 4) : a k∈S := (Finset.mem_filter.mp (f k).property).1
   have aL (k : Fin 4) : a k∈L := (Finset.mem_filter.mp (f k).property).2
   have hne : a 0≠a 1 := aInj.ne (by decide)
-  obtain ⟨e,e0,e1⟩ := normalize_chord (a 0) (a 1) hne
+  obtain ⟨e,e0,e1⟩ := normalize_chord (a 0) (a 1)
   let m (k : Fin 4) := (e (a k)) 1
   have Ax0 (k : Fin 4) (h : e (a k) 0=0) :
       e (a k) = EuclideanSpace.single 1 (m k) :=

@@ -15,7 +15,7 @@ open scoped BigOperators Classical Polynomial
 noncomputable def towerEquiv : MvPolynomial (Fin 2) ℝ ≃ₐ[ℝ] Polynomial (Polynomial ℝ) :=
   (finSuccEquiv ℝ 1).trans (Polynomial.mapAlgEquiv (uniqueAlgEquiv ℝ (Fin 1)))
 
-lemma tower_eval (Q : MvPolynomial (Fin 2) ℝ) (x y : ℝ) :
+lemma q23 (Q : MvPolynomial (Fin 2) ℝ) (x y : ℝ) :
     ((towerEquiv Q).map (Polynomial.evalRingHom x)).eval y = eval (![y, x] : Fin 2 → ℝ) Q := by
   let lhs := (Polynomial.evalRingHom y).comp
     ((Polynomial.mapRingHom (Polynomial.evalRingHom x)).comp towerEquiv.toRingHom)
@@ -48,7 +48,7 @@ lemma tower_eval (Q : MvPolynomial (Fin 2) ℝ) (x y : ℝ) :
       rw [h]
       simp
 
-lemma weighted_tower_bounds (Q : MvPolynomial (Fin 2) ℝ) :
+lemma q11 (Q : MvPolynomial (Fin 2) ℝ) :
     (towerEquiv Q).natDegree ≤ Q.totalDegree ∧
       ∀ j, (towerEquiv Q).coeff j ≠ 0 →
         ((towerEquiv Q).coeff j).natDegree + j ≤ Q.totalDegree := by
@@ -80,7 +80,7 @@ lemma weighted_tower_bounds (Q : MvPolynomial (Fin 2) ℝ) :
     omega
   omega
 
-lemma weighted_resultant_bound (f g : Polynomial (Polynomial ℝ)) (d₁ d₂ : ℕ)
+lemma q6 (f g : Polynomial (Polynomial ℝ)) (d₁ d₂ : ℕ)
     (hf_deg : f.natDegree ≤ d₁) (hg_deg : g.natDegree ≤ d₂)
     (hf : ∀ i, f.coeff i ≠ 0 → (f.coeff i).natDegree + i ≤ d₁)
     (hg : ∀ i, g.coeff i ≠ 0 → (g.coeff i).natDegree + i ≤ d₂) :
@@ -149,7 +149,7 @@ lemma weighted_resultant_bound (f g : Polynomial (Polynomial ℝ)) (d₁ d₂ : 
       nlinarith
     omega
 
-lemma totalDegree_aeval_le_of_le_one (u : Fin 2 → MvPolynomial (Fin 2) ℝ)
+lemma q3 (u : Fin 2 → MvPolynomial (Fin 2) ℝ)
     (hu : ∀ i, (u i).totalDegree ≤ 1) (F : MvPolynomial (Fin 2) ℝ) :
     (aeval u F).totalDegree ≤ F.totalDegree := by
   have hsum : ∀ (s : Finset (Fin 2 →₀ ℕ)) (g : (Fin 2 →₀ ℕ) → MvPolynomial (Fin 2) ℝ),
@@ -186,7 +186,7 @@ lemma totalDegree_aeval_le_of_le_one (u : Fin 2 → MvPolynomial (Fin 2) ℝ)
     rw [algebraMap_eq, totalDegree_C, zero_add]
     exact hprod.trans hmdeg)
 
-lemma totalDegree_zero_of_isUnit_field {K : Type*} [Field K] {F : MvPolynomial (Fin 2) K}
+lemma q0 {K : Type*} [Field K] {F : MvPolynomial (Fin 2) K}
     (hu : IsUnit F) : F.totalDegree = 0 := by
   obtain ⟨Q, hFQ⟩ := hu.exists_right_inv
   have hFne : F ≠ 0 := hu.ne_zero
@@ -195,7 +195,7 @@ lemma totalDegree_zero_of_isUnit_field {K : Type*} [Field K] {F : MvPolynomial (
   rw [hFQ, MvPolynomial.totalDegree_one] at hmul
   omega
 
-lemma isUnit_of_totalDegree_zero_field {K : Type*} [Field K] {F : MvPolynomial (Fin 2) K}
+lemma q1 {K : Type*} [Field K] {F : MvPolynomial (Fin 2) K}
     (hF : F ≠ 0) (hdeg : F.totalDegree = 0) : IsUnit F := by
   have hFC : F = MvPolynomial.C (MvPolynomial.coeff 0 F) :=
     MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp hdeg
@@ -203,17 +203,17 @@ lemma isUnit_of_totalDegree_zero_field {K : Type*} [Field K] {F : MvPolynomial (
   rw [hFC]
   exact (isUnit_iff_ne_zero.mpr hc).map MvPolynomial.C
 
-lemma pos_totalDegree_of_irreducible {F : MvPolynomial (Fin 2) ℝ} (hF : Irreducible F) :
+lemma q4 {F : MvPolynomial (Fin 2) ℝ} (hF : Irreducible F) :
     1 ≤ F.totalDegree := by
   by_contra h0
-  exact hF.not_isUnit (isUnit_of_totalDegree_zero_field hF.ne_zero (by omega))
+  exact hF.not_isUnit (q1 hF.ne_zero (by omega))
 
-lemma sharp_projection {F Q : MvPolynomial (Fin 2) ℝ}
+lemma q18 {F Q : MvPolynomial (Fin 2) ℝ}
     (hf : Irreducible F) (hq : Irreducible Q) (hn : ¬ F ∣ Q) :
     ∃ H : Polynomial ℝ, H ≠ 0 ∧ H.natDegree ≤ F.totalDegree * Q.totalDegree ∧
       ∀ x y : ℝ, eval ![y, x] F = 0 → eval ![y, x] Q = 0 → H.eval x = 0 := by
-  have hd₁_pos : 1 ≤ F.totalDegree := pos_totalDegree_of_irreducible hf
-  have hd₂_pos : 1 ≤ Q.totalDegree := pos_totalDegree_of_irreducible hq
+  have hd₁_pos : 1 ≤ F.totalDegree := q4 hf
+  have hd₂_pos : 1 ≤ Q.totalDegree := q4 hq
   let f := towerEquiv F
   let g := towerEquiv Q
   have hi : Irreducible f := (MulEquiv.irreducible_iff towerEquiv.toMulEquiv).mpr hf
@@ -222,12 +222,12 @@ lemma sharp_projection {F Q : MvPolynomial (Fin 2) ℝ}
   · have he := Polynomial.eq_C_of_natDegree_eq_zero hzf
     have h0 : f.coeff 0 ≠ 0 := fun h => hi.ne_zero (by simpa [h] using he)
     have hb0 : (f.coeff 0).natDegree ≤ F.totalDegree := by
-      simpa using (weighted_tower_bounds F).2 0 h0
+      simpa using (q11 F).2 0 h0
     have hmul : F.totalDegree ≤ F.totalDegree * Q.totalDegree :=
       by simpa using Nat.mul_le_mul_left F.totalDegree hd₂_pos
     refine ⟨f.coeff 0, h0, hb0.trans hmul, ?_⟩
     intro x y hx _
-    rw [← tower_eval] at hx
+    rw [← q23] at hx
     change (f.map (Polynomial.evalRingHom x)).eval y = 0 at hx
     rw [he] at hx
     simpa using hx
@@ -235,12 +235,12 @@ lemma sharp_projection {F Q : MvPolynomial (Fin 2) ℝ}
   · have he := Polynomial.eq_C_of_natDegree_eq_zero hzg
     have h0 : g.coeff 0 ≠ 0 := fun h => hqi.ne_zero (by simpa [h] using he)
     have hb0 : (g.coeff 0).natDegree ≤ Q.totalDegree := by
-      simpa using (weighted_tower_bounds Q).2 0 h0
+      simpa using (q11 Q).2 0 h0
     have hmul : Q.totalDegree ≤ F.totalDegree * Q.totalDegree :=
       by simpa using Nat.mul_le_mul_right Q.totalDegree hd₁_pos
     refine ⟨g.coeff 0, h0, hb0.trans hmul, ?_⟩
     intro x y _ hy
-    rw [← tower_eval] at hy
+    rw [← q23] at hy
     change (g.map (Polynomial.evalRingHom x)).eval y = 0 at hy
     rw [he] at hy
     simpa using hy
@@ -261,38 +261,38 @@ lemma sharp_projection {F Q : MvPolynomial (Fin 2) ℝ}
     rw [Polynomial.natDegree_map_eq_of_injective inj, Polynomial.natDegree_map_eq_of_injective inj,
       Polynomial.resultant_map_map]
     exact (congrArg ι h).trans (map_zero ι)
-  have hdeg := weighted_resultant_bound f g F.totalDegree Q.totalDegree
-    (weighted_tower_bounds F).1 (weighted_tower_bounds Q).1
-    (weighted_tower_bounds F).2 (weighted_tower_bounds Q).2
+  have hdeg := q6 f g F.totalDegree Q.totalDegree
+    (q11 F).1 (q11 Q).1
+    (q11 F).2 (q11 Q).2
   refine ⟨f.resultant g, hR, hdeg, ?_⟩
   obtain ⟨u, v, _, _, huv⟩ :=
     Polynomial.exists_mul_add_mul_eq_C_resultant f g le_rfl le_rfl (Or.inl hzf)
   intro x y hx hy
-  rw [← tower_eval] at hx hy
+  rw [← q23] at hx hy
   change (f.map (Polynomial.evalRingHom x)).eval y = 0 at hx
   change (g.map (Polynomial.evalRingHom x)).eval y = 0 at hy
   have h := congrArg (fun W : Polynomial (Polynomial ℝ) => (W.map (Polynomial.evalRingHom x)).eval y) huv
   simpa [hx, hy] using h.symm
 
-noncomputable def shearPhi (c : ℝ) : MvPolynomial (Fin 2) ℝ →ₐ[ℝ] MvPolynomial (Fin 2) ℝ :=
+noncomputable def q25 (c : ℝ) : MvPolynomial (Fin 2) ℝ →ₐ[ℝ] MvPolynomial (Fin 2) ℝ :=
   aeval ![X 1 - C c * X 0, X 0]
 
-noncomputable def shearPsi (c : ℝ) : MvPolynomial (Fin 2) ℝ →ₐ[ℝ] MvPolynomial (Fin 2) ℝ :=
+noncomputable def q26 (c : ℝ) : MvPolynomial (Fin 2) ℝ →ₐ[ℝ] MvPolynomial (Fin 2) ℝ :=
   aeval ![X 1, X 0 + C c * X 1]
 
-noncomputable def shearEquiv (c : ℝ) : MvPolynomial (Fin 2) ℝ ≃ₐ[ℝ] MvPolynomial (Fin 2) ℝ :=
-  AlgEquiv.ofAlgHom (shearPhi c) (shearPsi c)
+noncomputable def q24 (c : ℝ) : MvPolynomial (Fin 2) ℝ ≃ₐ[ℝ] MvPolynomial (Fin 2) ℝ :=
+  AlgEquiv.ofAlgHom (q25 c) (q26 c)
     (by
       apply MvPolynomial.algHom_ext
       intro i
-      fin_cases i <;> simp [shearPhi, shearPsi])
+      fin_cases i <;> simp [q25, q26])
     (by
       apply MvPolynomial.algHom_ext
       intro i
-      fin_cases i <;> simp [shearPhi, shearPsi])
+      fin_cases i <;> simp [q25, q26])
 
-lemma shearEquiv_totalDegree (c : ℝ) (F : MvPolynomial (Fin 2) ℝ) :
-    (shearEquiv c F).totalDegree = F.totalDegree := by
+lemma q9 (c : ℝ) (F : MvPolynomial (Fin 2) ℝ) :
+    (q24 c F).totalDegree = F.totalDegree := by
   have hu : ∀ i : Fin 2, (![X 1 - C c * X 0, X 0] i : MvPolynomial (Fin 2) ℝ).totalDegree ≤ 1 := by
     intro i
     fin_cases i
@@ -308,22 +308,22 @@ lemma shearEquiv_totalDegree (c : ℝ) (F : MvPolynomial (Fin 2) ℝ) :
       refine (totalDegree_add _ _).trans (max_le (by simp [totalDegree_X]) ?_)
       exact (totalDegree_mul _ _).trans (by simp [totalDegree_X])
   apply le_antisymm
-  · exact totalDegree_aeval_le_of_le_one _ hu F
-  · conv_lhs => rw [← (shearEquiv c).symm_apply_apply F]
-    exact totalDegree_aeval_le_of_le_one _ hv (shearEquiv c F)
+  · exact q3 _ hu F
+  · conv_lhs => rw [← (q24 c).symm_apply_apply F]
+    exact q3 _ hv (q24 c F)
 
-lemma shearEquiv_eval (c : ℝ) (Q : MvPolynomial (Fin 2) ℝ) (p : ℝ²) :
-    eval (![p 1, p 0 + c * p 1] : Fin 2 → ℝ) (shearEquiv c Q) = eval (fun i => p i) Q := by
-  change ((eval (![p 1, p 0 + c * p 1] : Fin 2 → ℝ)).comp (shearPhi c).toRingHom) Q =
+lemma q19 (c : ℝ) (Q : MvPolynomial (Fin 2) ℝ) (p : ℝ²) :
+    eval (![p 1, p 0 + c * p 1] : Fin 2 → ℝ) (q24 c Q) = eval (fun i => p i) Q := by
+  change ((eval (![p 1, p 0 + c * p 1] : Fin 2 → ℝ)).comp (q25 c).toRingHom) Q =
     eval (fun i => p i) Q
   congr 1
   apply MvPolynomial.ringHom_ext
   · intro r
-    simp [shearPhi]
+    simp [q25]
   · intro i
-    fin_cases i <;> simp [shearPhi]
+    fin_cases i <;> simp [q25]
 
-lemma bezout_irreducible {F Q : MvPolynomial (Fin 2) ℝ}
+lemma q16 {F Q : MvPolynomial (Fin 2) ℝ}
     (hf : Irreducible F) (hq : Irreducible Q) (hn : ¬ F ∣ Q) (T : Finset ℝ²)
     (hT : ∀ p ∈ T, eval (fun i => p i) F = 0 ∧ eval (fun i => p i) Q = 0) :
     T.card ≤ F.totalDegree * Q.totalDegree := by
@@ -351,21 +351,21 @@ lemma bezout_irreducible {F Q : MvPolynomial (Fin 2) ℝ}
         rw [eq_div_iff hsub]
         linarith
       exact hc (hceq ▸ Finset.mem_image_of_mem _ hmem)
-  let F' := shearEquiv c F
-  let Q' := shearEquiv c Q
-  have hf' : Irreducible F' := (MulEquiv.irreducible_iff (shearEquiv c).toMulEquiv).mpr hf
-  have hq' : Irreducible Q' := (MulEquiv.irreducible_iff (shearEquiv c).toMulEquiv).mpr hq
+  let F' := q24 c F
+  let Q' := q24 c Q
+  have hf' : Irreducible F' := (MulEquiv.irreducible_iff (q24 c).toMulEquiv).mpr hf
+  have hq' : Irreducible Q' := (MulEquiv.irreducible_iff (q24 c).toMulEquiv).mpr hq
   have hn' : ¬ F' ∣ Q' := by
     rintro ⟨R, hR⟩
-    exact hn ⟨(shearEquiv c).symm R, (shearEquiv c).injective (by simpa [map_mul] using hR)⟩
-  obtain ⟨H, hHne, hHdeg, hHzero⟩ := sharp_projection hf' hq' hn'
+    exact hn ⟨(q24 c).symm R, (q24 c).injective (by simpa [map_mul] using hR)⟩
+  obtain ⟨H, hHne, hHdeg, hHzero⟩ := q18 hf' hq' hn'
   have hmaps : Set.MapsTo xc (T : Set ℝ²) (H.roots.toFinset : Set ℝ) := by
     intro p hp
     rw [Finset.mem_coe, Multiset.mem_toFinset, Polynomial.mem_roots hHne]
     apply hHzero (xc p) (p 1)
-    · rw [shearEquiv_eval]
+    · rw [q19]
       exact (hT p hp).1
-    · rw [shearEquiv_eval]
+    · rw [q19]
       exact (hT p hp).2
   calc
     T.card ≤ H.roots.toFinset.card := Finset.card_le_card_of_injOn xc hmaps hxc_inj
@@ -373,9 +373,9 @@ lemma bezout_irreducible {F Q : MvPolynomial (Fin 2) ℝ}
     _ ≤ H.natDegree := Polynomial.card_roots' H
     _ ≤ F'.totalDegree * Q'.totalDegree := hHdeg
     _ = F.totalDegree * Q.totalDegree := by
-        rw [shearEquiv_totalDegree, shearEquiv_totalDegree]
+        rw [q9, q9]
 
-lemma sum_toFinset_le_list_sum {α : Type*} [DecidableEq α] (L : List α) (w : α → ℕ) :
+lemma q7 {α : Type*} [DecidableEq α] (L : List α) (w : α → ℕ) :
     (∑ x ∈ L.toFinset, w x) ≤ (L.map w).sum := by
   induction L with
   | nil => simp
@@ -387,7 +387,7 @@ lemma sum_toFinset_le_list_sum {α : Type*} [DecidableEq α] (L : List α) (w : 
     · rw [Finset.sum_insert ha]
       omega
 
-lemma irred_factor_list :
+lemma q17 :
     ∀ k : ℕ, ∀ U : MvPolynomial (Fin 2) ℝ, U ≠ 0 → U.totalDegree = k →
       ∃ C : Finset (MvPolynomial (Fin 2) ℝ),
         (∑ F ∈ C, F.totalDegree) ≤ k ∧
@@ -407,7 +407,7 @@ lemma irred_factor_list :
       · subst hk0
         refine ⟨[], by simp, by simp, ?_⟩
         intro p hp
-        have hu := isUnit_of_totalDegree_zero_field hU hdeg
+        have hu := q1 hU hdeg
         obtain ⟨W, hUW⟩ := hu.exists_right_inv
         have h1 := congrArg (eval (fun i => p i)) hUW
         rw [map_mul, map_one, hp, zero_mul] at h1
@@ -418,7 +418,7 @@ lemma irred_factor_list :
           simp only [List.mem_singleton] at hF
           subst hF
           exact ⟨hirr, dvd_rfl⟩
-        · have hnu : ¬ IsUnit U := fun hu => hk0 (hdeg.symm.trans (totalDegree_zero_of_isUnit_field hu))
+        · have hnu : ¬ IsUnit U := fun hu => hk0 (hdeg.symm.trans (q0 hu))
           rw [irreducible_iff] at hirr
           push Not at hirr
           obtain ⟨A, B, hAB, hAu, hBu⟩ := hirr hnu
@@ -426,10 +426,10 @@ lemma irred_factor_list :
           have hBne : B ≠ 0 := fun h0 => hU (by rw [hAB, h0, mul_zero])
           have hApos : 1 ≤ A.totalDegree := by
             by_contra h0
-            exact hAu (isUnit_of_totalDegree_zero_field hAne (by omega))
+            exact hAu (q1 hAne (by omega))
           have hBpos : 1 ≤ B.totalDegree := by
             by_contra h0
-            exact hBu (isUnit_of_totalDegree_zero_field hBne (by omega))
+            exact hBu (q1 hBne (by omega))
           have hsum : A.totalDegree + B.totalDegree = k := by
             rw [← hdeg, hAB]
             exact (MvPolynomial.totalDegree_mul_of_isDomain hAne hBne).symm
@@ -452,21 +452,21 @@ lemma irred_factor_list :
               exact ⟨F, List.mem_append_right LA hF, hFp⟩
   intro k U hU hdeg
   obtain ⟨L, hsum, hprop, hcov⟩ := hlist k U hU hdeg
-  refine ⟨L.toFinset, (sum_toFinset_le_list_sum L MvPolynomial.totalDegree).trans hsum.le, ?_, ?_⟩
+  refine ⟨L.toFinset, (q7 L MvPolynomial.totalDegree).trans hsum.le, ?_, ?_⟩
   · intro F hF
     exact hprop F (List.mem_toFinset.mp hF)
   · intro p hp
     obtain ⟨F, hF, hFp⟩ := hcov p hp
     exact ⟨F, List.mem_toFinset.mpr hF, hFp⟩
 
-lemma bezout_coprime {U V : MvPolynomial (Fin 2) ℝ} {k : ℕ}
+lemma q20 {U V : MvPolynomial (Fin 2) ℝ} {k : ℕ}
     (hU : U ≠ 0) (hV : V ≠ 0) (hUd : U.totalDegree ≤ k) (hVd : V.totalDegree ≤ k)
     (hcop : ¬ ∃ H : MvPolynomial (Fin 2) ℝ, Irreducible H ∧ H ∣ U ∧ H ∣ V)
     (T : Finset ℝ²)
     (hT : ∀ p ∈ T, eval (fun i => p i) U = 0 ∧ eval (fun i => p i) V = 0) :
     T.card ≤ k ^ 2 := by
-  obtain ⟨CU, hCUsum, hCUprop, hCUcov⟩ := irred_factor_list U.totalDegree U hU rfl
-  obtain ⟨CV, hCVsum, hCVprop, hCVcov⟩ := irred_factor_list V.totalDegree V hV rfl
+  obtain ⟨CU, hCUsum, hCUprop, hCUcov⟩ := q17 U.totalDegree U hU rfl
+  obtain ⟨CV, hCVsum, hCVprop, hCVcov⟩ := q17 V.totalDegree V hV rfl
   let cell : MvPolynomial (Fin 2) ℝ → MvPolynomial (Fin 2) ℝ → Finset ℝ² := fun F Q =>
     T.filter (fun p => eval (fun i => p i) F = 0 ∧ eval (fun i => p i) Q = 0)
   have hsub : T ⊆ CU.biUnion (fun F => CV.biUnion (fun Q => cell F Q)) := by
@@ -482,7 +482,7 @@ lemma bezout_coprime {U V : MvPolynomial (Fin 2) ℝ} {k : ℕ}
     have hndvd : ¬ F ∣ Q := by
       intro hdvd
       exact hcop ⟨F, hf, (hCUprop F hF).2, dvd_trans hdvd (hCVprop Q hQ).2⟩
-    exact bezout_irreducible hf hq hndvd (cell F Q) (fun p hp => (Finset.mem_filter.mp hp).2)
+    exact q16 hf hq hndvd (cell F Q) (fun p hp => (Finset.mem_filter.mp hp).2)
   calc
     T.card ≤ (CU.biUnion (fun F => CV.biUnion (fun Q => cell F Q))).card :=
         Finset.card_le_card hsub
@@ -497,15 +497,15 @@ lemma bezout_coprime {U V : MvPolynomial (Fin 2) ℝ} {k : ℕ}
     _ ≤ k * k := Nat.mul_le_mul hUd hVd
     _ = k ^ 2 := ( sq k ).symm
 
-noncomputable def rePoly (P : MvPolynomial (Fin 2) ℂ) : MvPolynomial (Fin 2) ℝ :=
+noncomputable def q27 (P : MvPolynomial (Fin 2) ℂ) : MvPolynomial (Fin 2) ℝ :=
   ∑ m ∈ P.support, monomial m (coeff m P).re
 
-noncomputable def imPoly (P : MvPolynomial (Fin 2) ℂ) : MvPolynomial (Fin 2) ℝ :=
+noncomputable def q28 (P : MvPolynomial (Fin 2) ℂ) : MvPolynomial (Fin 2) ℝ :=
   ∑ m ∈ P.support, monomial m (coeff m P).im
 
-lemma coeff_rePoly (P : MvPolynomial (Fin 2) ℂ) (m : Fin 2 →₀ ℕ) :
-    coeff m (rePoly P) = (coeff m P).re := by
-  rw [rePoly, coeff_sum]
+lemma q21 (P : MvPolynomial (Fin 2) ℂ) (m : Fin 2 →₀ ℕ) :
+    coeff m (q27 P) = (coeff m P).re := by
+  rw [q27, coeff_sum]
   by_cases hm : m ∈ P.support
   · rw [Finset.sum_eq_single m]
     · simp
@@ -519,9 +519,9 @@ lemma coeff_rePoly (P : MvPolynomial (Fin 2) ℂ) (m : Fin 2 →₀ ℕ) :
       have hbm : b ≠ m := fun e => hm (e ▸ hb)
       rw [coeff_monomial, if_neg hbm]
 
-lemma coeff_imPoly (P : MvPolynomial (Fin 2) ℂ) (m : Fin 2 →₀ ℕ) :
-    coeff m (imPoly P) = (coeff m P).im := by
-  rw [imPoly, coeff_sum]
+lemma q22 (P : MvPolynomial (Fin 2) ℂ) (m : Fin 2 →₀ ℕ) :
+    coeff m (q28 P) = (coeff m P).im := by
+  rw [q28, coeff_sum]
   by_cases hm : m ∈ P.support
   · rw [Finset.sum_eq_single m]
     · simp
@@ -535,45 +535,45 @@ lemma coeff_imPoly (P : MvPolynomial (Fin 2) ℂ) (m : Fin 2 →₀ ℕ) :
       have hbm : b ≠ m := fun e => hm (e ▸ hb)
       rw [coeff_monomial, if_neg hbm]
 
-lemma totalDegree_rePoly_le (P : MvPolynomial (Fin 2) ℂ) :
-    (rePoly P).totalDegree ≤ P.totalDegree := by
+lemma q12 (P : MvPolynomial (Fin 2) ℂ) :
+    (q27 P).totalDegree ≤ P.totalDegree := by
   apply Finset.sup_mono
   intro m hm
-  rw [mem_support_iff, coeff_rePoly] at hm
+  rw [mem_support_iff, q21] at hm
   exact mem_support_iff.mpr fun h0 => hm (by simp [h0])
 
-lemma totalDegree_imPoly_le (P : MvPolynomial (Fin 2) ℂ) :
-    (imPoly P).totalDegree ≤ P.totalDegree := by
+lemma q13 (P : MvPolynomial (Fin 2) ℂ) :
+    (q28 P).totalDegree ≤ P.totalDegree := by
   apply Finset.sup_mono
   intro m hm
-  rw [mem_support_iff, coeff_imPoly] at hm
+  rw [mem_support_iff, q22] at hm
   exact mem_support_iff.mpr fun h0 => hm (by simp [h0])
 
-lemma decomp_complex_poly (P : MvPolynomial (Fin 2) ℂ) :
-    P = (rePoly P).map (algebraMap ℝ ℂ) + C Complex.I * (imPoly P).map (algebraMap ℝ ℂ) := by
+lemma q15 (P : MvPolynomial (Fin 2) ℂ) :
+    P = (q27 P).map (algebraMap ℝ ℂ) + C Complex.I * (q28 P).map (algebraMap ℝ ℂ) := by
   ext m
-  rw [coeff_add, coeff_C_mul, coeff_map, coeff_map, coeff_rePoly, coeff_imPoly]
+  rw [coeff_add, coeff_C_mul, coeff_map, coeff_map, q21, q22]
   change coeff m P = ((coeff m P).re : ℂ) + Complex.I * ((coeff m P).im : ℂ)
   apply Complex.ext <;> simp
 
-lemma eval_map_real_to_complex (Q : MvPolynomial (Fin 2) ℝ) (p : ℝ²) :
+lemma q8 (Q : MvPolynomial (Fin 2) ℝ) (p : ℝ²) :
     eval (fun i => (p i : ℂ)) (Q.map (algebraMap ℝ ℂ)) = (eval (fun i => p i) Q : ℂ) := by
   induction Q using MvPolynomial.induction_on with
   | C r => simp
   | add f g hf hg => simp [hf, hg]
   | mul_X f i hf => simp [hf]
 
-lemma eval_re_im_zero_of_eval_zero (P : MvPolynomial (Fin 2) ℂ) (p : ℝ²)
+lemma q5 (P : MvPolynomial (Fin 2) ℂ) (p : ℝ²)
     (hp : eval (fun i => (p i : ℂ)) P = 0) :
-    eval (fun i => p i) (rePoly P) = 0 ∧ eval (fun i => p i) (imPoly P) = 0 := by
-  conv_lhs at hp => rw [decomp_complex_poly P]
-  rw [map_add, map_mul, eval_C, eval_map_real_to_complex, eval_map_real_to_complex] at hp
+    eval (fun i => p i) (q27 P) = 0 ∧ eval (fun i => p i) (q28 P) = 0 := by
+  conv_lhs at hp => rw [q15 P]
+  rw [map_add, map_mul, eval_C, q8, q8] at hp
   have hre := congrArg Complex.re hp
   have him := congrArg Complex.im hp
   simp at hre him
   exact ⟨hre, him⟩
 
-lemma totalDegree_map_real_to_complex (Q : MvPolynomial (Fin 2) ℝ) :
+lemma q2 (Q : MvPolynomial (Fin 2) ℝ) :
     (Q.map (algebraMap ℝ ℂ)).totalDegree = Q.totalDegree := by
   have hsup : (Q.map (algebraMap ℝ ℂ)).support = Q.support := by
     ext m
@@ -582,10 +582,10 @@ lemma totalDegree_map_real_to_complex (Q : MvPolynomial (Fin 2) ℝ) :
     simp
   simp only [totalDegree, hsup]
 
-lemma dvd_of_map_complex_dvd {H G : MvPolynomial (Fin 2) ℝ}
+lemma q10 {H G : MvPolynomial (Fin 2) ℝ}
     (hdvd : H.map (algebraMap ℝ ℂ) ∣ G.map (algebraMap ℝ ℂ)) : H ∣ G := by
   obtain ⟨Q, hQ⟩ := hdvd
-  refine ⟨rePoly Q, ?_⟩
+  refine ⟨q27 Q, ?_⟩
   ext m
   have hm := congrArg (fun W => (coeff m W).re) hQ
   rw [coeff_map] at hm
@@ -593,39 +593,39 @@ lemma dvd_of_map_complex_dvd {H G : MvPolynomial (Fin 2) ℝ}
   rw [Complex.ofReal_re] at hm
   rw [hm, coeff_mul, coeff_mul, Complex.re_sum]
   refine Finset.sum_congr rfl fun xy _ => ?_
-  rw [coeff_map, coeff_rePoly]
+  rw [coeff_map, q21]
   change (((coeff xy.1 H : ℝ) : ℂ) * coeff xy.2 Q).re = coeff xy.1 H * (coeff xy.2 Q).re
   simp
 
-lemma complex_factor_bound {G : MvPolynomial (Fin 2) ℝ} (hG : Irreducible G)
+lemma q14 {G : MvPolynomial (Fin 2) ℝ} (hG : Irreducible G)
     {P : MvPolynomial (Fin 2) ℂ} (hPdvd : P ∣ G.map (algebraMap ℝ ℂ))
     (hP1 : 1 ≤ P.totalDegree) (hPlt : P.totalDegree < G.totalDegree)
     (T : Finset ℝ²) (hT : ∀ p ∈ T, eval (fun i => (p i : ℂ)) P = 0) :
     T.card ≤ P.totalDegree ^ 2 := by
-  let U := rePoly P
-  let V := imPoly P
-  have hUd : U.totalDegree ≤ P.totalDegree := totalDegree_rePoly_le P
-  have hVd : V.totalDegree ≤ P.totalDegree := totalDegree_imPoly_le P
+  let U := q27 P
+  let V := q28 P
+  have hUd : U.totalDegree ≤ P.totalDegree := q12 P
+  have hVd : V.totalDegree ≤ P.totalDegree := q13 P
   have no_real_div (H : MvPolynomial (Fin 2) ℝ) (hH : Irreducible H) (hHd : H.totalDegree < G.totalDegree) :
       ¬ (H.map (algebraMap ℝ ℂ) ∣ P) := by
     intro hHP
-    have hHG : H ∣ G := dvd_of_map_complex_dvd (dvd_trans hHP hPdvd)
+    have hHG : H ∣ G := q10 (dvd_trans hHP hPdvd)
     have hassoc : Associated H G := hH.associated_of_dvd hG hHG
     obtain ⟨u, hu⟩ := hassoc
     have hu_deg : (u : MvPolynomial (Fin 2) ℝ).totalDegree = 0 :=
-      totalDegree_zero_of_isUnit_field u.isUnit
+      q0 u.isUnit
     have hdeg_eq : G.totalDegree = H.totalDegree := by
       rw [← hu, MvPolynomial.totalDegree_mul_of_isDomain hH.ne_zero u.ne_zero, hu_deg, add_zero]
     omega
   have hU_ne : U ≠ 0 := by
     intro hU0
     have hPeq : P = C Complex.I * V.map (algebraMap ℝ ℂ) := by
-      conv_lhs => rw [decomp_complex_poly P]
+      conv_lhs => rw [q15 P]
       change U.map (algebraMap ℝ ℂ) + C Complex.I * V.map (algebraMap ℝ ℂ) = _
       rw [hU0, map_zero, zero_add]
     have hVdvdP : V.map (algebraMap ℝ ℂ) ∣ P :=
       hPeq ▸ dvd_mul_left (V.map (algebraMap ℝ ℂ)) (C Complex.I)
-    have hVG : V ∣ G := dvd_of_map_complex_dvd (dvd_trans hVdvdP hPdvd)
+    have hVG : V ∣ G := q10 (dvd_trans hVdvdP hPdvd)
     have hVne : V ≠ 0 := by
       intro hV0
       rw [hV0, map_zero, mul_zero] at hPeq
@@ -634,14 +634,14 @@ lemma complex_factor_bound {G : MvPolynomial (Fin 2) ℝ} (hG : Irreducible G)
     have hVP_deg : P.totalDegree ≤ V.totalDegree := by
       rw [hPeq]
       refine (totalDegree_mul _ _).trans ?_
-      rw [totalDegree_C, zero_add, totalDegree_map_real_to_complex]
+      rw [totalDegree_C, zero_add, q2]
     have hVnu : ¬ IsUnit V := fun hu => by
-      have := totalDegree_zero_of_isUnit_field hu
+      have := q0 hu
       omega
     obtain ⟨W, hGW⟩ := hVG
     rcases hG.isUnit_or_isUnit hGW with hVu | hWu
     · exact hVnu hVu
-    · have hW0 : W.totalDegree = 0 := totalDegree_zero_of_isUnit_field hWu
+    · have hW0 : W.totalDegree = 0 := q0 hWu
       have hWne : W ≠ 0 := hWu.ne_zero
       have hGdeg : G.totalDegree = V.totalDegree := by
         rw [hGW, MvPolynomial.totalDegree_mul_of_isDomain hVne hWne, hW0, add_zero]
@@ -649,19 +649,19 @@ lemma complex_factor_bound {G : MvPolynomial (Fin 2) ℝ} (hG : Irreducible G)
   have hV_ne : V ≠ 0 := by
     intro hV0
     have hPeq : P = U.map (algebraMap ℝ ℂ) := by
-      conv_lhs => rw [decomp_complex_poly P]
+      conv_lhs => rw [q15 P]
       change U.map (algebraMap ℝ ℂ) + C Complex.I * V.map (algebraMap ℝ ℂ) = _
       rw [hV0, map_zero, mul_zero, add_zero]
-    have hUG : U ∣ G := dvd_of_map_complex_dvd (hPeq ▸ hPdvd)
+    have hUG : U ∣ G := q10 (hPeq ▸ hPdvd)
     have hUP_deg : P.totalDegree = U.totalDegree := by
-      rw [hPeq, totalDegree_map_real_to_complex]
+      rw [hPeq, q2]
     have hUnu : ¬ IsUnit U := fun hu => by
-      have := totalDegree_zero_of_isUnit_field hu
+      have := q0 hu
       omega
     obtain ⟨W, hGW⟩ := hUG
     rcases hG.isUnit_or_isUnit hGW with hUu | hWu
     · exact hUnu hUu
-    · have hW0 : W.totalDegree = 0 := totalDegree_zero_of_isUnit_field hWu
+    · have hW0 : W.totalDegree = 0 := q0 hWu
       have hWne : W ≠ 0 := hWu.ne_zero
       have hGdeg : G.totalDegree = U.totalDegree := by
         rw [hGW, MvPolynomial.totalDegree_mul_of_isDomain hU_ne hWne, hW0, add_zero]
@@ -671,7 +671,7 @@ lemma complex_factor_bound {G : MvPolynomial (Fin 2) ℝ} (hG : Irreducible G)
     have hHle : H.totalDegree ≤ U.totalDegree :=
       MvPolynomial.totalDegree_le_of_dvd_of_isDomain hHU hU_ne
     have hHP : H.map (algebraMap ℝ ℂ) ∣ P := by
-      conv_rhs => rw [decomp_complex_poly P]
+      conv_rhs => rw [q15 P]
       change H.map (algebraMap ℝ ℂ) ∣ U.map (algebraMap ℝ ℂ) + C Complex.I * V.map (algebraMap ℝ ℂ)
       have h1 : H.map (algebraMap ℝ ℂ) ∣ U.map (algebraMap ℝ ℂ) := by
         obtain ⟨R, hUR⟩ := hHU
@@ -681,17 +681,17 @@ lemma complex_factor_bound {G : MvPolynomial (Fin 2) ℝ} (hG : Irreducible G)
         exact ⟨R.map (algebraMap ℝ ℂ), by rw [hVR, map_mul]⟩
       exact dvd_add h1 (dvd_mul_of_dvd_right h2 _)
     exact no_real_div H hH (lt_of_le_of_lt (hHle.trans hUd) hPlt) hHP
-  exact bezout_coprime hU_ne hV_ne hUd hVd hcop T
-    (fun p hp => eval_re_im_zero_of_eval_zero P p (hT p hp))
+  exact q20 hU_ne hV_ne hUd hVd hcop T
+    (fun p hp => q5 P p (hT p hp))
 
 theorem h1_sol : OMA.R_Erdos101_erdos_101_R3_H2_R1_H2_R2_H2_R1_H3_R1.H1 := by
   intro G hG hGnot S hS
   let GC : MvPolynomial (Fin 2) ℂ := G.map (algebraMap ℝ ℂ)
   change ¬ Irreducible GC at hGnot
-  have hGpos : 1 ≤ G.totalDegree := pos_totalDegree_of_irreducible hG
-  have hGC_deg : GC.totalDegree = G.totalDegree := totalDegree_map_real_to_complex G
+  have hGpos : 1 ≤ G.totalDegree := q4 hG
+  have hGC_deg : GC.totalDegree = G.totalDegree := q2 G
   have hGC_nu : ¬ IsUnit GC := fun hu => by
-    have := totalDegree_zero_of_isUnit_field hu
+    have := q0 hu
     omega
   rw [irreducible_iff] at hGnot
   push Not at hGnot
@@ -706,10 +706,10 @@ theorem h1_sol : OMA.R_Erdos101_erdos_101_R3_H2_R1_H2_R2_H2_R1_H3_R1.H1 := by
     omega
   have hA1 : 1 ≤ A.totalDegree := by
     by_contra h0
-    exact hAu (isUnit_of_totalDegree_zero_field hAne (by omega))
+    exact hAu (q1 hAne (by omega))
   have hB1 : 1 ≤ B.totalDegree := by
     by_contra h0
-    exact hBu (isUnit_of_totalDegree_zero_field hBne (by omega))
+    exact hBu (q1 hBne (by omega))
   have hsum : A.totalDegree + B.totalDegree = G.totalDegree := by
     rw [← hGC_deg, hAB]
     exact (MvPolynomial.totalDegree_mul_of_isDomain hAne hBne).symm
@@ -719,7 +719,7 @@ theorem h1_sol : OMA.R_Erdos101_erdos_101_R3_H2_R1_H2_R2_H2_R1_H3_R1.H1 := by
     intro p hp
     have h0 : eval (fun i => (p i : ℂ)) GC = 0 := by
       dsimp [GC]
-      rw [eval_map_real_to_complex, hS p hp, Complex.ofReal_zero]
+      rw [q8, hS p hp, Complex.ofReal_zero]
     rw [hAB, map_mul, mul_eq_zero] at h0
     rcases h0 with hA0 | hB0
     · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hp, hA0⟩)
@@ -727,10 +727,10 @@ theorem h1_sol : OMA.R_Erdos101_erdos_101_R3_H2_R1_H2_R2_H2_R1_H3_R1.H1 := by
   have hAdvd : A ∣ G.map (algebraMap ℝ ℂ) := ⟨B, hAB⟩
   have hBdvd : B ∣ G.map (algebraMap ℝ ℂ) := ⟨A, by change GC = B * A; rw [hAB, mul_comm]⟩
   have hSA_le : SA.card ≤ A.totalDegree ^ 2 :=
-    complex_factor_bound hG hAdvd hA1 (by omega) SA
+    q14 hG hAdvd hA1 (by omega) SA
       (fun p hp => (Finset.mem_filter.mp hp).2)
   have hSB_le : SB.card ≤ B.totalDegree ^ 2 :=
-    complex_factor_bound hG hBdvd hB1 (by omega) SB
+    q14 hG hBdvd hB1 (by omega) SB
       (fun p hp => (Finset.mem_filter.mp hp).2)
   have hsq : A.totalDegree ^ 2 + B.totalDegree ^ 2 ≤ G.totalDegree ^ 2 := by
     rw [← hsum]

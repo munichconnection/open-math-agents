@@ -14,23 +14,19 @@ private theorem qb {ι : Type*} [Fintype ι] [DecidableEq ι]
     have := hl.fintype_card_le_finrank
     simp at this
     omega
-  let L (f : ι → ℝ) := ∑ i, c i * f i
-  let T (F : ι → ι → ℝ) := L (fun i => L (F i))
+  let L : (ι → ℝ) →ₗ[ℝ] ℝ := ∑ i, c i • LinearMap.proj i
+  let T := L.comp (L.compLeft ι)
   let P (f g : ι → ℝ) (i j : ι) := f i * g j
   have hL (k : Fin 6) : L (fun i => v i k) = 0 := by
     simpa [L, Finset.sum_apply] using congrFun hc k
-  have hA (F G : ι → ι → ℝ) : T (F + G) = T F + T G := by
-    simp [T, L, mul_add, sum_add_distrib]
   have hP (f g : ι → ℝ) : T (P f g) = L f * L g := by
-    simp only [T, L, P, Finset.sum_mul, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    exact sum_congr rfl fun i _ => sum_congr rfl fun j _ => by ring
+    change L (fun i => L (f i • g)) = _
+    simp_rw [map_smul, smul_eq_mul]
+    simpa only [Pi.smul_def, smul_eq_mul, mul_comm] using L.map_smul (L g) f
   let K (i j : ι) := (((x i-x j)^2+(y i-y j)^2)-a)*(((x i-x j)^2+(y i-y j)^2)-b)
-  let q (i : ι) := x i^2 + y i^2
+  let q : ι → ℝ := (fun i => x i ^ 2) + (fun i => y i ^ 2)
   let one : ι → ℝ := fun _ => 1
-  have hq : L q = 0 := by
-    have e : L q = L (fun i => x i^2) + L (fun i => y i^2) := by simp [L,q,mul_add,sum_add_distrib]
-    rw [e, show L (fun i => x i^2) = 0 from hL 3, show L (fun i => y i^2) = 0 from hL 5, add_zero]
+  simp [v, Fin.forall_fin_succ] at hL
   have he : K = P (fun i => q i^2 - (a+b)*q i + a*b) one +
       P one (fun i => q i^2 - (a+b)*q i) +
       P (fun i => 2*q i) q +
@@ -46,10 +42,8 @@ private theorem qb {ι : Type*} [Fintype ι] [DecidableEq ι]
     ring
   have hzero : T K = 0 := by
     rw [he]
-    simp only [hA, hP, hq, show L one = 0 from hL 0,
-      show L x = 0 from hL 1, show L y = 0 from hL 2,
-      show L (fun i => x i^2) = 0 from hL 3, show L (fun i => x i*y i) = 0 from hL 4,
-      show L (fun i => y i^2) = 0 from hL 5, zero_mul, mul_zero, add_zero]
+    simp only [map_add, hP, q, one, hL,
+      zero_mul, mul_zero, add_zero]
   have hd (i j : ι) : K i j = if i = j then a*b else 0 := by
     split_ifs with hij
     · subst j; simp [K]

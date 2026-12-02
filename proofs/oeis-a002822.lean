@@ -7,5 +7,5 @@ import OMAStatements.S_oeis_a002822
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a002822.main) := by
   intro h
-  have hp := (h 63 (by decide) ⟨by decide, by norm_num, by norm_num⟩).2.1
-  norm_num at hp
+  have := h 63
+  norm_num [OMA.S_oeis_a002822.InSeq] at this

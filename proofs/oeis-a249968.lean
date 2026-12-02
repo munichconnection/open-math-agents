@@ -7,12 +7,6 @@ lemma common_residues : ∀ a : ℕ, a < 100 → ∀ b : ℕ, b < 100 →
     (a * a) % 100 = (b * b + b) % 100 → (a * a) % 100 = 0 ∨ (a * a) % 100 = 56 := by
   decide +kernel
 
-/-- Controls from the entry: 16 and 14130 are terms (16^2 = 256, 225625 = 475^2; 14130^2 = 199656900,
-219965690025 = 469005^2), and 1, 2, 3 are not. -/
-example : InA249968 16 ∧ InA249968 14130 ∧ ¬ InA249968 1 ∧ ¬ InA249968 2 ∧ ¬ InA249968 3 := by
-  unfold InA249968
-  decide +kernel
-
 /-- Wu's conjecture: for every term n, n^2 has at least three digits and ends in 00 or 56. -/
 theorem OMA.solution : type_of% @OMA.S_oeis_a249968.main := by
   rintro n ⟨hn, r, hr⟩

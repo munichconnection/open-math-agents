@@ -4,7 +4,8 @@
 # routes only those; the owning shard proves it again and checks the head in place of the merge commit, with the same
 # file and verdict path as through a merge ref; the merger's one-file re-check (verdict_one.sh head_files) agrees.
 # Everything else (file on main, two paths, a changed or deleted file, a rename, two parents, more commits, unrelated
-# history, a parent older than the graph) is not described and waits for its merge ref, as today.
+# history, a parent older than the graph) is not described and waits for its merge ref, as today. The merger alone also
+# proves a shorter replacement from the head (one modified proof that main holds exactly as the head's parent does).
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 T=$(mktemp -d); trap '[[ -n ${KEEP:-} ]] || rm -rf "$T"' EXIT
@@ -140,12 +141,23 @@ g rm -q .github/batch-head-routes; g commit -qm off; [[ -z $(shard "$owner") ]]
 ! grep -q "^101 " "$T/s$owner-bc/open.txt"; g reset -q --hard "$MAIN"
 
 # --- the merger: verdict_one.sh's one-file re-check from the head -----------------------------------------------------
-source <(sed -n '/^head_files() {/,/^}/p' "$repo/tools/verdict_one.sh")
+source <(sed -n '/^main_graph() {/,/^}/p; /^head_files() {/,/^}/p' "$repo/tools/verdict_one.sh")
 merger() {  # $1 pr: prints files.json, or fails
   local work="$T/merger/work_1"; rm -rf "$T/merger"; mkdir -p "$work"
   git clone -q --depth 1 "file://$src" "$work/base"; cp -r "$work/base" "$T/merger/base"
   ( cd "$work"; export GITHUB_WORKSPACE="$T/merger" PR=$1 HEAD_SHA; HEAD_SHA=$(H "$1"); head_files && cat files.json )
 }
 [[ $(merger 101) == '[{"filename": "proofs/new.lean", "status": "added"}]' ]]
-for pr in 102 103 104 105 106 107 108 109; do ! merger "$pr" > /dev/null 2>&1 || { echo "merger described #$pr"; exit 1; }; done
+# a shorter replacement (the census leaves it, above): the merger proves it from the head when main holds the proof
+# exactly as the head's parent does, so it never needs the merge ref; a changed statement, or a proof main changed
+# since the parent, still waits for it
+[[ $(merger 104) == '[{"filename": "proofs/Old.lean", "status": "modified"}]' ]]
+for pr in 102 103 105 106 107 108 109; do ! merger "$pr" > /dev/null 2>&1 || { echo "merger described #$pr"; exit 1; }; done
+g switch -q --detach "$BASE"; echo s2 > "$src/statements/S.lean"; g commit -qam "#112"; g update-ref refs/pull/112/head HEAD
+g switch -q main; echo shorter-on-main > "$src/proofs/Old.lean"; g commit -qam "main replaces Old"
+! merger 104 > /dev/null 2>&1 || { echo "merger described #104 after main changed its proof"; exit 1; }
+! merger 112 > /dev/null 2>&1 || { echo "merger described a changed statement"; exit 1; }
+g switch -q --detach HEAD; echo even-shorter > "$src/proofs/Old.lean"; g commit -qam "#113"; g update-ref refs/pull/113/head HEAD
+g switch -q main
+[[ $(merger 113) == '[{"filename": "proofs/Old.lean", "status": "modified"}]' ]]
 echo "batch heads: census listing, describe, cache and re-check against main; owner-only fetch, the same prepare as the merge; merger re-check; every fallback passed."

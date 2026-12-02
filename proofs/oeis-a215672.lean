@@ -12,5 +12,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a215672.main) := by
     rcases (Nat.dvd_prime hp).mp (show 43 ∣ 617093 by decide) with h | h <;> norm_num at h,
     (ZMod.natCast_eq_natCast_iff _ _ _).mp (by simp only [Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one]; reduce_mod_char)⟩
     (by rw [hF]; decide)
-  simp only [hF, Finset.mem_insert, Finset.mem_singleton] at hq
-  rcases hq with rfl | rfl | rfl <;> omega
+  grind

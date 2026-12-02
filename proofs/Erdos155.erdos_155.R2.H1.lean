@@ -1,50 +1,31 @@
 import OMAReductions.R_Erdos155_erdos_155_R2
-import Mathlib
 
-open Filter
+/-! Bound the supremum pointwise, restricting each Sidon set to the initial interval. -/
 
 theorem OMA.solution : OMA.R_Erdos155_erdos_155_R2.H1 := by
   intro h k hk
-  obtain ⟨N₀, hN₀⟩ := h k hk
-  rw [Filter.eventually_atTop]
-  refine ⟨N₀, fun N hN => ?_⟩
-  unfold Erdos155.F Finset.maxSidonSubsetCard
-  obtain ⟨A, hAmem, hAeq⟩ := Finset.exists_mem_eq_sup
-    ((Finset.Icc 1 (N + k)).powerset.filter fun B : Finset ℕ => IsSidon (B : Set ℕ))
-    ⟨∅, Finset.mem_filter.mpr ⟨Finset.empty_mem_powerset _, by simp [IsSidon]⟩⟩ Finset.card
-  rw [hAeq]
-  rw [Finset.mem_filter, Finset.mem_powerset] at hAmem
-  obtain ⟨hAsub, hAS⟩ := hAmem
-  have le_F : ∀ B : Finset ℕ, B ⊆ Finset.Icc 1 N → IsSidon (B : Set ℕ) →
-      B.card ≤ ((Finset.Icc 1 N).powerset.filter fun B : Finset ℕ => IsSidon (B : Set ℕ)).sup
-        Finset.card :=
-    fun B hB hBS => Finset.le_sup (f := Finset.card)
-      (Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr hB, hBS⟩)
-  by_cases hbig : 2 ≤ (A.filter (fun x => N < x)).card
-  · have hA' : ∀ a ∈ A, ∀ b ∈ A, ∀ c ∈ A, ∀ d ∈ A, a + b = c + d → a = c ∨ a = d := by
-      intro a ha b hb c hc d hd habcd
-      rcases hAS a ha c hc b hb d hd habcd with ⟨h1, -⟩ | ⟨h1, -⟩
-      · left; exact h1
-      · right; exact h1
-    obtain ⟨B, hB, hBS', hcard⟩ := hN₀ N hN A hAsub hbig hA'
-    have hBS : IsSidon (B : Set ℕ) := by
-      intro i₁ hi₁ j₁ hj₁ i₂ hi₂ j₂ hj₂ he
-      rcases hBS' i₁ hi₁ i₂ hi₂ j₁ hj₁ j₂ hj₂ he with h1 | h1
-      · left; constructor <;> omega
-      · right; constructor <;> omega
-    have := le_F B hB hBS
-    omega
-  · push_neg at hbig
-    have hsplit := Finset.card_filter_add_card_filter_not (s := A) (fun x => N < x)
-    have hA' : (A.filter (fun x => ¬ N < x)) ⊆ Finset.Icc 1 N := by
+  obtain ⟨t, ht⟩ := h k hk
+  apply Filter.eventually_atTop.2
+  refine ⟨t, fun n hn => Finset.sup_le ?_⟩
+  intro A hA
+  obtain ⟨sub, sid⟩ := Finset.mem_filter.1 hA
+  replace sub := Finset.mem_powerset.1 sub
+  have bound (B : Finset ℕ) (hb : B ⊆ Finset.Icc 1 n) (hs : IsSidon (B : Set ℕ)) :
+      B.card ≤ Erdos155.F n :=
+    Finset.le_sup (f := Finset.card) (Finset.mem_filter.2 ⟨Finset.mem_powerset.2 hb, hs⟩)
+  by_cases big : 2 ≤ (A.filter fun x => n < x).card
+  · obtain ⟨B, hb, hs, size⟩ := ht n hn A sub big (by
+      intro a ha b hb c hc d hd e
+      exact (sid a ha c hc b hb d hd e).imp And.left And.left)
+    apply size.trans (Nat.add_le_add_right (bound B hb ?_) 1)
+    intro a ha c hc b hb d hd e
+    rcases hs a ha b hb c hc d hd e with h | h <;> omega
+  · let B := A.filter fun x => ¬ n < x
+    have hb : B ⊆ Finset.Icc 1 n := by
       intro x hx
-      rw [Finset.mem_filter] at hx
-      have := hAsub hx.1
-      rw [Finset.mem_Icc] at this ⊢
-      omega
-    have hA'S : IsSidon ((A.filter (fun x => ¬ N < x) : Finset ℕ) : Set ℕ) := by
-      intro i₁ hi₁ j₁ hj₁ i₂ hi₂ j₂ hj₂ he
-      exact hAS i₁ (Finset.mem_of_mem_filter _ hi₁) j₁ (Finset.mem_of_mem_filter _ hj₁)
-        i₂ (Finset.mem_of_mem_filter _ hi₂) j₂ (Finset.mem_of_mem_filter _ hj₂) he
-    have := le_F _ hA' hA'S
+      obtain ⟨ha, hx⟩ := Finset.mem_filter.1 hx
+      exact Finset.mem_Icc.2 ⟨(Finset.mem_Icc.1 (sub ha)).1, le_of_not_gt hx⟩
+    have le := bound B hb (Set.IsSidon.subset sid (Finset.filter_subset _ _))
+    have size := Finset.card_filter_add_card_filter_not (s := A) (fun x => n < x)
+    change (A.filter fun x => n < x).card + B.card = A.card at size
     omega

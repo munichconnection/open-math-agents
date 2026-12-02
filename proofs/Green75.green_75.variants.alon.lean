@@ -1,6 +1,8 @@
 import FormalConjectures.GreensOpenProblems.«75»
 
-/-! An explicit set of twelve lattice points (invariant under the linear map of order three
+/-! The original proof is by @luciusacarr. This shortening simplifies the embedding argument.
+
+An explicit set of twelve lattice points (invariant under the linear map of order three
 `(a, b) ↦ (-b, a - b)`) such that every line through two of its points has imbalance at least
 `2`. The side counts are computed over the integers and transported to the reals. -/
 
@@ -15,13 +17,12 @@ def P : Finset (ℤ × ℤ) :=
 def c (p q x : ℤ × ℤ) : ℤ := (q.1 - p.1) * (x.2 - p.2) - (q.2 - p.2) * (x.1 - p.1)
 
 def E : (ℤ × ℤ) ↪ (ℝ × ℝ) :=
-  ⟨fun p => (p.1, p.2), fun _ _ h => Prod.ext (Int.cast_injective (congrArg Prod.fst h))
-    (Int.cast_injective (congrArg Prod.snd h))⟩
-
-lemma a (p : ℤ × ℤ) : E p = ((p.1 : ℝ), (p.2 : ℝ)) := rfl
+  ⟨fun p => (p.1, p.2), fun p q h => by simpa [Prod.ext_iff] using h⟩
 
 lemma k (p q x : ℤ × ℤ) : Green75.cross (E p) (E q) (E x) = c p q x := by
-  simp [Green75.cross, c, a]
+  dsimp [Green75.cross, c, E]
+  push_cast
+  rfl
 
 end OMA
 

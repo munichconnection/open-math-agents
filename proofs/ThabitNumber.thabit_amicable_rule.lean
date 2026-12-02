@@ -7,7 +7,7 @@ open ArithmeticFunction ThabitNumber
 theorem OMA.solution : type_of% @ThabitNumber.thabit_amicable_rule := by
   intro n hn hp hq hr
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  have hm : 2 ≤ 2 ^ m := Nat.pow_le_pow_right zero_lt_two (i := 1) (by omega)
+  have hm := Nat.le_self_pow (by omega : m ≠ 0) 2
   obtain ⟨u, hu⟩ : ∃ u, 2 ^ m = u + 2 := ⟨2 ^ m - 2, by omega⟩
   have h1 : 2 ^ (m + 1) = 2 * u + 4 := by rw [pow_succ', hu]; ring
   have h2 : 9 * 2 ^ (2 * (m + 1) - 1) - 1 = 18 * u ^ 2 + 72 * u + 71 := by
@@ -24,13 +24,10 @@ theorem OMA.solution : type_of% @ThabitNumber.thabit_amicable_rule := by
   have hs : sigma 1 (2 ^ (m + 1)) = 4 * u + 7 := by
     rw [sigma_one_apply_prime_pow Nat.prime_two, Nat.geomSum_eq le_rfl, pow_succ', h1]
     omega
-  rw [hp'] at hp ⊢; rw [hq'] at hq ⊢; rw [h2] at hr ⊢
-  refine ⟨?_, ?_, fun h => ?_⟩
+  simp only [hp', hq', h2] at hp hq hr ⊢
+  refine ⟨?_, ?_, fun h => by rw [h1] at h; nlinarith⟩
   · rw [sm hq ((cop hq (by omega)).mul_left ((Nat.coprime_primes hp hq).2 (by omega))),
       sm hp (cop hp (by omega)), hs, h1]
     ring
   · rw [sm hr (cop hr (by omega)), hs, h1]
     ring
-  · rw [h1, mul_assoc] at h
-    have := Nat.eq_of_mul_eq_mul_left (by positivity) h
-    nlinarith

@@ -1844,112 +1844,21 @@ theorem hh : cfg.head = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-theorem hr0 : cfg.regOk 0 = true := by decide +kernel
+theorem hrAll : ∀ r < 13, cfg.regOk r = true := by
+  intro r hr
+  interval_cases r <;> decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-theorem hr1 : cfg.regOk 1 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr2 : cfg.regOk 2 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr3 : cfg.regOk 3 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr4 : cfg.regOk 4 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr5 : cfg.regOk 5 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr6 : cfg.regOk 6 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr7 : cfg.regOk 7 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr8 : cfg.regOk 8 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr9 : cfg.regOk 9 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr10 : cfg.regOk 10 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr11 : cfg.regOk 11 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr12 : cfg.regOk 12 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq0 : cfg.certRow 0 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq1 : cfg.certRow 1 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq2 : cfg.certRow 2 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq3 : cfg.certRow 3 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq4 : cfg.certRow 4 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq5 : cfg.certRow 5 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq6 : cfg.certRow 6 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq7 : cfg.certRow 7 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq8 : cfg.certRow 8 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq9 : cfg.certRow 9 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq10 : cfg.certRow 10 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq11 : cfg.certRow 11 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq12 : cfg.certRow 12 = true := by decide +kernel
+theorem hqAll : ∀ r < 13, cfg.certRow r = true := by
+  intro r hr
+  interval_cases r <;> decide +kernel
 
 theorem hc : cfg.check = true := by
   have e : cfg.regs.length = 13 := by decide +kernel
-  refine GalCert.Cfg.check_of_parts cfg hh (fun r hr => ?_) (fun r hr => ?_) <;> rw [e] at hr <;> interval_cases r
-  exacts [hr0, hr1, hr2, hr3, hr4, hr5, hr6, hr7, hr8, hr9, hr10, hr11, hr12, hq0, hq1, hq2, hq3, hq4, hq5, hq6, hq7, hq8, hq9, hq10, hq11, hq12]
+  refine GalCert.Cfg.check_of_parts cfg hh (fun r hr => ?_) (fun r hr => ?_)
+  · rw [e] at hr; exact hrAll r hr
+  · rw [e] at hr; exact hqAll r hr
 
 set_option maxHeartbeats 0 in
 theorem hV : cfg.vbound 26 = true := by decide +kernel
@@ -1966,64 +1875,7 @@ def Avals : List ℕ := [1,4,8,13,17,23,27,32,36,40,44,48,53,57,63,67,72,76,80,8
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-theorem hA0 : (List.range' 0 4).map cfg.Af = [1,4,8,13] := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA1 : (List.range' 4 4).map cfg.Af = [17,23,27,32] := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA2 : (List.range' 8 4).map cfg.Af = [36,40,44,48] := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA3 : (List.range' 12 4).map cfg.Af = [53,57,63,67] := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA4 : (List.range' 16 4).map cfg.Af = [72,76,80,84] := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA5 : (List.range' 20 4).map cfg.Af = [88,93,97,103] := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA6 : (List.range' 24 4).map cfg.Af = [107,112,116,120] := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA7 : (List.range' 28 4).map cfg.Af = [124,128,133,137] := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA8 : (List.range' 32 4).map cfg.Af = [143,147,152,156] := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA9 : (List.range' 36 4).map cfg.Af = [160,164,168,173] := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA10 : (List.range' 40 4).map cfg.Af = [177,183,187,192] := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA11 : (List.range' 44 4).map cfg.Af = [196,200,204,208] := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA12 : (List.range' 48 4).map cfg.Af = [213,217,223,227] := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA13 : (List.range' 52 4).map cfg.Af = [232,236,240,244] := by decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem hAv : (List.range 56).map cfg.Af = Avals := by
-  rw [List.range_eq_range']
-  exact GalCert.Cfg.rmap_app cfg.Af 0 4 52 hA0 (GalCert.Cfg.rmap_app cfg.Af 4 4 48 hA1 (GalCert.Cfg.rmap_app cfg.Af 8 4 44 hA2 (GalCert.Cfg.rmap_app cfg.Af 12 4 40 hA3 (GalCert.Cfg.rmap_app cfg.Af 16 4 36 hA4 (GalCert.Cfg.rmap_app cfg.Af 20 4 32 hA5 (GalCert.Cfg.rmap_app cfg.Af 24 4 28 hA6 (GalCert.Cfg.rmap_app cfg.Af 28 4 24 hA7 (GalCert.Cfg.rmap_app cfg.Af 32 4 20 hA8 (GalCert.Cfg.rmap_app cfg.Af 36 4 16 hA9 (GalCert.Cfg.rmap_app cfg.Af 40 4 12 hA10 (GalCert.Cfg.rmap_app cfg.Af 44 4 8 hA11 (GalCert.Cfg.rmap_app cfg.Af 48 4 4 hA12 (hA13)))))))))))))
+theorem hAv : (List.range 56).map cfg.Af = Avals := by decide +kernel
 
 set_option maxHeartbeats 0 in
 theorem hrec : ∀ k, (([(1, 11), (-1, 10), (-1, 2), (1, 1)] : List (ℤ × ℕ)).map fun p => p.1 * (cfg.A (k + p.2) : ℤ)).sum = 0 :=

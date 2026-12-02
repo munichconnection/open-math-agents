@@ -1,12 +1,8 @@
 import OMAStatements.S_mo_322037
 
--- The existing counterexample is the vector (0,1,2,0,0,2,1)/6.
+open OMA.S_mo_322037 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_322037.main) := by
-  intro h
-  have h := h 7 3 (by decide) (by decide) ![0,1/6,1/3,0,0,1/3,1/6]
-    (by intro i; fin_cases i <;> norm_num)
-    (by norm_num [Fin.sum_univ_succ])
-  norm_num [OMA.S_mo_322037.quadratic, Fin.sum_univ_seven,
-    Finset.sum_range_succ] at h
-  dsimp only [Matrix.cons_val] at h
-  norm_num at h
+  push Not
+  refine ⟨5,4,by decide,by decide,fun i => if i.1<3 then 0 else 1/2,?_,?_,?_⟩
+  · intro i; dsimp; split <;> norm_num
+  all_goals norm_num [quadratic,Fin.sum_univ_five,Finset.sum_range_succ,Fin.succ]

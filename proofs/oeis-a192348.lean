@@ -1,113 +1,35 @@
 import OMAStatements.S_oeis_a192348
 import Mathlib
 
--- Proof of Colin Barker's conjectures in OEIS A192348 (statement by @ivillar).
--- Idea: modulo M = x^2 - x - 1 we have x^2 - x - 3 = M - 2, so the reduction c(n) + d(n)*x of
--- p(n,x) satisfies c(n+2) = 2d(n+1) + 2c(n), d(n+2) = 2c(n+1) + 2d(n+1) + 2d(n);
--- eliminating d gives the order-4 recurrence for c, and the g.f. follows.
+def OMA.u : ℕ → ℤ × ℤ × ℤ × ℤ
+  | 0 => (1, 0, 0, 1)
+  | n+1 => ((u n).2.2.1, (u n).2.2.2, 2*(u n).2.2.2 + 2*(u n).1,
+      2*((u n).2.2.2 + (u n).2.2.1) + 2*(u n).2.1)
 
-private noncomputable abbrev Xs {R : Type*} [Semiring R] : PowerSeries R := PowerSeries.X
-
-namespace OMAA192348Helpers
-
-open Polynomial OMA.S_oeis_a192348
-
-def cd : ℕ → ℤ × ℤ
-  | 0 => (1, 0)
-  | 1 => (0, 1)
-  | n + 2 => (2 * (cd (n + 1)).2 + 2 * (cd n).1,
-      2 * (cd (n + 1)).1 + 2 * (cd (n + 1)).2 + 2 * (cd n).2)
-
-theorem hM : (X ^ 2 - X - 1 : ℤ[X]).Monic := by monicity!
-
-private noncomputable def linearPart (n : ℕ) : ℤ[X] := C (cd n).2 * X + C (cd n).1
-
-theorem dvd_step : ∀ n : ℕ, (X ^ 2 - X - 1 : ℤ[X]) ∣ p n - linearPart n
-  | 0 => by simp [linearPart, p, cd]
-  | 1 => by simp [linearPart, p, cd]
-  | n + 2 => by
-    have h1 := dvd_step (n + 1)
-    have h0 := dvd_step n
-    have e : p (n + 2) - linearPart (n + 2) =
-        2 * X * (p (n + 1) - linearPart (n + 1)) +
-          2 * (p n - linearPart n) +
-          (X ^ 2 - X - 1) * (C (2 * (cd (n + 1)).2) - p n) := by
-      simp only [linearPart, p, cd, map_add, map_mul, map_ofNat]
-      ring
-    rw [e]
-    exact dvd_add (dvd_add (dvd_mul_of_dvd_right h1 _) (dvd_mul_of_dvd_right h0 _))
-      (dvd_mul_right _ _)
-
-theorem reduce_eq (n : ℕ) : reduce (p n) = C (cd n).2 * X + C (cd n).1 := by
-  unfold reduce
-  change _ = linearPart n
-  rw [modByMonic_eq_of_dvd_sub hM (dvd_step n), (modByMonic_eq_self_iff hM).mpr]
-  have h2 : (X ^ 2 - X - 1 : ℤ[X]).degree = 2 := by compute_degree!
-  rw [h2]
-  exact degree_linear_lt
-
-theorem a_eq (n : ℕ) : a (n + 1) = (cd n).1 := by
-  unfold a
-  rw [Nat.add_sub_cancel, reduce_eq, coeff_add, coeff_C_mul, coeff_X_zero, coeff_C]
-  simp
-
-theorem rc (n : ℕ) : (cd (n + 2)).1 = 2 * (cd (n + 1)).2 + 2 * (cd n).1 := by simp [cd]
-theorem rd (n : ℕ) : (cd (n + 2)).2 = 2 * (cd (n + 1)).1 + 2 * (cd (n + 1)).2 + 2 * (cd n).2 := by
-  simp [cd]
-
-theorem c_rec (n : ℕ) : (cd (n + 4)).1 = 2 * (cd (n + 3)).1 + 8 * (cd (n + 2)).1 -
-    4 * (cd (n + 1)).1 - 4 * (cd n).1 := by
-  have e1 := rc (n + 2)
-  have e2 := rd (n + 1)
-  have e3 := rc (n + 1)
-  have e4 := rc n
-  linear_combination e1 + 2 * e2 - 2 * e3 - 2 * e4
-
-theorem key : PowerSeries.mk (fun n => ((cd n).1 : ℚ)) *
-    (4 * Xs ^ 4 + 4 * Xs ^ 3 - 8 * Xs ^ 2 - 2 * Xs + 1) =
-    1 - 2 * Xs - 4 * Xs ^ 2 := by
-  set F := PowerSeries.mk (fun n => ((cd n).1 : ℚ))
-  have e1 : F * (4 * Xs ^ 4 + 4 * Xs ^ 3 - 8 * Xs ^ 2 - 2 * Xs + 1) =
-      F - PowerSeries.C (2 : ℚ) * (Xs ^ 1 * F) -
-        PowerSeries.C (8 : ℚ) * (Xs ^ 2 * F) +
-        PowerSeries.C (4 : ℚ) * (Xs ^ 3 * F) +
-        PowerSeries.C (4 : ℚ) * (Xs ^ 4 * F) := by
-    simp only [map_ofNat]
-    ring
-  have e2 : (1 - 2 * Xs - 4 * Xs ^ 2 : PowerSeries ℚ) =
-      Xs ^ 0 - PowerSeries.C (2 : ℚ) * Xs ^ 1 -
-        PowerSeries.C (4 : ℚ) * Xs ^ 2 := by
-    simp only [map_ofNat]
-    ring
-  rw [e1, e2]
-  ext n
-  simp only [F, map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mk,
-    PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_X_pow]
-  by_cases hn : n ≤ 3
-  · interval_cases n <;> norm_num [cd]
-  · obtain ⟨j, rfl⟩ : ∃ j, n = j + 4 := ⟨n - 4, by omega⟩
-    have q := congrArg (Int.cast : ℤ → ℚ) (c_rec j)
-    push_cast at q
-    simp
-    linear_combination q
-
-end OMAA192348Helpers
-
-open Polynomial OMA.S_oeis_a192348 OMAA192348Helpers
-
+open Polynomial OMA OMA.S_oeis_a192348 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a192348.main := by
-  refine ⟨fun n hn => ?_, ?_⟩
-  · obtain ⟨j, rfl⟩ : ∃ j, n = j + 5 := ⟨n - 5, by omega⟩
-    rw [show j + 5 - 1 = (j + 3) + 1 by omega, show j + 5 - 2 = (j + 2) + 1 by omega,
-      show j + 5 - 3 = (j + 1) + 1 by omega, show j + 5 - 4 = j + 1 by omega,
-      show j + 5 = (j + 4) + 1 by omega, a_eq, a_eq, a_eq, a_eq, a_eq]
-    exact c_rec j
-  · have hX : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else a n) =
-        Xs * PowerSeries.mk (fun n => ((cd n).1 : ℚ)) := by
-      ext n
-      rcases n with _ | n
-      · simp
-      · rw [PowerSeries.coeff_succ_X_mul]
-        simp [a_eq]
-    rw [hX, G, PowerSeries.eq_mul_inv_iff_mul_eq (by simp), mul_assoc, key]
+  have m : (X^2 - X - 1 : ℤ[X]).Monic := by monicity!
+  have A (n : ℕ) : a (n+1) = (u n).1 := by
+    have ⟨s, t, hs, ht⟩ : ∃ s t, p n = (X^2-X-1)*s + (C (u n).1 + C (u n).2.1 * X) ∧
+        p (n+1) = (X^2-X-1)*t + (C (u n).2.2.1 + C (u n).2.2.2 * X) := by
+      induction n with
+      | zero => exact ⟨0, 0, by simp [p, u], by simp [p, u]⟩
+      | succ n ih =>
+        obtain ⟨s, t, hs, ht⟩ := ih
+        exact ⟨t, 2*X*t + C (2*(u n).2.2.2) - p n - C (-2) * s, ht,
+          by simp [p, u, hs, ht]; ring⟩
+    rw [a, reduce, Nat.add_sub_cancel, hs, add_modByMonic, self_mul_modByMonic m, (modByMonic_eq_self_iff m).2
+      ((show degree _ ≤ 1 by compute_degree).trans_lt (by
+        rw [show (X^2-X-1 : ℤ[X]).degree = 2 by compute_degree!]
+        norm_num))]
+    simp [-eq_intCast, coeff_C]
+  constructor
+  · intro n hn
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    simp [A, u]
     ring
+  · rw [G, PowerSeries.eq_mul_inv_iff_mul_eq (by simp)]
+    ext (_ | _ | _ | _ | _ | n) <;>
+    simp [pow_succ, mul_sub, mul_add, sub_mul, add_mul, ← mul_assoc, PowerSeries.coeff_succ_mul_X,
+      PowerSeries.coeff_X, PowerSeries.coeff_mul_C, ← map_ofNat (PowerSeries.C : ℚ →+* _), A, u]
+      <;> ring

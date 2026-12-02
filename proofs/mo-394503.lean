@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_394503
-import Mathlib
 
 /-!
 Take `p = x^2 + y^2` (the example given by Jonny Evans in a comment on the question). Its real
@@ -8,19 +7,13 @@ vanish there.
 -/
 
 theorem OMA.solution : type_of% @OMA.S_mo_394503.main := by
-  refine ⟨MvPolynomial.X 0 ^ 2 + MvPolynomial.X 1 ^ 2, ?_, ?_, ?_⟩
+  let p : MvPolynomial (Fin 3) ℝ := .X 0 ^ 2 + .X 1 ^ 2
+  have zeros (x : Fin 3 → ℝ) : MvPolynomial.eval x p = 0 ↔ x 0 = 0 ∧ x 1 = 0 := by
+    simpa [p, sq] using (mul_self_add_mul_self_eq_zero (a := x 0) (b := x 1))
+  refine ⟨p, ?_, Set.ext fun x => zeros x, ?_⟩
   · intro h
-    have := congrArg (MvPolynomial.eval (fun _ => (1 : ℝ))) h
-    simp at this
-  · ext x
-    simp only [Set.mem_ofPred_eq, map_add, map_pow, MvPolynomial.eval_X]
-    constructor
-    · intro h
-      constructor <;> nlinarith [sq_nonneg (x 0), sq_nonneg (x 1)]
-    · rintro ⟨h0, h1⟩
-      rw [h0, h1]; ring
+    have := (zeros (fun _ => 1)).mp (by simp [h])
+    norm_num at this
   · intro x hx i
-    simp only [map_add, map_pow, MvPolynomial.eval_X] at hx
-    have h0 : x 0 = 0 := by nlinarith [sq_nonneg (x 0), sq_nonneg (x 1)]
-    have h1 : x 1 = 0 := by nlinarith [sq_nonneg (x 0), sq_nonneg (x 1)]
-    simp [Derivation.leibniz_pow, MvPolynomial.pderiv_X, h0, h1]
+    obtain ⟨h0, h1⟩ := (zeros x).mp hx
+    simp [p, Derivation.leibniz_pow, MvPolynomial.pderiv_X, h0, h1]

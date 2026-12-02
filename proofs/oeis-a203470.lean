@@ -14,8 +14,7 @@ open Finset OMA.S_oeis_a203470
 /-- Passing from `a n` to `a (n + 1)` adds the inner product for `j = n + 2`. -/
 private theorem a_succ (n : ℕ) :
     a203470 (n + 1) = a203470 n * ∏ i ∈ Ico 2 (n + 2), (i + (n + 2)) := by
-  show (∏ j ∈ Icc 2 (n + 1 + 1), ∏ i ∈ Ico 2 j, (i + j)) =
-    (∏ j ∈ Icc 2 (n + 1), ∏ i ∈ Ico 2 j, (i + j)) * ∏ i ∈ Ico 2 (n + 1 + 1), (i + (n + 1 + 1))
+  simp only [a203470]
   exact Finset.prod_Icc_succ_top (by omega) _
 
 /-- The added factor is the product of the `n` consecutive integers `n + 4, …, 2n + 3`. -/

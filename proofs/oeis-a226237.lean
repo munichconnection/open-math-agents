@@ -34,8 +34,7 @@ theorem solution_proof :
       rw [Finset.not_nonempty_iff_eq_empty] at hempty
       simp [a, hempty] at hpos
     obtain ⟨⟨p, q⟩, hmem⟩ := hne
-    simp only [partitions, Finset.mem_filter, Finset.product_eq_sprod, Finset.mem_product,
-      Finset.mem_range] at hmem
+    simp [partitions] at hmem
     rcases hmem with ⟨_, hle, hp, hq, hsum⟩
     have hp_odd : Odd p := by
       rcases hp.eq_two_or_odd with rfl | hodd

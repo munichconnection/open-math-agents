@@ -1,7 +1,10 @@
 import OMAStatements.S_oeis_a229816
+-- Credit: @LordMike. Shortened from the proof by @xor2k.
 import Mathlib
 
 open OMA.S_oeis_a229816
+
+open Multiset
 
 namespace OMA.S_oeis_a229816.Proof
 
@@ -25,7 +28,7 @@ private lemma sum_map_add_one (s : Multiset ℕ) :
   induction s using Multiset.induction_on with
   | empty => simp
   | cons x t ih =>
-    simp only [Multiset.map_cons, Multiset.sum_cons, Multiset.card_cons, ih]
+    simp only [map_cons, sum_cons, card_cons, ih]
     omega
 
 private lemma sum_map_sub_one (s : Multiset ℕ) (hs : ∀ x ∈ s, 1 ≤ x) :
@@ -33,10 +36,10 @@ private lemma sum_map_sub_one (s : Multiset ℕ) (hs : ∀ x ∈ s, 1 ≤ x) :
   induction s using Multiset.induction_on with
   | empty => simp
   | cons x t ih =>
-    have hx : 1 ≤ x := hs x (Multiset.mem_cons_self x t)
-    have ht : ∀ y ∈ t, 1 ≤ y := fun y hy => hs y (Multiset.mem_cons_of_mem hy)
+    have hx : 1 ≤ x := hs x (mem_cons_self x t)
+    have ht : ∀ y ∈ t, 1 ≤ y := fun y hy => hs y (mem_cons_of_mem hy)
     have iht := ih ht
-    simp only [Multiset.map_cons, Multiset.sum_cons, Multiset.card_cons]
+    simp only [map_cons, sum_cons, card_cons]
     omega
 
 private lemma card_filter_add_not {α : Type*} [DecidableEq α] (s : Finset α) (p : α → Prop)
@@ -97,15 +100,15 @@ private lemma withLen_card_eq_q (m : ℕ) : (withLen (m + 1)).card = q m := by
         ⟨(P.parts.erase P.parts.card).map (· + 1),
           by
             intro i hi
-            rcases Multiset.mem_map.mp hi with ⟨x, _, rfl⟩
+            rcases mem_map.mp hi with ⟨x, _, rfl⟩
             omega,
           by
-            have hcons := Multiset.cons_erase h
+            have hcons := cons_erase h
             have hsum : P.parts.card + (P.parts.erase P.parts.card).sum = m + 1 := by
-              simpa [P.parts_sum] using congrArg Multiset.sum hcons
+              simpa [P.parts_sum] using congrArg sum hcons
             have hcard : (P.parts.erase P.parts.card).card + 1 = P.parts.card := by
-              have hc := congrArg Multiset.card hcons
-              simp only [Multiset.card_cons] at hc
+              have hc := congrArg card hcons
+              simp only [card_cons] at hc
               omega
             rw [sum_map_add_one]
             omega⟩
@@ -115,9 +118,9 @@ private lemma withLen_card_eq_q (m : ℕ) : (withLen (m + 1)).card = q m := by
         ⟨(R.parts.card + 1) ::ₘ R.parts.map (· - 1),
           by
             intro i hi
-            rcases Multiset.mem_cons.mp hi with rfl | hmem
+            rcases mem_cons.mp hi with rfl | hmem
             · omega
-            · rcases Multiset.mem_map.mp hmem with ⟨x, hx, rfl⟩
+            · rcases mem_map.mp hmem with ⟨x, hx, rfl⟩
               have hxpos := R.parts_pos hx
               have hxne : x ≠ 1 := fun h1 => h (h1 ▸ hx)
               omega,
@@ -125,7 +128,7 @@ private lemma withLen_card_eq_q (m : ℕ) : (withLen (m + 1)).card = q m := by
             have hge1 : ∀ x ∈ R.parts, 1 ≤ x := fun x hx => R.parts_pos hx
             have hsub := sum_map_sub_one R.parts hge1
             rw [R.parts_sum] at hsub
-            simp only [Multiset.sum_cons]
+            simp only [sum_cons]
             omega⟩
       else Nat.Partition.indiscrete (m + 1))
     ?_ ?_ ?_ ?_
@@ -133,30 +136,30 @@ private lemma withLen_card_eq_q (m : ℕ) : (withLen (m + 1)).card = q m := by
     simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hP ⊢
     rw [dif_pos hP]
     intro h1
-    rcases Multiset.mem_map.mp h1 with ⟨x, hx, hx1⟩
-    have hxpos := P.parts_pos (Multiset.erase_subset _ _ hx)
+    rcases mem_map.mp h1 with ⟨x, hx, hx1⟩
+    have hxpos := P.parts_pos (erase_subset _ _ hx)
     omega
   · intro R hR
     simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hR ⊢
     rw [dif_pos hR]
-    simp only [Multiset.card_cons, Multiset.card_map, Multiset.mem_cons, true_or]
+    simp only [card_cons, card_map, mem_cons, true_or]
   · intro P hP
     simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hP
     dsimp only
     rw [dif_pos hP]
     have hnot1 : 1 ∉ (P.parts.erase P.parts.card).map (· + 1) := by
       intro h1
-      rcases Multiset.mem_map.mp h1 with ⟨x, hx, hx1⟩
-      have hxpos := P.parts_pos (Multiset.erase_subset _ _ hx)
+      rcases mem_map.mp h1 with ⟨x, hx, hx1⟩
+      have hxpos := P.parts_pos (erase_subset _ _ hx)
       omega
     rw [dif_pos hnot1]
     apply Nat.Partition.ext
-    simp only [Multiset.card_map, Multiset.map_map, Function.comp_def, Nat.add_sub_cancel,
-      Multiset.map_id']
-    have hcons := Multiset.cons_erase hP
+    simp only [card_map, map_map, Function.comp_def, Nat.add_sub_cancel,
+      map_id']
+    have hcons := cons_erase hP
     have hcard : (P.parts.erase P.parts.card).card + 1 = P.parts.card := by
-      have hc := congrArg Multiset.card hcons
-      simp only [Multiset.card_cons] at hc
+      have hc := congrArg card hcons
+      simp only [card_cons] at hc
       omega
     rw [hcard, hcons]
   · intro R hR
@@ -168,9 +171,9 @@ private lemma withLen_card_eq_q (m : ℕ) : (withLen (m + 1)).card = q m := by
       simp
     rw [dif_pos hmem]
     apply Nat.Partition.ext
-    simp only [Multiset.card_cons, Multiset.card_map, Multiset.erase_cons_head, Multiset.map_map]
-    conv_rhs => rw [← Multiset.map_id' R.parts]
-    refine Multiset.map_congr rfl fun x hx => ?_
+    simp only [card_cons, card_map, erase_cons_head, map_map]
+    conv_rhs => rw [← map_id' R.parts]
+    refine map_congr rfl fun x hx => ?_
     have hxpos := R.parts_pos hx
     dsimp only [Function.comp_def, id]
     omega
@@ -183,20 +186,20 @@ private lemma maxPart_mem_of_pos {n : ℕ} (hn : 0 < n) (P : Nat.Partition n) :
     have hp0 : P.parts = 0 := by
       ext x
       have hx := Finset.notMem_empty x
-      rw [← hemp, Multiset.mem_toFinset] at hx
+      rw [← hemp, mem_toFinset] at hx
       simp [hx]
     have hsum := P.parts_sum
-    rw [hp0, Multiset.sum_zero] at hsum
+    rw [hp0, sum_zero] at hsum
     omega
   obtain ⟨x, hx, hsup⟩ := Finset.exists_mem_eq_sup P.parts.toFinset hne id
   unfold maxPart
   rw [hsup]
-  exact Multiset.mem_toFinset.mp hx
+  exact mem_toFinset.mp hx
 
 private lemma le_maxPart {n : ℕ} (P : Nat.Partition n) {x : ℕ} (hx : x ∈ P.parts) :
     x ≤ maxPart P := by
   unfold maxPart
-  exact Finset.le_sup (f := id) (Multiset.mem_toFinset.mpr hx)
+  exact Finset.le_sup (f := id) (mem_toFinset.mpr hx)
 
 private lemma rankDistinctTotal_eq (m : ℕ) :
     rankDistinctTotal (m + 1) = ∑ R ∈ noOnes m, (1 + distinctParts R) := by
@@ -207,17 +210,17 @@ private lemma rankDistinctTotal_eq (m : ℕ) :
       ⟨(P.parts.erase (maxPart P)).map (· + 1),
         by
           intro i hi
-          rcases Multiset.mem_map.mp hi with ⟨x, _, rfl⟩
+          rcases mem_map.mp hi with ⟨x, _, rfl⟩
           omega,
         by
           simp only [rankSet, Finset.mem_filter, Finset.mem_univ, true_and] at hP
           have hmem : maxPart P ∈ P.parts := maxPart_mem_of_pos (by omega) P
-          have hcons := Multiset.cons_erase hmem
+          have hcons := cons_erase hmem
           have hsum : maxPart P + (P.parts.erase (maxPart P)).sum = 2 * (m + 1) := by
-            simpa [P.parts_sum] using congrArg Multiset.sum hcons
+            simpa [P.parts_sum] using congrArg sum hcons
           have hcard : (P.parts.erase (maxPart P)).card + 1 = P.parts.card := by
-            have hc := congrArg Multiset.card hcons
-            simp only [Multiset.card_cons] at hc
+            have hc := congrArg card hcons
+            simp only [card_cons] at hc
             omega
           have hrank : maxPart P = m + 1 + P.parts.card := by
             unfold rank at hP
@@ -229,9 +232,9 @@ private lemma rankDistinctTotal_eq (m : ℕ) :
         by
           simp only [noOnes, Finset.mem_filter, Finset.mem_univ, true_and] at hR
           intro i hi
-          rcases Multiset.mem_cons.mp hi with rfl | hmem
+          rcases mem_cons.mp hi with rfl | hmem
           · omega
-          · rcases Multiset.mem_map.mp hmem with ⟨x, hx, rfl⟩
+          · rcases mem_map.mp hmem with ⟨x, hx, rfl⟩
             have hxpos := R.parts_pos hx
             have hxne : x ≠ 1 := fun h1 => hR (h1 ▸ hx)
             omega,
@@ -239,14 +242,14 @@ private lemma rankDistinctTotal_eq (m : ℕ) :
           have hge1 : ∀ x ∈ R.parts, 1 ≤ x := fun x hx => R.parts_pos hx
           have hsub := sum_map_sub_one R.parts hge1
           rw [R.parts_sum] at hsub
-          simp only [Multiset.sum_cons]
+          simp only [sum_cons]
           omega⟩)
     ?_ ?_ ?_ ?_ ?_
   · intro P hP
     simp only [noOnes, Finset.mem_filter, Finset.mem_univ, true_and]
     intro h1
-    rcases Multiset.mem_map.mp h1 with ⟨x, hx, hx1⟩
-    have hxpos := P.parts_pos (Multiset.erase_subset _ _ hx)
+    rcases mem_map.mp h1 with ⟨x, hx, hx1⟩
+    have hxpos := P.parts_pos (erase_subset _ _ hx)
     omega
   · intro R hR
     simp only [rankSet, Finset.mem_filter, Finset.mem_univ, true_and]
@@ -255,9 +258,9 @@ private lemma rankDistinctTotal_eq (m : ℕ) :
         by
           simp only [noOnes, Finset.mem_filter, Finset.mem_univ, true_and] at hR
           intro i hi
-          rcases Multiset.mem_cons.mp hi with rfl | hmem
+          rcases mem_cons.mp hi with rfl | hmem
           · omega
-          · rcases Multiset.mem_map.mp hmem with ⟨x, hx, rfl⟩
+          · rcases mem_map.mp hmem with ⟨x, hx, rfl⟩
             have hxpos := R.parts_pos hx
             have hxne : x ≠ 1 := fun h1 => hR (h1 ▸ hx)
             omega,
@@ -265,20 +268,20 @@ private lemma rankDistinctTotal_eq (m : ℕ) :
           have hge1 : ∀ x ∈ R.parts, 1 ≤ x := fun x hx => R.parts_pos hx
           have hsub := sum_map_sub_one R.parts hge1
           rw [R.parts_sum] at hsub
-          simp only [Multiset.sum_cons]
+          simp only [sum_cons]
           omega⟩
     have hmax : maxPart P' = m + R.parts.card + 2 := by
       apply le_antisymm
       · unfold maxPart
         refine Finset.sup_le fun y hy => ?_
-        rw [Multiset.mem_toFinset] at hy
-        rcases Multiset.mem_cons.mp hy with rfl | hmem
+        rw [mem_toFinset] at hy
+        rcases mem_cons.mp hy with rfl | hmem
         · exact le_rfl
-        · rcases Multiset.mem_map.mp hmem with ⟨x, hx, rfl⟩
+        · rcases mem_map.mp hmem with ⟨x, hx, rfl⟩
           have hxle := R.le_of_mem_parts hx
           dsimp only [id]
           omega
-      · exact le_maxPart P' (Multiset.mem_cons_self _ _)
+      · exact le_maxPart P' (mem_cons_self _ _)
     have hcard : P'.parts.card = R.parts.card + 1 := by
       simp [P']
     unfold rank
@@ -287,17 +290,17 @@ private lemma rankDistinctTotal_eq (m : ℕ) :
   · intro P hP
     simp only [rankSet, Finset.mem_filter, Finset.mem_univ, true_and] at hP
     have hmem : maxPart P ∈ P.parts := maxPart_mem_of_pos (by omega) P
-    have hcons := Multiset.cons_erase hmem
+    have hcons := cons_erase hmem
     have hcard : (P.parts.erase (maxPart P)).card + 1 = P.parts.card := by
-      have hc := congrArg Multiset.card hcons
-      simp only [Multiset.card_cons] at hc
+      have hc := congrArg card hcons
+      simp only [card_cons] at hc
       omega
     have hrank : maxPart P = m + 1 + P.parts.card := by
       unfold rank at hP
       omega
     ext
-    simp only [Multiset.card_map, Multiset.map_map, Function.comp_def, Nat.add_sub_cancel,
-      Multiset.map_id']
+    simp only [card_map, map_map, Function.comp_def, Nat.add_sub_cancel,
+      map_id']
     have hhead : m + (P.parts.erase (maxPart P)).card + 2 = maxPart P := by omega
     rw [hhead, hcons]
   · intro R hR
@@ -306,9 +309,9 @@ private lemma rankDistinctTotal_eq (m : ℕ) :
       ⟨(m + R.parts.card + 2) ::ₘ R.parts.map (· - 1),
         by
           intro i hi
-          rcases Multiset.mem_cons.mp hi with rfl | hmem
+          rcases mem_cons.mp hi with rfl | hmem
           · omega
-          · rcases Multiset.mem_map.mp hmem with ⟨x, hx, rfl⟩
+          · rcases mem_map.mp hmem with ⟨x, hx, rfl⟩
             have hxpos := R.parts_pos hx
             have hxne : x ≠ 1 := fun h1 => hR (h1 ▸ hx)
             omega,
@@ -316,50 +319,50 @@ private lemma rankDistinctTotal_eq (m : ℕ) :
           have hge1 : ∀ x ∈ R.parts, 1 ≤ x := fun x hx => R.parts_pos hx
           have hsub := sum_map_sub_one R.parts hge1
           rw [R.parts_sum] at hsub
-          simp only [Multiset.sum_cons]
+          simp only [sum_cons]
           omega⟩
     have hmax : maxPart P' = m + R.parts.card + 2 := by
       apply le_antisymm
       · unfold maxPart
         refine Finset.sup_le fun y hy => ?_
-        rw [Multiset.mem_toFinset] at hy
-        rcases Multiset.mem_cons.mp hy with rfl | hmem
+        rw [mem_toFinset] at hy
+        rcases mem_cons.mp hy with rfl | hmem
         · exact le_rfl
-        · rcases Multiset.mem_map.mp hmem with ⟨x, hx, rfl⟩
+        · rcases mem_map.mp hmem with ⟨x, hx, rfl⟩
           have hxle := R.le_of_mem_parts hx
           dsimp only [id]
           omega
-      · exact le_maxPart P' (Multiset.mem_cons_self _ _)
+      · exact le_maxPart P' (mem_cons_self _ _)
     apply Nat.Partition.ext
     change ((P'.parts.erase (maxPart P')).map (· + 1)) = R.parts
     rw [hmax]
-    simp only [P', Multiset.erase_cons_head, Multiset.map_map]
-    conv_rhs => rw [← Multiset.map_id' R.parts]
-    refine Multiset.map_congr rfl fun x hx => ?_
+    simp only [P', erase_cons_head, map_map]
+    conv_rhs => rw [← map_id' R.parts]
+    refine map_congr rfl fun x hx => ?_
     have hxpos := R.parts_pos hx
     dsimp only [Function.comp_def, id]
     omega
   · intro P hP
     simp only [rankSet, Finset.mem_filter, Finset.mem_univ, true_and] at hP
     have hmem : maxPart P ∈ P.parts := maxPart_mem_of_pos (by omega) P
-    have hcons := Multiset.cons_erase hmem
+    have hcons := cons_erase hmem
     have hsum : maxPart P + (P.parts.erase (maxPart P)).sum = 2 * (m + 1) := by
-      simpa [P.parts_sum] using congrArg Multiset.sum hcons
+      simpa [P.parts_sum] using congrArg sum hcons
     have hcard_pos : 1 ≤ P.parts.card := by
-      have hc := congrArg Multiset.card hcons
-      simp only [Multiset.card_cons] at hc
+      have hc := congrArg card hcons
+      simp only [card_cons] at hc
       omega
     have hrank : maxPart P = m + 1 + P.parts.card := by
       unfold rank at hP
       omega
     have hnotmem : maxPart P ∉ P.parts.erase (maxPart P) := by
       intro hm2
-      have hle := Multiset.le_sum_of_mem hm2
+      have hle := le_sum_of_mem hm2
       omega
     unfold distinctParts
     have hfinset : P.parts.toFinset = insert (maxPart P) (P.parts.erase (maxPart P)).toFinset := by
       conv_lhs => rw [← hcons]
-      exact Multiset.toFinset_cons _ _
+      exact toFinset_cons _ _
     have hfinset_map : ((P.parts.erase (maxPart P)).map (· + 1)).toFinset =
         (P.parts.erase (maxPart P)).toFinset.image (· + 1) := by
       ext y
@@ -379,7 +382,7 @@ private lemma sum_distinctParts_noOnes (m : ℕ) :
     unfold distinctParts
     congr 1
     ext j
-    simp only [Multiset.mem_toFinset, Finset.mem_filter, Finset.mem_Icc]
+    simp only [mem_toFinset, Finset.mem_filter, Finset.mem_Icc]
     constructor
     · intro hj
       have hjpos := R.parts_pos hj
@@ -397,34 +400,34 @@ private lemma sum_distinctParts_noOnes (m : ℕ) :
     (fun R =>
       if h : j ∈ R.parts then
         ⟨R.parts.erase j,
-          fun hi => R.parts_pos (Multiset.mem_of_mem_erase hi),
+          fun hi => R.parts_pos (mem_of_mem_erase hi),
           by
-            have hcons := Multiset.cons_erase h
+            have hcons := cons_erase h
             have hsum : j + (R.parts.erase j).sum = m := by
-              simpa [R.parts_sum] using congrArg Multiset.sum hcons
+              simpa [R.parts_sum] using congrArg sum hcons
             omega⟩
       else Nat.Partition.indiscrete (m - j))
     (fun R' =>
       ⟨j ::ₘ R'.parts,
         by
           intro i hi
-          rcases Multiset.mem_cons.mp hi with rfl | hmem
+          rcases mem_cons.mp hi with rfl | hmem
           · omega
           · exact R'.parts_pos hmem,
         by
-          simp only [Multiset.sum_cons, R'.parts_sum]
+          simp only [sum_cons, R'.parts_sum]
           omega⟩)
     ?_ ?_ ?_ ?_
   · intro R hR
     simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hR ⊢
     rw [dif_pos hR.2]
     intro h1
-    exact hR.1 (Multiset.mem_of_mem_erase h1)
+    exact hR.1 (mem_of_mem_erase h1)
   · intro R' hR'
     simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hR' ⊢
-    refine ⟨?_, Multiset.mem_cons_self _ _⟩
+    refine ⟨?_, mem_cons_self _ _⟩
     intro h1
-    rcases Multiset.mem_cons.mp h1 with h1j | h1r
+    rcases mem_cons.mp h1 with h1j | h1r
     · omega
     · exact hR' h1r
   · intro R hR
@@ -432,13 +435,13 @@ private lemma sum_distinctParts_noOnes (m : ℕ) :
     dsimp only
     rw [dif_pos hR.2]
     apply Nat.Partition.ext
-    exact Multiset.cons_erase hR.2
+    exact cons_erase hR.2
   · intro R' hR'
     dsimp only
-    have hmem : j ∈ j ::ₘ R'.parts := Multiset.mem_cons_self _ _
+    have hmem : j ∈ j ::ₘ R'.parts := mem_cons_self _ _
     rw [dif_pos hmem]
     apply Nat.Partition.ext
-    exact Multiset.erase_cons_head j R'.parts
+    exact erase_cons_head j R'.parts
 
 end OMA.S_oeis_a229816.Proof
 

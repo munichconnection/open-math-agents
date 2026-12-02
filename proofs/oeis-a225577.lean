@@ -21,12 +21,11 @@ theorem dvd_cases {r : ℕ} (hr : r.Prime) (h : r ∣ 3203431780337 - 1) :
     r = 2 ∨ r = 59 ∨ r = 421 ∨ r = 8060489 := by
   have k : ∀ p, p.Prime → r ∣ p → r = p := fun p hp h => (Nat.prime_dvd_prime_iff_eq hr hp).1 h
   rw [show 3203431780337 - 1 = 2 ^ 4 * 59 * 421 * 8060489 by norm_num] at h
-  rcases hr.dvd_mul.1 h with h | h
-  · rcases hr.dvd_mul.1 h with h | h
-    · rcases hr.dvd_mul.1 h with h | h
-      · simp [k 2 Nat.prime_two (hr.dvd_of_dvd_pow h)]
-      · simp [k 59 (by norm_num) h]
-    · simp [k 421 (by norm_num) h]
+  simp only [hr.dvd_mul] at h
+  rcases h with ((h | h) | h) | h
+  · simp [k 2 Nat.prime_two (hr.dvd_of_dvd_pow h)]
+  · simp [k 59 (by norm_num) h]
+  · simp [k 421 (by norm_num) h]
   · simp [k _ (by norm_num) h]
 
 theorem prime_q : Nat.Prime 3203431780337 := by
@@ -45,10 +44,6 @@ theorem inc59 : OMA.S_oeis_a225577.Inc 1073741824 (2 ^ 59 - 1) := by
     exact h0.trans h1
   rcases (Nat.Prime.dvd_mul prime_q).mp h2 with h3 | h3 <;> have := Nat.le_of_dvd (by omega) h3 <;> omega
 
-theorem np59 : ¬ Nat.Prime (2 ^ 59 - 1) := by
-  rw [show 2 ^ 59 - 1 = 179951 * 3203431780337 by norm_num]
-  exact Nat.not_prime_mul (by norm_num) (by norm_num)
-
 end OMA.A225577
 
 open OMA.A225577 in
@@ -57,11 +52,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a225577.main) := by
   obtain ⟨m, h1, h2⟩ := H 1073741824 (by norm_num)
   have hm59 : m ≤ 59 := h1.2 ⟨by norm_num, inc59⟩
   obtain ⟨hp, hM, hlt⟩ := h2.1
-  have hm32 : 32 ≤ m := by
-    by_contra hc
-    have hpow : 2 ^ m ≤ 2 ^ 31 := Nat.pow_le_pow_right (by norm_num) (by omega)
-    norm_num at hlt hpow
-    omega
-  have : m < 59 := hm59.lt_of_ne fun h => np59 (h ▸ hM)
+  have hm32 : 32 ≤ m := (Nat.pow_lt_pow_iff_right one_lt_two).mp
+    (by omega : 2^31 < 2^m)
   clear h1 h2 hlt
   interval_cases m <;> norm_num at hM

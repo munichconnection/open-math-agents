@@ -11,6 +11,11 @@ name: backlog
 on:
   schedule:
     - cron: "*/20 * * * *"
+  # A push that changes .github/merger-restart starts a merger (2 Dec: the running one's successor requests were
+  # refused five times and the */20 schedule had not fired since 00:20, so nothing took over for 25+ minutes).
+  push:
+    branches: [main]
+    paths: [".github/merger-restart"]
   workflow_dispatch:
     inputs:
       writer_database_preflight:

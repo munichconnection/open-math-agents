@@ -1,47 +1,33 @@
 import OMAStatements.S_oeis_a191782
 import Mathlib
+open PowerSeries OMA.S_oeis_a191782
 
-/-!
-Proof. S ^ 2 = R, and the generating function G satisfies D G = A + B S with polynomials A, B, D.
-Differentiating both identities and eliminating S and its derivative gives one first order linear
-equation T : p1 G' + p0 G = q with polynomial coefficients, namely the combination
-2 R B (D G)' - (2 R B' + B R') (D G - A - B S) + B^2 S (S^2)' - 2 B^2 S' (S^2 - R).
-The stated recurrence is the coefficient of X^(m + K) in a polynomial multiple of T (and of the
-derivatives of T when the coefficients of the recurrence have degree above one in n); where the
-multiplier is a rational function, its denominator is cancelled first.
--/
+noncomputable abbrev D := d⁄dX ℚ
 
-open OMA.S_oeis_a191782 PowerSeries in
+lemma d (n : ℕ) [n.AtLeastTwo] : D (no_index (OfNat.ofNat n) : ℚ⟦X⟧) = 0 := by
+  rw [← map_ofNat C n, derivative_C]
+
+lemma o (S V T : ℚ⟦X⟧) (q : T = V * S) :
+    2 * S ^ 2 * V * D T = (2 * S ^ 2 * D V + V * D (S ^ 2)) * T := by
+  rw [q]; simp; ring
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a191782.main := by
+  have u : HasSubst (R - 1) := .of_constantCoeff_zero' (by simp [R])
+  have s : S ^ 2 = R := by
+    rw [S, ← subst_pow u, pow_two, ← binomialSeries_add, show (1 / 2 : ℚ) + 1 / 2 = (1 : ℕ) by norm_num,
+      binomialSeries_nat, pow_one, subst_add u, subst_X u, ← coe_substAlgHom u, map_one]
+    ring
   intro n hn
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  have e (c : ℕ) [c.AtLeastTwo] : (OfNat.ofNat c : ℚ⟦X⟧) = C (OfNat.ofNat c) := (map_ofNat C c).symm
-  have hb : PowerSeries.binomialSeries ℚ (1/2:ℚ)^2 = 1+X := by
-    rw [sq, ← PowerSeries.binomialSeries_add, show (1/2+1/2:ℚ) = (1:ℕ) by norm_num, PowerSeries.binomialSeries_nat, pow_one]
-  have hS : S^2 = 1 - 4 * X ^ 2 := by
-    rw [S, ← coe_substAlgHom (HasSubst.of_constantCoeff_zero' (by simp [R])), ← map_pow, hb, map_add, map_one, substAlgHom_X, R]
-    ring
-  simp only [a]
-  generalize hd : ((-X ^ 3 + X ^ 4 + 3 * X ^ 5 - 3 * X ^ 6 + 2 * X ^ 7 + (X ^ 3 - X ^ 4 - X ^ 5 + X ^ 6) * S) * (2 - 6 * X + 4 * X ^ 2 : ℚ⟦X⟧)⁻¹) = G
-  have hG : (2 - 6 * X + 4 * X ^ 2)*G = -X ^ 3 + X ^ 4 + 3 * X ^ 5 - 3 * X ^ 6 + 2 * X ^ 7 + (X ^ 3 - X ^ 4 - X ^ 5 + X ^ 6) * S := by
-    rw [← hd, mul_comm, mul_assoc, PowerSeries.inv_mul_cancel _ (by simp [e]), mul_one]
-  have t (i : ℕ) : coeff i (X * derivative ℚ G) = i * coeff i G := by
-    cases i <;> simp [coeff_derivative, mul_comm]
-  have t2 (i : ℕ) : coeff i (X^2 * derivative ℚ (derivative ℚ G)) = i * (i - 1) * coeff i G := by
-    rcases i with _ | _ | i <;> simp [coeff_X_pow_mul', coeff_derivative]
-    ring
-  have h1 := congrArg (derivative ℚ) hS
-  have h2 := congrArg (derivative ℚ) hG
-  simp [e, Derivation.leibniz] at h1 h2
-  simp only [map_ofNat] at h1 h2
-  have T : (4*X^3 - 16*X^4 + 72*X^6 - 84*X^7 - 24*X^8 + 80*X^9 - 32*X^10)*derivative ℚ G + (-12*X^2 + 40*X^3 + 40*X^4 - 280*X^5 + 244*X^6 + 224*X^7 - 416*X^8 + 160*X^9)*G = 16*X^9 - 12*X^10 - 80*X^11 + 84*X^12 - 8*X^13 := by
-    linear_combination (2*X^3 - 2*X^4 - 10*X^5 + 10*X^6 + 8*X^7 - 8*X^8)*h2 - (6*X^2 - 8*X^3 - 42*X^4 + 52*X^5 + 48*X^6 - 56*X^7)*hG + (X^6 - 2*X^7 - X^8 + 4*X^9 - X^10 - 2*X^11 + X^12)*S*h1 - (2*X^6 - 4*X^7 - 2*X^8 + 8*X^9 - 2*X^10 - 4*X^11 + 2*X^12)*derivative ℚ S*hS
-  have T1 := congrArg (derivative ℚ) T
-  simp [e, Derivation.leibniz] at T1
-  simp only [map_ofNat] at T1
-  have key : -24*(X^2*derivative ℚ (derivative ℚ G)) + 48*(X*(X^2*derivative ℚ (derivative ℚ G))) + 72*(X^2*(X^2*derivative ℚ (derivative ℚ G))) - 192*(X^3*(X^2*derivative ℚ (derivative ℚ G))) + 96*(X^4*(X^2*derivative ℚ (derivative ℚ G))) + 260*(X*derivative ℚ G) - 448*(X*(X*derivative ℚ G)) - 708*(X^2*(X*derivative ℚ G)) + 1648*(X^3*(X*derivative ℚ G)) - 752*(X^4*(X*derivative ℚ G)) - 636*G + 824*(X*G) + 2292*(X^2*G) - 4392*(X^3*G) + 1840*(X^4*G) = 176*X^7 + 4*X^8 := by
-    refine mul_left_cancel₀ (a := X^2*(1 - 5*X + 7*X^2 + X^3 - 8*X^4 + 4*X^5)) (mul_ne_zero (pow_ne_zero _ X_ne_zero) (fun z => by simpa [e] using congrArg constantCoeff z)) ?_
-    linear_combination (65 - 213*X + 154*X^2)*T + (-6*X + 18*X^2 - 12*X^3)*T1
-  have h := congrArg (coeff (m+11)) key
-  simp [e, coeff_C_mul, t, t2, coeff_X_pow_mul'] at h ⊢
-  linear_combination h/(4)
+  obtain ⟨k, rfl⟩ := le_iff_exists_add'.1 hn
+  unfold a
+  set A := (-X ^ 3 + X ^ 4 + 3 * X ^ 5 - 3 * X ^ 6 + 2 * X ^ 7 + (X ^ 3 - X ^ 4 - X ^ 5 + X ^ 6) * S) * (2 - 6 * X + 4 * X ^ 2)⁻¹ with e
+  have q : -C 24 * D (D A) * X ^ 2 + C 48 * D (D A) * X ^ 3 + C 72 * D (D A) * X ^ 4 - C 192 * D (D A) * X ^ 5 + C 96 * D (D A) * X ^ 6 + C 260 * D A * X - C 448 * D A * X ^ 2 - C 708 * D A * X ^ 3 + C 1648 * D A * X ^ 4 - C 752 * D A * X ^ 5 - C 636 * A + C 824 * A * X + C 2292 * A * X ^ 2 - C 4392 * A * X ^ 3 + C 1840 * A * X ^ 4 =
+      C 176 * X ^ 7 + C 4 * X ^ 8 := mul_left_cancel₀ (a := (C 1 * X ^ 2 - C 5 * X ^ 3 + C 7 * X ^ 4 + C 1 * X ^ 5 - C 8 * X ^ 6 + C 4 * X ^ 7 : ℚ⟦X⟧)) (fun z => by have := congrArg (coeff 2) z; simp [coeff_C_mul, coeff_X_pow] at this) (by
+    have h := o S (X ^ 3 - X ^ 4 - X ^ 5 + X ^ 6) (A * (2 - 6 * X + 4 * X ^ 2) - (-X ^ 3 + X ^ 4 + 3 * X ^ 5 - 3 * X ^ 6 + 2 * X ^ 7)) (by rw [e, mul_assoc, PowerSeries.inv_mul_cancel]; ring; simp [map_ofNat])
+    have h2 := congrArg D h
+    simp [s, R, d] at h h2
+    simp only [map_ofNat, map_one]
+    linear_combination (-6 * X + 18 * X ^ 2 - 12 * X ^ 3) * h2 + (65 - 213 * X + 154 * X ^ 2) * h)
+  have c := congrArg (coeff (k + 11)) q
+  simp [coeff_mul_X_pow', coeff_derivative] at c ⊢
+  linear_combination 1 / 4 * c

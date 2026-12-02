@@ -9,17 +9,11 @@ The block-sum argument is based on Tang, arXiv:2603.09939.
 
 open Erdos423 Finset Filter Asymptotics
 
-private lemma twice_sum_Ico_add (i j c : ℕ) (hi : 1 ≤ i) (hij : i ≤ j) :
-    2 * (∑ l ∈ Ico i j, (l + c)) + (i + c - 1) * (i + c) =
-      (j + c - 1) * (j + c) := by
-  induction j, hij using Nat.le_induction with
-  | base => simp
-  | succ j hij ih =>
-      rw [Finset.sum_Ico_succ_top hij]
-      have hu : j + 1 + c - 1 = j + c := by omega
-      have hv : j + c - 1 + 1 = j + c := by omega
-      rw [hu]
-      nlinarith [congrArg (fun x : ℕ => x * (j + c)) hv]
+private lemma twice_sum_Ico_add (i j c : ℕ) (hij : i ≤ j) :
+    2 * (∑ l ∈ Ico i j, (l+c)) + (i+c-1)*(i+c) = (j+c-1)*(j+c) := by
+  rw [sum_Ico_add' (fun n : ℕ => n)]
+  have := sum_range_add_sum_Ico (fun n : ℕ => n) (Nat.add_le_add_right hij c)
+  nlinarith only [this, sum_range_id_mul_two (i+c), sum_range_id_mul_two (j+c)]
 
 private lemma even_of_one_lt_of_dvd_two_pow {d m : ℕ} (hd : 1 < d) (hm : d ∣ 2 ^ m) :
     Even d := by
@@ -39,7 +33,7 @@ private lemma no_large_even_square_gap {x y A B : ℕ}
     nlinarith
   · have hs : y ^ 2 ≤ (x - 1) ^ 2 := Nat.pow_le_pow_left (by omega) 2
     have heq : x - 1 + 1 = x := by omega
-    nlinarith [congrArg (fun z : ℕ => z * (x - 1)) heq]
+    nlinarith [congrArg (· * (x-1)) heq]
 
 /-- A constant excess cannot persist from a power of two to its eighth power. -/
 private lemma no_constant_excess {a : ℕ → ℕ} (ha : IsHofstadterSeq a)
@@ -49,9 +43,7 @@ private lemma no_constant_excess {a : ℕ → ℕ} (ha : IsHofstadterSeq a)
   change 256 ≤ N at hN
   change c ≤ N at hc
   change ∀ n, N ≤ n → n ≤ N ^ 8 → a n = n + c at hlin
-  have hN2 : N ≤ N ^ 2 := by
-    simpa [pow_two] using Nat.mul_le_mul_left N (show 1 ≤ N by omega)
-  have hN8 : N ≤ N ^ 8 := hN2.trans (Nat.pow_le_pow_right (by omega) (by decide))
+  have hN2 : N ≤ N^2 := Nat.le_self_pow (by decide) _
 
   let S := ∑ l ∈ Ico 1 N, a l
   let z := N + c - 1
@@ -68,11 +60,9 @@ private lemma no_constant_excess {a : ℕ → ℕ} (ha : IsHofstadterSeq a)
   have hPt : 4 * t ≤ P := by
     rw [ht] at hP ⊢
     nlinarith [sq_nonneg (N ^ 2 - 1)]
-  have hNP : N + c ≤ P := by
-    have hs : 8 * (N + c) < 4 * t := by rw [ht]; omega
-    omega
+  have hNP : N+c ≤ P := by rw [ht] at hPt; omega
   have hS : S ≤ 2 * N ^ 2 := by
-    have haN := hlin N le_rfl hN8
+    have haN := hlin N le_rfl (Nat.le_self_pow (by decide) _)
     calc
       S ≤ ∑ l ∈ Ico 1 N, (N + c) := by
         apply Finset.sum_le_sum
@@ -121,14 +111,10 @@ private lemma no_constant_excess {a : ℕ → ℕ} (ha : IsHofstadterSeq a)
   have hsum (k : ℕ) (hk : N ≤ k) (hkj : k ≤ j + 1) :
       2 * (∑ l ∈ Ico k (j + 1), a l) + (k + c - 1) * (k + c) =
         (j + c) * (j + c + 1) := by
-    have hrewrite : (∑ l ∈ Ico k (j + 1), a l) = ∑ l ∈ Ico k (j + 1), (l + c) := by
-      refine sum_congr rfl fun l hl => hlin l ?_ ?_
-      · exact hk.trans (mem_Ico.mp hl).1
-      · have hh := (mem_Ico.mp hl).2; omega
-    rw [hrewrite]
-    have h1 : j + 1 + c - 1 = j + c := by omega
-    have h2 : j + 1 + c = j + c + 1 := by omega
-    simpa only [h2, Nat.add_sub_cancel] using twice_sum_Ico_add k (j + 1) c (by omega) hkj
+    rw [sum_congr rfl fun l hl => hlin l (hk.trans (mem_Ico.mp hl).1)
+      (by have := (mem_Ico.mp hl).2; omega)]
+    convert twice_sum_Ico_add k (j+1) c hkj using 1
+    congr 1 <;> omega
 
   by_cases hNi : N ≤ i
   · have hformula := hsum i hNi (by omega)
@@ -136,8 +122,8 @@ private lemma no_constant_excess {a : ℕ → ℕ} (ha : IsHofstadterSeq a)
     have hlen : j + 1 - i + i = j + 1 := by omega
     have hstart : i + c - 1 + 1 = i + c := by omega
     have hfactor : (j + 1 - i) * (i + j + 2 * c) = 2 * P := by
-      nlinarith [congrArg (fun x : ℕ => x * (i + j + 2 * c)) hlen,
-        congrArg (fun x : ℕ => x * (i + c)) hstart]
+      nlinarith [congrArg (· * (i+j+2*c)) hlen,
+        congrArg (· * (i+c)) hstart]
     have hpow : 2 * P = 2 ^ (2 * m + 1 + 1) := by simp [P, pow_succ, mul_comm]
     rw [hpow] at hfactor
     obtain ⟨p, hp⟩ := even_of_one_lt_of_dvd_two_pow
@@ -146,11 +132,7 @@ private lemma no_constant_excess {a : ℕ → ℕ} (ha : IsHofstadterSeq a)
       (d := i + j + 2 * c) (by omega) ⟨_, hfactor.symm.trans (mul_comm _ _)⟩
     omega
   · let A := ∑ l ∈ Ico i N, a l
-    have hsub : Ico i N ⊆ Ico 1 N := by
-      intro l hl
-      simp only [mem_Ico] at hl ⊢
-      omega
-    have hA : A ≤ S := Finset.sum_le_sum_of_subset hsub
+    have hA : A ≤ S := sum_le_sum_of_subset fun l hl => by simp at hl ⊢; omega
     have hsplit : A + ∑ l ∈ Ico N (j + 1), a l = P := by
       dsimp [A]
       rw [Finset.sum_Ico_consecutive _ (by omega : i ≤ N) (by omega : N ≤ j + 1)]
@@ -242,7 +224,6 @@ theorem OMA.solution : type_of% @Erdos423.erdos_423.variants.lower_bound := by
   have hnu : n < scale (k + 1) := by rwa [hmk]
   have hN := (scale_lower 1).1
   have hn3 : (3 : ℝ) ≤ n := by exact_mod_cast (show 3 ≤ n by omega)
-  have hn1 : 1 ≤ n := by omega
   have hlogn : 1 ≤ Real.log n := by
     have h := Real.log_le_log (Real.exp_pos 1) (Real.exp_one_lt_three.le.trans hn3)
     simpa using h
@@ -255,7 +236,7 @@ theorem OMA.solution : type_of% @Erdos423.erdos_423.variants.lower_bound := by
   have hreal : (k : ℝ) ≤ (a n : ℝ) - n := by
     have hnat : k + n ≤ a n := by
       have := excess_at_scale ha k
-      have := ha.le_apply n hn1
+      have := ha.le_apply n (by omega)
       omega
     exact le_sub_iff_add_le.mpr (by exact_mod_cast hnat)
   have hkR : (1 : ℝ) ≤ k := by exact_mod_cast hk

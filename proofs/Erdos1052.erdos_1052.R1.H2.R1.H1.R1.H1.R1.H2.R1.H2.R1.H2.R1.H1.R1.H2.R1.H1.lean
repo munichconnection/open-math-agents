@@ -25,6 +25,12 @@ theorem cast_ne_one_472 {p r : ℕ} (h1 : 1 < r) (h2 : r < p) : ((r : ℕ) : ZMo
   rw [Nat.mod_eq_of_lt h2, Nat.mod_eq_of_lt (lt_trans h1 h2)] at h'
   omega
 
+theorem lucas_branch {p a q m c : ℕ} (hq : q.Prime) (hd : (p - 1) / q = m)
+    (hc : (a : ZMod p) ^ m = c) (hne : (c : ZMod p) ≠ 1) :
+    (a : ZMod p) ^ ((p - 1) / q) ≠ 1 := by
+  rw [hd]
+  exact hc.trans_ne hne
+
 theorem pr472_231388057 : Nat.Prime 231388057 := by
   refine lucas_primality 231388057 (5 : ZMod 231388057) ?_ (fun q hq hd => ?_)
   · rw [show 231388057 - 1 = 231388056 from by norm_num]
@@ -36,28 +42,16 @@ theorem pr472_231388057 : Nat.Prime 231388057 := by
     rcases hx with rfl | rfl | rfl
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
-      rw [show (231388057 - 1) / 2 = 115694028 from by norm_num]
-      have h2 : (5 : ZMod 231388057) ^ 115694028 = ((231388056 : ℕ) : ZMod 231388057) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact cast_ne_one_472 (by norm_num) (by norm_num)
+      exact lucas_branch (m := 115694028) (c := 231388056) (by norm_num) (by norm_num)
+        (by push_cast; reduce_mod_char) (cast_ne_one_472 (by norm_num) (by norm_num))
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
-      rw [show (231388057 - 1) / 3 = 77129352 from by norm_num]
-      have h2 : (5 : ZMod 231388057) ^ 77129352 = ((112171281 : ℕ) : ZMod 231388057) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact cast_ne_one_472 (by norm_num) (by norm_num)
+      exact lucas_branch (m := 77129352) (c := 112171281) (by norm_num) (by norm_num)
+        (by push_cast; reduce_mod_char) (cast_ne_one_472 (by norm_num) (by norm_num))
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
-      rw [show (231388057 - 1) / 1071241 = 216 from by norm_num]
-      have h2 : (5 : ZMod 231388057) ^ 216 = ((57968207 : ℕ) : ZMod 231388057) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact cast_ne_one_472 (by norm_num) (by norm_num)
+      exact lucas_branch (m := 216) (c := 57968207) (by norm_num) (by norm_num)
+        (by push_cast; reduce_mod_char) (cast_ne_one_472 (by norm_num) (by norm_num))
 
 theorem pr472_25342605037666235678081 : Nat.Prime 25342605037666235678081 := by
   refine lucas_primality 25342605037666235678081 (3 : ZMod 25342605037666235678081) ?_ (fun q hq hd => ?_)
@@ -70,52 +64,28 @@ theorem pr472_25342605037666235678081 : Nat.Prime 25342605037666235678081 := by
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
-      rw [show (25342605037666235678081 - 1) / 2 = 12671302518833117839040 from by norm_num]
-      have h2 : (3 : ZMod 25342605037666235678081) ^ 12671302518833117839040 = ((25342605037666235678080 : ℕ) : ZMod 25342605037666235678081) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact cast_ne_one_472 (by norm_num) (by norm_num)
+      exact lucas_branch (m := 12671302518833117839040) (c := 25342605037666235678080) (by norm_num) (by norm_num)
+        (by push_cast; reduce_mod_char) (cast_ne_one_472 (by norm_num) (by norm_num))
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
-      rw [show (25342605037666235678081 - 1) / 5 = 5068521007533247135616 from by norm_num]
-      have h2 : (3 : ZMod 25342605037666235678081) ^ 5068521007533247135616 = ((12045453840338671229439 : ℕ) : ZMod 25342605037666235678081) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact cast_ne_one_472 (by norm_num) (by norm_num)
+      exact lucas_branch (m := 5068521007533247135616) (c := 12045453840338671229439) (by norm_num) (by norm_num)
+        (by push_cast; reduce_mod_char) (cast_ne_one_472 (by norm_num) (by norm_num))
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
-      rw [show (25342605037666235678081 - 1) / 59 = 429535678604512469120 from by norm_num]
-      have h2 : (3 : ZMod 25342605037666235678081) ^ 429535678604512469120 = ((25342605036566724050305 : ℕ) : ZMod 25342605037666235678081) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact cast_ne_one_472 (by norm_num) (by norm_num)
+      exact lucas_branch (m := 429535678604512469120) (c := 25342605036566724050305) (by norm_num) (by norm_num)
+        (by push_cast; reduce_mod_char) (cast_ne_one_472 (by norm_num) (by norm_num))
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
-      rw [show (25342605037666235678081 - 1) / 41771 = 606703335751268480 from by norm_num]
-      have h2 : (3 : ZMod 25342605037666235678081) ^ 606703335751268480 = ((6111894263212213026581 : ℕ) : ZMod 25342605037666235678081) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact cast_ne_one_472 (by norm_num) (by norm_num)
+      exact lucas_branch (m := 606703335751268480) (c := 6111894263212213026581) (by norm_num) (by norm_num)
+        (by push_cast; reduce_mod_char) (cast_ne_one_472 (by norm_num) (by norm_num))
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
-      rw [show (25342605037666235678081 - 1) / 69439 = 364962125573038720 from by norm_num]
-      have h2 : (3 : ZMod 25342605037666235678081) ^ 364962125573038720 = ((14472089964485463320930 : ℕ) : ZMod 25342605037666235678081) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact cast_ne_one_472 (by norm_num) (by norm_num)
+      exact lucas_branch (m := 364962125573038720) (c := 14472089964485463320930) (by norm_num) (by norm_num)
+        (by push_cast; reduce_mod_char) (cast_ne_one_472 (by norm_num) (by norm_num))
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq pr472_231388057).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
-      rw [show (25342605037666235678081 - 1) / 231388057 = 109524257069440 from by norm_num]
-      have h2 : (3 : ZMod 25342605037666235678081) ^ 109524257069440 = ((20984638124727778467482 : ℕ) : ZMod 25342605037666235678081) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact cast_ne_one_472 (by norm_num) (by norm_num)
+      exact lucas_branch (m := 109524257069440) (c := 20984638124727778467482) (by norm_num) (by norm_num)
+        (by push_cast; reduce_mod_char) (cast_ne_one_472 (by norm_num) (by norm_num))
 
 -- Section 2. The class a = 472 mod 944 is impossible, whatever the exponent e of 3.
 -- If a is an odd multiple of 472 then 2^472 + 1 divides 2^a + 1, so its prime factor P23 is a simple prime

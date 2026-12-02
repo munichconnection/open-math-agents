@@ -396,35 +396,35 @@ lemma okL (N : ℕ) (b0 b1 b2 b3 b4 b5 : Bool) (p : ℕ) (t : Fin 6 → ℕ) :
       t 4 + t 5 ≤ N ∧ (b5 = true → 0 < t 5) ∧ True :=
   Iff.rfl
 
+private lemma cons_vals (t : Fin 6 → ℕ) :
+    let u : Fin 7 → ℕ := Fin.cons 0 t
+    u 0 = 0 ∧ u 1 = t 0 ∧ u 2 = t 1 ∧ u 3 = t 2 ∧ u 4 = t 3 ∧ u 5 = t 4 ∧ u 6 = t 5 ∧
+      u (0 + 1) = t 0 ∧ u (1 + 1) = t 1 ∧ u (2 + 1) = t 2 ∧ u (3 + 1) = t 3 ∧ u (4 + 1) = t 4 ∧
+      u (5 + 1) = t 5 ∧ u (6 + 1) = 0 := by
+  dsimp only
+  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+private lemma box7 (N : ℕ) : box N 7 = box N (6 + 1) := rfl
+
+private lemma cons_prod (w : ℕ → ℕ) (t : Fin 6 → ℕ) :
+    ∏ i, w ((Fin.cons 0 t : Fin 7 → ℕ) i) = w 0 * ∏ i, w (t i) :=
+  Fin.prod_univ_succ (fun i : Fin 7 => w ((Fin.cons 0 t : Fin 7 → ℕ) i))
+
 open Classical in
 lemma piece_cons_0 (w : ℕ → ℕ) (N : ℕ) :
     (∑ c ∈ box N 7, if (c 0 = 0 ∧ ∀ i : Fin 7, 7 - ((0 : Fin 7) : ℕ) ≤ (i : ℕ) → 0 < c i) then
       (if cyc N c then ∏ i, w (c i) else 0) else 0) = w 0 * PSl N w [false, false, false, false, false, false] 0 := by
-  rw [show box N 7 = box N (6 + 1) from rfl, sum_box_succ, Finset.sum_eq_single 0]
+  rw [box7, sum_box_succ, Finset.sum_eq_single 0]
   · rw [← PSl_eq N w [false, false, false, false, false, false] 0, Finset.mul_sum]
     refine Finset.sum_congr rfl fun t _ => ?_
     have e : ((Fin.cons 0 t : Fin 7 → ℕ) 0 = 0 ∧ (∀ i : Fin 7, 7 - ((0 : Fin 7) : ℕ) ≤ (i : ℕ) →
         0 < (Fin.cons 0 t : Fin 7 → ℕ) i)) ∧ cyc N (Fin.cons 0 t) ↔ ok N [false, false, false, false, false, false] 0 t := by
-      have c0 : (Fin.cons 0 t : Fin 7 → ℕ) 0 = 0 := rfl
-      have c1 : (Fin.cons 0 t : Fin 7 → ℕ) 1 = t 0 := rfl
-      have c2 : (Fin.cons 0 t : Fin 7 → ℕ) 2 = t 1 := rfl
-      have c3 : (Fin.cons 0 t : Fin 7 → ℕ) 3 = t 2 := rfl
-      have c4 : (Fin.cons 0 t : Fin 7 → ℕ) 4 = t 3 := rfl
-      have c5 : (Fin.cons 0 t : Fin 7 → ℕ) 5 = t 4 := rfl
-      have c6 : (Fin.cons 0 t : Fin 7 → ℕ) 6 = t 5 := rfl
-      have d0 : (Fin.cons 0 t : Fin 7 → ℕ) (0 + 1) = t 0 := rfl
-      have d1 : (Fin.cons 0 t : Fin 7 → ℕ) (1 + 1) = t 1 := rfl
-      have d2 : (Fin.cons 0 t : Fin 7 → ℕ) (2 + 1) = t 2 := rfl
-      have d3 : (Fin.cons 0 t : Fin 7 → ℕ) (3 + 1) = t 3 := rfl
-      have d4 : (Fin.cons 0 t : Fin 7 → ℕ) (4 + 1) = t 4 := rfl
-      have d5 : (Fin.cons 0 t : Fin 7 → ℕ) (5 + 1) = t 5 := rfl
-      have d6 : (Fin.cons 0 t : Fin 7 → ℕ) (6 + 1) = 0 := rfl
+      obtain ⟨c0, c1, c2, c3, c4, c5, c6, d0, d1, d2, d3, d4, d5, d6⟩ := cons_vals t
       rw [okL]
       simp only [cyc, forallK, c0, c1, c2, c3, c4, c5, c6, d0, d1, d2, d3, d4, d5, d6, Fin.isValue] at *
       norm_num
       omega
-    have hp : ∏ i, w ((Fin.cons 0 t : Fin 7 → ℕ) i) = w 0 * ∏ i, w (t i) :=
-      Fin.prod_univ_succ (fun i : Fin 7 => w ((Fin.cons 0 t : Fin 7 → ℕ) i))
+    have hp := cons_prod w t
     by_cases h : ok N [false, false, false, false, false, false] 0 t
     · obtain ⟨⟨h1, h2⟩, h3⟩ := e.2 h
       rw [if_pos ⟨h1, h2⟩, if_pos h3, if_pos h]
@@ -446,31 +446,17 @@ open Classical in
 lemma piece_cons_1 (w : ℕ → ℕ) (N : ℕ) :
     (∑ c ∈ box N 7, if (c 0 = 0 ∧ ∀ i : Fin 7, 7 - ((1 : Fin 7) : ℕ) ≤ (i : ℕ) → 0 < c i) then
       (if cyc N c then ∏ i, w (c i) else 0) else 0) = w 0 * PSl N w [false, false, false, false, false, true] 0 := by
-  rw [show box N 7 = box N (6 + 1) from rfl, sum_box_succ, Finset.sum_eq_single 0]
+  rw [box7, sum_box_succ, Finset.sum_eq_single 0]
   · rw [← PSl_eq N w [false, false, false, false, false, true] 0, Finset.mul_sum]
     refine Finset.sum_congr rfl fun t _ => ?_
     have e : ((Fin.cons 0 t : Fin 7 → ℕ) 0 = 0 ∧ (∀ i : Fin 7, 7 - ((1 : Fin 7) : ℕ) ≤ (i : ℕ) →
         0 < (Fin.cons 0 t : Fin 7 → ℕ) i)) ∧ cyc N (Fin.cons 0 t) ↔ ok N [false, false, false, false, false, true] 0 t := by
-      have c0 : (Fin.cons 0 t : Fin 7 → ℕ) 0 = 0 := rfl
-      have c1 : (Fin.cons 0 t : Fin 7 → ℕ) 1 = t 0 := rfl
-      have c2 : (Fin.cons 0 t : Fin 7 → ℕ) 2 = t 1 := rfl
-      have c3 : (Fin.cons 0 t : Fin 7 → ℕ) 3 = t 2 := rfl
-      have c4 : (Fin.cons 0 t : Fin 7 → ℕ) 4 = t 3 := rfl
-      have c5 : (Fin.cons 0 t : Fin 7 → ℕ) 5 = t 4 := rfl
-      have c6 : (Fin.cons 0 t : Fin 7 → ℕ) 6 = t 5 := rfl
-      have d0 : (Fin.cons 0 t : Fin 7 → ℕ) (0 + 1) = t 0 := rfl
-      have d1 : (Fin.cons 0 t : Fin 7 → ℕ) (1 + 1) = t 1 := rfl
-      have d2 : (Fin.cons 0 t : Fin 7 → ℕ) (2 + 1) = t 2 := rfl
-      have d3 : (Fin.cons 0 t : Fin 7 → ℕ) (3 + 1) = t 3 := rfl
-      have d4 : (Fin.cons 0 t : Fin 7 → ℕ) (4 + 1) = t 4 := rfl
-      have d5 : (Fin.cons 0 t : Fin 7 → ℕ) (5 + 1) = t 5 := rfl
-      have d6 : (Fin.cons 0 t : Fin 7 → ℕ) (6 + 1) = 0 := rfl
+      obtain ⟨c0, c1, c2, c3, c4, c5, c6, d0, d1, d2, d3, d4, d5, d6⟩ := cons_vals t
       rw [okL]
       simp only [cyc, forallK, c0, c1, c2, c3, c4, c5, c6, d0, d1, d2, d3, d4, d5, d6, Fin.isValue] at *
       norm_num
       omega
-    have hp : ∏ i, w ((Fin.cons 0 t : Fin 7 → ℕ) i) = w 0 * ∏ i, w (t i) :=
-      Fin.prod_univ_succ (fun i : Fin 7 => w ((Fin.cons 0 t : Fin 7 → ℕ) i))
+    have hp := cons_prod w t
     by_cases h : ok N [false, false, false, false, false, true] 0 t
     · obtain ⟨⟨h1, h2⟩, h3⟩ := e.2 h
       rw [if_pos ⟨h1, h2⟩, if_pos h3, if_pos h]
@@ -492,31 +478,17 @@ open Classical in
 lemma piece_cons_2 (w : ℕ → ℕ) (N : ℕ) :
     (∑ c ∈ box N 7, if (c 0 = 0 ∧ ∀ i : Fin 7, 7 - ((2 : Fin 7) : ℕ) ≤ (i : ℕ) → 0 < c i) then
       (if cyc N c then ∏ i, w (c i) else 0) else 0) = w 0 * PSl N w [false, false, false, false, true, true] 0 := by
-  rw [show box N 7 = box N (6 + 1) from rfl, sum_box_succ, Finset.sum_eq_single 0]
+  rw [box7, sum_box_succ, Finset.sum_eq_single 0]
   · rw [← PSl_eq N w [false, false, false, false, true, true] 0, Finset.mul_sum]
     refine Finset.sum_congr rfl fun t _ => ?_
     have e : ((Fin.cons 0 t : Fin 7 → ℕ) 0 = 0 ∧ (∀ i : Fin 7, 7 - ((2 : Fin 7) : ℕ) ≤ (i : ℕ) →
         0 < (Fin.cons 0 t : Fin 7 → ℕ) i)) ∧ cyc N (Fin.cons 0 t) ↔ ok N [false, false, false, false, true, true] 0 t := by
-      have c0 : (Fin.cons 0 t : Fin 7 → ℕ) 0 = 0 := rfl
-      have c1 : (Fin.cons 0 t : Fin 7 → ℕ) 1 = t 0 := rfl
-      have c2 : (Fin.cons 0 t : Fin 7 → ℕ) 2 = t 1 := rfl
-      have c3 : (Fin.cons 0 t : Fin 7 → ℕ) 3 = t 2 := rfl
-      have c4 : (Fin.cons 0 t : Fin 7 → ℕ) 4 = t 3 := rfl
-      have c5 : (Fin.cons 0 t : Fin 7 → ℕ) 5 = t 4 := rfl
-      have c6 : (Fin.cons 0 t : Fin 7 → ℕ) 6 = t 5 := rfl
-      have d0 : (Fin.cons 0 t : Fin 7 → ℕ) (0 + 1) = t 0 := rfl
-      have d1 : (Fin.cons 0 t : Fin 7 → ℕ) (1 + 1) = t 1 := rfl
-      have d2 : (Fin.cons 0 t : Fin 7 → ℕ) (2 + 1) = t 2 := rfl
-      have d3 : (Fin.cons 0 t : Fin 7 → ℕ) (3 + 1) = t 3 := rfl
-      have d4 : (Fin.cons 0 t : Fin 7 → ℕ) (4 + 1) = t 4 := rfl
-      have d5 : (Fin.cons 0 t : Fin 7 → ℕ) (5 + 1) = t 5 := rfl
-      have d6 : (Fin.cons 0 t : Fin 7 → ℕ) (6 + 1) = 0 := rfl
+      obtain ⟨c0, c1, c2, c3, c4, c5, c6, d0, d1, d2, d3, d4, d5, d6⟩ := cons_vals t
       rw [okL]
       simp only [cyc, forallK, c0, c1, c2, c3, c4, c5, c6, d0, d1, d2, d3, d4, d5, d6, Fin.isValue] at *
       norm_num
       omega
-    have hp : ∏ i, w ((Fin.cons 0 t : Fin 7 → ℕ) i) = w 0 * ∏ i, w (t i) :=
-      Fin.prod_univ_succ (fun i : Fin 7 => w ((Fin.cons 0 t : Fin 7 → ℕ) i))
+    have hp := cons_prod w t
     by_cases h : ok N [false, false, false, false, true, true] 0 t
     · obtain ⟨⟨h1, h2⟩, h3⟩ := e.2 h
       rw [if_pos ⟨h1, h2⟩, if_pos h3, if_pos h]
@@ -538,31 +510,17 @@ open Classical in
 lemma piece_cons_3 (w : ℕ → ℕ) (N : ℕ) :
     (∑ c ∈ box N 7, if (c 0 = 0 ∧ ∀ i : Fin 7, 7 - ((3 : Fin 7) : ℕ) ≤ (i : ℕ) → 0 < c i) then
       (if cyc N c then ∏ i, w (c i) else 0) else 0) = w 0 * PSl N w [false, false, false, true, true, true] 0 := by
-  rw [show box N 7 = box N (6 + 1) from rfl, sum_box_succ, Finset.sum_eq_single 0]
+  rw [box7, sum_box_succ, Finset.sum_eq_single 0]
   · rw [← PSl_eq N w [false, false, false, true, true, true] 0, Finset.mul_sum]
     refine Finset.sum_congr rfl fun t _ => ?_
     have e : ((Fin.cons 0 t : Fin 7 → ℕ) 0 = 0 ∧ (∀ i : Fin 7, 7 - ((3 : Fin 7) : ℕ) ≤ (i : ℕ) →
         0 < (Fin.cons 0 t : Fin 7 → ℕ) i)) ∧ cyc N (Fin.cons 0 t) ↔ ok N [false, false, false, true, true, true] 0 t := by
-      have c0 : (Fin.cons 0 t : Fin 7 → ℕ) 0 = 0 := rfl
-      have c1 : (Fin.cons 0 t : Fin 7 → ℕ) 1 = t 0 := rfl
-      have c2 : (Fin.cons 0 t : Fin 7 → ℕ) 2 = t 1 := rfl
-      have c3 : (Fin.cons 0 t : Fin 7 → ℕ) 3 = t 2 := rfl
-      have c4 : (Fin.cons 0 t : Fin 7 → ℕ) 4 = t 3 := rfl
-      have c5 : (Fin.cons 0 t : Fin 7 → ℕ) 5 = t 4 := rfl
-      have c6 : (Fin.cons 0 t : Fin 7 → ℕ) 6 = t 5 := rfl
-      have d0 : (Fin.cons 0 t : Fin 7 → ℕ) (0 + 1) = t 0 := rfl
-      have d1 : (Fin.cons 0 t : Fin 7 → ℕ) (1 + 1) = t 1 := rfl
-      have d2 : (Fin.cons 0 t : Fin 7 → ℕ) (2 + 1) = t 2 := rfl
-      have d3 : (Fin.cons 0 t : Fin 7 → ℕ) (3 + 1) = t 3 := rfl
-      have d4 : (Fin.cons 0 t : Fin 7 → ℕ) (4 + 1) = t 4 := rfl
-      have d5 : (Fin.cons 0 t : Fin 7 → ℕ) (5 + 1) = t 5 := rfl
-      have d6 : (Fin.cons 0 t : Fin 7 → ℕ) (6 + 1) = 0 := rfl
+      obtain ⟨c0, c1, c2, c3, c4, c5, c6, d0, d1, d2, d3, d4, d5, d6⟩ := cons_vals t
       rw [okL]
       simp only [cyc, forallK, c0, c1, c2, c3, c4, c5, c6, d0, d1, d2, d3, d4, d5, d6, Fin.isValue] at *
       norm_num
       omega
-    have hp : ∏ i, w ((Fin.cons 0 t : Fin 7 → ℕ) i) = w 0 * ∏ i, w (t i) :=
-      Fin.prod_univ_succ (fun i : Fin 7 => w ((Fin.cons 0 t : Fin 7 → ℕ) i))
+    have hp := cons_prod w t
     by_cases h : ok N [false, false, false, true, true, true] 0 t
     · obtain ⟨⟨h1, h2⟩, h3⟩ := e.2 h
       rw [if_pos ⟨h1, h2⟩, if_pos h3, if_pos h]
@@ -584,31 +542,17 @@ open Classical in
 lemma piece_cons_4 (w : ℕ → ℕ) (N : ℕ) :
     (∑ c ∈ box N 7, if (c 0 = 0 ∧ ∀ i : Fin 7, 7 - ((4 : Fin 7) : ℕ) ≤ (i : ℕ) → 0 < c i) then
       (if cyc N c then ∏ i, w (c i) else 0) else 0) = w 0 * PSl N w [false, false, true, true, true, true] 0 := by
-  rw [show box N 7 = box N (6 + 1) from rfl, sum_box_succ, Finset.sum_eq_single 0]
+  rw [box7, sum_box_succ, Finset.sum_eq_single 0]
   · rw [← PSl_eq N w [false, false, true, true, true, true] 0, Finset.mul_sum]
     refine Finset.sum_congr rfl fun t _ => ?_
     have e : ((Fin.cons 0 t : Fin 7 → ℕ) 0 = 0 ∧ (∀ i : Fin 7, 7 - ((4 : Fin 7) : ℕ) ≤ (i : ℕ) →
         0 < (Fin.cons 0 t : Fin 7 → ℕ) i)) ∧ cyc N (Fin.cons 0 t) ↔ ok N [false, false, true, true, true, true] 0 t := by
-      have c0 : (Fin.cons 0 t : Fin 7 → ℕ) 0 = 0 := rfl
-      have c1 : (Fin.cons 0 t : Fin 7 → ℕ) 1 = t 0 := rfl
-      have c2 : (Fin.cons 0 t : Fin 7 → ℕ) 2 = t 1 := rfl
-      have c3 : (Fin.cons 0 t : Fin 7 → ℕ) 3 = t 2 := rfl
-      have c4 : (Fin.cons 0 t : Fin 7 → ℕ) 4 = t 3 := rfl
-      have c5 : (Fin.cons 0 t : Fin 7 → ℕ) 5 = t 4 := rfl
-      have c6 : (Fin.cons 0 t : Fin 7 → ℕ) 6 = t 5 := rfl
-      have d0 : (Fin.cons 0 t : Fin 7 → ℕ) (0 + 1) = t 0 := rfl
-      have d1 : (Fin.cons 0 t : Fin 7 → ℕ) (1 + 1) = t 1 := rfl
-      have d2 : (Fin.cons 0 t : Fin 7 → ℕ) (2 + 1) = t 2 := rfl
-      have d3 : (Fin.cons 0 t : Fin 7 → ℕ) (3 + 1) = t 3 := rfl
-      have d4 : (Fin.cons 0 t : Fin 7 → ℕ) (4 + 1) = t 4 := rfl
-      have d5 : (Fin.cons 0 t : Fin 7 → ℕ) (5 + 1) = t 5 := rfl
-      have d6 : (Fin.cons 0 t : Fin 7 → ℕ) (6 + 1) = 0 := rfl
+      obtain ⟨c0, c1, c2, c3, c4, c5, c6, d0, d1, d2, d3, d4, d5, d6⟩ := cons_vals t
       rw [okL]
       simp only [cyc, forallK, c0, c1, c2, c3, c4, c5, c6, d0, d1, d2, d3, d4, d5, d6, Fin.isValue] at *
       norm_num
       omega
-    have hp : ∏ i, w ((Fin.cons 0 t : Fin 7 → ℕ) i) = w 0 * ∏ i, w (t i) :=
-      Fin.prod_univ_succ (fun i : Fin 7 => w ((Fin.cons 0 t : Fin 7 → ℕ) i))
+    have hp := cons_prod w t
     by_cases h : ok N [false, false, true, true, true, true] 0 t
     · obtain ⟨⟨h1, h2⟩, h3⟩ := e.2 h
       rw [if_pos ⟨h1, h2⟩, if_pos h3, if_pos h]
@@ -630,31 +574,17 @@ open Classical in
 lemma piece_cons_5 (w : ℕ → ℕ) (N : ℕ) :
     (∑ c ∈ box N 7, if (c 0 = 0 ∧ ∀ i : Fin 7, 7 - ((5 : Fin 7) : ℕ) ≤ (i : ℕ) → 0 < c i) then
       (if cyc N c then ∏ i, w (c i) else 0) else 0) = w 0 * PSl N w [false, true, true, true, true, true] 0 := by
-  rw [show box N 7 = box N (6 + 1) from rfl, sum_box_succ, Finset.sum_eq_single 0]
+  rw [box7, sum_box_succ, Finset.sum_eq_single 0]
   · rw [← PSl_eq N w [false, true, true, true, true, true] 0, Finset.mul_sum]
     refine Finset.sum_congr rfl fun t _ => ?_
     have e : ((Fin.cons 0 t : Fin 7 → ℕ) 0 = 0 ∧ (∀ i : Fin 7, 7 - ((5 : Fin 7) : ℕ) ≤ (i : ℕ) →
         0 < (Fin.cons 0 t : Fin 7 → ℕ) i)) ∧ cyc N (Fin.cons 0 t) ↔ ok N [false, true, true, true, true, true] 0 t := by
-      have c0 : (Fin.cons 0 t : Fin 7 → ℕ) 0 = 0 := rfl
-      have c1 : (Fin.cons 0 t : Fin 7 → ℕ) 1 = t 0 := rfl
-      have c2 : (Fin.cons 0 t : Fin 7 → ℕ) 2 = t 1 := rfl
-      have c3 : (Fin.cons 0 t : Fin 7 → ℕ) 3 = t 2 := rfl
-      have c4 : (Fin.cons 0 t : Fin 7 → ℕ) 4 = t 3 := rfl
-      have c5 : (Fin.cons 0 t : Fin 7 → ℕ) 5 = t 4 := rfl
-      have c6 : (Fin.cons 0 t : Fin 7 → ℕ) 6 = t 5 := rfl
-      have d0 : (Fin.cons 0 t : Fin 7 → ℕ) (0 + 1) = t 0 := rfl
-      have d1 : (Fin.cons 0 t : Fin 7 → ℕ) (1 + 1) = t 1 := rfl
-      have d2 : (Fin.cons 0 t : Fin 7 → ℕ) (2 + 1) = t 2 := rfl
-      have d3 : (Fin.cons 0 t : Fin 7 → ℕ) (3 + 1) = t 3 := rfl
-      have d4 : (Fin.cons 0 t : Fin 7 → ℕ) (4 + 1) = t 4 := rfl
-      have d5 : (Fin.cons 0 t : Fin 7 → ℕ) (5 + 1) = t 5 := rfl
-      have d6 : (Fin.cons 0 t : Fin 7 → ℕ) (6 + 1) = 0 := rfl
+      obtain ⟨c0, c1, c2, c3, c4, c5, c6, d0, d1, d2, d3, d4, d5, d6⟩ := cons_vals t
       rw [okL]
       simp only [cyc, forallK, c0, c1, c2, c3, c4, c5, c6, d0, d1, d2, d3, d4, d5, d6, Fin.isValue] at *
       norm_num
       omega
-    have hp : ∏ i, w ((Fin.cons 0 t : Fin 7 → ℕ) i) = w 0 * ∏ i, w (t i) :=
-      Fin.prod_univ_succ (fun i : Fin 7 => w ((Fin.cons 0 t : Fin 7 → ℕ) i))
+    have hp := cons_prod w t
     by_cases h : ok N [false, true, true, true, true, true] 0 t
     · obtain ⟨⟨h1, h2⟩, h3⟩ := e.2 h
       rw [if_pos ⟨h1, h2⟩, if_pos h3, if_pos h]
@@ -676,31 +606,17 @@ open Classical in
 lemma piece_cons_6 (w : ℕ → ℕ) (N : ℕ) :
     (∑ c ∈ box N 7, if (c 0 = 0 ∧ ∀ i : Fin 7, 7 - ((6 : Fin 7) : ℕ) ≤ (i : ℕ) → 0 < c i) then
       (if cyc N c then ∏ i, w (c i) else 0) else 0) = w 0 * PSl N w [true, true, true, true, true, true] 0 := by
-  rw [show box N 7 = box N (6 + 1) from rfl, sum_box_succ, Finset.sum_eq_single 0]
+  rw [box7, sum_box_succ, Finset.sum_eq_single 0]
   · rw [← PSl_eq N w [true, true, true, true, true, true] 0, Finset.mul_sum]
     refine Finset.sum_congr rfl fun t _ => ?_
     have e : ((Fin.cons 0 t : Fin 7 → ℕ) 0 = 0 ∧ (∀ i : Fin 7, 7 - ((6 : Fin 7) : ℕ) ≤ (i : ℕ) →
         0 < (Fin.cons 0 t : Fin 7 → ℕ) i)) ∧ cyc N (Fin.cons 0 t) ↔ ok N [true, true, true, true, true, true] 0 t := by
-      have c0 : (Fin.cons 0 t : Fin 7 → ℕ) 0 = 0 := rfl
-      have c1 : (Fin.cons 0 t : Fin 7 → ℕ) 1 = t 0 := rfl
-      have c2 : (Fin.cons 0 t : Fin 7 → ℕ) 2 = t 1 := rfl
-      have c3 : (Fin.cons 0 t : Fin 7 → ℕ) 3 = t 2 := rfl
-      have c4 : (Fin.cons 0 t : Fin 7 → ℕ) 4 = t 3 := rfl
-      have c5 : (Fin.cons 0 t : Fin 7 → ℕ) 5 = t 4 := rfl
-      have c6 : (Fin.cons 0 t : Fin 7 → ℕ) 6 = t 5 := rfl
-      have d0 : (Fin.cons 0 t : Fin 7 → ℕ) (0 + 1) = t 0 := rfl
-      have d1 : (Fin.cons 0 t : Fin 7 → ℕ) (1 + 1) = t 1 := rfl
-      have d2 : (Fin.cons 0 t : Fin 7 → ℕ) (2 + 1) = t 2 := rfl
-      have d3 : (Fin.cons 0 t : Fin 7 → ℕ) (3 + 1) = t 3 := rfl
-      have d4 : (Fin.cons 0 t : Fin 7 → ℕ) (4 + 1) = t 4 := rfl
-      have d5 : (Fin.cons 0 t : Fin 7 → ℕ) (5 + 1) = t 5 := rfl
-      have d6 : (Fin.cons 0 t : Fin 7 → ℕ) (6 + 1) = 0 := rfl
+      obtain ⟨c0, c1, c2, c3, c4, c5, c6, d0, d1, d2, d3, d4, d5, d6⟩ := cons_vals t
       rw [okL]
       simp only [cyc, forallK, c0, c1, c2, c3, c4, c5, c6, d0, d1, d2, d3, d4, d5, d6, Fin.isValue] at *
       norm_num
       omega
-    have hp : ∏ i, w ((Fin.cons 0 t : Fin 7 → ℕ) i) = w 0 * ∏ i, w (t i) :=
-      Fin.prod_univ_succ (fun i : Fin 7 => w ((Fin.cons 0 t : Fin 7 → ℕ) i))
+    have hp := cons_prod w t
     by_cases h : ok N [true, true, true, true, true, true] 0 t
     · obtain ⟨⟨h1, h2⟩, h3⟩ := e.2 h
       rw [if_pos ⟨h1, h2⟩, if_pos h3, if_pos h]

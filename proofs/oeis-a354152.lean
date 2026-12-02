@@ -1,21 +1,4 @@
 import OMAStatements.S_oeis_a354152
-import Mathlib.Combinatorics.Enumerative.InclusionExclusion
-import Mathlib.Data.Fintype.Lattice
-import Mathlib.Data.Fintype.BigOperators
-import Mathlib.Data.Finset.CastCard
-import Mathlib.Algebra.Polynomial.BigOperators
-import Mathlib.GroupTheory.Perm.Fin
-import Mathlib.Logic.Equiv.Fin.Rotate
-import Mathlib.Logic.Equiv.Prod
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.LinearAlgebra.Matrix.Trace
-import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import Mathlib.Algebra.Polynomial.Basic
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Tactic.Ring
-import Mathlib.Algebra.Polynomial.Coeff
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Tactic.NormNum
 
 /-!
 A formal proof of the even-index formula in OEIS A354152.

@@ -1,40 +1,22 @@
 import OMAStatements.S_oeis_a102879
 import Mathlib
-
-/-!
-Proof. S ^ 2 = R, and the generating function G satisfies D G = A + B S with polynomials A, B, D.
-Differentiating both identities and eliminating S and its derivative gives one first order linear
-equation T : p1 G' + p0 G = q with polynomial coefficients, namely the combination
-2 R B (D G)' - (2 R B' + B R') (D G - A - B S) + B^2 S (S^2)' - 2 B^2 S' (S^2 - R).
-The stated recurrence is the coefficient of X^(m + K) in a polynomial multiple of T (and of the
-derivatives of T when the coefficients of the recurrence have degree above one in n); where the
-multiplier is a rational function, its denominator is cancelled first.
--/
-
-open PowerSeries in
+open PowerSeries
 theorem OMA.solution : type_of% @OMA.S_oeis_a102879.main := by
-  intro S G hS _ h3 n hn
+  intro S G h1 _ h2 n hn
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  have e (k : ℕ) [k.AtLeastTwo] : (OfNat.ofNat k : ℚ⟦X⟧) = C (OfNat.ofNat k) := (map_ofNat C k).symm
-  have hG : (-1 + 4*X - 2*X^2 + 4*X^3 - X^4)*G = 0 + (-1 + X^2)*S := by
-    linear_combination (-S)*h3 + (G)*hS
-  have t (i : ℕ) : coeff i (X * derivative ℚ G) = i * coeff i G := by
-    cases i <;> simp [coeff_derivative, mul_comm]
-  have t2 (i : ℕ) : coeff i (X^2 * derivative ℚ (derivative ℚ G)) = i * (i - 1) * coeff i G := by
-    rcases i with _ | _ | i <;> simp [coeff_X_pow_mul', coeff_derivative]
-    ring
-  have h1 := congrArg (derivative ℚ) hS
-  have h2 := congrArg (derivative ℚ) hG
-  simp [e, Derivation.leibniz] at h1 h2
-  simp only [map_ofNat] at h1 h2
-  have T : (2 - 16*X + 38*X^2 - 32*X^3 + 36*X^4 - 36*X^6 + 32*X^7 - 38*X^8 + 16*X^9 - 2*X^10)*derivative ℚ G + (-4 + 24*X - 64*X^2 + 136*X^3 - 120*X^4 + 136*X^5 - 64*X^6 + 24*X^7 - 4*X^8)*G = 0 := by
-    linear_combination (-2 + 8*X - 2*X^2 + 2*X^4 - 8*X^5 + 2*X^6)*h2 - (4 - 8*X^2 + 8*X^3 - 28*X^4 + 8*X^5)*hG + (1 - 2*X^2 + X^4)*S*h1 - (2 - 4*X^2 + 2*X^4)*derivative ℚ S*hS
-  have T1 := congrArg (derivative ℚ) T
-  simp [e, Derivation.leibniz] at T1
-  simp only [map_ofNat] at T1
-  have key : 2*(X^2*derivative ℚ (derivative ℚ G)) - 8*(X*(X^2*derivative ℚ (derivative ℚ G))) + 4*(X^2*(X^2*derivative ℚ (derivative ℚ G))) - 8*(X^3*(X^2*derivative ℚ (derivative ℚ G))) + 2*(X^4*(X^2*derivative ℚ (derivative ℚ G))) - 4*(X*derivative ℚ G) + 4*(X*(X*derivative ℚ G)) + 4*(X^2*(X*derivative ℚ G)) - 20*(X^3*(X*derivative ℚ G)) + 8*(X^4*(X*derivative ℚ G)) + 8*(X*G) - 8*(X^2*G) + 8*(X^3*G) = 0 := by
-    refine mul_left_cancel₀ (a := -1 + 8*X - 19*X^2 + 16*X^3 - 18*X^4 + 18*X^6 - 16*X^7 + 19*X^8 - 8*X^9 + X^10) (fun z => by simpa [e] using congrArg constantCoeff z) ?_
-    linear_combination (2*X - 12*X^2 + 8*X^3 - 20*X^4 + 6*X^5)*T + (-X^2 + 4*X^3 - 2*X^4 + 4*X^5 - X^6)*T1
-  have h := congrArg (coeff (m+4)) key
-  simp [e, coeff_C_mul, t, t2, coeff_X_pow_mul'] at h ⊢
-  linear_combination h/(2)
+  have z (k : ℕ) [k.AtLeastTwo] : d⁄dX ℚ (OfNat.ofNat k) = 0 := Derivation.map_natCast _ k
+  have hD : (-1 + 4*X - 2*X^2 + 4*X^3 - X^4)*G = 0 + (-1 + X^2)*S := by
+    linear_combination (-1*S)*h2 + (G)*h1
+  have e1 := congrArg (d⁄dX ℚ) h1
+  have e2 := congrArg (d⁄dX ℚ) hD
+  simp [Derivation.leibniz, Derivation.leibniz_pow, z] at e1 e2
+  have h : d⁄dX ℚ G * (-1 + 4*X - X^2 + X^4 - 4*X^5 + X^6) + G * (2 - 4*X + 12*X^2 - 4*X^3 + 2*X^4) = 0 :=
+    mul_left_cancel₀ (show (-2 + 8*X - 4*X^2 + 8*X^3 - 2*X^4 : ℚ⟦X⟧) ≠ 0 from fun h => by simpa [← map_ofNat (C : ℚ →+* _)] using congrArg constantCoeff h) (by linear_combination (-2 + 8*X - 2*X^2 + 2*X^4 - 8*X^5 + 2*X^6)*e2 - (4 - 8*X^2 + 8*X^3 - 28*X^4 + 8*X^5)*hD + (1 - 2*X^2 + X^4)*(S*e1 - 2*d⁄dX ℚ S*h1))
+  have d1 := congrArg (d⁄dX ℚ) h
+  simp [Derivation.leibniz, Derivation.leibniz_pow, z] at d1
+  have h : (d⁄dX ℚ) (d⁄dX ℚ G) * (X^2 - 4*X^3 + 2*X^4 - 4*X^5 + X^6) + d⁄dX ℚ G * (-2*X + 2*X^2 + 2*X^3 - 10*X^4 + 4*X^5) + G * (4*X - 4*X^2 + 4*X^3) = 0 :=
+    mul_left_cancel₀ (show (-1 + X^2 : ℚ⟦X⟧) ≠ 0 from fun h => by simpa [← map_ofNat (C : ℚ →+* _)] using congrArg constantCoeff h) (by linear_combination (-2*X)*h + (X^2)*d1)
+  have h := congrArg (coeff (m+4)) h
+  rcases m with _|_|m <;>
+  simp [pow_succ, mul_sub, mul_add, ← mul_assoc, coeff_succ_mul_X, coeff_X, coeff_derivative, ← map_ofNat (C : ℚ →+* _)] at h ⊢ <;>
+  linarith

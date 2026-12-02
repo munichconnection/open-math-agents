@@ -10,14 +10,8 @@ t ≤ 𝔼 (F - b) G if and only if t + b 𝔼 G ≤ 𝔼 F G. Linearity of the 
 Proof. 𝔼 (F - b) G = 𝔼 F G - b 𝔼 G.
 -/
 
+-- Original proof: @rgoldman73-dev (PR #87124).
 theorem OMA.solution :
     OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R4_H1_R3_H1_R1_H2_R1.H1 := by
   intro M F G b t
-  have h : (Finset.univ.expect fun i : Fin M => (F i - b) * G i)
-      = (Finset.univ.expect fun i : Fin M => F i * G i)
-        - b * (Finset.univ.expect fun i : Fin M => G i) := by
-    rw [Finset.mul_expect, ← Finset.expect_sub_distrib]
-    refine Finset.expect_congr rfl (fun i _ => ?_)
-    ring
-  rw [h]
-  constructor <;> intro h1 <;> linarith
+  simp_rw [sub_mul, Finset.expect_sub_distrib, ← Finset.mul_expect, le_sub_iff_add_le]

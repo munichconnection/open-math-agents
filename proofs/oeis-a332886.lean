@@ -14,22 +14,13 @@ lemma partition_number_gt_one {n : ℕ} (hn : 1 < n) : 1 < p n := by
   apply (ne_of_lt hn)
   simpa [Nat.Partition.indiscrete_parts hn0, ones] using h
 
-lemma divisor_count_gt_one {n : ℕ} (hn : 1 < n) : 1 < a n := by
-  have hp := partition_number_gt_one hn
-  unfold a
-  apply (Set.one_lt_ncard _).mpr
-  · exact ⟨1, ⟨⟨0, Fintype.card_unique.symm⟩, one_dvd _⟩,
-      p n, ⟨⟨n, rfl⟩, dvd_refl _⟩, ne_of_lt hp⟩
-  · apply (Set.finite_Iic (p n)).subset
-    intro v hv
-    exact Nat.le_of_dvd (by omega) hv.2
-
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a332886.main) := by
   intro h
-  apply h 1 le_rfl
-  apply (Set.finite_Iic 1).subset
-  intro n hn
+  obtain ⟨n, hn, hlarge⟩ := (h 1 le_rfl).exists_gt 1
   change a n = 1 at hn
-  change n ≤ 1
-  by_contra! hlarge
-  exact (ne_of_gt (divisor_count_gt_one hlarge)) hn
+  have hp := partition_number_gt_one hlarge
+  have hf := (Set.finite_Iic (p n)).subset
+    (fun v (hv : (∃ k, v = p k) ∧ v ∣ p n) => Nat.le_of_dvd (by omega) hv.2)
+  exact (ne_of_gt ((Set.one_lt_ncard hf).2
+    ⟨1, ⟨⟨0, Fintype.card_unique.symm⟩, one_dvd _⟩,
+      p n, ⟨⟨n, rfl⟩, dvd_refl _⟩, ne_of_lt hp⟩)) hn

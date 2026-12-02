@@ -51,77 +51,9 @@ private lemma od_r_le {k N : ℕ} {S : Finset ℕ} (hS : S ⊆ Finset.Icc 1 N)
     simpa using Finset.card_le_card hT
   · exact ⟨S, hS, hf, rfl⟩
 
-private lemma od_r_leN (k N : ℕ) : Erdos142.r k N ≤ N := by
-  show Set.IsAPOfLengthFree.maxCard k N ≤ _
-  unfold Set.IsAPOfLengthFree.maxCard
-  apply csSup_le
-  · exact ⟨0, ∅, Finset.empty_subset _, od_free_empty k, rfl⟩
-  · rintro x ⟨S, hS, -, rfl⟩
-    simpa using Finset.card_le_card hS
 
-private lemma od_r_mono (k : ℕ) {N N' : ℕ} (h : N ≤ N') : Erdos142.r k N ≤ Erdos142.r k N' := by
-  show Set.IsAPOfLengthFree.maxCard k N ≤ _
-  conv_lhs => unfold Set.IsAPOfLengthFree.maxCard
-  apply csSup_le
-  · exact ⟨0, ∅, Finset.empty_subset _, od_free_empty k, rfl⟩
-  · rintro x ⟨S, hS, hf, rfl⟩
-    exact od_r_le (hS.trans (Finset.Icc_subset_Icc le_rfl h)) hf
 
-private lemma od_r_add (k n m : ℕ) : Erdos142.r k (n + m) ≤ Erdos142.r k n + Erdos142.r k m := by
-  show Set.IsAPOfLengthFree.maxCard k (n + m) ≤ _
-  conv_lhs => unfold Set.IsAPOfLengthFree.maxCard
-  apply csSup_le
-  · exact ⟨0, ∅, Finset.empty_subset _, od_free_empty k, rfl⟩
-  · rintro x ⟨S, hS, hf, rfl⟩
-    have hsplit : (S.filter (fun x => x ≤ n)).card + (S.filter (fun x => ¬ x ≤ n)).card = S.card := by
-      first
-      | exact Finset.card_filter_add_card_filter_not (s := S) (fun x => x ≤ n)
-      | exact Finset.filter_card_add_filter_neg_card_eq_card (fun x => x ≤ n)
-      | exact Finset.card_filter_add_card_filter_compl (s := S) (fun x => x ≤ n)
-    have h1 : (S.filter (fun x => x ≤ n)).card ≤ Erdos142.r k n := by
-      apply od_r_le
-      · intro x hx
-        obtain ⟨hxS, hxn⟩ := Finset.mem_filter.mp hx
-        have := Finset.mem_Icc.mp (hS hxS)
-        exact Finset.mem_Icc.mpr ⟨this.1, hxn⟩
-      · refine od_free_mono ?_ hf
-        intro x hx
-        exact Finset.mem_coe.mpr (Finset.mem_filter.mp (Finset.mem_coe.mp hx)).1
-    have h2 : (S.filter (fun x => ¬ x ≤ n)).card ≤ Erdos142.r k m := by
-      have hinj : Set.InjOn (fun x => x - n) ((S.filter (fun x => ¬ x ≤ n) : Finset ℕ) : Set ℕ) := by
-        intro a ha b hb hab
-        have h1 := (Finset.mem_filter.mp (Finset.mem_coe.mp ha)).2
-        have h2 := (Finset.mem_filter.mp (Finset.mem_coe.mp hb)).2
-        simp only at hab
-        omega
-      rw [← Finset.card_image_of_injOn hinj]
-      apply od_r_le
-      · intro y hy
-        obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hy
-        have h := Finset.mem_filter.mp hx
-        have := Finset.mem_Icc.mp (hS h.1)
-        rw [Finset.mem_Icc]
-        omega
-      · intro t ht hap
-        apply hf ((· + n) '' t)
-        · rintro _ ⟨y, hy, rfl⟩
-          have hy' := ht hy
-          rw [Finset.coe_image] at hy'
-          obtain ⟨x, hx, rfl⟩ := hy'
-          have h := Finset.mem_filter.mp (Finset.mem_coe.mp hx)
-          have hx' : x - n + n = x := by omega
-          show x - n + n ∈ (S : Set ℕ)
-          rw [hx']
-          exact Finset.mem_coe.mpr h.1
-        · exact od_ap_shift n hap
-    omega
 
-private lemma od_r_mul (k q b : ℕ) : Erdos142.r k (q * b) ≤ q * Erdos142.r k b := by
-  induction q with
-  | zero => simpa using od_r_leN k 0
-  | succ q ih =>
-    rw [add_mul, one_mul, add_mul, one_mul]
-    exact (od_r_add k _ _).trans (Nat.add_le_add_right ih _)
 
 private lemma od_free_shift {S : Set ℕ} {l : ℕ∞} (c : ℕ) (hS : S.IsAPOfLengthFree l) :
     ((· + c) '' S).IsAPOfLengthFree l := by
@@ -184,79 +116,6 @@ private lemma od_free_of_shift {A : Set ℕ} {l : ℕ∞} (c : ℕ) (h : ((· + 
     A.IsAPOfLengthFree l :=
   fun u hu hap => h _ (by rintro _ ⟨x, hx, rfl⟩; exact ⟨x, hu hx, rfl⟩) (od_ap_shift c hap)
 
-private lemma od_avg (k N : ℕ) (hN : 0 < N) (w : ℕ → ℝ) :
-    ∃ A : Finset ℕ, A ⊆ Finset.Icc 1 N ∧ (A : Set ℕ).IsAPOfLengthFree (k : ℕ∞) ∧
-      (Erdos142.r k N : ℝ) * (∑ n ∈ Finset.Icc 1 N, w n) ≤ (2 * N : ℝ) * ∑ n ∈ A, w n := by
-  classical
-  obtain ⟨S, hS, hf, hc⟩ := od_r_mem k N
-  obtain ⟨At, hAt⟩ : ∃ At : ℕ → Finset ℕ, At = fun t =>
-      (S.filter (fun s => N < s + t ∧ s + t ≤ 2 * N)).image (fun s => s + t - N) := ⟨_, rfl⟩
-  have hAsub : ∀ t, At t ⊆ Finset.Icc 1 N := by
-    intro t y hy
-    rw [hAt] at hy
-    obtain ⟨s, hs, rfl⟩ := Finset.mem_image.mp hy
-    have := (Finset.mem_filter.mp hs).2
-    rw [Finset.mem_Icc]
-    omega
-  have hAfree : ∀ t, ((At t : Finset ℕ) : Set ℕ).IsAPOfLengthFree (k : ℕ∞) := by
-    intro t
-    apply od_free_of_shift N
-    refine od_free_mono ?_ (od_free_shift t hf)
-    rintro _ ⟨x, hx, rfl⟩
-    have hx' := Finset.mem_coe.mp hx
-    rw [hAt] at hx'
-    obtain ⟨s, hs, rfl⟩ := Finset.mem_image.mp hx'
-    have h := Finset.mem_filter.mp hs
-    refine ⟨s, Finset.mem_coe.mpr h.1, ?_⟩
-    show s + t = s + t - N + N
-    omega
-  have hsumA : ∀ t, ∑ n ∈ At t, w n =
-      ∑ s ∈ S, if (N < s + t ∧ s + t ≤ 2 * N) then w (s + t - N) else 0 := by
-    intro t
-    rw [hAt]
-    simp only
-    rw [Finset.sum_image, Finset.sum_filter]
-    intro a ha b hb hab
-    have h1 := (Finset.mem_filter.mp ha).2
-    have h2 := (Finset.mem_filter.mp hb).2
-    simp only at hab
-    omega
-  have hinner : ∀ s ∈ S, ∑ t ∈ Finset.range (2 * N),
-      (if (N < s + t ∧ s + t ≤ 2 * N) then w (s + t - N) else 0) = ∑ n ∈ Finset.Icc 1 N, w n := by
-    intro s hs
-    have hs' := Finset.mem_Icc.mp (hS hs)
-    rw [← Finset.sum_filter]
-    apply Finset.sum_nbij' (fun t => s + t - N) (fun n => n + N - s)
-    · intro t ht
-      simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Icc, Finset.mem_coe] at ht ⊢
-      omega
-    · intro n hn
-      simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Icc, Finset.mem_coe] at hn ⊢
-      omega
-    · intro t ht
-      simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Icc, Finset.mem_coe] at ht ⊢
-      omega
-    · intro n hn
-      simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Icc, Finset.mem_coe] at hn ⊢
-      omega
-    · intro t ht
-      rfl
-  have htotal : ∑ t ∈ Finset.range (2 * N), ∑ n ∈ At t, w n =
-      (Erdos142.r k N : ℝ) * ∑ n ∈ Finset.Icc 1 N, w n := by
-    rw [Finset.sum_congr rfl (fun t _ => hsumA t), Finset.sum_comm,
-      Finset.sum_congr rfl hinner, Finset.sum_const, nsmul_eq_mul, hc]
-  obtain ⟨t, ht, hmax⟩ := Finset.exists_max_image (Finset.range (2 * N))
-    (fun t => ∑ n ∈ At t, w n) ⟨0, Finset.mem_range.mpr (by omega)⟩
-  refine ⟨At t, hAsub t, hAfree t, ?_⟩
-  calc (Erdos142.r k N : ℝ) * ∑ n ∈ Finset.Icc 1 N, w n
-      = ∑ t' ∈ Finset.range (2 * N), ∑ n ∈ At t', w n := htotal.symm
-    _ ≤ ∑ t' ∈ Finset.range (2 * N), ∑ n ∈ At t, w n := Finset.sum_le_sum hmax
-    _ = (2 * N : ℝ) * ∑ n ∈ At t, w n := by
-        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-        push_cast
-        ring
-
-/-! Opus-D (@dogaozden): greedy covering of `[1, N]` by translates of `A`. -/
 
 private lemma od_cover_avg (N : ℕ) (A U : Finset ℕ) (hA : A ⊆ Finset.Icc 1 N) (hU : U ⊆ Finset.Icc 1 N) :
     ∑ t ∈ Finset.range (2 * N), (U.filter (fun x => ∃ y ∈ A, x + N = y + t)).card = U.card * A.card := by
@@ -483,35 +342,7 @@ private lemma od_color (k N : ℕ) (hk : 2 ≤ k) (hN : 2 ≤ N) :
     rw [← hgj]
     omega
 
-private lemma od_ap_set (a d k : ℕ) (hd : 0 < d) :
-    ({x | ∃ n : ℕ, ∃ (_ : (n : ℕ∞) < (k : ℕ∞)), a + n • d = x} : Set ℕ).IsAPOfLength (k : ℕ∞) := by
-  refine ⟨a, d, ?_, rfl⟩
-  have e : ({x | ∃ n : ℕ, ∃ (_ : (n : ℕ∞) < (k : ℕ∞)), a + n • d = x} : Set ℕ) =
-      (((Finset.range k).image (fun n => a + n * d) : Finset ℕ) : Set ℕ) := by
-    ext x
-    simp only [Set.mem_setOf_eq, Finset.coe_image, Finset.coe_range, Set.mem_image, Set.mem_Iio,
-      smul_eq_mul, Nat.cast_lt, exists_prop]
-  change Set.encard _ = _
-  rw [e, Set.encard_coe_eq_coe_finsetCard, Finset.card_image_of_injective _
-    (fun x y h => Nat.eq_of_mul_eq_mul_right hd (Nat.add_left_cancel h)), Finset.card_range]
 
-private lemma od_no_mono {q k N : ℕ} (c : ℕ → Fin q)
-    (hfree : ∀ j : Fin q, {x : ℕ | x ∈ Set.Icc 1 N ∧ c x = j}.IsAPOfLengthFree (k : ℕ∞)) (hk : 2 ≤ k)
-    (a d : ℕ) (ha : 1 ≤ a) (hd : 0 < d) (hle : a + (k - 1) * d ≤ N)
-    (hmono : ∀ i < k, c (a + i * d) = c a) : False := by
-  have h := hfree (c a) _ ?_ (od_ap_set a d k hd)
-  · have : k ≤ 1 := by exact_mod_cast h
-    omega
-  · rintro _ ⟨n, hn, rfl⟩
-    have hn' : n < k := by exact_mod_cast hn
-    have hnd : n * d ≤ (k - 1) * d := Nat.mul_le_mul_right _ (by omega)
-    refine ⟨⟨by omega, ?_⟩, ?_⟩
-    · show a + n • d ≤ N
-      rw [smul_eq_mul]
-      omega
-    · show c (a + n • d) = c a
-      rw [smul_eq_mul]
-      exact hmono n hn'
 
 theorem leaf : OMA.R_Erdos142_erdos_142_variants_lower_R99_H1_R3.H2 := by
   unfold OMA.R_Erdos142_erdos_142_variants_lower_R99_H1_R3.H2

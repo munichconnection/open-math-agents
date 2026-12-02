@@ -1,46 +1,13 @@
 import OMAStatements.S_oeis_a145110
-import Mathlib
 
-/-!
-# A145110: Granvik's conjectured value a(20) = 30 is wrong (a(20) = 31)
+/-! A145110: Granvik's conjectured value a(20) = 30 is wrong (a(20) = 31).
+A closed form for the support of the nonzero determinant terms gives
+a(n) = n - 1 + Σ_{d | n} (τ(d) - 1) for n ≥ 2, which is 31 at n = 20.
+This version works directly with the statement's definitions. It shortens the earlier proof, which was
+adapted from the-omega-institute/trureturing (D5/S3/Arith/GranvikRedhefferSupport.lean,
+Apache License 2.0). -/
 
-Source of the Lean proof: the-omega-institute/trureturing, file(s)
-D5/S3/Arith/GranvikRedhefferSupport.lean at commit
-2f6852af52bff80c0ef75470fe248a9cc2b8e2b6.
-Copyright the trureturing contributors. Used and adapted under the Apache License, Version 2.0
-(http://www.apache.org/licenses/LICENSE-2.0). Changes: imports, options and metadata comments removed, and a final bridge to the statement added.
--/
-
-section
-/-! # Divisor-chain support of the modified Redheffer matrix -/
-
-open Finset
-open scoped BigOperators
-
-namespace D5.S3.Arith.GranvikRedhefferSupport
-
-/-- One-based row and column indices. -/
-abbrev Index (n : ℕ) := ↥(Icc 1 n)
-
-/-- The Möbius variant of the Redheffer matrix, with its last diagonal entry removed. -/
-def B (n : ℕ) : Matrix (Index n) (Index n) ℕ := fun i j =>
-  if (j.1 = 1 ∨ i.1 ∣ j.1) ∧ ¬(i.1 = n ∧ j.1 = n) then 1 else 0
-
-/-- Positions occurring in a nonzero permutation term of the determinant. -/
-noncomputable def contributingPositions (n : ℕ) : Finset (Index n × Index n) := by
-  classical
-  exact univ.filter fun p => ∃ σ : Equiv.Perm (Index n),
-    σ p.1 = p.2 ∧ ∀ k, B n k (σ k) = 1
-
-/-- The size of the union of supports of all nonzero determinant terms. -/
-noncomputable def a (n : ℕ) : ℕ := (contributingPositions n).card
-
-/-- Granvik's twenty conjectured values, in their published order. -/
-def claim : Prop :=
-  a 11 = 11 ∧ a 12 = 23 ∧ a 13 = 13 ∧ a 14 = 18 ∧ a 15 = 19 ∧
-  a 16 = 25 ∧ a 17 = 17 ∧ a 18 = 29 ∧ a 19 = 19 ∧ a 20 = 30 ∧
-  a 21 = 26 ∧ a 22 = 26 ∧ a 23 = 23 ∧ a 24 = 45 ∧ a 25 = 27 ∧
-  a 26 = 30 ∧ a 27 = 32 ∧ a 28 = 39 ∧ a 29 = 29 ∧ a 30 = 48
+open Finset OMA.S_oeis_a145110
 
 private lemma entry_one {n : ℕ} (i j : Index n) :
     B n i j = 1 ↔ (j.1 = 1 ∨ i.1 ∣ j.1) ∧ ¬(i.1 = n ∧ j.1 = n) := by
@@ -305,7 +272,7 @@ private lemma closed_form (n : ℕ) (hn : 2 ≤ n) :
   omega
 
 /-- The published twenty-value list is false: the value at index twenty is 31, not 30. -/
-theorem result : ¬ claim := by
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a145110.main) := by
   intro h
   have h20 : a 20 = 30 := h.2.2.2.2.2.2.2.2.2.1
   have hc := closed_form 20 (by norm_num)
@@ -313,11 +280,3 @@ theorem result : ¬ claim := by
     decide
   rw [hcalc] at hc
   omega
-
-end D5.S3.Arith.GranvikRedhefferSupport
-
-end
-
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a145110.main) :=
-  D5.S3.Arith.GranvikRedhefferSupport.result

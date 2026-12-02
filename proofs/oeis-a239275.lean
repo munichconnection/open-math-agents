@@ -115,27 +115,11 @@ theorem staudt (m : ℕ) (hm : 1 ≤ m) : ∃ r : ℚ, Odd r.den ∧ bernoulli (
   · rw [hN]; push_cast; ring
 
 theorem num_odd (a b : ℤ) (ha : Odd a) (hb : Odd b) (q : ℚ) (hq : q = a / b) : Odd q.num := by
-  have hb0 : (b : ℚ) ≠ 0 := by
-    have : b ≠ 0 := by rintro rfl; simp at hb
-    exact_mod_cast this
-  have hcross : q.num * b = a * q.den := by
-    have h1 : (q.num : ℚ) / q.den = a / b := by rw [Rat.num_div_den]; exact hq
-    have hd : (q.den : ℚ) ≠ 0 := by exact_mod_cast q.den_nz
-    field_simp at h1
-    exact_mod_cast (h1.trans (mul_comm _ _))
-  by_contra hev
-  rw [Int.not_odd_iff_even] at hev
-  have h2 : (2 : ℤ) ∣ a * q.den := by rw [← hcross]; exact Dvd.dvd.mul_right (even_iff_two_dvd.mp hev) _
-  have h3 : (2 : ℤ) ∣ (q.den : ℤ) := by
-    rcases Int.prime_two.dvd_or_dvd h2 with h | h
-    · exact absurd (even_iff_two_dvd.mpr h) (Int.not_even_iff_odd.mpr ha)
-    · exact h
-  have h4 : 2 ∣ q.num.natAbs := by
-    have := Int.natAbs_dvd_natAbs.mpr (even_iff_two_dvd.mp hev); simpa using this
-  have h5 : 2 ∣ q.den := by exact_mod_cast h3
-  have := Nat.dvd_gcd h4 h5
-  rw [q.reduced] at this
-  omega
+  have hb0 : b ≠ 0 := by rintro rfl; simp at hb
+  rw [hq, ← Rat.divInt_eq_div]
+  obtain ⟨d, hd⟩ := Rat.num_dvd a hb0
+  rw [hd] at ha
+  exact (Int.odd_mul.mp ha).1
 
 theorem num_div_pow (x : ℚ) (hx : Odd x.num) (j : ℕ) : (x / 2 ^ j).num = x.num := by
   have e : x / 2 ^ j = (x.num : ℚ) / ((x.den * 2 ^ j : ℕ) : ℤ) := by

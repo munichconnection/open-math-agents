@@ -4,8 +4,8 @@ import OMAStatements.S_oeis_a366063
 -- Upstream: formal-conjectures statements/oeis-a366063.lean:0 (declaration OMA.S_oeis_a366063.main)
 -- Credit: @agchua (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
--- Proof idea. Lower bound: a repeated part y of f(t) is m1*x1 = m2*x2 for distinct parts
--- x1 < x2 of t with multiplicities m1, m2, so m1 >= 2: x1 is a repeated part of t and y >= 2*x1.
+-- Proof idea. Lower bound: a repeated part y of f(t) is m1*x1 = m2*x2 for distinct parts.
+-- Both multiplicities cannot be one, so some repeated input part x satisfies y >= 2*x.
 -- By induction every repeated part of c(j,P) is at least 2^j. If P has depth d >= 1, c(d-1,P)
 -- has a repeated part y >= 2^(d-1), so n = sum of c(d-1,P) >= 2y >= 2^d. Witness: with
 -- U(0) = {} and U(k+1) = {2} + 2*U(k) (that is {2, 4, ..., 2^k}), the partition {1, 1} + U(k) of
@@ -14,36 +14,23 @@ import OMAStatements.S_oeis_a366063
 
 open OMA.S_oeis_a366063 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a366063.main := by
-  -- the multiplicity of y in f t
-  have Fcount : ∀ (t : Multiset ℕ) (y : ℕ),
-      (f t).count y = (t.toFinset.filter (fun x => y = t.count x * x)).card := by
-    intro t y
-    unfold f
-    exact Multiset.count_map _ _ _
   -- a repeated part of f t comes from a repeated part of t
   have Fstep : ∀ (t : Multiset ℕ) (y : ℕ), 2 ≤ (f t).count y →
       ∃ x, 2 ≤ t.count x ∧ t.count x * x = y := by
     intro t y hy
-    rw [Fcount t y] at hy
-    obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.mp
-      (show 1 < (t.toFinset.filter (fun x => y = t.count x * x)).card by omega)
+    have hcount : (f t).count y = (t.toFinset.filter (fun x => y = t.count x * x)).card :=
+      Multiset.count_map _ _ _
+    rw [hcount] at hy
+    obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.mp hy
     rw [Finset.mem_filter, Multiset.mem_toFinset] at ha hb
-    obtain ⟨ha1, ha2⟩ := ha
-    obtain ⟨hb1, hb2⟩ := hb
-    have hca : 0 < t.count a := Multiset.count_pos.mpr ha1
-    have hcb : 0 < t.count b := Multiset.count_pos.mpr hb1
-    have aux : ∀ a b, a < b → 0 < t.count b → y = t.count a * a → y = t.count b * b →
-        2 ≤ t.count a := by
-      intro a b hlt hcb ha2 hb2
-      by_contra hc
-      have h1 : t.count a ≤ t.count b := by omega
-      have h2 : t.count a * a ≤ t.count b * a := Nat.mul_le_mul_right a h1
-      have h3 : t.count b * (a + 1) ≤ t.count b * b := Nat.mul_le_mul_left (t.count b) hlt
-      rw [Nat.mul_add, Nat.mul_one] at h3
-      omega
-    rcases Nat.lt_or_gt_of_ne hab with hlt | hlt
-    · exact ⟨a, aux a b hlt hcb ha2 hb2, ha2.symm⟩
-    · exact ⟨b, aux b a hlt hca hb2 ha2, hb2.symm⟩
+    by_cases hc : 2 ≤ t.count a
+    · exact ⟨a, hc, ha.2.symm⟩
+    · refine ⟨b, ?_, hb.2.symm⟩
+      by_contra hb'
+      have ha0 := Multiset.count_pos.mpr ha.1
+      have hb0 := Multiset.count_pos.mpr hb.1
+      obtain ⟨hca, hcb⟩ : t.count a = 1 ∧ t.count b = 1 := by omega
+      exact hab (by simpa only [hca, hcb, one_mul] using ha.2.symm.trans hb.2)
   -- every repeated part of c(j,s) is at least 2^j
   have Key : ∀ (s : Multiset ℕ), (∀ x ∈ s, 0 < x) →
       ∀ j y, 2 ≤ (f^[j] s).count y → 2 ^ j ≤ y := by

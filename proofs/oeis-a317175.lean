@@ -85,7 +85,7 @@ private theorem column (k B w : ℕ) (states : List State) (hk : 0 < k) (hk' : k
     have hm : j.val + 1 ∈ choices := ⟨by omega, (occurs _).mpr hj⟩
     have hleast : sInf choices ∈ choices := Nat.sInf_mem (Set.nonempty_of_mem hm)
     have hle : sInf choices ≤ j.val + 1 := Nat.sInf_le hm
-    exact ⟨hle.trans (by have := j.isLt; omega), hleast.1, (occurs _).mp hleast.2⟩
+    exact ⟨hle.trans j.isLt, hleast.1, (occurs _).mp hleast.2⟩
   constructor
   · refine ⟨w, hw, ?_⟩
     obtain ⟨hle, hpos, hd⟩ := leastHit w hw
@@ -100,42 +100,17 @@ end A317175Proof
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 16000 in
+open A317175Proof in
 theorem OMA.solution : type_of% @OMA.S_oeis_a317175.main := by
   intro k hk hk'
-  interval_cases k
-  · exact A317175Proof.column 1 5 2
-      [(0, 1), (1, 5), (1, 4), (1, 3), (2, 5), (1, 2), (3, 5), (2, 3), (3, 4), (4, 5)]
-      (by decide) (by decide) (by decide) (by decide)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  · exact A317175Proof.column 2 12 16835
-      [(0, 1), (1, 6), (2, 11), (1, 3), (3, 8), (5, 11), (1, 2), (7, 12), (2, 3), (5, 7), (7, 9), (5, 6), (7, 8), (11, 12)]
-      (by decide) (by decide) (by decide) (by decide)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  · exact A317175Proof.column 3 17 14
-      [(0, 1), (1, 5), (4, 17), (1, 4), (2, 5), (8, 17), (1, 2), (3, 5), (11, 15), (3, 4), (4, 5), (16, 17)]
-      (by decide) (by decide) (by decide) (by decide)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  · exact A317175Proof.column 4 32 125
-      [(0, 1), (1, 8), (6, 31), (1, 4), (3, 8), (11, 28), (1, 2), (19, 32), (5, 8), (21, 32), (3, 4), (23, 29), (7, 8), (31, 32)]
-      (by decide) (by decide) (by decide) (by decide)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  · exact A317175Proof.column 5 25 2
-      [(0, 1), (1, 5), (2, 5), (3, 5), (4, 5)]
-      (by decide) (by decide) (by decide) (by decide)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  · exact A317175Proof.column 6 24 25
-      [(0, 1), (1, 4), (1, 2), (3, 4)]
-      (by decide) (by decide) (by decide) (by decide)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  · exact A317175Proof.column 7 35 2
-      [(0, 1), (1, 5), (2, 5), (1, 2), (3, 5), (4, 5)]
-      (by decide) (by decide) (by decide) (by decide)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  · exact A317175Proof.column 8 32 25
-      [(0, 1), (1, 4), (1, 2), (3, 4)]
-      (by decide) (by decide) (by decide) (by decide)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  · exact A317175Proof.column 9 72 125
-      [(0, 1), (1, 8), (1, 5), (1, 4), (3, 8), (2, 5), (1, 2), (3, 5), (5, 8), (3, 4), (4, 5), (7, 8)]
-      (by decide) (by decide) (by decide) (by decide)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  interval_cases k <;> first
+    | apply column 1 5 2 [(0, 1), (1, 5), (1, 4), (1, 3), (2, 5), (1, 2), (3, 5), (2, 3), (3, 4), (4, 5)]
+    | apply column 2 12 16835 [(0, 1), (1, 6), (2, 11), (1, 3), (3, 8), (5, 11), (1, 2), (7, 12), (2, 3), (5, 7), (7, 9), (5, 6), (7, 8), (11, 12)]
+    | apply column 3 17 14 [(0, 1), (1, 5), (4, 17), (1, 4), (2, 5), (8, 17), (1, 2), (3, 5), (11, 15), (3, 4), (4, 5), (16, 17)]
+    | apply column 4 32 125 [(0, 1), (1, 8), (6, 31), (1, 4), (3, 8), (11, 28), (1, 2), (19, 32), (5, 8), (21, 32), (3, 4), (23, 29), (7, 8), (31, 32)]
+    | apply column 5 25 2 [(0, 1), (1, 5), (2, 5), (3, 5), (4, 5)]
+    | apply column 6 24 25 [(0, 1), (1, 4), (1, 2), (3, 4)]
+    | apply column 7 35 2 [(0, 1), (1, 5), (2, 5), (1, 2), (3, 5), (4, 5)]
+    | apply column 8 32 25 [(0, 1), (1, 4), (1, 2), (3, 4)]
+    | apply column 9 72 125 [(0, 1), (1, 8), (1, 5), (1, 4), (3, 8), (2, 5), (1, 2), (3, 5), (5, 8), (3, 4), (4, 5), (7, 8)]
+  all_goals decide +kernel

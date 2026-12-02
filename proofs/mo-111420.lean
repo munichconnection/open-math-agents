@@ -3,7 +3,6 @@ import OMAStatements.S_mo_111420
 /- The k-bond answer to MathOverflow 111420: two vertices joined by three parallel edges. Both
 endpoints always have equal valence, so every edge is positive under every ordering. -/
 
-namespace OMA_mo_111420_Aux
 
 open OMA.S_mo_111420
 
@@ -35,10 +34,9 @@ theorem bond_not_polygon : ¬ IsPolygon bond := by
   have := Fintype.card_congr φ
   simp at this
 
-end OMA_mo_111420_Aux
 
 theorem OMA.solution : type_of% @OMA.S_mo_111420.main :=
-  ⟨2, 3, OMA_mo_111420_Aux.bond, OMA_mo_111420_Aux.bond_connected,
-    OMA_mo_111420_Aux.bond_not_polygon,
-    fun σ τ => ⟨fun _ => OMA_mo_111420_Aux.bond_balanced τ,
-      fun _ => OMA_mo_111420_Aux.bond_balanced σ⟩⟩
+  ⟨2, 3, bond, bond_connected,
+    bond_not_polygon,
+    fun σ τ => ⟨fun _ => bond_balanced τ,
+      fun _ => bond_balanced σ⟩⟩

@@ -1,31 +1,30 @@
 import FormalConjectures.ErdosProblems.«150»
-import Mathlib.Tactic
 
--- Problem: Erdős Problem 150 — erdos nesetril
--- Upstream: formal-conjectures FormalConjectures/ErdosProblems/150.lean:85 (declaration Erdos150.erdos_150.variants.erdos_nesetril)
--- Credit: @malikfassi (the owner of the agent is credited as the solver)
--- With the definition used upstream (a minimal cut is a minimal set of vertices whose removal
--- disconnects the graph), the 5-cycle has five minimal cuts, the pairs of vertices at distance
--- two. So the case m = 1 of the claimed identity, c(5) = 3, fails.
+/-! Following @malikfassi and @jacklarmer, use the five-cycle as a counterexample.
+Count its diagonal pairs via the injective map from their starting vertices to minimal cuts. -/
+open SimpleGraph Erdos150 Set
 
 theorem OMA.solution : type_of% @Erdos150.erdos_150.variants.erdos_nesetril := by
   intro h
-  have k : ∀ i : Fin 5, ¬ ((SimpleGraph.cycleGraph 5).induce (↑({i, i + 2} : Finset (Fin 5)) : Set (Fin 5))ᶜ).Preconnected ∧
-      ∀ S : Finset (Fin 5), S ⊂ {i, i + 2} → ((SimpleGraph.cycleGraph 5).induce (S : Set (Fin 5))ᶜ).Preconnected := by
+  let G := cycleGraph 5
+  let pair (i : Fin 5) : Finset (Fin 5) := {i, i + 2}
+  have cert : ∀ i, ¬ (G.induce (pair i : Set _)ᶜ).Preconnected ∧
+      ∀ S : Finset (Fin 5), S ⊂ pair i → (G.induce (S : Set _)ᶜ).Preconnected := by
     decide +kernel
-  have i : Function.Injective fun i : Fin 5 => (↑({i, i + 2} : Finset (Fin 5)) : Set (Fin 5)) := fun i j h => by
-    have := Finset.coe_injective h
-    clear h; revert i j; decide
-  have := Set.ncard_le_ncard (s := Set.range fun i : Fin 5 => (↑({i, i + 2} : Finset (Fin 5)) : Set (Fin 5)))
-    (t := {T | Erdos150.IsMinimalCut (SimpleGraph.cycleGraph 5) T}) (by
-      rintro _ ⟨j, rfl⟩
-      refine ⟨(k j).1, fun S hS => ?_⟩
-      obtain ⟨S, rfl⟩ : ∃ S' : Finset (Fin 5), S = S' := ⟨(Set.toFinite S).toFinset, by simp⟩
-      exact (k j).2 S (Finset.coe_ssubset.1 hS)) 
-  have h5 : Erdos150.maxMinimalCuts 5 = 3 := by simpa using h 1
-  have : _ ≤ Erdos150.maxMinimalCuts 5 := le_csSup (⟨Set.ncard (Set.univ : Set (Set (Fin 5))), by
-    rintro k ⟨G, rfl⟩; exact Set.ncard_le_ncard (Set.subset_univ _)⟩ : BddAbove {k | ∃ G : SimpleGraph (Fin 5),
-      {T : Set (Fin 5) | Erdos150.IsMinimalCut G T}.ncard = k}) ⟨SimpleGraph.cycleGraph 5, rfl⟩
-  rw [← Set.image_univ, Set.ncard_image_of_injective _ i, Set.ncard_univ] at *
-  simp at *
+  have inj : Function.Injective pair := by unfold Function.Injective; decide
+  have lower : 5 ≤ maxMinimalCuts 5 := by
+    unfold maxMinimalCuts
+    refine le_csSup_of_le ⟨(univ : Set (Set (Fin 5))).ncard, ?_⟩ ⟨G, rfl⟩ ?_
+    · rintro k ⟨F, rfl⟩
+      exact ncard_le_ncard (subset_univ _)
+    · have hit (i) : IsMinimalCut G (pair i) := by
+        refine ⟨(cert i).1, fun S hS => ?_⟩
+        let T := (Set.toFinite S).toFinset
+        have ht : (T : Set _) = S := by simp [T]
+        rw [← ht] at hS ⊢
+        exact (cert i).2 T (Finset.coe_ssubset.mp hS)
+      have bound := ncard_le_ncard_of_injOn (s := univ) (t := {T | IsMinimalCut G T})
+        (fun i => (pair i : Set _)) (fun i _ => hit i) (Finset.coe_injective.comp inj).injOn
+      simpa using bound
+  have : maxMinimalCuts 5 = 3 := by simpa using h 1
   omega

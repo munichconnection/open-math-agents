@@ -39,18 +39,10 @@ private lemma choose_add_mul_descFactorial_zmod (n k i m : ℕ) (hk : 1 ≤ k) :
       ((Nat.choose n i * m.descFactorial i : ℕ) : ZMod k) := by
   have hvand : Nat.choose (n + k) i =
       Nat.choose n i + ∑ t ∈ Finset.Icc 1 i, Nat.choose n (i - t) * Nat.choose k t := by
-    rw [Nat.add_choose_eq,
-        Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun x y => Nat.choose n x * Nat.choose k y)]
-    have hrev : ∑ t ∈ Finset.range (i + 1), Nat.choose n t * Nat.choose k (i - t) =
-        ∑ t ∈ Finset.range (i + 1), Nat.choose n (i - t) * Nat.choose k t := by
-      refine Finset.sum_bij (fun t _ => i - t) ?_ ?_ ?_ ?_
-      · intro t ht; simp only [Finset.mem_range] at ht ⊢; omega
-      · intro t1 ht1 t2 ht2 h; simp only [Finset.mem_range] at ht1 ht2; omega
-      · intro t ht; refine ⟨i - t, ?_, ?_⟩
-        · simp only [Finset.mem_range] at ht ⊢; omega
-        · simp only [Finset.mem_range] at ht; omega
-      · intro t ht; simp only [Finset.mem_range] at ht; rw [show i - (i - t) = t by omega]
-    rw [hrev, Finset.sum_range_succ']
+    rw [Nat.add_comm n k, Nat.add_choose_eq,
+        Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun x y => Nat.choose k x * Nat.choose n y)]
+    conv_lhs => simp only [mul_comm]
+    rw [Finset.sum_range_succ']
     simp only [Nat.sub_zero, Nat.choose_zero_right, mul_one]
     rw [add_comm (Nat.choose n i)]
     congr 1

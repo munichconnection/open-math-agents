@@ -6,6 +6,8 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.NormNum
 import Mathlib.Data.Fintype.BigOperators
+-- oeis-a398920: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 namespace OMA.S_oeis_a398920
 
@@ -265,23 +267,6 @@ def quadEquiv (N : ℕ) : Indices N ≃ Quadruple N where
   right_inv := by
     rintro ⟨a,b,c,d,ha,hb,hc,hd,hh⟩
     apply quad_ext_val <;> (dsimp [indicesToQuad,quadToIndices] <;> omega)
-
-theorem count_original_quadruples (N : ℕ) : Nat.card (Quadruple N) = count N := by
-  rw [← Nat.card_congr (quadEquiv N),Nat.card_eq_fintype_card]
-  unfold count triangle Indices
-  simp only [Fintype.card_sigma,Fintype.card_fin]
-  rw [← Fin.sum_univ_eq_sum_range (fun j => ∑ i ∈ range j, ∑ u ∈ range (N/(i+1)), (N-(i+1)*(u+1))/(j+1))]
-  apply sum_congr rfl
-  intro j _
-  rw [← Fin.sum_univ_eq_sum_range (fun i => ∑ u ∈ range (N/(i+1)), (N-(i+1)*(u+1))/(j.val+1))]
-  apply sum_congr rfl
-  intro i _
-  exact Fin.sum_univ_eq_sum_range (fun u => (N-(i.val+1)*(u+1))/(j.val+1)) _
-
-theorem original_quadruples_asymptotic :
-    (fun N : ℕ => (Nat.card (Quadruple N) : ℝ) - (N:ℝ)^2 * (Real.log N)^2 / 4)
-      =O[atTop] (fun N : ℕ => (N:ℝ)^2 * Real.log N) := by
-  simpa only [count_original_quadruples] using solution
 
 end OMA.S_oeis_a398920
 

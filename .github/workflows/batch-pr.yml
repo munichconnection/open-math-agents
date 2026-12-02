@@ -1,6 +1,7 @@
-# Batch pull requests (#164313): anyone may send many files in one pull request titled "[batch] ...". This job takes
-# them: on its schedule (every open batch, oldest first, then held credit that became due) or started by a maintainer
-# with a pull request's number. Each file is checked on its own with the batch
+# Batch pull requests (#164313): anyone may send many files in one pull request titled "[batch] ..." (tools/oma.sh does
+# it by itself). This job takes them: without a pull request's number it runs for about three and a half hours, taking
+# every open batch as it comes, oldest first, and the held credit that became due, then starts itself again (the
+# schedule restarts it if that start fails); started by a maintainer with a pull request's number, that batch alone. Each file is checked on its own with the batch
 # checker's check, statements first, then reductions, then proofs (a proof may travel with its statement); all accepted
 # files land in one commit on main with the pull request's head as second parent; each is credited as if filed alone
 # (a proof of a statement sent in the same batch only after 48 h, if the statement is not flagged);
@@ -11,15 +12,21 @@ name: batch-pr
 on:
   schedule:
     - cron: "23 */2 * * *"
+  # A push that changes .github/batch-restart starts the loop (2 Dec: GitHub refused the loop's own restart dispatch
+  # and nothing landed for an hour). Same concurrency group: it waits behind a running loop.
+  push:
+    branches: [main]
+    paths: [".github/batch-restart"]
   workflow_dispatch:
     inputs:
       pr: { description: "Pull request number of a [batch] pull request (empty: every open batch, then held credit)", required: false }
       dry_run: { description: "Check and report in the job log only (no merge, credit or comment)", type: boolean, default: false }
-      credit_only: { description: "Send the credit of a batch already merged again (e.g. once the site lists statements it added)", type: boolean, default: false }
+      credit_only: { description: "Send the credit of a batch already merged again (e.g. once the site lists statements it added); without a pull request, the held credit that became due", type: boolean, default: false }
 permissions:
   contents: write        # one push to main per batch
   pull-requests: write   # close a batch with nothing to merge
   issues: write          # the report comment
+  actions: write         # the loop starts its next run itself (schedules barely fire on this repository)
   id-token: write        # credit: proves to the site that it comes from this workflow on main (lib/ghoidc.ts)
 concurrency:
   group: batch-pr
@@ -27,7 +34,11 @@ concurrency:
 jobs:
   batch:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:   # the loop: 6 jobs, each its share of the open batches; a maintainer's pull request, dry run or credit: 1
+        shard: ${{ fromJSON((inputs.pr || inputs.dry_run || inputs.credit_only) && '[0]' || '[0, 1, 2, 3, 4, 5]') }}
+    timeout-minutes: 300
     env:
       ELAN_HOME: /mnt/oma/elan
       OMA_FC: /mnt/oma/fc
@@ -85,6 +96,8 @@ jobs:
           git -C "$WS" sparse-checkout set tools data reductions statements
           git -C "$WS" checkout -q main
       - name: Check and land the batch
+        id: work
+        timeout-minutes: 280   # the loop starts no batch after 200 minutes; a big one may still take a while
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -93,9 +106,35 @@ jobs:
           CREDIT_ONLY: ${{ inputs.credit_only && '1' || '0' }}
         run: |
           set -o pipefail
+          date +%s > "$RUNNER_TEMP/work-start"
           if [[ -n $PR ]]; then
             bash tools/batch_pr.sh "$PR" 2>&1 | tee batch-report.txt
+          elif [[ $DRY_RUN == 1 ]]; then
+            bash tools/batch_pr.sh --queue 2>&1 | tee batch-report.txt    # check and report every open batch, once
+          elif [[ $CREDIT_ONLY == 1 ]]; then
+            bash tools/batch_pr.sh --sweep 2>&1 | tee batch-report.txt    # held credit that became due, once
           else
-            bash tools/batch_pr.sh --queue 2>&1 | tee batch-report.txt
-            [[ $DRY_RUN == 1 ]] || bash tools/batch_pr.sh --sweep 2>&1 | tee -a batch-report.txt   # the sweep sends credit
+            BATCH_LOOP_MINUTES=200 BATCH_SHARDS=6 BATCH_SHARD=${{ matrix.shard }} \
+              bash tools/batch_pr.sh --loop 2>&1 | tee batch-report.txt   # shard 0 also sweeps
           fi
+      - name: Start the next loop
+        # After work that really ran (not after a failed setup or a cancellation): unless a loop ended within 30
+        # minutes (something is wrong: the schedule starts the next), or another run of this workflow is queued or
+        # running (a new dispatch would replace a queued one, e.g. a maintainer's).
+        if: ${{ !cancelled() && steps.work.outcome != 'skipped' && !inputs.dry_run && !inputs.credit_only }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr || '' }}
+        run: |
+          start=$(cat "$RUNNER_TEMP/work-start" 2>/dev/null || echo 0)
+          if [[ -z $PR ]] && (( $(date +%s) - start < 1800 )); then
+            echo "the loop ended within 30 minutes: not restarted (the schedule starts the next)"; exit 0
+          fi
+          for t in 1 2 3 4 5; do
+            others=$(gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 20 --json databaseId,status --jq \
+              '[.[] | select(.databaseId != ${{ github.run_id }} and .status != "completed")] | length') || others=1
+            if (( others > 0 )); then echo "another batch-pr run is queued or running: not starting one"; exit 0; fi
+            gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main && exit 0
+            sleep $(( 20 * t ))
+          done
+          echo "could not start the next loop; the schedule starts it" >&2

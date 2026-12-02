@@ -10,7 +10,7 @@ import Mathlib
 -- so 12 r^2 = k (3 t^2 + k^2 - 1) and 3 (4 r^2 - k t^2) = (k - 1) k (k + 1). Then:
 -- * k = 4, 5, 6 mod 8: a congruence modulo 4 (checked by decide over ZMod 24);
 -- * k = 10, 18 mod 24: k + 1 is 3 mod 8, so some prime q = 3 mod 4 divides it to an odd power;
---   descent on 4 r^2 - k t^2 makes -1 a square mod q (Thomas Andrews, condition 2b);
+--   the sum-of-two-squares criterion rules out this odd exponent (Thomas Andrews, condition 2b);
 -- * k = 8, 17 mod 24: the same with (k + 1) / 3, which is 3 or 6 mod 8 (condition 2a);
 -- * k = 7, 19 mod 24: every prime with odd exponent in k has 3 as a square, hence is +-1 mod 12
 --   by quadratic reciprocity, so k would be +-1 mod 12 (condition 1d);
@@ -21,22 +21,11 @@ namespace OMA.A001032Proof
 
 open Finset
 
-/-! ## The closed forms of the sum of squares -/
+/-! ## The closed form of the sum of squares -/
 
 lemma sum12 (m k : ℕ) :
     (12 : ℤ) * ∑ i ∈ range k, ((m : ℤ) + i) ^ 2 =
       (k : ℤ) * (3 * (2 * (m : ℤ) + k - 1) ^ 2 + (k : ℤ) ^ 2 - 1) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [sum_range_succ, mul_add, ih]
-    push_cast
-    ring
-
-lemma sum6 (m k : ℕ) :
-    (6 : ℤ) * ∑ i ∈ range k, ((m : ℤ) + i) ^ 2 =
-      6 * (k : ℤ) * (m : ℤ) ^ 2 + 6 * (k : ℤ) * ((k : ℤ) - 1) * m +
-        (k : ℤ) * ((k : ℤ) - 1) * (2 * (k : ℤ) - 1) := by
   induction k with
   | zero => simp
   | succ k ih =>
@@ -63,96 +52,40 @@ lemma mod_part (k m r : ℤ)
 
 /-! ## Valuation tools -/
 
-lemma sqval {p : ℤ} (hp : Prime p) : ∀ n : ℕ, ∀ r : ℤ,
-    p ^ (2 * n + 1) ∣ r ^ 2 → p ^ (2 * n + 2) ∣ r ^ 2 := by
-  intro n
-  induction n with
-  | zero =>
-    intro r h
-    have : p ∣ r := hp.dvd_of_dvd_pow (by simpa using h)
-    obtain ⟨r1, rfl⟩ := this
-    exact ⟨r1 ^ 2, by ring⟩
-  | succ n ih =>
-    intro r h
-    have : p ∣ r := hp.dvd_of_dvd_pow ((dvd_pow_self _ (by omega)).trans h)
-    obtain ⟨r1, rfl⟩ := this
-    have hq0 : p ^ 2 ≠ 0 := pow_ne_zero _ hp.ne_zero
-    have e : (p * r1) ^ 2 = p ^ 2 * r1 ^ 2 := by ring
-    rw [e, show 2 * (n + 1) + 1 = 2 + (2 * n + 1) by ring, pow_add] at h
-    rw [e, show 2 * (n + 1) + 2 = 2 + (2 * n + 2) by ring, pow_add]
-    exact mul_dvd_mul_left _ (ih r1 ((mul_dvd_mul_iff_left hq0).mp h))
+lemma sqval {p : ℤ} (hp : Prime p) (n : ℕ) (r : ℤ)
+    (h : p ^ (2 * n + 1) ∣ r ^ 2) : p ^ (2 * n + 2) ∣ r ^ 2 := by
+  by_cases hr : r = 0
+  · simp [hr]
+  have hn : r.natAbs ≠ 0 := by simpa using hr
+  simp only [← Int.natAbs_dvd_natAbs, Int.natAbs_pow] at h ⊢
+  rw [(Int.prime_iff_natAbs_prime.mp hp).pow_dvd_iff_le_factorization (pow_ne_zero _ hn)] at h ⊢
+  simp [pow_two, Nat.factorization_mul hn hn] at h ⊢
+  omega
 
-lemma odd_val {p k n : ℕ} [hp : Fact p.Prime] (hk : k ≠ 0) (h : padicValNat p k = 2 * n + 1) :
+lemma odd_val {p k n : ℕ} (hp : p.Prime) (hk : k ≠ 0)
+    (h : k.factorization p = 2 * n + 1) :
     (p : ℤ) ^ (2 * n + 1) ∣ (k : ℤ) ∧ ¬ (p : ℤ) ^ (2 * n + 2) ∣ (k : ℤ) := by
   constructor
-  · have := pow_padicValNat_dvd (p := p) (n := k)
-    rw [h] at this
-    exact_mod_cast this
+  · exact_mod_cast (hp.pow_dvd_iff_le_factorization hk).2 h.ge
   · intro hd
     have hd' : p ^ (2 * n + 2) ∣ k := by exact_mod_cast hd
-    exact pow_succ_padicValNat_not_dvd hk (by rw [h]; exact hd')
+    have := (hp.pow_dvd_iff_le_factorization hk).1 hd'
+    omega
 
-/-! ## Descent at a prime `q ≡ 3 (mod 4)` dividing `k + 1` -/
+/-! ## Divisibility by a prime `q ≡ 3 (mod 4)` dividing `k + 1` -/
 
-lemma not_dvd_four {q : ℕ} (hq : q.Prime) (h3 : q % 4 = 3) : ¬ (q : ℤ) ∣ 4 := by
-  intro h
-  have h' : q ∣ 4 := by exact_mod_cast h
-  have := Nat.le_of_dvd (by norm_num) h'
-  interval_cases q <;> omega
-
-lemma desc_step {q : ℕ} [hq : Fact q.Prime] (h3 : q % 4 = 3) {k D t r : ℤ}
+lemma desc_step {q : ℕ} [Fact q.Prime] (h3 : q % 4 = 3) {k D t r : ℤ}
     (hk : (q : ℤ) ∣ k + 1) (hD : (q : ℤ) ∣ D) (h : 4 * r ^ 2 - k * t ^ 2 = D) :
-    (q : ℤ) ∣ t ∧ (q : ℤ) ∣ r := by
-  have hqt : (q : ℤ) ∣ t := by
-    by_contra ht
-    have ht0 : (t : ZMod q) ≠ 0 := by
-      rwa [Ne, ZMod.intCast_zmod_eq_zero_iff_dvd]
-    have hk' : (k : ZMod q) = -1 := by
-      have := (ZMod.intCast_zmod_eq_zero_iff_dvd (k + 1) q).mpr hk
-      push_cast at this
-      linear_combination this
-    have hD' : (D : ZMod q) = 0 := (ZMod.intCast_zmod_eq_zero_iff_dvd D q).mpr hD
-    have h' := congrArg (Int.cast : ℤ → ZMod q) h
-    push_cast at h'
-    rw [hk', hD'] at h'
-    have e : (t : ZMod q) * (t : ZMod q)⁻¹ = 1 := mul_inv_cancel₀ ht0
-    have hsq : IsSquare (-1 : ZMod q) := ⟨2 * r * (t : ZMod q)⁻¹, by
-      linear_combination (-((t : ZMod q)⁻¹) ^ 2) * h' + ((t : ZMod q) * (t : ZMod q)⁻¹ + 1) * e⟩
-    exact (ZMod.exists_sq_eq_neg_one_iff.mp hsq) h3
-  refine ⟨hqt, ?_⟩
-  have hpr : Prime (q : ℤ) := Nat.prime_iff_prime_int.mp hq.out
-  have h4 : (q : ℤ) ∣ 4 * r ^ 2 := by
-    have : 4 * r ^ 2 = D + k * t ^ 2 := by linarith
-    rw [this]
-    exact dvd_add hD (dvd_mul_of_dvd_right (dvd_pow hqt two_ne_zero) k)
-  rcases hpr.dvd_or_dvd h4 with h | h
-  · exact absurd h (not_dvd_four hq.out h3)
-  · exact hpr.dvd_of_dvd_pow h
-
-lemma desc {q : ℕ} [hq : Fact q.Prime] (h3 : q % 4 = 3) {k : ℤ} (hk : (q : ℤ) ∣ k + 1) :
-    ∀ n : ℕ, ∀ D t r : ℤ, (q : ℤ) ^ (2 * n + 1) ∣ D → ¬ (q : ℤ) ^ (2 * n + 2) ∣ D →
-      4 * r ^ 2 - k * t ^ 2 = D → False := by
-  intro n
-  induction n with
-  | zero =>
-    intro D t r h1 h2 h
-    obtain ⟨⟨t1, rfl⟩, ⟨r1, rfl⟩⟩ := desc_step h3 hk (by simpa using h1) h
-    apply h2
-    exact ⟨4 * r1 ^ 2 - k * t1 ^ 2, by rw [← h]; ring⟩
-  | succ n ih =>
-    intro D t r h1 h2 h
-    have hqD : (q : ℤ) ∣ D := (dvd_pow_self _ (by omega)).trans h1
-    obtain ⟨⟨t1, rfl⟩, ⟨r1, rfl⟩⟩ := desc_step h3 hk hqD h
-    have hD : D = (q : ℤ) ^ 2 * (4 * r1 ^ 2 - k * t1 ^ 2) := by rw [← h]; ring
-    have hq0 : (q : ℤ) ^ 2 ≠ 0 := pow_ne_zero _ (by exact_mod_cast hq.out.ne_zero)
-    apply ih (4 * r1 ^ 2 - k * t1 ^ 2) t1 r1
-    · rw [hD, show 2 * (n + 1) + 1 = 2 + (2 * n + 1) by ring, pow_add] at h1
-      exact (mul_dvd_mul_iff_left hq0).mp h1
-    · intro h'
-      apply h2
-      rw [hD, show 2 * (n + 1) + 2 = 2 + (2 * n + 2) by ring, pow_add]
-      exact mul_dvd_mul_left _ h'
-    · rfl
+    (q : ℤ) ∣ t := by
+  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+  by_contra ht
+  have hk' := (ZMod.intCast_zmod_eq_zero_iff_dvd (k + 1) q).mpr hk
+  have h' := congrArg (Int.cast : ℤ → ZMod q) h
+  push_cast at hk' h'
+  rw [(ZMod.intCast_zmod_eq_zero_iff_dvd D q).mpr hD] at h'
+  have hs : (2 * (r : ZMod q)) ^ 2 = - (t : ZMod q) ^ 2 := by
+    linear_combination h' + (t : ZMod q)^2 * hk'
+  exact (ZMod.mod_four_ne_three_of_sq_eq_neg_sq' ht hs) h3
 
 /-! ## At a prime dividing `k` to an odd power, `3` is a square -/
 
@@ -209,7 +142,7 @@ lemma mod12_of_three_sq {p : ℕ} [hp : Fact p.Prime] (hp2 : p ≠ 2) (hp3 : p �
 /-- A number coprime to `6` all of whose odd-exponent primes are `≡ ±1 (mod 12)` is itself
 `≡ ±1 (mod 12)`. -/
 lemma mod12_prod : ∀ n : ℕ, Nat.Coprime n 6 →
-    (∀ p : ℕ, p.Prime → Odd (padicValNat p n) → p % 12 = 1 ∨ p % 12 = 11) →
+    (∀ p : ℕ, p.Prime → Odd (n.factorization p) → p % 12 = 1 ∨ p % 12 = 11) →
     n % 12 = 1 ∨ n % 12 = 11 := by
   intro n
   induction n using Nat.strong_induction_on with
@@ -238,23 +171,18 @@ lemma mod12_prod : ∀ n : ℕ, Nat.Coprime n 6 →
     nlinarith
   have hmcop : Nat.Coprime m 6 :=
     Nat.Coprime.coprime_dvd_left (hnm ▸ Dvd.intro_left _ rfl) hcop
-  have hmodd : ∀ q : ℕ, q.Prime → Odd (padicValNat q m) → q % 12 = 1 ∨ q % 12 = 11 := by
+  have hmodd : ∀ q : ℕ, q.Prime → Odd (m.factorization q) → q % 12 = 1 ∨ q % 12 = 11 := by
     intro q hq hqo
-    have := Fact.mk hq
     by_cases hqp : q = p
-    · subst hqp
-      rw [padicValNat.eq_zero_of_not_dvd hpm] at hqo
-      exact absurd hqo (by decide)
+    · subst q
+      simp [Nat.factorization_eq_zero_of_not_dvd hpm] at hqo
     · apply hodd q hq
-      rw [hnm, padicValNat.mul (pow_ne_zero _ hp.ne_zero) hm0, padicValNat.eq_zero_of_not_dvd,
-        zero_add]
-      · exact hqo
-      · intro hd
-        exact hqp ((Nat.prime_dvd_prime_iff_eq hq hp).mp (hq.dvd_of_dvd_pow hd))
+      rwa [hnm, Nat.factorization_mul (pow_ne_zero _ hp.ne_zero) hm0, Finsupp.add_apply,
+        hp.factorization_pow, Finsupp.single_eq_of_ne hqp, zero_add]
   have hm12 := ih m hmlt hmcop hmodd
-  have hvp : padicValNat p n = a := by
-    rw [hnm, padicValNat.mul (pow_ne_zero _ hp.ne_zero) hm0, padicValNat.prime_pow,
-      padicValNat.eq_zero_of_not_dvd hpm, add_zero]
+  have hvp : n.factorization p = a := by
+    rw [hnm, Nat.factorization_mul (pow_ne_zero _ hp.ne_zero) hm0, Finsupp.add_apply,
+      Nat.factorization_pow_self hp, Nat.factorization_eq_zero_of_not_dvd hpm, add_zero]
   have hp12 : p % 12 = 1 ∨ p % 12 = 5 ∨ p % 12 = 7 ∨ p % 12 = 11 := by
     have h2 : p % 2 = 1 := Nat.odd_iff.mp (hp.odd_of_ne_two hp2)
     have h3 : p % 3 ≠ 0 := by
@@ -334,12 +262,12 @@ lemma three_adic {e k' : ℕ} (he : 1 ≤ e) (h3 : ¬ 3 ∣ k') {K t r : ℤ}
 
 /-! ## The residue classes -/
 
-lemma odd_prime_mod12 {k p : ℕ} (hk0 : k ≠ 0) (hp : p.Prime) (hodd : Odd (padicValNat p k))
+lemma odd_prime_mod12 {k p : ℕ} (hk0 : k ≠ 0) (hp : p.Prime) (hodd : Odd (k.factorization p))
     (hp2 : p ≠ 2) (hp3 : p ≠ 3) {T r : ℤ}
     (E : 12 * r ^ 2 = (k : ℤ) * (3 * T ^ 2 + (k : ℤ) ^ 2 - 1)) : p % 12 = 1 ∨ p % 12 = 11 := by
   have := Fact.mk hp
   obtain ⟨n, hn⟩ := hodd
-  obtain ⟨h1, h2⟩ := odd_val hk0 hn
+  obtain ⟨h1, h2⟩ := odd_val hp hk0 hn
   exact mod12_of_three_sq hp2 hp3 (three_sq hp2 hp3 n h1 h2 E)
 
 lemma groupA (k : ℕ) (hk : k % 12 = 7) {T r : ℤ}
@@ -350,7 +278,7 @@ lemma groupA (k : ℕ) (hk : k % 12 = 7) {T r : ℤ}
     have : k % 6 = 1 := by omega
     rw [this]; rfl
   have := mod12_prod k hcop (fun p hp hodd => by
-    have hpk : p ∣ k := dvd_of_one_le_padicValNat (by obtain ⟨n, hn⟩ := hodd; omega)
+    have hpk : p ∣ k := (hp.dvd_iff_one_le_factorization hk0).2 (by obtain ⟨n, hn⟩ := hodd; omega)
     refine odd_prime_mod12 hk0 hp hodd ?_ ?_ E
     · rintro rfl; omega
     · rintro rfl; omega)
@@ -380,14 +308,12 @@ lemma groupB (k : ℕ) (h3 : k % 3 = 0) (h8 : k % 8 = 3 ∨ k % 8 = 7) {T r : �
     rw [this]; rfl
   have hm := mod12_prod k' hcop (fun p hp hodd => by
     have := Fact.mk hp
-    have hpk' : p ∣ k' := dvd_of_one_le_padicValNat (by obtain ⟨n, hn⟩ := hodd; omega)
+    have hpk' : p ∣ k' := (hp.dvd_iff_one_le_factorization hk'0).2 (by obtain ⟨n, hn⟩ := hodd; omega)
     have hp2 : p ≠ 2 := by rintro rfl; omega
     have hp3 : p ≠ 3 := by rintro rfl; exact hk' hpk'
-    have hv : padicValNat p k = padicValNat p k' := by
-      rw [hk, padicValNat.mul (pow_ne_zero _ (by norm_num)) hk'0, padicValNat.eq_zero_of_not_dvd,
-        zero_add]
-      intro hd
-      exact hp3 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_three).mp (hp.dvd_of_dvd_pow hd))
+    have hv : k.factorization p = k'.factorization p := by
+      rw [hk, Nat.factorization_mul (pow_ne_zero _ (by decide : (3 : ℕ) ≠ 0)) hk'0,
+        Finsupp.add_apply, Nat.prime_three.factorization_pow, Finsupp.single_eq_of_ne hp3, zero_add]
     exact odd_prime_mod12 hk0 hp (by rw [hv]; exact hodd) hp2 hp3 E)
   have h3e : 3 ^ e % 8 = 3 := by
     obtain ⟨j, rfl⟩ := hodd_e
@@ -428,16 +354,37 @@ lemma case_q (k : ℕ) {N : ℕ} (hN : N ∣ k + 1) (hN0 : N ≠ 0) (hsq : ¬ �
   obtain ⟨q, hqN, hq3, hqodd⟩ := hsq
   have hq := Nat.prime_of_mem_primeFactors hqN
   have := Fact.mk hq
-  rw [Nat.not_even_iff_odd] at hqodd
-  obtain ⟨n, hn⟩ := hqodd
-  obtain ⟨h1, h2⟩ := odd_val hN0 hn
+  have hqN' : (q : ℤ) ∣ (N : ℤ) := by exact_mod_cast Nat.dvd_of_mem_primeFactors hqN
   have hqk : (q : ℤ) ∣ (k : ℤ) + 1 := by
-    have : q ∣ k + 1 := (Nat.dvd_of_mem_primeFactors hqN).trans hN
-    exact_mod_cast this
-  have hpr : Prime (q : ℤ) := Nat.prime_iff_prime_int.mp hq
-  refine desc hq3 hqk n (u * N) T r (dvd_mul_of_dvd_right h1 u) ?_ hD
-  intro hd
-  exact h2 (hpr.pow_dvd_of_dvd_mul_left _ (hu q hq hq3 hqk) hd)
+    exact_mod_cast (Nat.dvd_of_mem_primeFactors hqN).trans hN
+  have hqT := desc_step hq3 hqk (dvd_mul_of_dvd_right hqN' u) hD
+  obtain ⟨v, hv⟩ := hN
+  have hvz : (k : ℤ) + 1 = N * v := by exact_mod_cast hv
+  let W := u + (v : ℤ) * T ^ 2
+  have hW : ¬ (q : ℤ) ∣ W := by
+    intro h
+    apply hu q hq hq3 hqk
+    simpa [W] using dvd_sub h (dvd_mul_of_dvd_right (dvd_pow hqT two_ne_zero) (v : ℤ))
+  have hbal : (2 * r) ^ 2 + T ^ 2 = (N : ℤ) * W := by
+    dsimp [W]
+    linear_combination hD + T ^ 2 * hvz
+  have hnat : N * W.natAbs = (2 * r).natAbs ^ 2 + T.natAbs ^ 2 := by
+    simpa only [Int.natAbs_mul, Int.natAbs_natCast, Int.natAbs_pow,
+      Int.natAbs_add_of_nonneg (sq_nonneg (2 * r)) (sq_nonneg T)] using
+      congrArg Int.natAbs hbal.symm
+  have hW' : ¬ q ∣ W.natAbs := fun h => hW (Int.natCast_dvd.mpr h)
+  have hW0 : W.natAbs ≠ 0 := fun h => hW' (by simp [h])
+  have hmem : q ∈ (N * W.natAbs).primeFactors :=
+    Nat.mem_primeFactors.mpr ⟨hq, dvd_mul_of_dvd_left (Nat.dvd_of_mem_primeFactors hqN) _, mul_ne_zero hN0 hW0⟩
+  have he := Nat.eq_sq_add_sq_iff.mp ⟨_, _, hnat⟩ q hmem hq3
+  have hf (a : ℕ) : a.factorization q = padicValNat q a := by
+    first
+    | exact Nat.factorization_def _ hq
+    | rw [Nat.factorization_def _ hq, Nat.padicValNat_def]
+  rw [← hf (N * W.natAbs), Nat.factorization_mul hN0 hW0, Finsupp.add_apply,
+      Nat.factorization_eq_zero_of_not_dvd hW', add_zero, hf N] at he
+  exact (show ¬ Even (padicValNat q N) by
+    simpa only [Nat.not_even_iff_odd] using hqodd) he
 
 lemma groupC (k : ℕ) (h8 : (k + 1) % 8 = 3) (h3 : k % 3 ≠ 2) {T r : ℤ}
     (E3 : 3 * (4 * r ^ 2 - (k : ℤ) * T ^ 2) = (k : ℤ) * ((k : ℤ) - 1) * ((k : ℤ) + 1)) : False := by
@@ -477,7 +424,7 @@ theorem main_proof : ∀ k : ℕ, OMA.S_oeis_a001032.InA001032 k →
     rw [← hS]; exact sum12 m k
   have E6 : 6 * (r : ℤ) ^ 2 = 6 * (k : ℤ) * (m : ℤ) ^ 2 + 6 * (k : ℤ) * ((k : ℤ) - 1) * m +
       (k : ℤ) * ((k : ℤ) - 1) * (2 * (k : ℤ) - 1) := by
-    rw [← hS]; exact sum6 m k
+    nlinarith only [E12]
   have E3 : 3 * (4 * (r : ℤ) ^ 2 - (k : ℤ) * (2 * (m : ℤ) + k - 1) ^ 2) =
       (k : ℤ) * ((k : ℤ) - 1) * ((k : ℤ) + 1) := by linear_combination E12
   have hmod := mod_part (k : ℤ) m r E6

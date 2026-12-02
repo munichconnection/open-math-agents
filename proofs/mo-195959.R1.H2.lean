@@ -21,8 +21,7 @@ theorem OMA.solution : OMA.R_mo_195959_R1.H2 := by
   · filter_upwards [self_mem_nhdsWithin] with t ht
     refine Eventually.of_forall (fun x => ?_)
     rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), Real.exp_le_one_iff]
-    have hx : (0 : ℝ) ≤ x := x.2
     have htp : (0 : ℝ) < t := ht
     nlinarith
   · exact integrable_const 1
-  · exact Eventually.of_forall hlim
+  · aesop

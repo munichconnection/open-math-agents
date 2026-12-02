@@ -10,12 +10,12 @@ theorem OMA.solution : type_of% @Erdos120.erdos_120.variants.finite_set := by
   have h0 : Tendsto (fun a : ℝ => ∑ x ∈ A, volume (((a * x) +ᵥ K) \ K)) (𝓝 0) (𝓝 0) := by
     simpa using tendsto_finsetSum A fun x _ =>
       (tendsto_measure_vadd_sdiff_isCompact_isClosed hK hK.isClosed).comp
-        (by simpa using (tendsto_id (x := 𝓝 (0 : ℝ))).mul_const x)
-  obtain ⟨a, hsum, ha⟩ := (((h0.eventually_lt_const hKpos).filter_mono
-    (nhdsWithin_le_nhds (s := {0}ᶜ))).and self_mem_nhdsWithin).exists
+        (by simpa using (continuous_mul_const x).tendsto 0)
+  obtain ⟨a, hsum, ha⟩ := (nhdsWithin_neBot.1
+    (inferInstance : NeBot (𝓝[≠] (0 : ℝ)))) (h0.eventually_lt_const hKpos)
   refine hsum.not_ge ((le_trans (measure_mono fun b hb => ?_)
     (measure_biUnion_finset_le A fun x => -(a * x) +ᵥ (((a * x) +ᵥ K) \ K))).trans_eq ?_)
   · obtain ⟨_, ⟨x, hx, rfl⟩, hxE⟩ := not_subset.mp (havoid a b ha)
     exact mem_iUnion₂.mpr ⟨x, hx, a * x + b,
-      ⟨⟨b, hb, rfl⟩, (hxE <| hKE ·)⟩, neg_add_cancel_left _ _⟩
-  · simp [measure_vadd]
+      ⟨⟨b, hb, rfl⟩, (hxE <| hKE ·)⟩, by simp⟩
+  · simp

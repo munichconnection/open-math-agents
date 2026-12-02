@@ -96,30 +96,7 @@ private def catalog : List Distances :=
    ⟨8,4,20,20,4,32⟩,
    ⟨18,1,25,25,1,32⟩]
 
-/-- Explicit (short vector, long vector, offset) witnesses. Each set of four points
-is 0,u,t,t+v up to a common integer translation. -/
-private def witnesses : List Placement :=
-  [⟨(0,1),(0,3),(-4,-1)⟩,
-   ⟨(0,1),(0,3),(-3,-1)⟩,
-   ⟨(0,1),(0,3),(-2,-1)⟩,
-   ⟨(0,1),(0,3),(-1,-1)⟩,
-   ⟨(0,2),(0,4),(-4,-1)⟩,
-   ⟨(0,2),(0,4),(-3,-1)⟩,
-   ⟨(0,2),(0,4),(-2,-1)⟩,
-   ⟨(0,2),(0,4),(-1,-1)⟩,
-   ⟨(1,-1),(2,-2),(-3,-2)⟩,
-   ⟨(1,-1),(2,-2),(-2,-1)⟩,
-   ⟨(1,-1),(2,-2),(-1,0)⟩,
-   ⟨(1,-1),(3,-3),(-3,-1)⟩,
-   ⟨(1,-1),(3,-3),(-2,0)⟩,
-   ⟨(1,-1),(4,-4),(-3,0)⟩,
-   ⟨(1,-1),(4,-4),(-2,1)⟩,
-   ⟨(2,-2),(3,-3),(-2,-1)⟩,
-   ⟨(2,-2),(3,-3),(-1,0)⟩,
-   ⟨(2,-2),(4,-4),(-2,0)⟩,
-   ⟨(3,-3),(4,-4),(-1,0)⟩]
 
-private theorem witness_catalog : witnesses.map record = catalog ∧ witnesses.all (fits 4) = true := by decide
 
 private def dirPairs : List (V × V) :=
   [((0,1),(0,2)),

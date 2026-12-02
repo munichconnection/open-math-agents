@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_508592
+-- Credit: @LordMike. Shortened from the proof by @lucasfreund2-cmd.
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.FinCases
 
@@ -92,15 +93,13 @@ private lemma matN_pow_four : (matA - 1) ^ 4 = 0 := by
 private lemma upper_diag_mul {X Y : Matrix (Fin 4) (Fin 4) ℂ}
     (hX : X.IsUpperTriangular) (hY : Y.IsUpperTriangular) (i : Fin 4) :
     (X * Y) i i = X i i * Y i i := by
+  replace hX : ∀ i j : Fin 4, j < i → X i j = 0 := hX
+  replace hY : ∀ i j : Fin 4, j < i → Y i j = 0 := hY
   rw [Matrix.mul_apply]
   fin_cases i <;>
     simp [Fin.sum_univ_four,
-      hX (show (0 : Fin 4) < 1 by decide), hX (show (0 : Fin 4) < 2 by decide),
-      hX (show (0 : Fin 4) < 3 by decide), hX (show (1 : Fin 4) < 2 by decide),
-      hX (show (1 : Fin 4) < 3 by decide), hX (show (2 : Fin 4) < 3 by decide),
-      hY (show (0 : Fin 4) < 1 by decide), hY (show (0 : Fin 4) < 2 by decide),
-      hY (show (0 : Fin 4) < 3 by decide), hY (show (1 : Fin 4) < 2 by decide),
-      hY (show (1 : Fin 4) < 3 by decide), hY (show (2 : Fin 4) < 3 by decide)]
+      hX,
+      hY]
 
 private lemma upper_sub_one_diag_zero {U : Matrix (Fin 4) (Fin 4) ℂ}
     (hU : U.IsUpperTriangular) (hpow : (U - 1) ^ 4 = 0) (i : Fin 4) :
@@ -152,6 +151,8 @@ private lemma not_simul_tri : ¬ SimultaneouslyTriangularizable matA matB := by
           _ = P.val * ((matA - 1) ^ k * (matA - 1)) * Q := by rw [hQP, mul_one]; simp [Matrix.mul_assoc]
     rw [hconj, hstep 4, matN_pow_four, mul_zero, zero_mul]
   have hU0 := upper_sub_one_diag_zero hU hWpow 0
+  replace hU : ∀ i j : Fin 4, j < i → U i j = 0 := hU
+  replace hV : ∀ i j : Fin 4, j < i → V i j = 0 := hV
   have hU1 := upper_sub_one_diag_zero hU hWpow 1
   have hU2 := upper_sub_one_diag_zero hU hWpow 2
   have hAQ : matA * Q = Q * U := by
@@ -164,50 +165,26 @@ private lemma not_simul_tri : ¬ SimultaneouslyTriangularizable matA matB := by
       _ = Q * (P.val * matB * Q) := by simp [Matrix.mul_assoc]
   have hAQ_entry := fun i j => congrFun (congrFun hAQ i) j
   have h10 : Q 1 0 = 0 := by
-    have h := hAQ_entry 0 0
-    simp only [matA, Matrix.mul_apply, Fin.sum_univ_four, Matrix.of_apply, Matrix.cons_val',
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hU0,
-      hU (show (0 : Fin 4) < 1 by decide), hU (show (0 : Fin 4) < 2 by decide),
-      hU (show (0 : Fin 4) < 3 by decide)] at h
-    simpa using h
+    simpa [matA, Matrix.mul_apply, Fin.sum_univ_four, hU0,
+      hU] using hAQ_entry 0 0
   have h20 : Q 2 0 = 0 := by
-    have h := hAQ_entry 1 0
-    simp only [matA, Matrix.mul_apply, Fin.sum_univ_four, Matrix.of_apply, Matrix.cons_val',
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hU0, h10,
-      hU (show (0 : Fin 4) < 1 by decide), hU (show (0 : Fin 4) < 2 by decide),
-      hU (show (0 : Fin 4) < 3 by decide)] at h
-    simpa using h
+    simpa [matA, Matrix.mul_apply, Fin.sum_univ_four, hU0, h10,
+      hU] using hAQ_entry 1 0
   have h30 : Q 3 0 = 0 := by
-    have h := hAQ_entry 2 0
-    simp only [matA, Matrix.mul_apply, Fin.sum_univ_four, Matrix.of_apply, Matrix.cons_val',
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hU0, h20,
-      hU (show (0 : Fin 4) < 1 by decide), hU (show (0 : Fin 4) < 2 by decide),
-      hU (show (0 : Fin 4) < 3 by decide)] at h
-    simpa using h
+    simpa [matA, Matrix.mul_apply, Fin.sum_univ_four, hU0, h20,
+      hU] using hAQ_entry 2 0
   have h21 : Q 2 1 = 0 := by
-    have h := hAQ_entry 1 1
-    simp only [matA, Matrix.mul_apply, Fin.sum_univ_four, Matrix.of_apply, Matrix.cons_val',
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hU1, h10,
-      hU (show (1 : Fin 4) < 2 by decide), hU (show (1 : Fin 4) < 3 by decide)] at h
-    simpa using h
+    simpa [matA, Matrix.mul_apply, Fin.sum_univ_four, hU1, h10,
+      hU] using hAQ_entry 1 1
   have h31 : Q 3 1 = 0 := by
-    have h := hAQ_entry 2 1
-    simp only [matA, Matrix.mul_apply, Fin.sum_univ_four, Matrix.of_apply, Matrix.cons_val',
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hU1, h20, h21,
-      hU (show (1 : Fin 4) < 2 by decide), hU (show (1 : Fin 4) < 3 by decide)] at h
-    simpa using h
+    simpa [matA, Matrix.mul_apply, Fin.sum_univ_four, hU1, h20, h21,
+      hU] using hAQ_entry 2 1
   have h32 : Q 3 2 = 0 := by
-    have h := hAQ_entry 2 2
-    simp only [matA, Matrix.mul_apply, Fin.sum_univ_four, Matrix.of_apply, Matrix.cons_val',
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hU2, h20, h21,
-      hU (show (2 : Fin 4) < 3 by decide)] at h
-    simpa using h
+    simpa [matA, Matrix.mul_apply, Fin.sum_univ_four, hU2, h20, h21,
+      hU] using hAQ_entry 2 2
   have hQ11 : Q 1 1 = 0 := by
-    have h := congrFun (congrFun hBQ 2) 1
-    simp only [matB, Matrix.mul_apply, Fin.sum_univ_four, Matrix.of_apply, Matrix.cons_val',
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, h20, h21,
-      hV (show (1 : Fin 4) < 2 by decide), hV (show (1 : Fin 4) < 3 by decide)] at h
-    simpa using h
+    simpa [matB, Matrix.mul_apply, Fin.sum_univ_four, h20, h21,
+      hV] using congrFun (congrFun hBQ 2) 1
   -- Now Q has column 0 supported at row 0, and column 1 has Q 1 1 = Q 2 1 = Q 3 1 = 0,
   -- so row 1 of Q * P = 1 cannot equal 1 at (1, 1)? Look at (P * Q) 1 1 and (Q * P) — use P * Q = 1!
   -- Actually (Q * P) 1 0, better: since Q is upper triangular, P * Q = 1 forces P to be upper triangular,
@@ -244,50 +221,42 @@ private lemma centralizer_not_distinct_diag (C : (Matrix (Fin 4) (Fin 4) ℂ)ˣ)
   have hCA_entry := fun i j => congrFun (congrFun hCA i) j
   have hC10 : C.val 1 0 = 0 := by
     have h := hCA_entry 0 0
-    simp only [matA, Matrix.mul_apply, Fin.sum_univ_four, Matrix.of_apply, Matrix.cons_val',
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at h
+    simp [matA, Matrix.mul_apply, Fin.sum_univ_four] at h
     have : C.val 0 0 = C.val 0 0 + C.val 1 0 := by simpa using h
     exact (add_left_cancel (by simpa [add_zero] using this.symm : C.val 0 0 + C.val 1 0 = C.val 0 0 + 0))
   have hC20 : C.val 2 0 = 0 := by
     have h := hCA_entry 1 0
-    simp only [matA, Matrix.mul_apply, Fin.sum_univ_four, Matrix.of_apply, Matrix.cons_val',
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hC10] at h
+    simp [matA, Matrix.mul_apply, Fin.sum_univ_four, hC10] at h
     simpa using h.symm
   have hC30 : C.val 3 0 = 0 := by
     have h := hCA_entry 2 0
-    simp only [matA, Matrix.mul_apply, Fin.sum_univ_four, Matrix.of_apply, Matrix.cons_val',
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hC20] at h
+    simp [matA, Matrix.mul_apply, Fin.sum_univ_four, hC20] at h
     simpa using h.symm
   have hC31 : C.val 3 1 = 0 := by
     have h := hCA_entry 3 2
-    simp only [matA, Matrix.mul_apply, Fin.sum_univ_four, Matrix.of_apply, Matrix.cons_val',
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at h
+    simp [matA, Matrix.mul_apply, Fin.sum_univ_four] at h
     have : C.val 3 1 + C.val 3 2 = C.val 3 2 := by simpa using h
     exact add_eq_right.mp this
   have hC32 : C.val 3 2 = 0 := by
     have h := hCA_entry 3 3
-    simp only [matA, Matrix.mul_apply, Fin.sum_univ_four, Matrix.of_apply, Matrix.cons_val',
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at h
+    simp [matA, Matrix.mul_apply, Fin.sum_univ_four] at h
     have : C.val 3 2 + C.val 3 3 = C.val 3 3 := by simpa using h
     exact add_eq_right.mp this
   have hC00_11 : C.val 0 0 = C.val 1 1 := by
     have h := hCA_entry 0 1
-    simp only [matA, Matrix.mul_apply, Fin.sum_univ_four, Matrix.of_apply, Matrix.cons_val',
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at h
+    simp [matA, Matrix.mul_apply, Fin.sum_univ_four] at h
     have : C.val 0 0 + C.val 0 1 = C.val 0 1 + C.val 1 1 := by simpa using h
     rw [add_comm (C.val 0 0)] at this
     exact add_left_cancel this
   have hC11_22 : C.val 1 1 = C.val 2 2 := by
     have h := hCA_entry 1 2
-    simp only [matA, Matrix.mul_apply, Fin.sum_univ_four, Matrix.of_apply, Matrix.cons_val',
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at h
+    simp [matA, Matrix.mul_apply, Fin.sum_univ_four] at h
     have : C.val 1 1 + C.val 1 2 = C.val 1 2 + C.val 2 2 := by simpa using h
     rw [add_comm (C.val 1 1)] at this
     exact add_left_cancel this
   have hC22_33 : C.val 2 2 = C.val 3 3 := by
     have h := hCA_entry 2 3
-    simp only [matA, Matrix.mul_apply, Fin.sum_univ_four, Matrix.of_apply, Matrix.cons_val',
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at h
+    simp [matA, Matrix.mul_apply, Fin.sum_univ_four] at h
     have : C.val 2 2 + C.val 2 3 = C.val 2 3 + C.val 3 3 := by simpa using h
     rw [add_comm (C.val 2 2)] at this
     exact add_left_cancel this

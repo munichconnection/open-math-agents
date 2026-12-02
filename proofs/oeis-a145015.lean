@@ -10,7 +10,7 @@ aligned binary blocks on either side of the change. -/
 namespace OMA.BinaryRuns
 open OMA.S_oeis_a145015
 
-private theorem bits {p : ℕ} (hp : 0 < p) :
+theorem bits {p : ℕ} (hp : 0 < p) :
     balance (2*p) = balance p + 1 ∧ balance (2*p+1) = balance p - 1 := by
   have e := Nat.digits_add 2 (by decide) 0 p (by decide) (Or.inr hp.ne')
   have o := Nat.digits_add 2 (by decide) 1 p (by decide) (Or.inr hp.ne')
@@ -21,10 +21,10 @@ private theorem bits {p : ℕ} (hp : 0 < p) :
   simp
   omega
 
-private def start (p r : ℕ) := p*2^r
-private def last (p r : ℕ) := start p r + (2^r-1)
+def start (p r : ℕ) := p*2^r
+def last (p r : ℕ) := start p r + (2^r-1)
 
-private theorem ends (p r : ℕ) (hp : 0 < p) :
+theorem ends (p r : ℕ) (hp : 0 < p) :
     balance (start p r) = balance p + r ∧ balance (last p r) = balance p - r := by
   induction r with
   | zero => simp [start,last]
@@ -38,7 +38,7 @@ private theorem ends (p r : ℕ) (hp : 0 < p) :
 
 /-- The first suffix (all zeros) uniquely maximizes the balance. The last
 suffix (all ones) uniquely minimizes it. Every other value differs by at least two. -/
-private theorem extrema (p r j : ℕ) (hp : 0 < p) (hj : j < 2^r) :
+theorem extrema (p r j : ℕ) (hp : 0 < p) (hj : j < 2^r) :
     balance (start p r + j) ≤ balance p + r - (if j=0 then 0 else 2) ∧
     balance p - r + (if j+1=2^r then 0 else 2) ≤ balance (start p r + j) := by
   induction r generalizing j with
@@ -47,32 +47,30 @@ private theorem extrema (p r j : ℕ) (hp : 0 < p) (hj : j < 2^r) :
     subst j; simp [start]
   | succ r ih =>
     have pw : 0 < 2^r := by positivity
-    have d : j/2 < 2^r := by rw [pow_succ] at hj; omega
+    have d : j/2 < 2^r := by omega
     have h := ih (j/2) d
     have ha : 0 < start p r := Nat.mul_pos hp pw
     have hb := bits (show 0 < start p r+j/2 by omega)
     have e : start p (r+1) = 2*start p r := by simp [start,pow_succ]; ring
     rw [e,pow_succ]; push_cast
     rcases Nat.mod_two_eq_zero_or_one j with he | he
-    · rw [show 2*start p r+j=2*(start p r+j/2) by omega,hb.1]
-      split_ifs at * <;> omega
-    · rw [show 2*start p r+j=2*(start p r+j/2)+1 by omega,hb.2]
-      split_ifs at * <;> omega
+    · grind
+    · grind
 
-private theorem strict_pos {i : ℕ} (h : 0 < balance i) : positive i = true := by
+theorem strict_pos {i : ℕ} (h : 0 < balance i) : positive i = true := by
   cases i with
   | zero => rfl
   | succ i => simp [positive,ne_of_gt h,h]
 
-private theorem strict_neg {i : ℕ} (h : balance i < 0) : positive i = false := by
+theorem strict_neg {i : ℕ} (h : balance i < 0) : positive i = false := by
   cases i with
   | zero => change (1:ℤ) < 0 at h; omega
   | succ i => simp [positive,ne_of_lt h,not_lt_of_ge h.le]
 
-private theorem neutral {i : ℕ} (h : balance (i+1)=0) : positive (i+1)=positive i := by
+theorem neutral {i : ℕ} (h : balance (i+1)=0) : positive (i+1)=positive i := by
   simp [positive,h]
 
-private theorem keep_pos (s j : ℕ) (first : positive s = true)
+theorem keep_pos (s j : ℕ) (first : positive s = true)
     (h : ∀ i ≤ j, 0 ≤ balance (s+i)) : positive (s+j) = true := by
   induction j with
   | zero => simpa using first
@@ -83,7 +81,7 @@ private theorem keep_pos (s j : ℕ) (first : positive s = true)
       exact ih (fun i hi => h i (by omega))
     · exact strict_pos hz
 
-private theorem keep_neg (s j : ℕ) (first : positive s = false)
+theorem keep_neg (s j : ℕ) (first : positive s = false)
     (h : ∀ i ≤ j, balance (s+i) ≤ 0) : positive (s+j) = false := by
   induction j with
   | zero => simpa using first
@@ -94,17 +92,17 @@ private theorem keep_neg (s j : ℕ) (first : positive s = false)
       exact ih (fun i hi => h i (by omega))
     · exact strict_neg hz
 
-private def allowed (k : ℕ) : Prop :=
+def allowed (k : ℕ) : Prop :=
   (∃ j : ℕ, 1 ≤ j ∧ k=2^j-1) ∨ (∃ j : ℕ, 3 ≤ j ∧ k=2^j-3)
 
-private theorem pow_split (r h : ℕ) (hr : h ≤ r) : 2^r=2^(r-h)*2^h := by
+theorem pow_split (r h : ℕ) (hr : h ≤ r) : 2^r=2^(r-h)*2^h := by
   rw [← pow_add, Nat.sub_add_cancel hr]
 
-private def headLength (z : ℤ) : ℕ := 2^(z/2+1).toNat-1
-private def tailLength (z : ℤ) : ℕ := 2^((-z)/2+1).toNat - (if z%2=0 then 3 else 1)
+def headLength (z : ℤ) : ℕ := 2^(z/2+1).toNat-1
+def tailLength (z : ℤ) : ℕ := 2^((-z)/2+1).toNat - (if z%2=0 then 3 else 1)
 
 /-- Positive runs beginning at the first point of a mixed block. -/
-private theorem head_run (p r : ℕ) (hp : 0 < p) (hpos : 0 < balance (start p r))
+theorem head_run (p r : ℕ) (hp : 0 < p) (hpos : 0 < balance (start p r))
     (hneg : balance (last p r) < 0) :
     ∃ k, k=headLength (balance (start p r)) ∧ allowed k ∧ (∀ j<k, positive (start p r+j)=true) ∧ positive (start p r+k)=false := by
   let h := ((balance (start p r))/2+1).toNat
@@ -127,7 +125,7 @@ private theorem head_run (p r : ℕ) (hp : 0 < p) (hpos : 0 < balance (start p r
     have g := ed.2
     unfold last at g; rw [eq] at g; omega
 
-private theorem first_four (d : ℕ) (hd : 0<d) :
+theorem first_four (d : ℕ) (hd : 0<d) :
     balance (4*d+1)=balance (4*d)-2 ∧ balance (4*d+2)=balance (4*d)-2 ∧
     balance (4*d+3)=balance (4*d)-4 := by
   have a := bits hd
@@ -139,7 +137,7 @@ private theorem first_four (d : ℕ) (hd : 0<d) :
 
 /-- The rightmost subblock starting strictly positive has initial balance
 one or two. In the second case its next two entries are ties. -/
-private theorem tail_run (p r : ℕ) (hp : 0<p) (hpos : 0<balance (start p r))
+theorem tail_run (p r : ℕ) (hp : 0<p) (hpos : 0<balance (start p r))
     (hneg : balance (last p r)<0) :
     ∃ s k, k=tailLength (balance (last p r)) ∧ 0<s ∧ s+k=start p r+2^r ∧ allowed k ∧ positive (s-1)=true ∧
       ∀ j<k, positive (s+j)=false := by
@@ -148,12 +146,8 @@ private theorem tail_run (p r : ℕ) (hp : 0<p) (hpos : 0<balance (start p r))
   have hb : 1 ≤ h ∧ h ≤ r ∧ 0 < balance (last p r)+2*(h:ℤ) ∧
       balance (last p r)+2*(h:ℤ) ≤ 2 := by dsimp [h]; omega
   let q := (p+1)*2^(r-h)-1
-  have f : q+1=(p+1)*2^(r-h) := by
-    have : 0 < (p+1)*2^(r-h) := by positivity
-    dsimp [q]; omega
-  have hq : 0<q := by
-    have : 1 ≤ 2^(r-h) := Nat.one_le_two_pow
-    nlinarith [f]
+  have f : q+1=(p+1)*2^(r-h) := by grind
+  have hq : 0<q := by grind
   have endEq : start q h+2^h=start p r+2^r := by
     unfold start
     calc
@@ -169,7 +163,7 @@ private theorem tail_run (p r : ℕ) (hp : 0<p) (hpos : 0<balance (start p r))
   have top : balance a = balance (last p r)+2*(h:ℤ) := by dsimp [a]; omega
   have nonpos (i : ℕ) (hi : 0<i) (hi' : i<2^h) : balance (a+i) ≤ 0 := by
     have g := (extrema q h i hq hi').1
-    rw [if_neg hi.ne'] at g; change balance (start q h+i) ≤ 0; omega
+    grind
   have finish (c : ℕ) (hc : 0<c) (hc' : c<2^h) (ha : allowed (2^h-c))
       (lengthEq : 2^h-c=tailLength (balance (last p r)))
       (before : positive (a+c-1)=true) (after : positive (a+c)=false) :
@@ -212,7 +206,7 @@ private theorem tail_run (p r : ℕ) (hp : 0<p) (hpos : 0<balance (start p r))
     · rw [show a+3-1=a+1+1 by omega,hz2,hz1,ha]
     · apply strict_neg; omega
 
-private theorem rise_blocks (e : ℕ) (he : 5 ≤ e) (prev : positive (e-1)=false)
+theorem rise_blocks (e : ℕ) (he : 5 ≤ e) (prev : positive (e-1)=false)
     (now : positive e=true) :
     ∃ p r u v : ℕ, 0<p ∧ 0<u ∧ start p r=e ∧ start u v+2^v=e ∧
       0<balance (start p r) ∧ balance (last p r)<0 ∧
@@ -237,7 +231,7 @@ private theorem rise_blocks (e : ℕ) (he : 5 ≤ e) (prev : positive (e-1)=fals
     let v := r-1
     have eqv : v+1=r := by dsimp [v]; omega
     have left : start 1 v+2^v=e := by
-      have h : e=2^r := by simpa [start] using size.symm
+      have h : e=2^r := by grind
       rw [h,← eqv,pow_succ]; simp [start]; omega
     have b1 : balance 1 = -1 := by decide
     have bl := ends 1 v (by decide)
@@ -247,11 +241,10 @@ private theorem rise_blocks (e : ℕ) (he : 5 ≤ e) (prev : positive (e-1)=fals
     have hu : 0<u := by dsimp [u]; omega
     have rel : balance u=balance p+2 := by
       have h := bits (show 0<d by omega)
-      have e' : p=2*d+1 := by omega
-      rw [e']; dsimp [u]; omega
+      grind
     have left : start u r+2^r=e := by
       rw [← size]; unfold start; have : p=u+1 := by dsimp [u]; omega
-      rw [this]; ring
+      grind
     have hl := ends u r hu
     have rt : 0 < balance (start p r) := size.symm ▸ hpos
     have first : 0<balance (start u r) := by omega
@@ -262,22 +255,19 @@ private theorem rise_blocks (e : ℕ) (he : 5 ≤ e) (prev : positive (e-1)=fals
         intro j hj
         have g := (extrema u r j hu (by omega)).2
         split_ifs at g <;> omega)
-      have e' : start u r+(2^r-1)=e-1 := by omega
-      rw [e',prev] at hz; contradiction
+      grind
     exact ⟨p,r,u,r,hp,hu,size,left,rt,by omega,first,lastNeg⟩
 
-private theorem classify (k : ℕ) (hk : IsRunLength k) : allowed k := by
+theorem classify (k : ℕ) (hk : IsRunLength k) : allowed k := by
   obtain ⟨hk,s,hs,run,stop⟩ := hk
   by_cases color : positive s=true
   · have st : positive (s+k)=false := by cases h : positive (s+k) <;> simp_all
     have small (h : s≤4) : allowed k := by
       have one : k=1 := by
         by_contra! h1
-        have n := run 1 (by omega)
         have init : ∀ i : Fin 5, positive i.val=true → positive (i.val+1)=false := by decide
         have f := init ⟨s,by omega⟩ color
-        change positive (s+1)=false at f
-        rw [f,color] at n; contradiction
+        grind
       exact Or.inl ⟨1,by decide,by omega⟩
     by_cases sl : s≤4
     · exact small sl
@@ -293,7 +283,7 @@ private theorem classify (k : ℕ) (hk : IsRunLength k) : allowed k := by
     · simpa [same] using ok
     · have := run len gt; simp_all
   · have c : positive s=false := by cases z : positive s <;> simp_all
-    have st : positive (s+k)=true := by cases z : positive (s+k) <;> simp_all
+    have st : positive (s+k)=true := by grind
     have hs0 : 0<s := by
       by_contra! h; have h' : s=0 := by omega
       rw [h'] at c; contradiction
@@ -323,19 +313,16 @@ private theorem classify (k : ℕ) (hk : IsRunLength k) : allowed k := by
     simpa [this] using ok
 
 /-- Both families occur at boundaries between consecutive binary word lengths. -/
-private theorem realize (k : ℕ) (ok : allowed k) : IsRunLength k := by
+theorem realize (k : ℕ) (ok : allowed k) : IsRunLength k := by
   have b1 : balance 1 = -1 := by decide
   rcases ok with ⟨j,hj,rfl⟩ | ⟨j,hj,rfl⟩
   · let r := 2*j
     have bounds := ends 1 r (by decide)
-    have br : (r:ℤ)=2*(j:ℤ) := by simp [r]
     have hm : r-1+1=r := by dsimp [r]; omega
     have prevLen := ends 1 (r-1) (by decide)
     have pp : start 1 r-1 = last 1 (r-1) := by
       unfold start last; simp only [one_mul,start]
-      nth_rw 1 [← hm,pow_succ]
-      have h : 0 < 2^(r-1) := by positivity
-      omega
+      grind
     have prev : positive (start 1 r-1)=false := by rw [pp]; apply strict_neg; omega
     have pos : 0<balance (start 1 r) := by omega
     obtain ⟨len,eq,_,run,stop⟩ := head_run 1 r (by decide) pos (by omega)
@@ -348,7 +335,6 @@ private theorem realize (k : ℕ) (ok : allowed k) : IsRunLength k := by
     · intro i hi; rw [run i hi,strict_pos pos]
     · rw [stop,strict_pos pos]; decide
   · let r := 2*j-3
-    have br : (r:ℤ)=2*(j:ℤ)-3 := by dsimp [r]; omega
     have bounds := ends 1 r (by decide)
     obtain ⟨s,len,eq,_,e,_,prev,run⟩ := tail_run 1 r (by decide) (by omega) (by omega)
     have hlen : len=2^j-3 := by

@@ -10,6 +10,7 @@ queue_input() {  # $1 the list of spool files
 # Only retire ordinary checks for the same PR, full head and conclusion.
 load_sorted_merger_queue() {
   local -a ready=()
+  FLAG_SKIPPED=0
   : > dupes.txt || return 1
   sort -t$'\t' -k2,2n -k3,3nr next.tsv |
     awk -F'\t' -v D="$ROOT/done" '
@@ -19,6 +20,7 @@ load_sorted_merger_queue() {
   # Bash can buffer mapfile reads from a regular file. A pipe makes this step
   # dominate dispatch time on a large queue and hides failures in the producer.
   sort -t$'\t' -k1,1n -k2,2n -k3,3n next_u.tsv | cut -f3- > ordered.tsv || return 1
+  skip_flagged_holds ordered.tsv
   mapfile -t ready < ordered.tsv || return 1
   if [[ -s dupes.txt ]]; then
     xargs -r touch < dupes.txt || return 1
@@ -28,21 +30,51 @@ load_sorted_merger_queue() {
   xargs -r rm -f < spool.list || echo "queue: some incoming files will be retried" >&2
 }
 
+# Match the identity written by batch_verdicts.sh, including rechecks.
+canonical_batch_identity() {
+  local id=$1 sha=$2 url=$3 title=$4 pr run
+  [[ -n ${REPO:-} && $sha =~ ^[0-9a-f]{40}$ && $title =~ ^batch\ #([1-9][0-9]*)$ ]] || return 1
+  pr=${BASH_REMATCH[1]}
+  [[ $id == "b$pr-${sha:0:12}" || $id =~ ^b$pr-${sha:0:12}-r[1-9][0-9]*$ ]] || return 1
+  run=${url#"https://github.com/$REPO/actions/runs/"}; run=${run%%#*}
+  [[ $run =~ ^[1-9][0-9]*$ && $url == "https://github.com/$REPO/actions/runs/$run#pr-$pr-${sha:0:12}" ]]
+}
+
+# Runs of a PR head held for a flagged statement, with nothing changed on main since that hold (flaghold_skip_set,
+# tools/flagged_hold.sh), leave the queue without a slot and without a done/ marker: the scans queue them again, as
+# after a hold, and they are decided once a review file, a proof of the id or the head changes, or the hold is 6 h old.
+# Only an ordinary check-proof row or a batch row of that exact PR and head is skipped; a remerge or redo row is not.
+# Any failure here keeps every row (the rows then get their hold in a slot, as before).
+skip_flagged_holds() {  # $1 the ordered rows, filtered in place; FLAG_SKIPPED is the number dropped
+  FLAG_SKIPPED=0
+  declare -F flaghold_skip_set >/dev/null || return 0
+  flaghold_skip_set "$ROOT" "${NOW:-$(date -u +%s)}" > flagskip.txt 2>/dev/null && [[ -s flagskip.txt ]] || return 0
+  awk -F'\t' -v S=flagskip.txt -v C=flagskip.count '
+    BEGIN { while ((getline k < S) > 0) skip[k] = 1; close(S) }
+    { id = $1; sha = $2; title = $7; mode = $8; n = ""
+      if (mode == "" && id ~ /^[0-9]+$/ && title ~ /^check-proof #[1-9][0-9]*$/) n = substr(title, 14)
+      else if (mode == "batch" && title ~ /^batch #[1-9][0-9]*$/) {
+        n = substr(title, 8); p = "b" n "-" substr(sha, 1, 12)
+        if (id != p && !(index(id, p "-r") == 1 && substr(id, length(p) + 3) ~ /^[1-9][0-9]*$/)) n = ""
+      }
+      if (n != "" && length(sha) == 40 && sha ~ /^[0-9a-f]+$/ && ((n "." sha) in skip)) { c++; next }
+      print }
+    END { print c + 0 > C }' "$1" > "$1.flag" && read -r FLAG_SKIPPED < flagskip.count &&
+    [[ $FLAG_SKIPPED =~ ^[0-9]+$ ]] && mv -f -- "$1.flag" "$1" || { FLAG_SKIPPED=0; rm -f -- "$1.flag"; }
+  return 0
+}
+
 # Maintainers may defer a specific, diagnosed batch rejection while an
 # independent check reviews the same revision. Keep the entire original row.
 declare -A HELD_BATCH_ROWS=()
 load_held_batch_rows() {
-  local file="$ROOT/base/.github/merger-held-batch.tsv" row id sha attempt url updated conclusion title mode extra pr run
+  local file="$ROOT/base/.github/merger-held-batch.tsv" row id sha attempt url updated conclusion title mode extra
   HELD_BATCH_ROWS=()
   [[ -r $file ]] || return 0
   while IFS= read -r row || [[ -n $row ]]; do
     IFS=$'\t' read -r id sha attempt url updated conclusion title mode extra <<< "$row"
-    [[ $attempt == 3 && $mode == batch && $conclusion == failure && -z $extra &&
-       $sha =~ ^[0-9a-f]{40}$ && $title =~ ^batch\ #([1-9][0-9]*)$ ]] || continue
-    pr=${BASH_REMATCH[1]}
-    [[ $id == "b$pr-${sha:0:12}" || $id =~ ^b$pr-${sha:0:12}-r[1-9][0-9]*$ ]] || continue
-    run=${url#"https://github.com/$REPO/actions/runs/"}; run=${run%%#*}
-    [[ $run =~ ^[1-9][0-9]*$ && $url == "https://github.com/$REPO/actions/runs/$run#pr-$pr-${sha:0:12}" ]] || continue
+    [[ $attempt == 3 && $mode == batch && $conclusion == failure && -z $extra ]] || continue
+    canonical_batch_identity "$id" "$sha" "$url" "$title" || continue
     HELD_BATCH_ROWS[$id]=$row
   done < "$file"
 }

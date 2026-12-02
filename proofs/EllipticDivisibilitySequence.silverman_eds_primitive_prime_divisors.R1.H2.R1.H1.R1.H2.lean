@@ -17,9 +17,9 @@ theorem OMA.solution :
     have h2 : (X n).den ∣ x.den * (x - X n).den := by
       have := Rat.add_den_dvd x (-(x - X n))
       rwa [Rat.neg_den, show x + -(x - X n) = X n by ring] at this
-    have r0 : (0 : ℝ) < (x.den : ℝ) := by exact_mod_cast x.den_pos
-    have r1 : (0 : ℝ) < ((x - X n).den : ℝ) := by exact_mod_cast (x - X n).den_pos
-    have r2 : (0 : ℝ) < ((X n).den : ℝ) := by exact_mod_cast (X n).den_pos
+    have r0 : (0 : ℝ) < x.den := Nat.cast_pos.2 x.den_pos
+    have r1 : (0 : ℝ) < (x - X n).den := Nat.cast_pos.2 (x - X n).den_pos
+    have r2 : (0 : ℝ) < (X n).den := Nat.cast_pos.2 (X n).den_pos
     have l1 : ((x - X n).den : ℝ) ≤ (x.den : ℝ) * ((X n).den : ℝ) := by
       exact_mod_cast Nat.le_of_dvd (Nat.mul_pos x.den_pos (X n).den_pos) h1
     have l2 : ((X n).den : ℝ) ≤ (x.den : ℝ) * ((x - X n).den : ℝ) := by
@@ -28,8 +28,7 @@ theorem OMA.solution :
     have q2 := Real.log_le_log r2 l2
     rw [Real.log_mul r0.ne' r2.ne'] at q1
     rw [Real.log_mul r0.ne' r1.ne'] at q2
-    rw [abs_le]
-    constructor <;> linarith
+    exact abs_le.2 ⟨by linarith, by linarith⟩
   have hD : Tendsto (fun n : ℕ => Real.log (x.den : ℝ) / (n : ℝ) ^ 2) atTop (𝓝 0) :=
     tendsto_const_nhds.div_atTop
       ((tendsto_pow_atTop two_ne_zero).comp tendsto_natCast_atTop_atTop)
@@ -39,10 +38,10 @@ theorem OMA.solution :
   rw [add_zero] at hhi
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le hlo hhi (fun n => ?_) (fun n => ?_)
   · have hb := (abs_le.1 (hbound n)).1
-    simp only
     rw [← sub_div]
-    exact div_le_div_of_nonneg_right (by linarith) (by positivity)
+    gcongr
+    linarith
   · have hb := (abs_le.1 (hbound n)).2
-    simp only
     rw [← add_div]
-    exact div_le_div_of_nonneg_right (by linarith) (by positivity)
+    gcongr
+    linarith

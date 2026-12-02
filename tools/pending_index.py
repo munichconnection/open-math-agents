@@ -26,7 +26,7 @@ class GitHub:
         self.root = root
         self.remaining = 0
 
-    def request(self, *args, body=None, timeout=95, attempts=2):
+    def request(self, *args, body=None, timeout=95, attempts=2, lines=False):
         for attempt in range(attempts):
             if (self.root / "budget_low").exists():
                 raise Deferred("merger API budget reserved")
@@ -34,6 +34,8 @@ class GitHub:
             p = subprocess.run(["bash", "-c", 'gh "$@"', "_", "api", *args], input=body,
                                capture_output=True, text=True, timeout=timeout)
             if p.returncode == 0:
+                if lines:   # --paginate --jq: one JSON value per page
+                    return [json.loads(line) for line in p.stdout.splitlines() if line.strip()]
                 return json.loads(p.stdout)
             if attempt + 1 == attempts or not any(s in p.stderr.lower() for s in ("http 502", "http 503", "http 504", "timed out")):
                 break
@@ -67,8 +69,14 @@ class GitHub:
         return result["data"]["nodes"]
 
     def review_label(self, number):
-        return self.request(f"repos/{self.repo}/pulls/{number}", "--jq",
-                            'any(.labels[]; .name == "needs-human-review")')
+        # The issue's labels, never pulls/<n>: reading a pull request makes GitHub compute its mergeability (a test
+        # merge written under the repository's write lock). One true or false per page of labels.
+        pages = self.request(f"repos/{self.repo}/issues/{number}/labels?per_page=100", "--paginate", "--jq",
+                             'if type == "array" then any(.[]; .name == "needs-human-review") else error end',
+                             lines=True)
+        if not pages or not all(isinstance(value, bool) for value in pages):
+            raise Deferred("incomplete GitHub labels")
+        return any(pages)
 
 
 def meta(db, name):

@@ -8,16 +8,8 @@ lemma ruleOut177 (l c r : Bool) : ruleOut 177 l c r = ((!c && !r) || (l && r)) :
 /-- Closed form of Rule 177 from step 1 on. -/
 lemma cell_eq (t : ℕ) (ht : 1 ≤ t) (i : ℤ) :
     cell 177 t i = decide (i < -(t : ℤ) ∨ (t : ℤ) ≤ i ∨ (i ≠ (t : ℤ) - 1 ∧ (i + t) % 2 = 1)) := by
-  induction t, ht using Nat.le_induction generalizing i with
-  | base =>
-    simp only [cell, ruleOut177]
-    apply Bool.eq_iff_iff.mpr
-    simp only [Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not,
-      decide_eq_true_eq]
-    push_cast
-    omega
-  | succ t ht ih =>
-    simp only [cell, ruleOut177, ih]
+  induction t, ht using Nat.le_induction generalizing i <;>
+  · simp only [cell, ruleOut177, *]
     apply Bool.eq_iff_iff.mpr
     simp only [Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not,
       decide_eq_true_eq]

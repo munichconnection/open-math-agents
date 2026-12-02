@@ -433,14 +433,6 @@ noncomputable def k4 (l1 l2 l3 l4 : Nat) := levelK (k3 l1 l2 l3) l4
 noncomputable def k5 (l1 l2 l3 l4 l5 : Nat) := levelK (k4 l1 l2 l3 l4) l5
 noncomputable def k6 (l1 l2 l3 l4 l5 l6 : Nat) := levelK (k5 l1 l2 l3 l4 l5) l6
 noncomputable def k7 (l1 l2 l3 l4 l5 l6 l7 : Nat) := levelK (k6 l1 l2 l3 l4 l5 l6) l7
-noncomputable def k8 (l1 l2 l3 l4 l5 l6 l7 l8 : Nat) := levelK (k7 l1 l2 l3 l4 l5 l6 l7) l8
-
-theorem pickK_zero (q : Nat → Bool → Bool) (bits : Nat) (k : Bool) :
-    pickK q 0 bits k = Nat.rec (motive := fun _ => Bool) k (fun _ _ => true) bits := rfl
-
-theorem pickK_succ_zero (q : Nat → Bool → Bool) (n : Nat) (k : Bool) :
-    pickK q (n+1) 0 k = k := rfl
-
 theorem pickK_succ_succ (q : Nat → Bool → Bool) (n m : Nat) (k : Bool) :
     pickK q (n+1) (m+1) k =
       q ((m+1) - ((m+1) &&& m)) (pickK q n ((m+1) &&& m) k) := rfl
@@ -739,90 +731,6 @@ theorem k7_complete : Complete A 7 (k7 (Nat.pow 2 (bd 1)) (Nat.pow 2 (bd 2))
 
 end
 
-/-- Glue. cb are the certified envelope bounds, sb the bounds used by the search. sb may
-exceed cb at r = 8 up to f8 (a known lower bound for the second largest value b) and at
-r = 7 up to f7 (a known lower bound for some element of C). If no search state of the
-root exists for any admissible set, the set N, b, C has a subset-sum collision. -/
-theorem collision_fast {st : ℕ → ℕ → ℕ × ℕ × ℕ × ℕ} {cut cb sb : ℕ → ℕ} {N : ℕ}
-    (hN : N ≤ 160)
-    (hcut : ∀ r, 1 ≤ r → r ≤ 8 → cut r ≤ 512)
-    (hv : ∀ r, 1 ≤ r → r ≤ 8 → verifiedLayers st r = true)
-    (hcert : ∀ r, 1 ≤ r → r ≤ 8 → cb r ≤ certified st r (9-r) (cut r) N)
-    (f7 f8 : ℕ)
-    (hsb : ∀ r, 1 ≤ r → r ≤ 8 → sb r ≤ cb r ∨ (r = 8 ∧ sb r ≤ f8) ∨ (r = 7 ∧ sb r ≤ f7))
-    (hrej : ∀ A : Finset ℕ, Ctx A N sb → ¬ St A 8 N (fcommon F0 (Nat.pow 2 N)))
-    (b : ℕ) (C : Finset ℕ) (hba : b < N) (hC : C.card = 7) (hsub : C ⊆ Finset.Ico 1 b)
-    (h8 : f8 ≤ b) (h7 : ∃ x ∈ C, f7 ≤ x) :
-    ∃ S ⊆ insert N (insert b C), ∃ T ⊆ insert N (insert b C), S ≠ T ∧ S.sum id = T.sum id := by
-  by_contra hno
-  have hlt : ∀ x ∈ C, 1 ≤ x ∧ x < b := fun x hx => mem_Ico.mp (hsub hx)
-  have hbC : b ∉ C := fun hx => by have := (hlt b hx).2; omega
-  have hNbC : N ∉ insert b C := by
-    intro hx
-    rcases mem_insert.mp hx with e | hx
-    · omega
-    · have := (hlt N hx).2; omega
-  let A := insert N (insert b C)
-  have hc : A.card = 9 := by
-    simp only [A,card_insert_of_notMem hNbC,card_insert_of_notMem hbC,hC]
-  have hmem : N ∈ A := mem_insert_self _ _
-  have hbA : b ∈ A := mem_insert_of_mem (mem_insert_self _ _)
-  have hCA : C ⊆ A := fun x hx => mem_insert_of_mem (mem_insert_of_mem hx)
-  obtain ⟨x0,hx0,hx0f⟩ := h7
-  have hb1 : 1 ≤ b := by have := hlt x0 hx0; omega
-  have h : Erdos1.IsSumDistinctSet A N := by
-    refine ⟨fun x hx => ?_,?_⟩
-    · rcases mem_insert.mp hx with e | hx
-      · exact mem_Icc.mpr ⟨by omega,by omega⟩
-      rcases mem_insert.mp hx with e | hx
-      · exact mem_Icc.mpr ⟨by omega,by omega⟩
-      · have := hlt x hx
-        exact mem_Icc.mpr ⟨by omega,by omega⟩
-    · rintro ⟨S,hS⟩ ⟨T,hT⟩ heq
-      apply Subtype.ext
-      by_contra hne
-      exact hno ⟨S,mem_powerset.mp hS,T,mem_powerset.mp hT,hne,heq⟩
-  have split : ∀ x ∈ A, x = N ∨ x = b ∨ x ∈ C := fun x hx => by
-    rcases mem_insert.mp hx with e | hx
-    · exact Or.inl e
-    · exact Or.inr (mem_insert.mp hx)
-  have hbound : ∀ (B : Finset ℕ), B ⊆ A → ∀ hne : B.Nonempty, B.card ≤ 8 →
-      sb B.card ≤ B.max' hne := by
-    intro B hB hne hB8
-    have h0 := bound_on_subset hcut hv hcert h hc hB hne hB8
-    rcases hsb B.card (card_pos.mpr hne) hB8 with h1 | ⟨hr,h1⟩ | ⟨hr,h1⟩
-    · exact h1.trans h0
-    · by_cases hNB : N ∈ B
-      · have := le_max' B N hNB; omega
-      by_cases hbB : b ∈ B
-      · have := le_max' B b hbB; omega
-      have hBC : B ⊆ C := fun x hx => by
-        rcases split x (hB hx) with e | e | e
-        · exact absurd (e ▸ hx) hNB
-        · exact absurd (e ▸ hx) hbB
-        · exact e
-      have := card_le_card hBC
-      omega
-    · by_cases hNB : N ∈ B
-      · have := le_max' B N hNB; have := (hlt x0 hx0).2; omega
-      by_cases hbB : b ∈ B
-      · have := le_max' B b hbB; have := (hlt x0 hx0).2; omega
-      by_cases hxB : x0 ∈ B
-      · have := le_max' B x0 hxB; omega
-      have hBC : B ⊆ C.erase x0 := fun x hx => by
-        rcases split x (hB hx) with e | e | e
-        · exact absurd (e ▸ hx) hNB
-        · exact absurd (e ▸ hx) hbB
-        · exact mem_erase.mpr ⟨fun e' => hxB (e' ▸ hx),e⟩
-      have := card_le_card hBC
-      rw [card_erase_of_mem hx0] at this
-      omega
-  have c : Ctx A N sb := ⟨h,hc,hN,hbound⟩
-  exact hrej A c (st_start c hmem)
-
-/-- Slice of the search: second largest value b fixed. If the set N, b, C had distinct
-subset sums, its third largest value a (the largest element of C) would be a free
-candidate at the node of N and b, and the search state below it would exist. -/
 theorem slice_core {st : ℕ → ℕ → ℕ × ℕ × ℕ × ℕ} {cut cb sb : ℕ → ℕ} {N : ℕ}
     (hN : N ≤ 160)
     (hcut : ∀ r, 1 ≤ r → r ≤ 8 → cut r ≤ 512)
@@ -978,87 +886,66 @@ def RO (r k : ℕ) : ℕ → Bool := rowOK (stages r (k+1)) (F r k)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-def v_1_0_0 : Holds (everyFrom (RO 1 0) 0 1 = true) := ⟨by decide +kernel⟩
+def v_1_0_0 : Holds (everyFrom (RO 1 0) 0 2 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_1_0_1 : Holds (everyFrom (RO 1 0) 1 1 = true) := ⟨by decide +kernel⟩
 
 theorem v_1_0 : verifyStage (stages 1 (0+1)) (F 1 0) = true :=
   verifyStage_of_rows (stages 1 (0+1)) (F 1 0) 2 rfl
-    (every_append 2 (every_append 1 (every_zero (RO 1 0)) v_1_0_0.out rfl) v_1_0_1.out rfl)
+    (every_append 2 (every_zero (RO 1 0)) v_1_0_0.out rfl)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-def v_1_1_0 : Holds (everyFrom (RO 1 1) 0 1 = true) := ⟨by decide +kernel⟩
+def v_1_1_0 : Holds (everyFrom (RO 1 1) 0 2 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_1_1_1 : Holds (everyFrom (RO 1 1) 1 1 = true) := ⟨by decide +kernel⟩
 
 theorem v_1_1 : verifyStage (stages 1 (1+1)) (F 1 1) = true :=
   verifyStage_of_rows (stages 1 (1+1)) (F 1 1) 2 rfl
-    (every_append 2 (every_append 1 (every_zero (RO 1 1)) v_1_1_0.out rfl) v_1_1_1.out rfl)
+    (every_append 2 (every_zero (RO 1 1)) v_1_1_0.out rfl)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-def v_1_2_0 : Holds (everyFrom (RO 1 2) 0 1 = true) := ⟨by decide +kernel⟩
+def v_1_2_0 : Holds (everyFrom (RO 1 2) 0 2 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_1_2_1 : Holds (everyFrom (RO 1 2) 1 1 = true) := ⟨by decide +kernel⟩
 
 theorem v_1_2 : verifyStage (stages 1 (2+1)) (F 1 2) = true :=
   verifyStage_of_rows (stages 1 (2+1)) (F 1 2) 2 rfl
-    (every_append 2 (every_append 1 (every_zero (RO 1 2)) v_1_2_0.out rfl) v_1_2_1.out rfl)
+    (every_append 2 (every_zero (RO 1 2)) v_1_2_0.out rfl)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-def v_1_3_0 : Holds (everyFrom (RO 1 3) 0 1 = true) := ⟨by decide +kernel⟩
+def v_1_3_0 : Holds (everyFrom (RO 1 3) 0 2 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_1_3_1 : Holds (everyFrom (RO 1 3) 1 1 = true) := ⟨by decide +kernel⟩
 
 theorem v_1_3 : verifyStage (stages 1 (3+1)) (F 1 3) = true :=
   verifyStage_of_rows (stages 1 (3+1)) (F 1 3) 2 rfl
-    (every_append 2 (every_append 1 (every_zero (RO 1 3)) v_1_3_0.out rfl) v_1_3_1.out rfl)
+    (every_append 2 (every_zero (RO 1 3)) v_1_3_0.out rfl)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-def v_1_4_0 : Holds (everyFrom (RO 1 4) 0 1 = true) := ⟨by decide +kernel⟩
+def v_1_4_0 : Holds (everyFrom (RO 1 4) 0 2 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_1_4_1 : Holds (everyFrom (RO 1 4) 1 1 = true) := ⟨by decide +kernel⟩
 
 theorem v_1_4 : verifyStage (stages 1 (4+1)) (F 1 4) = true :=
   verifyStage_of_rows (stages 1 (4+1)) (F 1 4) 2 rfl
-    (every_append 2 (every_append 1 (every_zero (RO 1 4)) v_1_4_0.out rfl) v_1_4_1.out rfl)
+    (every_append 2 (every_zero (RO 1 4)) v_1_4_0.out rfl)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-def v_1_5_0 : Holds (everyFrom (RO 1 5) 0 1 = true) := ⟨by decide +kernel⟩
+def v_1_5_0 : Holds (everyFrom (RO 1 5) 0 2 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_1_5_1 : Holds (everyFrom (RO 1 5) 1 1 = true) := ⟨by decide +kernel⟩
 
 theorem v_1_5 : verifyStage (stages 1 (5+1)) (F 1 5) = true :=
   verifyStage_of_rows (stages 1 (5+1)) (F 1 5) 2 rfl
-    (every_append 2 (every_append 1 (every_zero (RO 1 5)) v_1_5_0.out rfl) v_1_5_1.out rfl)
+    (every_append 2 (every_zero (RO 1 5)) v_1_5_0.out rfl)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-def v_1_6_0 : Holds (everyFrom (RO 1 6) 0 1 = true) := ⟨by decide +kernel⟩
+def v_1_6_0 : Holds (everyFrom (RO 1 6) 0 2 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_1_6_1 : Holds (everyFrom (RO 1 6) 1 1 = true) := ⟨by decide +kernel⟩
 
 theorem v_1_6 : verifyStage (stages 1 (6+1)) (F 1 6) = true :=
   verifyStage_of_rows (stages 1 (6+1)) (F 1 6) 2 rfl
-    (every_append 2 (every_append 1 (every_zero (RO 1 6)) v_1_6_0.out rfl) v_1_6_1.out rfl)
+    (every_append 2 (every_zero (RO 1 6)) v_1_6_0.out rfl)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
@@ -1115,35 +1002,23 @@ theorem v_2_3 : verifyStage (stages 2 (3+1)) (F 2 3) = true :=
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-def v_2_4_0 : Holds (everyFrom (RO 2 4) 0 63 = true) := ⟨by decide +kernel⟩
+def v_2_4_0 : Holds (everyFrom (RO 2 4) 0 89 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_2_4_1 : Holds (everyFrom (RO 2 4) 63 26 = true) := ⟨by decide +kernel⟩
 
 theorem v_2_4 : verifyStage (stages 2 (4+1)) (F 2 4) = true :=
   verifyStage_of_rows (stages 2 (4+1)) (F 2 4) 89 rfl
-    (every_append 89 (every_append 63 (every_zero (RO 2 4)) v_2_4_0.out rfl) v_2_4_1.out rfl)
+    (every_append 89 (every_zero (RO 2 4)) v_2_4_0.out rfl)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-def v_2_5_0 : Holds (everyFrom (RO 2 5) 0 86 = true) := ⟨by decide +kernel⟩
+def v_2_5_0 : Holds (everyFrom (RO 2 5) 0 129 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_2_5_1 : Holds (everyFrom (RO 2 5) 86 28 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_2_5_2 : Holds (everyFrom (RO 2 5) 114 10 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_2_5_3 : Holds (everyFrom (RO 2 5) 124 5 = true) := ⟨by decide +kernel⟩
 
 theorem v_2_5 : verifyStage (stages 2 (5+1)) (F 2 5) = true :=
   verifyStage_of_rows (stages 2 (5+1)) (F 2 5) 129 rfl
-    (every_append 129 (every_append 124 (every_append 114 (every_append 86 (every_zero (RO 2 5)) v_2_5_0.out rfl) v_2_5_1.out rfl) v_2_5_2.out rfl) v_2_5_3.out rfl)
+    (every_append 129 (every_zero (RO 2 5)) v_2_5_0.out rfl)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
@@ -1192,51 +1067,27 @@ theorem v_3_2 : verifyStage (stages 3 (2+1)) (F 3 2) = true :=
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-def v_3_3_0 : Holds (everyFrom (RO 3 3) 0 44 = true) := ⟨by decide +kernel⟩
+def v_3_3_0 : Holds (everyFrom (RO 3 3) 0 100 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_3_3_1 : Holds (everyFrom (RO 3 3) 44 13 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_3_3_2 : Holds (everyFrom (RO 3 3) 57 43 = true) := ⟨by decide +kernel⟩
 
 theorem v_3_3 : verifyStage (stages 3 (3+1)) (F 3 3) = true :=
   verifyStage_of_rows (stages 3 (3+1)) (F 3 3) 100 rfl
-    (every_append 100 (every_append 57 (every_append 44 (every_zero (RO 3 3)) v_3_3_0.out rfl) v_3_3_1.out rfl) v_3_3_2.out rfl)
+    (every_append 100 (every_zero (RO 3 3)) v_3_3_0.out rfl)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-def v_3_4_0 : Holds (everyFrom (RO 3 4) 0 68 = true) := ⟨by decide +kernel⟩
+def v_3_4_0 : Holds (everyFrom (RO 3 4) 0 149 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_3_4_1 : Holds (everyFrom (RO 3 4) 68 14 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_3_4_2 : Holds (everyFrom (RO 3 4) 82 32 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_3_4_3 : Holds (everyFrom (RO 3 4) 114 16 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_3_4_4 : Holds (everyFrom (RO 3 4) 130 9 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_3_4_5 : Holds (everyFrom (RO 3 4) 139 7 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_3_4_6 : Holds (everyFrom (RO 3 4) 146 3 = true) := ⟨by decide +kernel⟩
 
 theorem v_3_4 : verifyStage (stages 3 (4+1)) (F 3 4) = true :=
   verifyStage_of_rows (stages 3 (4+1)) (F 3 4) 149 rfl
-    (every_append 149 (every_append 146 (every_append 139 (every_append 130 (every_append 114 (every_append 82 (every_append 68 (every_zero (RO 3 4)) v_3_4_0.out rfl) v_3_4_1.out rfl) v_3_4_2.out rfl) v_3_4_3.out rfl) v_3_4_4.out rfl) v_3_4_5.out rfl) v_3_4_6.out rfl)
+    (every_append 149 (every_zero (RO 3 4)) v_3_4_0.out rfl)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
@@ -1269,71 +1120,38 @@ theorem v_4_0 : verifyStage (stages 4 (0+1)) (F 4 0) = true :=
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-def v_4_1_0 : Holds (everyFrom (RO 4 1) 0 29 = true) := ⟨by decide +kernel⟩
+def v_4_1_0 : Holds (everyFrom (RO 4 1) 0 61 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_4_1_1 : Holds (everyFrom (RO 4 1) 29 32 = true) := ⟨by decide +kernel⟩
 
 theorem v_4_1 : verifyStage (stages 4 (1+1)) (F 4 1) = true :=
   verifyStage_of_rows (stages 4 (1+1)) (F 4 1) 61 rfl
-    (every_append 61 (every_append 29 (every_zero (RO 4 1)) v_4_1_0.out rfl) v_4_1_1.out rfl)
+    (every_append 61 (every_zero (RO 4 1)) v_4_1_0.out rfl)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-def v_4_2_0 : Holds (everyFrom (RO 4 2) 0 36 = true) := ⟨by decide +kernel⟩
+def v_4_2_0 : Holds (everyFrom (RO 4 2) 0 92 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_4_2_1 : Holds (everyFrom (RO 4 2) 36 7 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_4_2_2 : Holds (everyFrom (RO 4 2) 43 23 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_4_2_3 : Holds (everyFrom (RO 4 2) 66 24 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_4_2_4 : Holds (everyFrom (RO 4 2) 90 2 = true) := ⟨by decide +kernel⟩
 
 theorem v_4_2 : verifyStage (stages 4 (2+1)) (F 4 2) = true :=
   verifyStage_of_rows (stages 4 (2+1)) (F 4 2) 92 rfl
-    (every_append 92 (every_append 90 (every_append 66 (every_append 43 (every_append 36 (every_zero (RO 4 2)) v_4_2_0.out rfl) v_4_2_1.out rfl) v_4_2_2.out rfl) v_4_2_3.out rfl) v_4_2_4.out rfl)
+    (every_append 92 (every_zero (RO 4 2)) v_4_2_0.out rfl)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-def v_4_3_0 : Holds (everyFrom (RO 4 3) 0 53 = true) := ⟨by decide +kernel⟩
+def v_4_3_0 : Holds (everyFrom (RO 4 3) 0 132 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_4_3_1 : Holds (everyFrom (RO 4 3) 53 15 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_4_3_2 : Holds (everyFrom (RO 4 3) 68 21 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_4_3_3 : Holds (everyFrom (RO 4 3) 89 17 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_4_3_4 : Holds (everyFrom (RO 4 3) 106 14 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_4_3_5 : Holds (everyFrom (RO 4 3) 120 4 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_4_3_6 : Holds (everyFrom (RO 4 3) 124 8 = true) := ⟨by decide +kernel⟩
 
 theorem v_4_3 : verifyStage (stages 4 (3+1)) (F 4 3) = true :=
   verifyStage_of_rows (stages 4 (3+1)) (F 4 3) 132 rfl
-    (every_append 132 (every_append 124 (every_append 120 (every_append 106 (every_append 89 (every_append 68 (every_append 53 (every_zero (RO 4 3)) v_4_3_0.out rfl) v_4_3_1.out rfl) v_4_3_2.out rfl) v_4_3_3.out rfl) v_4_3_4.out rfl) v_4_3_5.out rfl) v_4_3_6.out rfl)
+    (every_append 132 (every_zero (RO 4 3)) v_4_3_0.out rfl)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
@@ -1358,95 +1176,44 @@ theorem verified_4 : verifiedLayers stages 4 = true := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-def v_5_0_0 : Holds (everyFrom (RO 5 0) 0 17 = true) := ⟨by decide +kernel⟩
+def v_5_0_0 : Holds (everyFrom (RO 5 0) 0 63 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_5_0_1 : Holds (everyFrom (RO 5 0) 17 10 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_5_0_2 : Holds (everyFrom (RO 5 0) 27 16 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_5_0_3 : Holds (everyFrom (RO 5 0) 43 20 = true) := ⟨by decide +kernel⟩
 
 theorem v_5_0 : verifyStage (stages 5 (0+1)) (F 5 0) = true :=
   verifyStage_of_rows (stages 5 (0+1)) (F 5 0) 63 rfl
-    (every_append 63 (every_append 43 (every_append 27 (every_append 17 (every_zero (RO 5 0)) v_5_0_0.out rfl) v_5_0_1.out rfl) v_5_0_2.out rfl) v_5_0_3.out rfl)
+    (every_append 63 (every_zero (RO 5 0)) v_5_0_0.out rfl)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-def v_5_1_0 : Holds (everyFrom (RO 5 1) 0 26 = true) := ⟨by decide +kernel⟩
+def v_5_1_0 : Holds (everyFrom (RO 5 1) 0 96 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_5_1_1 : Holds (everyFrom (RO 5 1) 26 9 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_5_1_2 : Holds (everyFrom (RO 5 1) 35 4 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_5_1_3 : Holds (everyFrom (RO 5 1) 39 6 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_5_1_4 : Holds (everyFrom (RO 5 1) 45 12 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_5_1_5 : Holds (everyFrom (RO 5 1) 57 10 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_5_1_6 : Holds (everyFrom (RO 5 1) 67 15 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_5_1_7 : Holds (everyFrom (RO 5 1) 82 14 = true) := ⟨by decide +kernel⟩
 
 theorem v_5_1 : verifyStage (stages 5 (1+1)) (F 5 1) = true :=
   verifyStage_of_rows (stages 5 (1+1)) (F 5 1) 96 rfl
-    (every_append 96 (every_append 82 (every_append 67 (every_append 57 (every_append 45 (every_append 39 (every_append 35 (every_append 26 (every_zero (RO 5 1)) v_5_1_0.out rfl) v_5_1_1.out rfl) v_5_1_2.out rfl) v_5_1_3.out rfl) v_5_1_4.out rfl) v_5_1_5.out rfl) v_5_1_6.out rfl) v_5_1_7.out rfl)
+    (every_append 96 (every_zero (RO 5 1)) v_5_1_0.out rfl)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-def v_5_2_0 : Holds (everyFrom (RO 5 2) 0 57 = true) := ⟨by decide +kernel⟩
+def v_5_2_0 : Holds (everyFrom (RO 5 2) 0 136 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_5_2_1 : Holds (everyFrom (RO 5 2) 57 8 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_5_2_2 : Holds (everyFrom (RO 5 2) 65 25 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_5_2_3 : Holds (everyFrom (RO 5 2) 90 7 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_5_2_4 : Holds (everyFrom (RO 5 2) 97 21 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_5_2_5 : Holds (everyFrom (RO 5 2) 118 8 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_5_2_6 : Holds (everyFrom (RO 5 2) 126 3 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_5_2_7 : Holds (everyFrom (RO 5 2) 129 7 = true) := ⟨by decide +kernel⟩
 
 theorem v_5_2 : verifyStage (stages 5 (2+1)) (F 5 2) = true :=
   verifyStage_of_rows (stages 5 (2+1)) (F 5 2) 136 rfl
-    (every_append 136 (every_append 129 (every_append 126 (every_append 118 (every_append 97 (every_append 90 (every_append 65 (every_append 57 (every_zero (RO 5 2)) v_5_2_0.out rfl) v_5_2_1.out rfl) v_5_2_2.out rfl) v_5_2_3.out rfl) v_5_2_4.out rfl) v_5_2_5.out rfl) v_5_2_6.out rfl) v_5_2_7.out rfl)
+    (every_append 136 (every_zero (RO 5 2)) v_5_2_0.out rfl)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
@@ -1471,83 +1238,35 @@ theorem verified_5 : verifiedLayers stages 5 = true := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-def v_6_0_0 : Holds (everyFrom (RO 6 0) 0 18 = true) := ⟨by decide +kernel⟩
+def v_6_0_0 : Holds (everyFrom (RO 6 0) 0 98 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_6_0_1 : Holds (everyFrom (RO 6 0) 18 11 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_6_0_2 : Holds (everyFrom (RO 6 0) 29 9 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_6_0_3 : Holds (everyFrom (RO 6 0) 38 4 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_6_0_4 : Holds (everyFrom (RO 6 0) 42 6 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_6_0_5 : Holds (everyFrom (RO 6 0) 48 10 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_6_0_6 : Holds (everyFrom (RO 6 0) 58 11 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_6_0_7 : Holds (everyFrom (RO 6 0) 69 11 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_6_0_8 : Holds (everyFrom (RO 6 0) 80 16 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_6_0_9 : Holds (everyFrom (RO 6 0) 96 2 = true) := ⟨by decide +kernel⟩
 
 theorem v_6_0 : verifyStage (stages 6 (0+1)) (F 6 0) = true :=
   verifyStage_of_rows (stages 6 (0+1)) (F 6 0) 98 rfl
-    (every_append 98 (every_append 96 (every_append 80 (every_append 69 (every_append 58 (every_append 48 (every_append 42 (every_append 38 (every_append 29 (every_append 18 (every_zero (RO 6 0)) v_6_0_0.out rfl) v_6_0_1.out rfl) v_6_0_2.out rfl) v_6_0_3.out rfl) v_6_0_4.out rfl) v_6_0_5.out rfl) v_6_0_6.out rfl) v_6_0_7.out rfl) v_6_0_8.out rfl) v_6_0_9.out rfl)
+    (every_append 98 (every_zero (RO 6 0)) v_6_0_0.out rfl)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-def v_6_1_0 : Holds (everyFrom (RO 6 1) 0 61 = true) := ⟨by decide +kernel⟩
+def v_6_1_0 : Holds (everyFrom (RO 6 1) 0 140 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_6_1_1 : Holds (everyFrom (RO 6 1) 61 10 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_6_1_2 : Holds (everyFrom (RO 6 1) 71 22 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_6_1_3 : Holds (everyFrom (RO 6 1) 93 10 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_6_1_4 : Holds (everyFrom (RO 6 1) 103 17 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_6_1_5 : Holds (everyFrom (RO 6 1) 120 9 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_6_1_6 : Holds (everyFrom (RO 6 1) 129 5 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_6_1_7 : Holds (everyFrom (RO 6 1) 134 6 = true) := ⟨by decide +kernel⟩
 
 theorem v_6_1 : verifyStage (stages 6 (1+1)) (F 6 1) = true :=
   verifyStage_of_rows (stages 6 (1+1)) (F 6 1) 140 rfl
-    (every_append 140 (every_append 134 (every_append 129 (every_append 120 (every_append 103 (every_append 93 (every_append 71 (every_append 61 (every_zero (RO 6 1)) v_6_1_0.out rfl) v_6_1_1.out rfl) v_6_1_2.out rfl) v_6_1_3.out rfl) v_6_1_4.out rfl) v_6_1_5.out rfl) v_6_1_6.out rfl) v_6_1_7.out rfl)
+    (every_append 140 (every_zero (RO 6 1)) v_6_1_0.out rfl)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
@@ -1572,39 +1291,18 @@ theorem verified_6 : verifiedLayers stages 6 = true := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-def v_7_0_0 : Holds (everyFrom (RO 7 0) 0 56 = true) := ⟨by decide +kernel⟩
+def v_7_0_0 : Holds (everyFrom (RO 7 0) 0 135 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_7_0_1 : Holds (everyFrom (RO 7 0) 56 10 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_7_0_2 : Holds (everyFrom (RO 7 0) 66 24 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_7_0_3 : Holds (everyFrom (RO 7 0) 90 8 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_7_0_4 : Holds (everyFrom (RO 7 0) 98 22 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_7_0_5 : Holds (everyFrom (RO 7 0) 120 5 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_7_0_6 : Holds (everyFrom (RO 7 0) 125 3 = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-def v_7_0_7 : Holds (everyFrom (RO 7 0) 128 7 = true) := ⟨by decide +kernel⟩
 
 theorem v_7_0 : verifyStage (stages 7 (0+1)) (F 7 0) = true :=
   verifyStage_of_rows (stages 7 (0+1)) (F 7 0) 135 rfl
-    (every_append 135 (every_append 128 (every_append 125 (every_append 120 (every_append 98 (every_append 90 (every_append 66 (every_append 56 (every_zero (RO 7 0)) v_7_0_0.out rfl) v_7_0_1.out rfl) v_7_0_2.out rfl) v_7_0_3.out rfl) v_7_0_4.out rfl) v_7_0_5.out rfl) v_7_0_6.out rfl) v_7_0_7.out rfl)
+    (every_append 135 (every_zero (RO 7 0)) v_7_0_0.out rfl)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
@@ -1700,24 +1398,12 @@ theorem comp2 {A : Finset ℕ} (c : Ctx A 158 cb) : Complete A 2 K2 := by
   rw [show cb 1 = 1 from rfl, show cb 2 = 17 from rfl] at h
   exact h
 
-theorem R2 {A : Finset ℕ} (c : Ctx A 158 cb) {lo hi a F : ℕ}
-    (hch : levelK K2 (Nat.pow 2 lo) (Nat.pow 2 hi) F false = false)
-    (h1 : lo ≤ a) (h2 : a < hi) (hf : F.testBit (1450+a) = true)
-    (hst : St A 2 a (fcommon F (Nat.pow 2 a))) : False :=
-  Bool.false_ne_true (hch.symm.trans (range_true (comp2 c) (k2_mono _ _) h1 h2 hf hst false))
-
 noncomputable def K3 : ℕ → ℕ → Bool → Bool := k3 (Nat.pow 2 1) (Nat.pow 2 17) (Nat.pow 2 36)
 
 theorem comp3 {A : Finset ℕ} (c : Ctx A 158 cb) : Complete A 3 K3 := by
   have h := k3_complete c
   rw [show cb 1 = 1 from rfl, show cb 2 = 17 from rfl, show cb 3 = 36 from rfl] at h
   exact h
-
-theorem R3 {A : Finset ℕ} (c : Ctx A 158 cb) {lo hi a F : ℕ}
-    (hch : levelK K3 (Nat.pow 2 lo) (Nat.pow 2 hi) F false = false)
-    (h1 : lo ≤ a) (h2 : a < hi) (hf : F.testBit (1450+a) = true)
-    (hst : St A 3 a (fcommon F (Nat.pow 2 a))) : False :=
-  Bool.false_ne_true (hch.symm.trans (range_true (comp3 c) (k3_mono _ _ _) h1 h2 hf hst false))
 
 noncomputable def K4 : ℕ → ℕ → Bool → Bool := k4 (Nat.pow 2 1) (Nat.pow 2 17) (Nat.pow 2 36) (Nat.pow 2 64)
 
@@ -1752,24 +1438,12 @@ theorem comp6 {A : Finset ℕ} (c : Ctx A 158 cb) : Complete A 6 K6 := by
   rw [show cb 1 = 1 from rfl, show cb 2 = 17 from rfl, show cb 3 = 36 from rfl, show cb 4 = 64 from rfl, show cb 5 = 88 from rfl, show cb 6 = 109 from rfl] at h
   exact h
 
-theorem R6 {A : Finset ℕ} (c : Ctx A 158 cb) {lo hi a F : ℕ}
-    (hch : levelK K6 (Nat.pow 2 lo) (Nat.pow 2 hi) F false = false)
-    (h1 : lo ≤ a) (h2 : a < hi) (hf : F.testBit (1450+a) = true)
-    (hst : St A 6 a (fcommon F (Nat.pow 2 a))) : False :=
-  Bool.false_ne_true (hch.symm.trans (range_true (comp6 c) (k6_mono _ _ _ _ _ _) h1 h2 hf hst false))
-
 noncomputable def K7 : ℕ → ℕ → Bool → Bool := k7 (Nat.pow 2 1) (Nat.pow 2 17) (Nat.pow 2 36) (Nat.pow 2 64) (Nat.pow 2 88) (Nat.pow 2 109) (Nat.pow 2 131)
 
 theorem comp7 {A : Finset ℕ} (c : Ctx A 158 cb) : Complete A 7 K7 := by
   have h := k7_complete c
   rw [show cb 1 = 1 from rfl, show cb 2 = 17 from rfl, show cb 3 = 36 from rfl, show cb 4 = 64 from rfl, show cb 5 = 88 from rfl, show cb 6 = 109 from rfl, show cb 7 = 131 from rfl] at h
   exact h
-
-theorem R7 {A : Finset ℕ} (c : Ctx A 158 cb) {lo hi a F : ℕ}
-    (hch : levelK K7 (Nat.pow 2 lo) (Nat.pow 2 hi) F false = false)
-    (h1 : lo ≤ a) (h2 : a < hi) (hf : F.testBit (1450+a) = true)
-    (hst : St A 7 a (fcommon F (Nat.pow 2 a))) : False :=
-  Bool.false_ne_true (hch.symm.trans (range_true (comp7 c) (k7_mono _ _ _ _ _ _ _) h1 h2 hf hst false))
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in

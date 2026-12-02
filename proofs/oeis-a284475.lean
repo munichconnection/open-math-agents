@@ -1,27 +1,20 @@
 import OMAStatements.S_oeis_a284475
 import Mathlib
+import Mathlib.RingTheory.PowerSeries.Expand
 
 open OMA.S_oeis_a284475
 open PowerSeries
 
 private lemma inv_geom (m : ℕ) (hm : 1 ≤ m) :
     (1 - X ^ m : PowerSeries ℚ)⁻¹ = mk (fun k => if m ∣ k then (1 : ℚ) else 0) := by
+  have h : expand m (by omega) (mk 1 : PowerSeries ℚ) =
+      mk (fun k => if m ∣ k then (1 : ℚ) else 0) := by
+    ext k
+    simp [coeff_expand]
   symm
   rw [PowerSeries.eq_inv_iff_mul_eq_one (by simp [zero_pow (show m ≠ 0 by omega)])]
-  ext e
-  rw [mul_sub, mul_one, map_sub, coeff_mul_X_pow', coeff_one, coeff_mk]
-  by_cases he : m ≤ e
-  · rw [if_pos he, coeff_mk]
-    have : m ∣ e ↔ m ∣ e - m := by
-      conv_lhs => rw [show e = e - m + m by omega]
-      exact Nat.dvd_add_self_right
-    by_cases h : m ∣ e
-    · rw [if_pos h, if_pos (this.1 h), if_neg (by omega)]; simp
-    · rw [if_neg h, if_neg (fun h' => h (this.2 h')), if_neg (by omega)]; simp
-  · rw [if_neg he]
-    rcases Nat.eq_zero_or_pos e with rfl | hpos
-    · simp
-    · rw [if_neg (fun h => by have := Nat.le_of_dvd hpos h; omega), if_neg (by omega)]; simp
+  simpa only [map_mul, map_sub, map_one, h, expand_X (R := ℚ) m (by omega)] using
+    congrArg (expand m (by omega)) (mk_one_mul_one_sub_eq_one ℚ)
 
 private lemma A_eq (n : ℕ) : A204217 n = ∑ m ∈ Finset.Icc 1 n,
     (if m * (m + 1) / 2 ≤ n ∧ m ∣ n - m * (m + 1) / 2 then (m : ℚ) else 0) := by
@@ -31,11 +24,8 @@ private lemma A_eq (n : ℕ) : A204217 n = ∑ m ∈ Finset.Icc 1 n,
   intro m hm
   simp only [Finset.mem_Icc] at hm
   rw [inv_geom m hm.1, mul_assoc, coeff_C_mul, coeff_X_pow_mul', coeff_mk]
-  by_cases h1 : m * (m + 1) / 2 ≤ n
-  · by_cases h2 : m ∣ n - m * (m + 1) / 2
-    · rw [if_pos h1, if_pos h2, if_pos ⟨h1, h2⟩, mul_one]
-    · rw [if_pos h1, if_neg h2, if_neg (fun h => h2 h.2), mul_zero]
-  · rw [if_neg h1, if_neg (fun h => h1 h.1), mul_zero]
+  by_cases h1 : m * (m + 1) / 2 ≤ n <;>
+    by_cases h2 : m ∣ n - m * (m + 1) / 2 <;> simp [h1, h2]
 
 private def eqP (n d : ℕ) (hd : d ∣ n) (hd0 : 0 < d) : Nat.Partition n where
   parts := Multiset.replicate (n / d) d

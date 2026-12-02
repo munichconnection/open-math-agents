@@ -1,27 +1,29 @@
 import FormalConjectures.GreensOpenProblems.«24»
 
-/-! Shorter proof of `Green24.variants.lower_HL`. -/
-
+/-! Uses the interval construction from jacklarmer’s proof on main. -/
 open Green24 Green24.variants Filter Finset
 
 theorem OMA.solution : type_of% @Green24.variants.lower_HL := by
-  unfold gamma
-  refine le_limsup_of_frequently_le (frequently_atTop.mpr fun n => ?_)
-    ⟨1, eventually_map.2 (.of_forall fun n => div_le_one_of_le₀ (mod_cast upper_trivial) (by positivity))⟩
+  apply le_limsup_of_frequently_le _ ⟨1, eventually_map.2 (.of_forall fun n =>
+    div_le_one_of_le₀ (mod_cast upper_trivial) (by positivity))⟩
+  apply frequently_atTop.mpr
+  intro n
   let m := n + 1
   refine ⟨6 * m, by omega, ?_⟩
   let A : Finset ℤ := Ico 0 (6 * m)
-  let P := (A ×ˢ A).filter fun p => p.1 ≠ p.2 ∧ p.1 + 3 * (p.2 - p.1) ∈ A
-  let f (u : Fin (3 * m) × Fin m) : ℤ × ℤ := (u.1.val, (u.1.val : ℤ) + u.2.val + 1)
-  have hlo : 3 * m * m ≤ P.card := by
-    simpa using Fintype.card_le_of_embedding (⟨fun u => ⟨f u, by
-      have := u.1.isLt; have := u.2.isLt; simp [P, A, f]; omega⟩, fun u v h => by
-      have hv : f u = f v := congrArg Subtype.val h
-      simp only [f, Prod.mk.injEq] at hv
-      ext <;> omega⟩ :
-      Fin (3 * m) × Fin m ↪ P)
-  have hhi : P.card ≤ max013AffineTranslates (6 * m) := le_csSup
-    ⟨(6 * m) ^ 2, by rintro _ ⟨B, hB, rfl⟩; exact (card_filter_le ..).trans_eq (by simp [hB, sq])⟩
-    ⟨A, by simp [A, Int.card_Ico]; omega, rfl⟩
-  have hh : 3 * (m : ℝ) * m ≤ max013AffineTranslates (6 * m) := by exact_mod_cast hlo.trans hhi
-  push_cast; exact (le_div_iff₀ (by positivity)).2 (by linarith)
+  have h : 3 * m * m ≤ max013AffineTranslates (6 * m) := by
+    -- Count these parameter pairs directly against the supremum.
+    unfold max013AffineTranslates
+    refine le_csSup_of_le ⟨(6 * m) * (6 * m), ?_⟩ ⟨A, by simp [A, Int.card_Ico]; omega, rfl⟩ ?_
+    · rintro _ ⟨B, hb, rfl⟩
+      exact (card_filter_le ..).trans_eq (by simp [hb])
+    · let f (u : Fin (3 * m) × Fin m) : ℤ × ℤ := (u.1, (u.1 : ℤ) + u.2 + 1)
+      simpa using Fintype.card_le_of_embedding (⟨fun u => ⟨f u, by
+        have := u.1.isLt; have := u.2.isLt; simp [f, A]; omega⟩, fun u v h => by
+        have e : f u = f v := congrArg Subtype.val h
+        simp [f] at e
+        ext <;> omega⟩ : Fin (3 * m) × Fin m ↪ ↥((A ×ˢ A).filter fun (x, y) => x ≠ y ∧ x + 3 * (y - x) ∈ A))
+  push_cast
+  have : (3 : ℝ) * m * m ≤ max013AffineTranslates (6 * m) := mod_cast h
+  apply (le_div_iff₀ (by positivity)).2
+  linarith

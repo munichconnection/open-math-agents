@@ -450,24 +450,9 @@ private lemma choose_mul_p_identity (p a b : ℕ) (hp : 1 ≤ p) (hba : b ≤ a)
   simp only [zero_add, zero_mul, factorial_zero, mul_one] at h2
   have hfac_a : (∏ q ∈ range b, (a - b + q + 1)) * factorial (a - b) =
       factorial a := by
-    have hgen : ∀ n : ℕ, (∏ q ∈ range n, (a - b + q + 1)) * factorial (a - b) =
-        factorial (a - b + n) := by
-      intro n
-      induction n with
-      | zero => simp
-      | succ m ih =>
-        rw [prod_range_succ, mul_comm _ (a - b + m + 1), mul_assoc, ih,
-          show a - b + m + 1 = (a - b + m) + 1 by omega, ← factorial_succ]
-        congr 1
-    simpa [show a - b + b = a by omega] using hgen b
-  have hfac_b : ∏ q ∈ range b, (q + 1) = factorial b := by
-    have hgen : ∀ n : ℕ, ∏ q ∈ range n, (q + 1) = factorial n := by
-      intro n
-      induction n with
-      | zero => simp
-      | succ m ih =>
-        rw [prod_range_succ, ih, factorial_succ, mul_comm]
-    exact hgen b
+    simpa only [Nat.ascFactorial_eq_prod_range, show a - b + b = a by omega,
+      Nat.add_right_comm, mul_comm] using Nat.factorial_mul_ascFactorial (a - b) b
+  have hfac_b : ∏ q ∈ range b, (q + 1) = factorial b := (Nat.factorial_eq_prod_range_add_one b).symm
   have h1' : (∏ q ∈ range b, (a - b + q + 1)) * p ^ b *
       (∏ q ∈ range b, ∏ m ∈ Finset.Ico 1 p, ((a - b + q) * p + m)) *
       factorial ((a - b) * p) = factorial (a * p) := by
@@ -482,46 +467,15 @@ private lemma choose_mul_p_identity (p a b : ℕ) (hp : 1 ≤ p) (hba : b ≤ a)
   have hch_a := choose_mul_factorial_mul_factorial hba
   have hpos : 0 < factorial b * p ^ b * factorial ((a - b) * p) * factorial (a - b) := by
     positivity
-  have hmul :
-      (choose (a * p) (b * p) *
-        ∏ q ∈ range b, ∏ m ∈ Finset.Ico 1 p, (q * p + m)) *
-      (factorial b * p ^ b * factorial ((a - b) * p) * factorial (a - b)) =
-      (choose a b *
-        ∏ q ∈ range b, ∏ m ∈ Finset.Ico 1 p, ((a - b + q) * p + m)) *
-      (factorial b * p ^ b * factorial ((a - b) * p) * factorial (a - b)) := by
-    have hL :
-        (choose (a * p) (b * p) *
-          ∏ q ∈ range b, ∏ m ∈ Finset.Ico 1 p, (q * p + m)) *
-        (factorial b * p ^ b * factorial ((a - b) * p) * factorial (a - b)) =
-        factorial (a * p) * factorial (a - b) := by
-      calc _ = choose (a * p) (b * p) *
-            ((∏ q ∈ range b, (q + 1)) * p ^ b *
-              ∏ q ∈ range b, ∏ m ∈ Finset.Ico 1 p, (q * p + m)) *
-            factorial ((a - b) * p) * factorial (a - b) := by
-              rw [hfac_b]; ring
-        _ = choose (a * p) (b * p) * factorial (b * p) *
-            factorial ((a - b) * p) * factorial (a - b) := by rw [h2']
-        _ = factorial (a * p) * factorial (a - b) := by rw [hch_ap]
-    have hR :
-        (choose a b *
-          ∏ q ∈ range b, ∏ m ∈ Finset.Ico 1 p, ((a - b + q) * p + m)) *
-        (factorial b * p ^ b * factorial ((a - b) * p) * factorial (a - b)) =
-        factorial (a * p) * factorial (a - b) := by
-      calc _ = (choose a b * factorial b * factorial (a - b)) *
-            (p ^ b * (∏ q ∈ range b, ∏ m ∈ Finset.Ico 1 p, ((a - b + q) * p + m)) *
-              factorial ((a - b) * p)) := by ring
-        _ = factorial a *
-            (p ^ b * (∏ q ∈ range b, ∏ m ∈ Finset.Ico 1 p, ((a - b + q) * p + m)) *
-              factorial ((a - b) * p)) := by rw [hch_a]
-        _ = ((∏ q ∈ range b, (a - b + q + 1)) * factorial (a - b)) *
-            (p ^ b * (∏ q ∈ range b, ∏ m ∈ Finset.Ico 1 p, ((a - b + q) * p + m)) *
-              factorial ((a - b) * p)) := by rw [← hfac_a]
-        _ = ((∏ q ∈ range b, (a - b + q + 1)) * p ^ b *
-            (∏ q ∈ range b, ∏ m ∈ Finset.Ico 1 p, ((a - b + q) * p + m)) *
-            factorial ((a - b) * p)) * factorial (a - b) := by ring
-        _ = factorial (a * p) * factorial (a - b) := by rw [h1']
-    rw [hL, hR]
-  exact eq_of_mul_eq_mul_right hpos hmul
+  rw [hfac_b] at h2'
+  set blockLeft := (∏ q ∈ range b, ∏ m ∈ Finset.Ico 1 p, (q * p + m))
+  set blockRight := (∏ q ∈ range b, ∏ m ∈ Finset.Ico 1 p, ((a - b + q) * p + m))
+  apply eq_of_mul_eq_mul_right hpos
+  linear_combination
+    (choose (a * p) (b * p) * factorial ((a - b) * p) * factorial (a - b)) * h2' +
+    factorial (a - b) * hch_ap - factorial (a - b) * h1' +
+    (p ^ b * blockRight * factorial ((a - b) * p)) * hfac_a -
+    (p ^ b * blockRight * factorial ((a - b) * p)) * hch_a
 
 private lemma ljunggren_dvd {p : ℕ} (hp : Nat.Prime p) (hp5 : 5 ≤ p) (a b : ℕ) (hba : b ≤ a) :
     p ^ 3 ∣ (choose (a * p) (b * p) - choose a b) := by

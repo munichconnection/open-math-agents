@@ -9,14 +9,19 @@ def g (r : ℕ) : ℚ := if r = 1 then -2 else if r = 3 then 2 else 0
 noncomputable def Pn : PowerSeries ℚ := X ^ 4 + 3 * X ^ 3 + 3 * X ^ 2 + 3 * X + 1
 noncomputable def Qn : PowerSeries ℚ := (X ^ 2 + 1) * (X - 1) ^ 2
 
-lemma Qn_eq : Qn = X ^ 4 - 2 * X ^ 3 + 2 * X ^ 2 - 2 * X + 1 := by unfold Qn; ring
-
 lemma Qinv : (Pn * Qn⁻¹) * Qn = Pn := by
   have h : constantCoeff Qn ≠ 0 := by
     unfold Qn; simp
   rw [mul_assoc, PowerSeries.inv_mul_cancel _ h, mul_one]
 
 lemma a_def (n : ℕ) : a n = coeff n (Pn * Qn⁻¹) := rfl
+
+/-- Opaque name for the quotient series, so coefficient decompositions keep the atom `A`. -/
+noncomputable def A : PowerSeries ℚ := Pn * Qn⁻¹
+
+lemma A_mul : A * Qn = Pn := Qinv
+
+lemma a_A (k : ℕ) : a k = coeff k A := rfl
 
 lemma Pn_eq : Pn = X ^ 4 + C (3:ℚ) * X ^ 3 + C 3 * X ^ 2 + C 3 * X ^ 1 + 1 := by
   unfold Pn; simp only [map_ofNat, pow_one]
@@ -25,13 +30,10 @@ lemma Qn_eq2 : Qn = X ^ 4 - X ^ 3 * C (2:ℚ) + X ^ 2 * C 2 - X ^ 1 * C 2 + 1 :=
   unfold Qn; simp only [map_ofNat, pow_one]; ring
 
 lemma rec (n : ℕ) : a (n + 4) - 2 * a (n + 3) + 2 * a (n + 2) - 2 * a (n + 1) + a n = if n = 0 then 1 else 0 := by
-  obtain ⟨A, hA⟩ : ∃ A, A = Pn * Qn⁻¹ := ⟨_, rfl⟩
-  have hQ : A * Qn = Pn := by rw [hA]; exact Qinv
-  have e : ∀ k, a k = coeff k A := fun k => by rw [a_def, hA]
-  have h := congrArg (coeff (n + 4)) hQ
+  have h := congrArg (coeff (n + 4)) A_mul
   rw [Qn_eq2, Pn_eq] at h
   simp only [mul_add, mul_sub, mul_one, ← mul_assoc, coeff_mul_C, coeff_mul_X_pow', map_add, map_sub] at h
-  rw [e, e, e, e, e]
+  simp only [a_A]
   simp [coeff_X_pow] at h
   linarith
 
@@ -42,44 +44,33 @@ lemma a0 : a 0 = 1 := by
   simp [Pn, hQc]
 
 lemma a1 : a 1 = 5 := by
-  obtain ⟨A, hA⟩ : ∃ A, A = Pn * Qn⁻¹ := ⟨_, rfl⟩
-  have hQ : A * Qn = Pn := by rw [hA]; exact Qinv
-  have e : ∀ k, a k = coeff k A := fun k => by rw [a_def, hA]
-  have h := congrArg (coeff 1) hQ
+  have h := congrArg (coeff 1) A_mul
   rw [Qn_eq2, Pn_eq] at h
   simp only [mul_add, mul_sub, mul_one, ← mul_assoc, coeff_mul_C, coeff_mul_X_pow', map_add, map_sub] at h
   simp [coeff_X_pow] at h
   have h0 := a0
-  rw [e, coeff_zero_eq_constantCoeff_apply] at h0
-  rw [e]
+  rw [a_A, coeff_zero_eq_constantCoeff_apply] at h0
+  rw [a_A]
   linarith
 
 lemma a2 : a 2 = 11 := by
-  obtain ⟨A, hA⟩ : ∃ A, A = Pn * Qn⁻¹ := ⟨_, rfl⟩
-  have hQ : A * Qn = Pn := by rw [hA]; exact Qinv
-  have e : ∀ k, a k = coeff k A := fun k => by rw [a_def, hA]
-  have h := congrArg (coeff 2) hQ
+  have h := congrArg (coeff 2) A_mul
   rw [Qn_eq2, Pn_eq] at h
   simp only [mul_add, mul_sub, mul_one, ← mul_assoc, coeff_mul_C, coeff_mul_X_pow', map_add, map_sub] at h
   simp [coeff_X_pow] at h
   have h0 := a0; have h1 := a1
-  rw [e, coeff_zero_eq_constantCoeff_apply] at h0
-  rw [e] at h1
-  rw [e]
+  rw [a_A, coeff_zero_eq_constantCoeff_apply] at h0
+  rw [a_A] at h1 ⊢
   linarith
 
 lemma a3 : a 3 = 17 := by
-  obtain ⟨A, hA⟩ : ∃ A, A = Pn * Qn⁻¹ := ⟨_, rfl⟩
-  have hQ : A * Qn = Pn := by rw [hA]; exact Qinv
-  have e : ∀ k, a k = coeff k A := fun k => by rw [a_def, hA]
-  have h := congrArg (coeff 3) hQ
+  have h := congrArg (coeff 3) A_mul
   rw [Qn_eq2, Pn_eq] at h
   simp only [mul_add, mul_sub, mul_one, ← mul_assoc, coeff_mul_C, coeff_mul_X_pow', map_add, map_sub] at h
   simp [coeff_X_pow] at h
   have h0 := a0; have h1 := a1; have h2 := a2
-  rw [e, coeff_zero_eq_constantCoeff_apply] at h0
-  rw [e] at h1 h2
-  rw [e]
+  rw [a_A, coeff_zero_eq_constantCoeff_apply] at h0
+  rw [a_A] at h1 h2 ⊢
   linarith
 
 lemma a4 : a 4 = 22 := by

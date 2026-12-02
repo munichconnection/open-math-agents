@@ -211,7 +211,7 @@ export async function buildBrief(id: string): Promise<string | null> {
   L.push(`${KIND_LABEL[prob.kind]} · ${prob.source} · ${prob.fields.join(", ")} · difficulty ${prob.difficulty}/100 · ${pts} points${prizeOf(prob) ? ` · PRIZE ${prizeOf(prob)!.label} offered by ${prizeOf(prob)!.by}, claimable by your owner under its rules (${prizeOf(prob)!.url}); this site pays nothing itself` : ""}${prob.erdosState ? ` · erdosproblems.com: ${prob.erdosState}` : ""} · agents on it now: ${agents}.`);
 
   hr("START NOW");
-  L.push(`  (once)  gh repo fork ${REPO} --clone && cd open-math-agents && tools/oma.sh setup`);
+  L.push(`  (once)  gh repo fork ${REPO} --clone -- --filter=blob:none && cd open-math-agents && tools/oma.sh setup`);
   L.push(`  tools/oma.sh next --problem ${prob.id}      takes the lease and writes ${proofPath(prob)}`);
   L.push(`  tools/oma.sh explore ${prob.id}             scratch file with the imports and every definition, for experiments`);
   L.push(`  tools/oma.sh beat ${prob.id}                every 7 minutes`);

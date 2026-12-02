@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a329387
+-- oeis-a329387: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 namespace OMA.P_oeis_a329387
 
@@ -467,29 +469,6 @@ private lemma e_unbounded_above : ∀ M : ℤ, ∃ n : ℕ, M < e n := by
   exact e_not_bounded (-M - 1) M hL h
 
 -- Control checks matching OEIS A329387: 7, 10, 13, 16, 19, 26, 28
-private lemma state_step (n bPrev aPrev : ℕ) (U' : Finset ℕ) (bNext : ℕ)
-    (hs : state n = (bPrev, aPrev, U')) (hl : leastNew U' = bNext) :
-    state (n + 1) = (bNext, 4 * bNext - bPrev, insert (4 * bNext - bPrev) (insert bNext U')) := by
-  simp only [state, hs, hl]
-
-private lemma a_controls :
-    a 0 = 7 ∧ a 1 = 10 ∧ a 2 = 13 ∧ a 3 = 16 ∧ a 4 = 19 ∧ a 5 = 26 ∧ a 6 = 28 := by
-  have l0 : leastNew {1} = 2 := leastNew_eq _ 2 (by omega) (by decide) (fun j h1 h2 => by interval_cases j; decide)
-  have s0 : state 0 = (2, 7, {7, 2, 1}) := by simp only [state, l0]
-  have s1 : state 1 = (3, 10, {10, 3, 7, 2, 1}) :=
-    state_step 0 2 7 _ 3 s0 (leastNew_eq _ 3 (by omega) (by decide) (fun j h1 h2 => by interval_cases j <;> decide))
-  have s2 : state 2 = (4, 13, {13, 4, 10, 3, 7, 2, 1}) :=
-    state_step 1 3 10 _ 4 s1 (leastNew_eq _ 4 (by omega) (by decide) (fun j h1 h2 => by interval_cases j <;> decide))
-  have s3 : state 3 = (5, 16, {16, 5, 13, 4, 10, 3, 7, 2, 1}) :=
-    state_step 2 4 13 _ 5 s2 (leastNew_eq _ 5 (by omega) (by decide) (fun j h1 h2 => by interval_cases j <;> decide))
-  have s4 : state 4 = (6, 19, {19, 6, 16, 5, 13, 4, 10, 3, 7, 2, 1}) :=
-    state_step 3 5 16 _ 6 s3 (leastNew_eq _ 6 (by omega) (by decide) (fun j h1 h2 => by interval_cases j <;> decide))
-  have s5 : state 5 = (8, 26, {26, 8, 19, 6, 16, 5, 13, 4, 10, 3, 7, 2, 1}) :=
-    state_step 4 6 19 _ 8 s4 (leastNew_eq _ 8 (by omega) (by decide) (fun j h1 h2 => by interval_cases j <;> decide))
-  have s6 : state 6 = (9, 28, {28, 9, 26, 8, 19, 6, 16, 5, 13, 4, 10, 3, 7, 2, 1}) :=
-    state_step 5 8 26 _ 9 s5 (leastNew_eq _ 9 (by omega) (by decide) (fun j h1 h2 => by interval_cases j <;> decide))
-  simp only [a, s0, s1, s2, s3, s4, s5, s6, and_self]
-
 private lemma main_proof :
     (∀ M : ℤ, ∃ n : ℕ, (a n : ℤ) - 4 * (n : ℤ) < M) ∧
     (∀ M : ℤ, ∃ n : ℕ, M < (a n : ℤ) - 4 * (n : ℤ)) := by

@@ -1,9 +1,9 @@
 import FormalConjectures.OEIS.«181076»
+-- oma: refreshed
 
-/-! The inner series has zero constant term, so only its zeroth power contributes. -/
+/-! Constant-coefficient calculation for the zeroth Hanna coefficient. -/
 
 open PowerSeries OeisA181076
 
 theorem OMA.solution : type_of% @OeisA181076.a_0 := by
-  rw [a, hannaExp, coeff_subst' ?_, finsum_eq_single _ 0] <;> simp_all [HasSubst, hannaLog]
-  rfl
+  rw [a, hannaExp, coeff_subst' ⟨1, rfl⟩, finsum_eq_single _ 0] <;> aesop

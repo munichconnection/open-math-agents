@@ -1,7 +1,6 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R2_H1_R1_H3_R2
-import Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity
 
-private theorem incompatibleBinaryOrder {r : ℕ} (prime : r.Prime)
+theorem incompatibleBinaryOrder {r : ℕ} (prime : r.Prime)
     (residue : r % 512 = 257) (order : 256 ∣ orderOf (2 : ZMod r)) : False := by
   letI : Fact (Nat.Prime r) := ⟨prime⟩
   have oddChar : ringChar (ZMod r) ≠ 2 := by rw [ZMod.ringChar_zmod_n]; omega

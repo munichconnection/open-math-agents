@@ -3,30 +3,18 @@ import FormalConjectures.Books.BugeaudDistributionModuloOne.Problem10_9
 /-! Mahler: for a Z-number each floor of `x * (3 / 2) ^ n` determines the next one, so the first floor
 determines the Z-number. The set is countable, hence of Hausdorff dimension zero. -/
 
-open Int
-lemma q {x} (u : IsZNumber x) (n) : ⌊x * (3 / 2) ^ (n + 2)⌋ = (3 * ⌊x * (3 / 2) ^ (n + 1)⌋ + 1) / 2 := by
-  have h := u.2 (n + 1) (by simp)
-  have k := u.2 (n + 2) (by simp)
-  rw [pow_succ _ (n + 1), ← mul_assoc, fract] at *
-  generalize x * (3 / 2) ^ (n + 1) = y at *
-  have := floor_le y
-  have := floor_le (y * (3 / 2))
-  have a : (3 * ⌊y⌋ : ℝ) < 2 * ⌊y * (3 / 2)⌋ + 1 := by linarith
-  have b : (2 * ⌊y * (3 / 2)⌋ : ℝ) < 3 * ⌊y⌋ + 2 := by linarith
-  norm_cast at a b
-  omega
+open Int Set
 theorem OMA.solution : type_of% @Bugeaud09.problem_10_9.variants.dimH_lt_one := by
-  rw [Set.Countable.dimH_zero]
-  · simp
-  refine (Set.countable_of_injective_of_countable_image (f := fun x : ℝ => ⌊x * (3 / 2) ^ 1⌋) (fun a u b v h => ?_) (Set.to_countable _))
-  have e n : ⌊a * (3 / 2) ^ (n + 1)⌋ = ⌊b * (3 / 2) ^ (n + 1)⌋ := by
-    induction n with
-    | zero => exact h
-    | succ n i => rw [q u, q v, i]
-  by_contra c
-  have d := abs_pos.2 (sub_ne_zero.2 c)
-  obtain ⟨n, w⟩ := pow_unbounded_of_one_lt |a - b|⁻¹ (by norm_num : (1 : ℝ) < 3 / 2)
-  have z := abs_sub_lt_one_of_floor_eq_floor (e n)
-  rw [← sub_mul, abs_mul, abs_of_pos (a := _ ^ _) (by positivity), pow_succ] at z
-  rw [inv_lt_iff_one_lt_mul₀ d] at w
-  nlinarith
+  let F (x : ℝ) n := ⌊x * 1.5 ^ n * 1.5⌋
+  let q x (u : IsZNumber x) n : |4 * F x (n + 1) - 6 * F x n - 1| < 3 := by
+    let h := u.2
+    rify
+    grind [floor_le, fract, h (n + 2)]
+  refine ((mapsTo_univ (F · 0) _).countable_of_injOn ?_ countable_univ).dimH_zero ▸ one_pos
+  intro a u b v h
+  by_contra
+  let ⟨n, w⟩ := pow_unbounded_of_one_lt |a - b|⁻¹ (y := 1.5) (by grind)
+  let z := abs_sub_lt_one_of_floor_eq_floor (n.rec h (by grind) : F a n = F b n)
+  field_simp at w
+  simp [← sub_mul] at z
+  bound

@@ -1,1073 +1,663 @@
 import OMAStatements.S_oeis_a124526
-import Mathlib
 
-open OMA.S_oeis_a124526
-open Finset
+/-!
+# OEIS A124526: Hanna's conjecture A124418(n, k) = k! * T(n, k)
 
-namespace OMA.S_oeis_a124526.Proof
+Compact proof adapted from Foundation-0/math0 (Apache-2.0):
+Tracks partitions of any finset s by (nC, nN, nM) (blocks meeting c, not-c, both)
+via element-insertion bijection, yielding S2(o,i)*S2(e,j)*C(i,k)*C(j,k)*k!,
+then specializes to c = Odd on Icc 1 n.
+-/
 
-private lemma card_filter_add_not {α : Type*} [DecidableEq α] (s : Finset α) (p : α → Prop)
-    [DecidablePred p] :
-    (s.filter p).card + (s.filter (fun x => ¬ p x)).card = s.card := by
-  rw [← Finset.card_union_of_disjoint (Finset.disjoint_filter.mpr fun _ _ hp hnp => hnp hp)]
-  congr 1; ext x; simp only [Finset.mem_union, Finset.mem_filter]; tauto
+namespace OMA.A124526
+open OMA.S_oeis_a124526 Finset
 
-private lemma card_finpartition_eq_stirlingSecond :
-    ∀ (m : ℕ) (s : Finset ℕ), s.card = m → ∀ i : ℕ,
-      ((Finset.univ : Finset (Finpartition s)).filter (fun P => P.parts.card = i)).card =
-      Nat.stirlingSecond m i := by
-  intro m
-  induction m with
-  | zero =>
-    intro s hs i
-    have hs0 : s = (⊥ : Finset ℕ) := Finset.card_eq_zero.mp hs
-    subst hs0
-    cases i with
-    | zero =>
-      have hfilt : (Finset.univ.filter (fun P : Finpartition (⊥ : Finset ℕ) => P.parts.card = 0)) =
-          Finset.univ := by
-        ext P
-        simp only [mem_filter, mem_univ, true_and, iff_true]
-        have hP : P = Finpartition.empty (Finset ℕ) := Subsingleton.elim _ _
-        subst hP
+/-! ### Inserting a new element into a partition -/
+
+section Insert
+
+variable {a : ℕ} {t : Finset ℕ}
+
+/-- Parts of the partition obtained by inserting `a` into `P`: as a new singleton (`none`), or
+into an existing part `b` (`some b`). -/
+private def insP (a : ℕ) (P : Finpartition t) : Option P.parts → Finset (Finset ℕ)
+  | none => insert {a} P.parts
+  | some b => insert (insert a b.1) (P.parts.erase b.1)
+
+/-- An element outside `t` lies in no part of a partition of `t`. -/
+private lemma notMem_part (ha : a ∉ t) (P : Finpartition t) {p : Finset ℕ} (hp : p ∈ P.parts) :
+    a ∉ p := fun h => ha (P.subset hp h)
+
+/-- Inserting `a ∉ t` into a partition of `t`, as a new singleton part or into an existing
+part. -/
+private def ins (ha : a ∉ t) (P : Finpartition t) (x : Option P.parts) :
+    Finpartition (insert a t) :=
+  Finpartition.ofExistsUnique (insP a P x)
+    (by
+      intro p hp
+      cases x with
+      | none =>
+        simp only [insP, mem_insert] at hp
+        rcases hp with rfl | hp
+        · simp
+        · exact (P.subset hp).trans (subset_insert _ _)
+      | some b =>
+        simp only [insP, mem_insert, mem_erase] at hp
+        rcases hp with rfl | ⟨-, hp⟩
+        · exact insert_subset_insert _ (P.subset b.2)
+        · exact (P.subset hp).trans (subset_insert _ _))
+    (by
+      intro y hy
+      rw [mem_insert] at hy
+      cases x with
+      | none =>
+        rcases hy with hy | hy
+        · refine ⟨{a}, ⟨by simp [insP], by simp [hy]⟩, ?_⟩
+          rintro p ⟨hp, hyp⟩
+          simp only [insP, mem_insert] at hp
+          rcases hp with rfl | hp
+          · rfl
+          · exact absurd (hy ▸ hyp) (notMem_part ha P hp)
+        · refine ⟨P.part y, ⟨by simp [insP, hy], P.mem_part hy⟩, ?_⟩
+          rintro p ⟨hp, hyp⟩
+          simp only [insP, mem_insert] at hp
+          rcases hp with rfl | hp
+          · simp only [mem_singleton] at hyp; subst hyp; exact absurd hy ha
+          · exact (P.part_eq_of_mem hp hyp).symm
+      | some b =>
+        rcases hy with hy | hy
+        · refine ⟨insert a b.1, ⟨by simp [insP], by simp [hy]⟩, ?_⟩
+          rintro p ⟨hp, hyp⟩
+          simp only [insP, mem_insert, mem_erase] at hp
+          rcases hp with rfl | ⟨-, hp⟩
+          · rfl
+          · exact absurd (hy ▸ hyp) (notMem_part ha P hp)
+        · by_cases hyb : y ∈ b.1
+          · refine ⟨insert a b.1, ⟨by simp [insP], mem_insert_of_mem hyb⟩, ?_⟩
+            rintro p ⟨hp, hyp⟩
+            simp only [insP, mem_insert, mem_erase] at hp
+            rcases hp with rfl | ⟨hpb, hp⟩
+            · rfl
+            · exact absurd (P.eq_of_mem_parts hp b.2 hyp hyb) hpb
+          · have hq : P.part y ≠ b.1 := fun h => hyb (h ▸ P.mem_part hy)
+            refine ⟨P.part y, ⟨by simp [insP, hy, hq], P.mem_part hy⟩, ?_⟩
+            rintro p ⟨hp, hyp⟩
+            simp only [insP, mem_insert, mem_erase] at hp
+            rcases hp with rfl | ⟨-, hp⟩
+            · rcases mem_insert.1 hyp with rfl | h
+              · exact absurd hy ha
+              · exact absurd h hyb
+            · exact (P.part_eq_of_mem hp hyp).symm)
+    (by
+      cases x with
+      | none =>
+        simp only [insP, mem_insert, not_or]
+        exact ⟨fun h => by simpa using congrArg (a ∈ ·) h.symm, P.empty_notMem_parts⟩
+      | some b =>
+        simp only [insP, mem_insert, mem_erase, not_or, not_and]
+        exact ⟨fun h => by simpa using congrArg (a ∈ ·) h.symm,
+          fun _ => P.empty_notMem_parts⟩)
+
+/-- The parts of `ins ha P x`. -/
+private lemma ins_parts (ha : a ∉ t) (P : Finpartition t) (x : Option P.parts) :
+    (ins ha P x).parts = insP a P x := rfl
+
+/-- The parts of `P` can be recovered from those of `ins ha P x`: delete `a` from every part and
+discard the empty set. -/
+private lemma rec_insP (ha : a ∉ t) (P : Finpartition t) (x : Option P.parts) :
+    ((insP a P x).image (·.erase a)).erase ∅ = P.parts := by
+  have himg : ∀ S ⊆ P.parts, S.image (·.erase a) = S := fun S hS => by
+    ext p
+    simp only [mem_image]
+    constructor
+    · rintro ⟨q, hq, rfl⟩
+      rwa [erase_eq_of_notMem (notMem_part ha P (hS hq))]
+    · intro hp
+      exact ⟨p, hp, erase_eq_of_notMem (notMem_part ha P (hS hp))⟩
+  cases x with
+  | none =>
+    rw [insP, image_insert, himg _ subset_rfl, erase_singleton, erase_insert_eq_erase,
+      erase_eq_of_notMem P.empty_notMem_parts]
+  | some b =>
+    rw [insP, image_insert, himg _ (erase_subset _ _), erase_insert (notMem_part ha P b.2),
+      insert_erase b.2]
+    exact erase_eq_of_notMem P.empty_notMem_parts
+
+/-- Inserting as a new singleton never gives the same parts as inserting into an old part. -/
+private lemma insP_none_ne_some (ha : a ∉ t) (P : Finpartition t) (b : P.parts) :
+    insP a P none ≠ insP a P (some b) := by
+  intro h
+  have h1 : ({a} : Finset ℕ) ∈ insP a P (some b) := by rw [← h]; simp [insP]
+  simp only [insP, mem_insert, mem_erase] at h1
+  rcases h1 with h1 | ⟨-, h1⟩
+  · obtain ⟨y, hy⟩ := P.nonempty_of_mem_parts b.2
+    have hy' : y ∈ ({a} : Finset ℕ) := h1 ▸ mem_insert_of_mem hy
+    rw [mem_singleton] at hy'
+    subst hy'
+    exact notMem_part ha P b.2 hy
+  · exact notMem_part ha P h1 (mem_singleton_self a)
+
+/-- Insertion is injective on pairs (partition of `t`, choice). -/
+private lemma ins_injective (ha : a ∉ t) :
+    Function.Injective fun σ : (Σ P : Finpartition t, Option P.parts) => ins ha σ.1 σ.2 := by
+  rintro ⟨P, x⟩ ⟨P', x'⟩ h
+  have hparts : insP a P x = insP a P' x' := congrArg Finpartition.parts h
+  have hPP : P = P' := Finpartition.ext (by rw [← rec_insP ha P x, hparts, rec_insP ha P' x'])
+  subst hPP
+  cases x with
+  | none =>
+    cases x' with
+    | none => rfl
+    | some b' => exact absurd hparts (insP_none_ne_some ha P b')
+  | some b =>
+    cases x' with
+    | none => exact absurd hparts.symm (insP_none_ne_some ha P b)
+    | some b' =>
+      have h1 : insert a b.1 ∈ insP a P (some b') := by rw [← hparts]; simp [insP]
+      simp only [insP, mem_insert, mem_erase] at h1
+      rcases h1 with h1 | ⟨-, h1⟩
+      · have h2 := congrArg (·.erase a) h1
+        simp only [erase_insert (notMem_part ha P b.2),
+          erase_insert (notMem_part ha P b'.2)] at h2
+        obtain rfl : b = b' := Subtype.ext h2
         rfl
-      rw [hfilt, card_univ]
-      exact Fintype.card_unique
-    | succ k =>
-      have hfilt : (Finset.univ.filter (fun P : Finpartition (⊥ : Finset ℕ) => P.parts.card = k + 1)) =
-          ∅ := by
-        ext P
-        simp only [mem_filter, mem_univ, true_and, notMem_empty, iff_false]
-        have hP : P = Finpartition.empty (Finset ℕ) := Subsingleton.elim _ _
-        subst hP
-        simp [Finpartition.empty]
-      rw [hfilt, card_empty]
-      rfl
-  | succ m ih =>
-    intro s hs i
-    have hne : s.Nonempty := Finset.card_pos.mp (by omega)
-    obtain ⟨a, ha⟩ := hne
-    set t := s.erase a
-    have hat : a ∉ t := Finset.notMem_erase a s
-    have ht_card : t.card = m := by
-      have h1 : t.card = s.card - 1 := Finset.card_erase_of_mem ha
+      · exact absurd (mem_insert_self a b.1) (notMem_part ha P h1)
+
+/-- Deleting `a` from a partition of `insert a t`. -/
+private def recP (ha : a ∉ t) (R : Finpartition (insert a t)) : Finpartition t :=
+  Finpartition.ofExistsUnique ((R.parts.image (·.erase a)).erase ∅)
+    (by
+      intro p hp
+      simp only [mem_erase, mem_image] at hp
+      obtain ⟨-, q, hq, rfl⟩ := hp
+      intro y hy
+      rw [mem_erase] at hy
+      exact (mem_insert.1 (R.subset hq hy.2)).resolve_left hy.1)
+    (by
+      intro y hy
+      have hy' : y ∈ insert a t := mem_insert_of_mem hy
+      have hya : y ≠ a := fun h => ha (h ▸ hy)
+      have hmem : y ∈ (R.part y).erase a := mem_erase.2 ⟨hya, R.mem_part hy'⟩
+      refine ⟨(R.part y).erase a, ⟨?_, hmem⟩, ?_⟩
+      · simp only [mem_erase, mem_image]
+        exact ⟨ne_empty_of_mem hmem, _, R.part_mem.2 hy', rfl⟩
+      · rintro p ⟨hp, hyp⟩
+        simp only [mem_erase, mem_image] at hp
+        obtain ⟨-, q, hq, rfl⟩ := hp
+        rw [R.part_eq_of_mem hq (mem_of_mem_erase hyp)])
+    (by simp)
+
+/-- The parts of `recP ha R`. -/
+private lemma recP_parts (ha : a ∉ t) (R : Finpartition (insert a t)) :
+    (recP ha R).parts = (R.parts.image (·.erase a)).erase ∅ := rfl
+
+/-- Every partition of `insert a t` arises by insertion. -/
+private lemma ins_surjective (ha : a ∉ t) :
+    Function.Surjective fun σ : (Σ P : Finpartition t, Option P.parts) => ins ha σ.1 σ.2 := by
+  intro R
+  have haR : a ∈ insert a t := mem_insert_self a t
+  have hBR : R.part a ∈ R.parts := R.part_mem.2 haR
+  have haB : a ∈ R.part a := R.mem_part haR
+  by_cases hBa : R.part a = {a}
+  · refine ⟨⟨recP ha R, none⟩, ?_⟩
+    apply Finpartition.ext
+    show insP a (recP ha R) none = R.parts
+    ext p
+    simp only [insP, recP_parts, mem_insert, mem_erase, mem_image]
+    constructor
+    · rintro (rfl | ⟨hp0, q, hq, rfl⟩)
+      · rw [← hBa]; exact hBR
+      · by_cases haq : a ∈ q
+        · have hqB := R.eq_of_mem_parts hq hBR haq haB
+          rw [hqB, hBa] at hp0
+          simp at hp0
+        · rwa [erase_eq_of_notMem haq]
+    · intro hp
+      by_cases hap : a ∈ p
+      · left; rw [← hBa]; exact R.eq_of_mem_parts hp hBR hap haB
+      · right; exact ⟨R.ne_empty hp, p, hp, erase_eq_of_notMem hap⟩
+  · have hb0 : (R.part a).erase a ≠ ∅ := by
+      rw [Ne, erase_eq_empty_iff, not_or]
+      exact ⟨ne_empty_of_mem haB, hBa⟩
+    have hb : (R.part a).erase a ∈ (recP ha R).parts := by
+      rw [recP_parts, mem_erase, mem_image]
+      exact ⟨hb0, _, hBR, rfl⟩
+    refine ⟨⟨recP ha R, some ⟨_, hb⟩⟩, ?_⟩
+    apply Finpartition.ext
+    show insP a (recP ha R) (some ⟨_, hb⟩) = R.parts
+    ext p
+    simp only [insP, recP_parts, insert_erase haB, mem_insert, mem_erase, mem_image]
+    constructor
+    · rintro (rfl | ⟨hpb, hp0, q, hq, rfl⟩)
+      · exact hBR
+      · by_cases haq : a ∈ q
+        · exact (hpb (by rw [R.eq_of_mem_parts hq hBR haq haB])).elim
+        · rwa [erase_eq_of_notMem haq]
+    · intro hp
+      by_cases hap : a ∈ p
+      · left; exact R.eq_of_mem_parts hp hBR hap haB
+      · right
+        refine ⟨?_, R.ne_empty hp, p, hp, erase_eq_of_notMem hap⟩
+        intro hpe
+        obtain ⟨y, hy⟩ := nonempty_iff_ne_empty.2 hb0
+        have hyp : y ∈ p := by rw [hpe]; exact hy
+        have hpB := R.eq_of_mem_parts hp hBR hyp (mem_of_mem_erase hy)
+        rw [hpB] at hap
+        exact hap haB
+
+/-- Counting partitions of `insert a t` via insertion. -/
+private lemma card_filter_ins (ha : a ∉ t) (f : Finpartition (insert a t) → Prop)
+    [DecidablePred f] :
+    #(univ.filter f) =
+      ∑ P : Finpartition t, #(univ.filter fun x : Option P.parts => f (ins ha P x)) := by
+  rw [← card_sigma]
+  symm
+  refine card_bij (fun σ _ => ins ha σ.1 σ.2) ?_ ?_ ?_
+  · intro σ hσ
+    simp only [mem_sigma, mem_filter, mem_univ, true_and] at hσ
+    simpa using hσ
+  · intro σ₁ _ σ₂ _ h
+    exact ins_injective ha h
+  · intro R hR
+    obtain ⟨σ, hσ⟩ := ins_surjective ha R
+    refine ⟨σ, ?_, hσ⟩
+    simp only [mem_sigma, mem_filter, mem_univ, true_and]
+    simp only at hσ
+    rw [hσ]
+    simpa using hR
+
+/-- Filtered cardinality of the parts after inserting as a singleton. -/
+private lemma card_filter_insP_none (ha : a ∉ t) (P : Finpartition t) (p : Finset ℕ → Prop)
+    [DecidablePred p] :
+    #((insP a P none).filter p) = #(P.parts.filter p) + if p {a} then 1 else 0 := by
+  have hn : ({a} : Finset ℕ) ∉ P.parts := fun h => notMem_part ha P h (mem_singleton_self a)
+  rw [insP, filter_insert]
+  split_ifs with h
+  · rw [card_insert_of_notMem (fun h' => hn (mem_filter.1 h').1)]
+  · rw [add_zero]
+
+/-- Filtered cardinality of the parts after inserting into the part `b`. -/
+private lemma card_filter_insP_some (ha : a ∉ t) (P : Finpartition t) (b : P.parts)
+    (p : Finset ℕ → Prop) [DecidablePred p] :
+    #((insP a P (some b)).filter p) + (if p b.1 then 1 else 0) =
+      #(P.parts.filter p) + if p (insert a b.1) then 1 else 0 := by
+  have hn : insert a b.1 ∉ (P.parts.filter p).erase b.1 := fun h =>
+    notMem_part ha P (mem_filter.1 (mem_of_mem_erase h)).1 (mem_insert_self a b.1)
+  rw [insP, filter_insert, filter_erase]
+  by_cases h1 : p b.1 <;> by_cases h2 : p (insert a b.1)
+  · rw [if_pos h1, if_pos h2, if_pos h2, card_insert_of_notMem hn,
+      card_erase_add_one (mem_filter.2 ⟨b.2, h1⟩)]
+  · rw [if_pos h1, if_neg h2, if_neg h2, card_erase_add_one (mem_filter.2 ⟨b.2, h1⟩), add_zero]
+  · have hb : b.1 ∉ P.parts.filter p := fun h => h1 (mem_filter.1 h).2
+    rw [if_neg h1, if_pos h2, if_pos h2, erase_eq_of_notMem hb,
+      card_insert_of_notMem (by rwa [erase_eq_of_notMem hb] at hn)]
+  · have hb : b.1 ∉ P.parts.filter p := fun h => h1 (mem_filter.1 h).2
+    rw [if_neg h1, if_neg h2, if_neg h2, erase_eq_of_notMem hb]
+
+/-- If `p` does not distinguish `b` from `insert a b`, the filtered count is unchanged. -/
+private lemma card_filter_insP_some_eq (ha : a ∉ t) (P : Finpartition t) (b : P.parts)
+    (p : Finset ℕ → Prop) [DecidablePred p] (h : p (insert a b.1) ↔ p b.1) :
+    #((insP a P (some b)).filter p) = #(P.parts.filter p) := by
+  have := card_filter_insP_some ha P b p
+  by_cases hb : p b.1
+  · rw [if_pos hb, if_pos (h.2 hb)] at this; omega
+  · rw [if_neg hb, if_neg (mt h.1 hb)] at this; omega
+
+/-- If `p` holds for `insert a b` but not for `b`, the filtered count goes up by one. -/
+private lemma card_filter_insP_some_succ (ha : a ∉ t) (P : Finpartition t) (b : P.parts)
+    (p : Finset ℕ → Prop) [DecidablePred p] (h1 : p (insert a b.1)) (h2 : ¬ p b.1) :
+    #((insP a P (some b)).filter p) = #(P.parts.filter p) + 1 := by
+  have := card_filter_insP_some ha P b p
+  rw [if_pos h1, if_neg h2] at this; omega
+
+end Insert
+
+/-! ### Statistics of a partition relative to a predicate `c` -/
+
+section Stats
+
+variable (c : ℕ → Prop) [DecidablePred c]
+
+/-- Number of parts meeting `c`. -/
+private def nC {s : Finset ℕ} (P : Finpartition s) : ℕ := #(P.parts.filter fun b => ∃ x ∈ b, c x)
+
+/-- Number of parts meeting `¬ c`. -/
+private def nN {s : Finset ℕ} (P : Finpartition s) : ℕ :=
+  #(P.parts.filter fun b => ∃ x ∈ b, ¬ c x)
+
+/-- Number of parts meeting both `c` and `¬ c` (mixed parts). -/
+private def nM {s : Finset ℕ} (P : Finpartition s) : ℕ :=
+  #(P.parts.filter fun b => (∃ x ∈ b, c x) ∧ ∃ x ∈ b, ¬ c x)
+
+/-- The number of partitions of `s` with `i` parts meeting `c`, `j` parts meeting `¬ c` and `k`
+mixed parts. -/
+private def cnt (s : Finset ℕ) (i j k : ℕ) : ℕ :=
+  #(univ.filter fun P : Finpartition s => nC c P = i ∧ nN c P = j ∧ nM c P = k)
+
+/-- The closed form `S(o,i) S(e,j) C(i,k) C(j,k) k!` of `cnt`. -/
+private def F (o e i j k : ℕ) : ℕ :=
+  Nat.stirlingSecond o i * Nat.stirlingSecond e j * (i.choose k * j.choose k * k.factorial)
+
+/-- Parts not meeting `c` are exactly the non-mixed parts meeting `¬ c`. -/
+private lemma card_filter_not_C {s : Finset ℕ} (P : Finpartition s) :
+    #(P.parts.filter fun b => ¬ ∃ x ∈ b, c x) = nN c P - nM c P := by
+  have h := card_filter_add_card_filter_not (s := P.parts.filter fun b => ∃ x ∈ b, ¬ c x)
+    (fun b => ∃ x ∈ b, c x)
+  rw [filter_filter, filter_filter] at h
+  have e1 : (P.parts.filter fun b => (∃ x ∈ b, ¬ c x) ∧ ∃ x ∈ b, c x) =
+      P.parts.filter fun b => (∃ x ∈ b, c x) ∧ ∃ x ∈ b, ¬ c x :=
+    filter_congr fun b _ => and_comm
+  have e2 : (P.parts.filter fun b => (∃ x ∈ b, ¬ c x) ∧ ¬ ∃ x ∈ b, c x) =
+      P.parts.filter fun b => ¬ ∃ x ∈ b, c x := by
+    refine filter_congr fun b hb => ⟨fun h => h.2, fun h => ⟨?_, h⟩⟩
+    obtain ⟨y, hy⟩ := P.nonempty_of_mem_parts hb
+    exact ⟨y, hy, fun hy' => h ⟨y, hy, hy'⟩⟩
+  rw [e1, e2] at h
+  unfold nN nM
+  omega
+
+variable {c}
+variable {a : ℕ} {t : Finset ℕ}
+
+/-- Statistics after inserting `a` (with `c a`) as a singleton. -/
+private lemma stats_none (ha : a ∉ t) (hc : c a) (P : Finpartition t) :
+    nC c (ins ha P none) = nC c P + 1 ∧ nN c (ins ha P none) = nN c P ∧
+      nM c (ins ha P none) = nM c P := by
+  simp only [nC, nN, nM, ins_parts, card_filter_insP_none ha]
+  simp [hc]
+
+omit [DecidablePred c] in
+/-- `∃ x ∈ insert a b, ¬ c x ↔ ∃ x ∈ b, ¬ c x` when `c a`. -/
+private lemma exists_not_insert (hc : c a) (b : Finset ℕ) :
+    (∃ x ∈ insert a b, ¬ c x) ↔ ∃ x ∈ b, ¬ c x := by
+  constructor
+  · rintro ⟨x, hx, hcx⟩
+    rcases mem_insert.1 hx with rfl | hx
+    · exact absurd hc hcx
+    · exact ⟨x, hx, hcx⟩
+  · rintro ⟨x, hx, hcx⟩
+    exact ⟨x, mem_insert_of_mem hx, hcx⟩
+
+/-- Statistics after inserting `a` (with `c a`) into a part meeting `c`. -/
+private lemma stats_some_C (ha : a ∉ t) (hc : c a) (P : Finpartition t) (b : P.parts)
+    (hb : ∃ x ∈ b.1, c x) :
+    nC c (ins ha P (some b)) = nC c P ∧ nN c (ins ha P (some b)) = nN c P ∧
+      nM c (ins ha P (some b)) = nM c P := by
+  have e1 : ∃ x ∈ insert a b.1, c x := ⟨a, mem_insert_self _ _, hc⟩
+  simp only [nC, nN, nM, ins_parts]
+  refine ⟨?_, ?_, ?_⟩
+  · exact card_filter_insP_some_eq ha P b (fun b => ∃ x ∈ b, c x) (iff_of_true e1 hb)
+  · exact card_filter_insP_some_eq ha P b (fun b => ∃ x ∈ b, ¬ c x) (exists_not_insert hc b.1)
+  · exact card_filter_insP_some_eq ha P b (fun b => (∃ x ∈ b, c x) ∧ ∃ x ∈ b, ¬ c x)
+      (and_congr (iff_of_true e1 hb) (exists_not_insert hc b.1))
+
+/-- Statistics after inserting `a` (with `c a`) into a part not meeting `c`. -/
+private lemma stats_some_N (ha : a ∉ t) (hc : c a) (P : Finpartition t) (b : P.parts)
+    (hb : ¬ ∃ x ∈ b.1, c x) :
+    nC c (ins ha P (some b)) = nC c P + 1 ∧ nN c (ins ha P (some b)) = nN c P ∧
+      nM c (ins ha P (some b)) = nM c P + 1 := by
+  have e1 : ∃ x ∈ insert a b.1, c x := ⟨a, mem_insert_self _ _, hc⟩
+  have hN : ∃ x ∈ b.1, ¬ c x := by
+    obtain ⟨y, hy⟩ := P.nonempty_of_mem_parts b.2
+    exact ⟨y, hy, fun hy' => hb ⟨y, hy, hy'⟩⟩
+  simp only [nC, nN, nM, ins_parts]
+  refine ⟨?_, ?_, ?_⟩
+  · exact card_filter_insP_some_succ ha P b (fun b => ∃ x ∈ b, c x) e1 hb
+  · exact card_filter_insP_some_eq ha P b (fun b => ∃ x ∈ b, ¬ c x) (exists_not_insert hc b.1)
+  · exact card_filter_insP_some_succ ha P b (fun b => (∃ x ∈ b, c x) ∧ ∃ x ∈ b, ¬ c x)
+      ⟨e1, (exists_not_insert hc b.1).2 hN⟩ (fun h => hb h.1)
+
+/-- The number of ways to insert `a` (with `c a`) into `P` reaching given statistics. -/
+private lemma card_choices (ha : a ∉ t) (hc : c a) (P : Finpartition t) (i j k : ℕ) :
+    #(univ.filter fun x : Option P.parts =>
+        nC c (ins ha P x) = i ∧ nN c (ins ha P x) = j ∧ nM c (ins ha P x) = k) =
+      (if nC c P + 1 = i ∧ nN c P = j ∧ nM c P = k then 1 else 0) +
+      (nC c P * (if nC c P = i ∧ nN c P = j ∧ nM c P = k then 1 else 0) +
+      (nN c P - nM c P) * (if nC c P + 1 = i ∧ nN c P = j ∧ nM c P + 1 = k then 1 else 0)) := by
+  rw [card_filter, Fintype.sum_option]
+  obtain ⟨h1, h2, h3⟩ := stats_none ha hc P
+  rw [h1, h2, h3]
+  congr 1
+  let g : Finset ℕ → ℕ := fun b => if ∃ x ∈ b, c x then
+    (if nC c P = i ∧ nN c P = j ∧ nM c P = k then 1 else 0) else
+    (if nC c P + 1 = i ∧ nN c P = j ∧ nM c P + 1 = k then 1 else 0)
+  have hsum : ∀ b : P.parts, (if nC c (ins ha P (some b)) = i ∧ nN c (ins ha P (some b)) = j ∧
+      nM c (ins ha P (some b)) = k then 1 else 0) = g b.1 := by
+    intro b
+    by_cases hb : ∃ x ∈ b.1, c x
+    · obtain ⟨e1, e2, e3⟩ := stats_some_C ha hc P b hb
+      simp only [g, if_pos hb, e1, e2, e3]
+    · obtain ⟨e1, e2, e3⟩ := stats_some_N ha hc P b hb
+      simp only [g, if_neg hb, e1, e2, e3]
+  rw [Fintype.sum_congr _ _ hsum, Finset.sum_coe_sort (s := P.parts) (f := g)]
+  simp only [g]
+  rw [sum_ite, sum_const, sum_const, smul_eq_mul, smul_eq_mul, card_filter_not_C c P]
+  rfl
+
+/-- The insertion recurrence, before evaluating the sums. -/
+private lemma cnt_insert (ha : a ∉ t) (hc : c a) (i j k : ℕ) :
+    cnt c (insert a t) i j k =
+      ∑ P : Finpartition t, (if nC c P + 1 = i ∧ nN c P = j ∧ nM c P = k then 1 else 0) +
+      (∑ P : Finpartition t, nC c P * (if nC c P = i ∧ nN c P = j ∧ nM c P = k then 1 else 0) +
+      ∑ P : Finpartition t, (nN c P - nM c P) *
+        (if nC c P + 1 = i ∧ nN c P = j ∧ nM c P + 1 = k then 1 else 0)) := by
+  rw [cnt, card_filter_ins ha, ← sum_add_distrib, ← sum_add_distrib]
+  exact sum_congr rfl fun P _ => card_choices ha hc P i j k
+
+/-- First sum of the recurrence, `i = 0`. -/
+private lemma sum1_zero (j k : ℕ) :
+    ∑ P : Finpartition t, (if nC c P + 1 = 0 ∧ nN c P = j ∧ nM c P = k then 1 else 0) = 0 :=
+  sum_eq_zero fun _ _ => if_neg fun h => Nat.succ_ne_zero _ h.1
+
+/-- First sum of the recurrence. -/
+private lemma sum1_succ (i j k : ℕ) :
+    ∑ P : Finpartition t, (if nC c P + 1 = i + 1 ∧ nN c P = j ∧ nM c P = k then 1 else 0) =
+      cnt c t i j k := by
+  rw [cnt, card_filter]
+  exact sum_congr rfl fun P _ => by simp only [Nat.add_right_cancel_iff]
+
+/-- Second sum of the recurrence. -/
+private lemma sum2 (i j k : ℕ) :
+    ∑ P : Finpartition t, nC c P * (if nC c P = i ∧ nN c P = j ∧ nM c P = k then 1 else 0) =
+      i * cnt c t i j k := by
+  rw [cnt, card_filter, mul_sum]
+  refine sum_congr rfl fun P _ => ?_
+  split_ifs with h
+  · rw [h.1]
+  · simp
+
+/-- Third sum of the recurrence, `i = 0`. -/
+private lemma sum3_zero_left (j k : ℕ) :
+    ∑ P : Finpartition t, (nN c P - nM c P) *
+      (if nC c P + 1 = 0 ∧ nN c P = j ∧ nM c P + 1 = k then 1 else 0) = 0 :=
+  sum_eq_zero fun P _ => by rw [if_neg fun h => Nat.succ_ne_zero _ h.1, mul_zero]
+
+/-- Third sum of the recurrence, `k = 0`. -/
+private lemma sum3_zero_right (i j : ℕ) :
+    ∑ P : Finpartition t, (nN c P - nM c P) *
+      (if nC c P + 1 = i ∧ nN c P = j ∧ nM c P + 1 = 0 then 1 else 0) = 0 :=
+  sum_eq_zero fun P _ => by rw [if_neg fun h => Nat.succ_ne_zero _ h.2.2, mul_zero]
+
+/-- Third sum of the recurrence. -/
+private lemma sum3_succ (i j k : ℕ) :
+    ∑ P : Finpartition t, (nN c P - nM c P) *
+      (if nC c P + 1 = i + 1 ∧ nN c P = j ∧ nM c P + 1 = k + 1 then 1 else 0) =
+      (j - k) * cnt c t i j k := by
+  rw [cnt, card_filter, mul_sum]
+  refine sum_congr rfl fun P _ => ?_
+  simp only [Nat.add_right_cancel_iff]
+  split_ifs with h
+  · rw [h.2.1, h.2.2]
+  · simp
+
+/-- The insertion step: if the closed form holds for `t`, it holds for `insert a t` (`c a`). -/
+private lemma step (ha : a ∉ t) (hc : c a)
+    (IH : ∀ i j k, cnt c t i j k = F #(t.filter c) #(t.filter fun x => ¬ c x) i j k)
+    (i j k : ℕ) :
+    cnt c (insert a t) i j k = F (#(t.filter c) + 1) #(t.filter fun x => ¬ c x) i j k := by
+  rw [cnt_insert ha hc]
+  rcases i with _ | i
+  · rw [sum1_zero, sum2, sum3_zero_left, F, Nat.stirlingSecond_succ_zero]
+    simp
+  · rw [sum1_succ, sum2]
+    rcases k with _ | k
+    · rw [sum3_zero_right, IH, IH]
+      simp only [F, Nat.stirlingSecond_succ_succ, Nat.choose_zero_right, Nat.factorial_zero]
+      ring
+    · rw [sum3_succ, IH, IH, IH]
+      simp only [F, Nat.stirlingSecond_succ_succ, Nat.choose_succ_succ', Nat.factorial_succ]
+      have hj := Nat.choose_succ_right_eq j k
+      generalize j - k = d at hj ⊢
+      generalize #(t.filter c) = o
+      generalize #(t.filter fun x => ¬ c x) = e
+      zify at hj ⊢
+      linear_combination (-((Nat.stirlingSecond o i : ℤ) * (Nat.stirlingSecond e j : ℤ) *
+        (i.choose k : ℤ) * (k.factorial : ℤ))) * hj
+
+variable (c)
+
+/-- Swapping `c` and `¬ c` swaps the first two statistics. -/
+private lemma cnt_not (s : Finset ℕ) (i j k : ℕ) :
+    cnt (fun x => ¬ c x) s i j k = cnt c s j i k := by
+  unfold cnt
+  congr 1
+  apply filter_congr
+  intro P _
+  have e1 : nC (fun x => ¬ c x) P = nN c P := rfl
+  have e2 : nN (fun x => ¬ c x) P = nC c P := by
+    unfold nN nC
+    congr 1
+    exact filter_congr fun b _ => by simp only [not_not]
+  have e3 : nM (fun x => ¬ c x) P = nM c P := by
+    unfold nM
+    congr 1
+    exact filter_congr fun b _ => by simp only [not_not]; exact and_comm
+  rw [e1, e2, e3]
+  tauto
+
+/-- `F` is symmetric. -/
+private lemma F_comm (o e i j k : ℕ) : F o e i j k = F e o j i k := by
+  unfold F; ring
+
+/-- The refined count: `cnt c s i j k = S(o,i) S(e,j) C(i,k) C(j,k) k!`, where `o`, `e` are the
+numbers of elements of `s` satisfying `c`, `¬ c`. -/
+private theorem cnt_eq (s : Finset ℕ) :
+    ∀ i j k, cnt c s i j k = F #(s.filter c) #(s.filter fun x => ¬ c x) i j k := by
+  induction s using Finset.induction_on with
+  | empty =>
+    intro i j k
+    have hP : ∀ P : Finpartition (∅ : Finset ℕ), P.parts = ∅ := fun P => by
+      ext b
+      simp only [notMem_empty, iff_false]
+      intro hb
+      exact P.ne_empty hb (subset_empty.1 (P.subset hb))
+    have hcard : Fintype.card (Finpartition (∅ : Finset ℕ)) = 1 := by
+      rw [Fintype.card_eq_one_iff]
+      exact ⟨⊥, fun P => Finpartition.ext (by rw [hP, hP])⟩
+    simp only [cnt, nC, nN, nM, hP, filter_empty, card_empty]
+    rcases i with _ | i <;> rcases j with _ | j <;> rcases k with _ | k <;>
+      simp [F, hcard, Nat.stirlingSecond_zero_succ]
+  | insert a t ha IH =>
+    intro i j k
+    by_cases hc : c a
+    · have h1 : #((insert a t).filter c) = #(t.filter c) + 1 := by
+        rw [filter_insert, if_pos hc, card_insert_of_notMem (fun h => ha (mem_filter.1 h).1)]
+      have h2 : #((insert a t).filter fun x => ¬ c x) = #(t.filter fun x => ¬ c x) := by
+        rw [filter_insert, if_neg (not_not.2 hc)]
+      rw [h1, h2]
+      exact step ha hc IH i j k
+    · have IH' : ∀ i j k, cnt (fun x => ¬ c x) t i j k =
+          F #(t.filter fun x => ¬ c x) #(t.filter fun x => ¬ ¬ c x) i j k := by
+        intro i j k
+        rw [cnt_not, IH, F_comm]
+        congr 2
+        exact filter_congr fun x _ => not_not.symm
+      have h1 : #((insert a t).filter c) = #(t.filter c) := by
+        rw [filter_insert, if_neg hc]
+      have h2 : #((insert a t).filter fun x => ¬ c x) = #(t.filter fun x => ¬ c x) + 1 := by
+        rw [filter_insert, if_pos hc, card_insert_of_notMem (fun h => ha (mem_filter.1 h).1)]
+      have h3 := step (c := fun x => ¬ c x) ha hc IH' j i k
+      rw [cnt_not] at h3
+      rw [h3, h1, h2, F_comm]
+      congr 2
+      exact filter_congr fun x _ => not_not
+
+end Stats
+
+/-! ### Specialisation to `{1, …, n}` and parity -/
+
+/-- `{1, …, n}` has `⌈n/2⌉` odd and `⌊n/2⌋` even elements. -/
+private lemma card_odd (n : ℕ) :
+    #((Icc 1 n).filter Odd) = (n + 1) / 2 ∧ #((Icc 1 n).filter fun x => ¬ Odd x) = n / 2 := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [← Finset.insert_Icc_right_eq_Icc_add_one (by omega : 1 ≤ n + 1), filter_insert,
+      filter_insert]
+    have hn : n + 1 ∉ Icc 1 n := by simp
+    by_cases h : Odd (n + 1)
+    · rw [if_pos h, if_neg (not_not.2 h),
+        card_insert_of_notMem (fun h' => hn (mem_filter.1 h').1)]
+      obtain ⟨m, hm⟩ := h
       omega
-    have hinsert : insert a t = s := Finset.insert_erase ha
-    cases i with
-    | zero =>
-      have hfilt : (Finset.univ.filter (fun P : Finpartition s => P.parts.card = 0)) = ∅ := by
-        ext P
-        simp only [mem_filter, mem_univ, true_and, notMem_empty, iff_false]
-        have hne_s : s ≠ ⊥ := by
-          intro h
-          rw [bot_eq_empty] at h
-          rw [h] at ha
-          exact Finset.notMem_empty a ha
-        have hne_parts := P.parts_nonempty hne_s
-        exact Finset.card_ne_zero.mpr hne_parts
-      rw [hfilt, card_empty]
-      rfl
-    | succ k =>
-      rw [Nat.stirlingSecond_succ_succ]
-      set S := (Finset.univ : Finset (Finpartition s)).filter (fun P => P.parts.card = k + 1)
-      set S1 := S.filter (fun P => {a} ∈ P.parts)
-      set S2 := S.filter (fun P => {a} ∉ P.parts)
-      have hsplit : S.card = S1.card + S2.card :=
-        (card_filter_add_not S (fun P => {a} ∈ P.parts)).symm
-      rw [hsplit]
-      have hS1 : S1.card = Nat.stirlingSecond m k := by
-        rw [← ih t ht_card k]
-        refine Finset.card_nbij'
-          (fun P =>
-            if h : {a} ∈ P.parts then
-              { parts := P.parts.erase {a}
-                supIndep := P.supIndep.subset (Finset.erase_subset _ _)
-                sup_parts := by
-                  ext x
-                  simp only [Finset.mem_sup, id_eq, Finset.mem_erase]
-                  constructor
-                  · rintro ⟨B, ⟨hBne, hBP⟩, hxB⟩
-                    have hxs : x ∈ s := P.le hBP hxB
-                    have hxa : x ≠ a := by
-                      intro hxa
-                      subst hxa
-                      have hdisj := P.supIndep.pairwiseDisjoint hBP h hBne
-                      exact Finset.disjoint_left.mp hdisj hxB (Finset.mem_singleton_self x)
-                    exact Finset.mem_erase.mpr ⟨hxa, hxs⟩
-                  · intro hxt
-                    have hxa : x ≠ a := (Finset.mem_erase.mp hxt).1
-                    have hxs : x ∈ s := (Finset.mem_erase.mp hxt).2
-                    obtain ⟨B, hBP, hxB⟩ := P.exists_mem hxs
-                    have hBne : B ≠ {a} := by
-                      intro hBeq
-                      rw [hBeq, Finset.mem_singleton] at hxB
-                      exact hxa hxB
-                    exact ⟨B, ⟨hBne, hBP⟩, hxB⟩
-                bot_notMem := fun hbot => P.bot_notMem (Finset.mem_of_mem_erase hbot) }
-            else ⊥)
-          (fun Q =>
-            { parts := insert {a} Q.parts
-              supIndep := by
-                rw [Finset.supIndep_iff_pairwiseDisjoint]
-                intro B₁ hB₁ B₂ hB₂ hne12
-                dsimp only [Function.onFun, id_eq]
-                simp only [Finset.coe_insert, Set.mem_insert_iff, Finset.mem_coe] at hB₁ hB₂
-                rcases hB₁ with rfl | hB₁ <;> rcases hB₂ with rfl | hB₂
-                · exact absurd rfl hne12
-                · rw [Finset.disjoint_singleton_left]
-                  intro haB₂
-                  exact hat (Q.le hB₂ haB₂)
-                · rw [Finset.disjoint_singleton_right]
-                  intro haB₁
-                  exact hat (Q.le hB₁ haB₁)
-                · exact Q.supIndep.pairwiseDisjoint hB₁ hB₂ hne12
-              sup_parts := by
-                rw [Finset.sup_insert, id_eq, Q.sup_parts]
-                ext x
-                simp only [Finset.sup_eq_union, Finset.mem_union, Finset.mem_singleton]
-                rw [← hinsert, Finset.mem_insert]
-              bot_notMem := by
-                intro hbot
-                rcases Finset.mem_insert.mp hbot with heq | hmem
-                · exact Finset.singleton_ne_empty a heq.symm
-                · exact Q.bot_notMem hmem })
-          ?_ ?_ ?_ ?_
-        · intro P hP
-          simp only [Finset.mem_coe, S1, S, Finset.mem_filter, Finset.mem_univ, true_and] at hP ⊢
-          rw [dif_pos hP.2]
-          dsimp only
-          rw [Finset.card_erase_of_mem hP.2, hP.1]
-          omega
-        · intro Q hQ
-          simp only [Finset.mem_coe, S1, S, Finset.mem_filter, Finset.mem_univ, true_and] at hQ ⊢
-          have hnot : {a} ∉ Q.parts := by
-            intro hmem
-            exact hat (Q.le hmem (Finset.mem_singleton_self a))
-          exact ⟨by rw [Finset.card_insert_of_notMem hnot, hQ], Finset.mem_insert_self _ _⟩
-        · intro P hP
-          simp only [Finset.mem_coe, S1, S, Finset.mem_filter, Finset.mem_univ, true_and] at hP
-          dsimp only
-          rw [dif_pos hP.2]
-          ext
-          simp only [Finset.insert_erase hP.2]
-        · intro Q hQ
-          dsimp only
-          have hnot : {a} ∉ Q.parts := by
-            intro hmem
-            exact hat (Q.le hmem (Finset.mem_singleton_self a))
-          rw [dif_pos (Finset.mem_insert_self {a} Q.parts)]
-          ext
-          simp only [Finset.erase_insert hnot]
-      have hS2 : S2.card = (k + 1) * Nat.stirlingSecond m (k + 1) := by
-        set T := (Finset.univ : Finset (Finpartition t)).filter (fun Q => Q.parts.card = k + 1)
-        have hTcard : T.card = Nat.stirlingSecond m (k + 1) := ih t ht_card (k + 1)
-        have hsigma :
-            (T.sigma fun Q => Q.parts).card = (k + 1) * T.card := by
-          rw [Finset.card_sigma]
-          have hconst : ∑ Q ∈ T, Q.parts.card = ∑ _Q ∈ T, (k + 1) :=
-            Finset.sum_congr rfl fun Q hQ => (Finset.mem_filter.mp hQ).2
-          rw [hconst, Finset.sum_const, smul_eq_mul, mul_comm]
-        rw [← hTcard, ← hsigma]
-        refine Finset.card_nbij'
-          (fun P =>
-            if h : {a} ∉ P.parts then
-              let B := P.part a
-              let Q : Finpartition t :=
-                { parts := insert (B.erase a) (P.parts.erase B)
-                  supIndep := by
-                    rw [Finset.supIndep_iff_pairwiseDisjoint]
-                    intro X hX Y hY hneXY
-                    simp only [Finset.coe_insert, Set.mem_insert_iff, Finset.mem_coe,
-                      Finset.mem_erase] at hX hY
-                    have hBP : B ∈ P.parts := P.part_mem.mpr ha
-                    rcases hX with rfl | ⟨hXne, hXP⟩ <;> rcases hY with rfl | ⟨hYne, hYP⟩
-                    · exact absurd rfl hneXY
-                    · exact (P.supIndep.pairwiseDisjoint hBP hYP hYne.symm).mono_left
-                        (Finset.erase_subset _ _)
-                    · exact (P.supIndep.pairwiseDisjoint hXP hBP hXne).mono_right
-                        (Finset.erase_subset _ _)
-                    · exact P.supIndep.pairwiseDisjoint hXP hYP hneXY
-                  sup_parts := by
-                    have hBP : B ∈ P.parts := P.part_mem.mpr ha
-                    ext x
-                    simp only [Finset.mem_sup, id_eq, Finset.mem_insert, Finset.mem_erase]
-                    constructor
-                    · rintro ⟨X, rfl | ⟨hXne, hXP⟩, hxX⟩
-                      · have hxa : x ≠ a := (Finset.mem_erase.mp hxX).1
-                        have hxB : x ∈ B := (Finset.mem_erase.mp hxX).2
-                        exact Finset.mem_erase.mpr ⟨hxa, P.le hBP hxB⟩
-                      · have hxs : x ∈ s := P.le hXP hxX
-                        have hxa : x ≠ a := by
-                          intro hxa; subst hxa
-                          have hdisj := P.supIndep.pairwiseDisjoint hXP hBP hXne
-                          exact Finset.disjoint_left.mp hdisj hxX (P.mem_part ha)
-                        exact Finset.mem_erase.mpr ⟨hxa, hxs⟩
-                    · intro hxt
-                      have hxa : x ≠ a := (Finset.mem_erase.mp hxt).1
-                      have hxs : x ∈ s := (Finset.mem_erase.mp hxt).2
-                      obtain ⟨X, hXP, hxX⟩ := P.exists_mem hxs
-                      by_cases hXB : X = B
-                      · subst hXB
-                        exact ⟨B.erase a, Or.inl rfl, Finset.mem_erase.mpr ⟨hxa, hxX⟩⟩
-                      · exact ⟨X, Or.inr ⟨hXB, hXP⟩, hxX⟩
-                  bot_notMem := by
-                    simp only [Finset.mem_insert, Finset.mem_erase, bot_eq_empty]
-                    rintro (hemp | ⟨_, hbot⟩)
-                    · have hBP : B ∈ P.parts := P.part_mem.mpr ha
-                      have haB : a ∈ B := P.mem_part ha
-                      have hBeq : B = {a} := by
-                        ext x
-                        simp only [Finset.mem_singleton]
-                        constructor
-                        · intro hx
-                          by_contra hxa
-                          have hmem : x ∈ B.erase a := Finset.mem_erase.mpr ⟨hxa, hx⟩
-                          rw [← hemp] at hmem
-                          exact Finset.notMem_empty x hmem
-                        · rintro rfl; exact haB
-                      exact h (hBeq ▸ hBP)
-                    · exact P.bot_notMem hbot }
-              ⟨Q, B.erase a⟩
-            else ⟨⊥, ∅⟩)
-          (fun x =>
-            if h : x.2 ∈ x.1.parts then
-              { parts := insert (insert a x.2) (x.1.parts.erase x.2)
-                supIndep := by
-                  rw [Finset.supIndep_iff_pairwiseDisjoint]
-                  intro X hX Y hY hneXY
-                  dsimp only [Function.onFun, id_eq]
-                  simp only [Finset.coe_insert, Set.mem_insert_iff, Finset.mem_coe,
-                    Finset.mem_erase] at hX hY
-                  rcases hX with rfl | ⟨hXne, hXQ⟩ <;> rcases hY with rfl | ⟨hYne, hYQ⟩
-                  · exact absurd rfl hneXY
-                  · rw [Finset.disjoint_insert_left]
-                    exact ⟨fun haY => hat (x.1.le hYQ haY),
-                      x.1.supIndep.pairwiseDisjoint h hYQ hYne.symm⟩
-                  · rw [Finset.disjoint_insert_right]
-                    exact ⟨fun haX => hat (x.1.le hXQ haX),
-                      x.1.supIndep.pairwiseDisjoint hXQ h hXne⟩
-                  · exact x.1.supIndep.pairwiseDisjoint hXQ hYQ hneXY
-                sup_parts := by
-                  ext y
-                  simp only [Finset.mem_sup, id_eq, Finset.mem_insert, Finset.mem_erase]
-                  constructor
-                  · rintro ⟨X, rfl | ⟨_, hXQ⟩, hyX⟩
-                    · rcases Finset.mem_insert.mp hyX with rfl | hy2
-                      · exact ha
-                      · exact Finset.mem_of_mem_erase (x.1.le h hy2)
-                    · exact Finset.mem_of_mem_erase (x.1.le hXQ hyX)
-                  · intro hys
-                    by_cases hya : y = a
-                    · subst hya
-                      exact ⟨insert y x.2, Or.inl rfl, Finset.mem_insert_self _ _⟩
-                    · have hyt : y ∈ t := Finset.mem_erase.mpr ⟨hya, hys⟩
-                      obtain ⟨X, hXQ, hyX⟩ := x.1.exists_mem hyt
-                      by_cases hX2 : X = x.2
-                      · subst hX2
-                        exact ⟨insert a x.2, Or.inl rfl, Finset.mem_insert_of_mem hyX⟩
-                      · exact ⟨X, Or.inr ⟨hX2, hXQ⟩, hyX⟩
-                bot_notMem := by
-                  simp only [Finset.mem_insert, Finset.mem_erase, bot_eq_empty]
-                  rintro (hemp | ⟨_, hbot⟩)
-                  · exact Finset.insert_ne_empty a x.2 hemp.symm
-                  · exact x.1.bot_notMem hbot }
-            else ⊥)
-          ?_ ?_ ?_ ?_
-        · intro P hP
-          simp only [Finset.mem_coe, S2, S, Finset.mem_filter, Finset.mem_univ, true_and] at hP
-          dsimp only
-          rw [dif_pos hP.2]
-          simp only [Finset.mem_coe, Finset.mem_sigma, T, Finset.mem_filter, Finset.mem_univ,
-            true_and]
-          have hBP : P.part a ∈ P.parts := P.part_mem.mpr ha
-          have hnotmem : (P.part a).erase a ∉ P.parts.erase (P.part a) := by
-            intro hmem
-            have hne := (Finset.mem_erase.mp hmem).1
-            have hmemP := (Finset.mem_erase.mp hmem).2
-            have hne_er : ((P.part a).erase a).Nonempty := by
-              by_contra hemp
-              rw [Finset.not_nonempty_iff_eq_empty] at hemp
-              have hBeq : P.part a = {a} := by
-                ext x; simp only [Finset.mem_singleton]
-                constructor
-                · intro hx; by_contra hxa
-                  have hm := Finset.mem_erase.mpr ⟨hxa, hx⟩
-                  rw [hemp] at hm; exact Finset.notMem_empty x hm
-                · rintro rfl; exact P.mem_part ha
-              exact hP.2 (hBeq ▸ hBP)
-            obtain ⟨y, hy⟩ := hne_er
-            have hdisj := P.supIndep.pairwiseDisjoint hmemP hBP hne
-            exact Finset.disjoint_left.mp hdisj hy (Finset.mem_of_mem_erase hy)
-          refine ⟨?_, Finset.mem_insert_self _ _⟩
-          rw [Finset.card_insert_of_notMem hnotmem, Finset.card_erase_of_mem hBP, hP.1]
-          omega
-        · rintro ⟨Q, B⟩ hx
-          simp only [Finset.mem_coe, Finset.mem_sigma, T, Finset.mem_filter, Finset.mem_univ,
-            true_and] at hx
-          dsimp only
-          rw [dif_pos hx.2]
-          simp only [Finset.mem_coe, S2, S, Finset.mem_filter, Finset.mem_univ, true_and]
-          have hnotmem : insert a B ∉ Q.parts.erase B := by
-            intro hmem
-            have hmemQ := (Finset.mem_erase.mp hmem).2
-            exact hat (Q.le hmemQ (Finset.mem_insert_self a B))
-          have hcard_eq : (insert (insert a B) (Q.parts.erase B)).card = k + 1 := by
-            rw [Finset.card_insert_of_notMem hnotmem, Finset.card_erase_of_mem hx.2, hx.1]
-            omega
-          refine ⟨hcard_eq, ?_⟩
-          simp only [Finset.mem_insert, Finset.mem_erase]
-          rintro (heq | ⟨_, hmemQ⟩)
-          · have hBne : B.Nonempty := Finset.nonempty_iff_ne_empty.mpr (Q.ne_bot hx.2)
-            obtain ⟨y, hy⟩ := hBne
-            have hy_mem : y ∈ ({a} : Finset ℕ) := by
-              rw [heq]; exact Finset.mem_insert_of_mem hy
-            rw [Finset.mem_singleton] at hy_mem
-            subst hy_mem
-            exact hat (Q.le hx.2 hy)
-          · exact hat (Q.le hmemQ (Finset.mem_singleton_self a))
-        · intro P hP
-          simp only [Finset.mem_coe, S2, S, Finset.mem_filter, Finset.mem_univ, true_and] at hP
-          dsimp only
-          rw [dif_pos hP.2]
-          dsimp only
-          have hmem_ins : (P.part a).erase a ∈ insert ((P.part a).erase a) (P.parts.erase (P.part a)) :=
-            Finset.mem_insert_self _ _
-          rw [dif_pos hmem_ins]
-          have hBP : P.part a ∈ P.parts := P.part_mem.mpr ha
-          have haB : a ∈ P.part a := P.mem_part ha
-          have hnotmem : (P.part a).erase a ∉ P.parts.erase (P.part a) := by
-            intro hmem
-            have hne := (Finset.mem_erase.mp hmem).1
-            have hmemP := (Finset.mem_erase.mp hmem).2
-            have hne_er : ((P.part a).erase a).Nonempty := by
-              by_contra hemp
-              rw [Finset.not_nonempty_iff_eq_empty] at hemp
-              have hBeq : P.part a = {a} := by
-                ext x; simp only [Finset.mem_singleton]
-                constructor
-                · intro hx; by_contra hxa
-                  have hm := Finset.mem_erase.mpr ⟨hxa, hx⟩
-                  rw [hemp] at hm; exact Finset.notMem_empty x hm
-                · rintro rfl; exact haB
-              exact hP.2 (hBeq ▸ hBP)
-            obtain ⟨y, hy⟩ := hne_er
-            have hdisj := P.supIndep.pairwiseDisjoint hmemP hBP hne
-            exact Finset.disjoint_left.mp hdisj hy (Finset.mem_of_mem_erase hy)
-          ext
-          dsimp only
-          rw [Finset.erase_insert hnotmem, Finset.insert_erase haB, Finset.insert_erase hBP]
-        · rintro ⟨Q, B⟩ hx
-          simp only [Finset.mem_coe, Finset.mem_sigma, T, Finset.mem_filter, Finset.mem_univ,
-            true_and] at hx
-          dsimp only
-          rw [dif_pos hx.2]
-          set P' : Finpartition s :=
-            { parts := insert (insert a B) (Q.parts.erase B)
-              supIndep := by
-                rw [Finset.supIndep_iff_pairwiseDisjoint]
-                intro X hX Y hY hneXY
-                dsimp only [Function.onFun, id_eq]
-                simp only [Finset.coe_insert, Set.mem_insert_iff, Finset.mem_coe,
-                  Finset.mem_erase] at hX hY
-                rcases hX with rfl | ⟨hXne, hXQ⟩ <;> rcases hY with rfl | ⟨hYne, hYQ⟩
-                · exact absurd rfl hneXY
-                · rw [Finset.disjoint_insert_left]
-                  exact ⟨fun haY => hat (Q.le hYQ haY),
-                    Q.supIndep.pairwiseDisjoint hx.2 hYQ hYne.symm⟩
-                · rw [Finset.disjoint_insert_right]
-                  exact ⟨fun haX => hat (Q.le hXQ haX),
-                    Q.supIndep.pairwiseDisjoint hXQ hx.2 hXne⟩
-                · exact Q.supIndep.pairwiseDisjoint hXQ hYQ hneXY
-              sup_parts := by
-                ext y
-                simp only [Finset.mem_sup, id_eq, Finset.mem_insert, Finset.mem_erase]
-                constructor
-                · rintro ⟨X, rfl | ⟨_, hXQ⟩, hyX⟩
-                  · rcases Finset.mem_insert.mp hyX with rfl | hy2
-                    · exact ha
-                    · exact Finset.mem_of_mem_erase (Q.le hx.2 hy2)
-                  · exact Finset.mem_of_mem_erase (Q.le hXQ hyX)
-                · intro hys
-                  by_cases hya : y = a
-                  · subst hya
-                    exact ⟨insert y B, Or.inl rfl, Finset.mem_insert_self _ _⟩
-                  · have hyt : y ∈ t := Finset.mem_erase.mpr ⟨hya, hys⟩
-                    obtain ⟨X, hXQ, hyX⟩ := Q.exists_mem hyt
-                    by_cases hX2 : X = B
-                    · exact ⟨insert a B, Or.inl rfl, Finset.mem_insert_of_mem (hX2 ▸ hyX)⟩
-                    · exact ⟨X, Or.inr ⟨hX2, hXQ⟩, hyX⟩
-              bot_notMem := by
-                simp only [Finset.mem_insert, Finset.mem_erase, bot_eq_empty]
-                rintro (hemp | ⟨_, hbot⟩)
-                · exact Finset.insert_ne_empty a B hemp.symm
-                · exact Q.bot_notMem hbot }
-          have hnot_sing : {a} ∉ P'.parts := by
-            simp only [P', Finset.mem_insert, Finset.mem_erase]
-            rintro (heq | ⟨_, hmemQ⟩)
-            · have hBne : B.Nonempty := Finset.nonempty_iff_ne_empty.mpr (Q.ne_bot hx.2)
-              obtain ⟨y, hy⟩ := hBne
-              have hy_mem : y ∈ ({a} : Finset ℕ) := by
-                rw [heq]; exact Finset.mem_insert_of_mem hy
-              rw [Finset.mem_singleton] at hy_mem
-              subst hy_mem
-              exact hat (Q.le hx.2 hy)
-            · exact hat (Q.le hmemQ (Finset.mem_singleton_self a))
-          have hpart_a : P'.part a = insert a B := by
-            exact P'.part_eq_of_mem (Finset.mem_insert_self _ _) (Finset.mem_insert_self _ _)
-          have ha_not_B : a ∉ B := fun h => hat (Q.le hx.2 h)
-          have herase_a : (insert a B).erase a = B := Finset.erase_insert ha_not_B
-          have hnotmem : insert a B ∉ Q.parts.erase B := by
-            intro hmem
-            exact hat (Q.le (Finset.mem_erase.mp hmem).2 (Finset.mem_insert_self a B))
-          rw [dif_pos hnot_sing]
-          refine Sigma.ext ?_ ?_
-          · apply Finpartition.ext
-            dsimp only
-            rw [hpart_a, herase_a]
-            simp only [P', Finset.erase_insert hnotmem, Finset.insert_erase hx.2]
-          · rw [heq_eq_eq]
-            dsimp only
-            rw [hpart_a, herase_a]
+    · rw [if_neg h, if_pos h, card_insert_of_notMem (fun h' => hn (mem_filter.1 h').1)]
+      rw [Nat.not_odd_iff_even] at h
+      obtain ⟨m, hm⟩ := h
       omega
 
-private lemma card_marked_partitions (s : Finset ℕ) (k : ℕ) :
-    (∑ P : Finpartition s, (P.parts.powersetCard k).card) = a049020 s.card k := by
-  have h1 : ∀ P : Finpartition s, (P.parts.powersetCard k).card = P.parts.card.choose k :=
-    fun P => Finset.card_powersetCard k P.parts
-  simp_rw [h1]
-  have hle : ∀ P : Finpartition s, P.parts.card ∈ Finset.range (s.card + 1) := fun P =>
-    Finset.mem_range.mpr (Nat.lt_succ_of_le P.card_parts_le_card)
-  rw [← Finset.sum_fiberwise_of_maps_to (g := fun P : Finpartition s => P.parts.card)
-    (fun P _ => hle P)]
+/-- Summing `S(m,i) C(i,k)` over a longer range gives `a049020 m k`. -/
+private lemma sum_eq_a049020 {m N : ℕ} (h : m ≤ N) (k : ℕ) :
+    ∑ i ∈ range (N + 1), Nat.stirlingSecond m i * i.choose k = a049020 m k := by
   unfold a049020
-  refine Finset.sum_congr rfl fun i _ => ?_
-  have hconst : ∑ P ∈ Finset.univ.filter (fun P : Finpartition s => P.parts.card = i),
-      P.parts.card.choose k =
-      ∑ _P ∈ Finset.univ.filter (fun P : Finpartition s => P.parts.card = i), i.choose k :=
-    Finset.sum_congr rfl fun P hP => by rw [(Finset.mem_filter.mp hP).2]
-  rw [hconst, Finset.sum_const, smul_eq_mul, card_finpartition_eq_stirlingSecond s.card s rfl i]
+  symm
+  apply sum_subset (range_subset_range.2 (by omega))
+  intro i hi hi'
+  rw [mem_range] at hi'
+  rw [Nat.stirlingSecond_eq_zero_of_lt (by omega), zero_mul]
 
-private lemma card_even_Icc (n : ℕ) :
-    ((Finset.Icc 1 n).filter (fun x => x % 2 = 0)).card = n / 2 := by
-  induction n with
-  | zero => simp
-  | succ m ih =>
-    have hsplit : Finset.Icc 1 (m + 1) = insert (m + 1) (Finset.Icc 1 m) := by
-      ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-    have hnot : m + 1 ∉ Finset.Icc 1 m := by simp [Finset.mem_Icc]
-    rw [hsplit, Finset.filter_insert]
-    split_ifs with h
-    · rw [Finset.card_insert_of_notMem (fun hm => hnot (Finset.mem_filter.mp hm).1), ih]; omega
-    · rw [ih]; omega
-
-private lemma card_odd_Icc (n : ℕ) :
-    ((Finset.Icc 1 n).filter (fun x => x % 2 = 1)).card = (n + 1) / 2 := by
-  induction n with
-  | zero => simp
-  | succ m ih =>
-    have hsplit : Finset.Icc 1 (m + 1) = insert (m + 1) (Finset.Icc 1 m) := by
-      ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-    have hnot : m + 1 ∉ Finset.Icc 1 m := by simp [Finset.mem_Icc]
-    rw [hsplit, Finset.filter_insert]
-    split_ifs with h
-    · rw [Finset.card_insert_of_notMem (fun hm => hnot (Finset.mem_filter.mp hm).1), ih]; omega
-    · rw [ih]; omega
-
-private lemma card_equiv_of_card_eq {α β : Type*} [Fintype α] [Fintype β]
-    [DecidableEq α] [DecidableEq β] {k : ℕ}
-    (ha : Fintype.card α = k) (hb : Fintype.card β = k) :
-    Fintype.card (α ≃ β) = Nat.factorial k := by
-  have ea : α ≃ Fin k := Fintype.equivFinOfCardEq ha
-  have eb : β ≃ Fin k := Fintype.equivFinOfCardEq hb
-  have e : (α ≃ β) ≃ Equiv.Perm (Fin k) := Equiv.equivCongr ea eb
-  rw [Fintype.card_congr e, Fintype.card_perm, Fintype.card_fin]
-
-private lemma restrict_finpartition {s t : Finset ℕ} (hts : t ⊆ s) (P : Finpartition s) :
-    ∃ Q : Finpartition t, Q.parts = (P.parts.image (· ∩ t)).erase ∅ := by
-  refine ⟨Finpartition.ofErase (P.parts.image (· ∩ t)) ?_ ?_, rfl⟩
-  · rw [Finset.supIndep_iff_pairwiseDisjoint]
-    intro X hX Y hY hne
-    simp only [Finset.coe_image, Set.mem_image, Finset.mem_coe] at hX hY
-    obtain ⟨A, hAP, rfl⟩ := hX
-    obtain ⟨B, hBP, rfl⟩ := hY
-    have hAB : A ≠ B := fun h => hne (by rw [h])
-    exact (P.supIndep.pairwiseDisjoint hAP hBP hAB).mono Finset.inter_subset_left
-      Finset.inter_subset_left
-  · ext x
-    simp only [Finset.mem_sup, Finset.mem_image, id_eq]
-    constructor
-    · rintro ⟨_, ⟨A, _, rfl⟩, hx⟩
-      exact (Finset.mem_inter.mp hx).2
-    · intro hxt
-      obtain ⟨A, hAP, hxA⟩ := P.exists_mem (hts hxt)
-      exact ⟨A ∩ t, ⟨A, hAP, rfl⟩, Finset.mem_inter.mpr ⟨hxA, hxt⟩⟩
-
-private lemma a124418_eq_factorial_mul_T (n k : ℕ) :
-    a124418 n k = Nat.factorial k * T n k := by
-  set I := Finset.Icc 1 n
-  set E := I.filter (fun x => x % 2 = 0)
-  set O := I.filter (fun x => x % 2 = 1)
-  have hEs : E ⊆ I := Finset.filter_subset _ _
-  have hOs : O ⊆ I := Finset.filter_subset _ _
-  have hdisjEO : Disjoint E O := by
-    rw [Finset.disjoint_left]
-    intro x hxE hxO
-    have h0 := (Finset.mem_filter.mp hxE).2
-    have h1 := (Finset.mem_filter.mp hxO).2
-    omega
-  have hunionEO : E ∪ O = I := by
-    ext x
-    simp only [E, O, Finset.mem_union, Finset.mem_filter]
-    constructor
-    · rintro (⟨hx, _⟩ | ⟨hx, _⟩) <;> exact hx
-    · intro hx
-      have hmod : x % 2 = 0 ∨ x % 2 = 1 := by omega
-      rcases hmod with h0 | h1
-      · exact Or.inl ⟨hx, h0⟩
-      · exact Or.inr ⟨hx, h1⟩
-  let Dom := { P : Finpartition I // (P.parts.filter isMixed).card = k }
-  let Cod := Σ (PE : Finpartition E) (ME : PE.parts.powersetCard k)
-      (PO : Finpartition O) (MO : PO.parts.powersetCard k), (↥ME.1 ≃ ↥MO.1)
-  have hDom : Fintype.card Dom = a124418 n k := by
-    unfold a124418
-    exact Fintype.card_subtype _
-  have hCod : Fintype.card Cod = Nat.factorial k * T n k := by
-    have hinner : ∀ (PE : Finpartition E) (ME : PE.parts.powersetCard k)
-        (PO : Finpartition O) (MO : PO.parts.powersetCard k),
-        Fintype.card (↥ME.1 ≃ ↥MO.1) = Nat.factorial k := by
-      intro PE ME PO MO
-      have hMEc : Fintype.card ↥ME.1 = k := by
-        rw [Fintype.card_coe]; exact (Finset.mem_powersetCard.mp ME.2).2
-      have hMOc : Fintype.card ↥MO.1 = k := by
-        rw [Fintype.card_coe]; exact (Finset.mem_powersetCard.mp MO.2).2
-      exact card_equiv_of_card_eq hMEc hMOc
-    have hstep1 : ∀ PE : Finpartition E,
-        Fintype.card (Σ (ME : PE.parts.powersetCard k) (PO : Finpartition O)
-          (MO : PO.parts.powersetCard k), ↥ME.1 ≃ ↥MO.1) =
-        (PE.parts.powersetCard k).card * (a049020 O.card k * Nat.factorial k) := by
-      intro PE
-      rw [Fintype.card_sigma]
-      have hstep2 : ∀ ME : PE.parts.powersetCard k,
-          Fintype.card (Σ (PO : Finpartition O) (MO : PO.parts.powersetCard k), ↥ME.1 ≃ ↥MO.1) =
-          a049020 O.card k * Nat.factorial k := by
-        intro ME
-        rw [Fintype.card_sigma]
-        have hstep3 : ∀ PO : Finpartition O,
-            Fintype.card (Σ (MO : PO.parts.powersetCard k), ↥ME.1 ≃ ↥MO.1) =
-            (PO.parts.powersetCard k).card * Nat.factorial k := by
-          intro PO
-          rw [Fintype.card_sigma]
-          simp_rw [hinner PE ME PO]
-          rw [Finset.sum_const, Finset.card_univ, Fintype.card_coe, smul_eq_mul]
-        simp_rw [hstep3]
-        rw [← Finset.sum_mul, card_marked_partitions O k]
-      simp_rw [hstep2]
-      rw [Finset.sum_const, Finset.card_univ, Fintype.card_coe, smul_eq_mul]
-    dsimp only [Cod]
-    rw [Fintype.card_sigma]
-    simp_rw [hstep1]
-    rw [← Finset.sum_mul, card_marked_partitions E k, card_even_Icc n, card_odd_Icc n]
-    unfold T
-    ring
-  rw [← hDom, ← hCod]
-  have hisMixed_iff : ∀ {B : Finset ℕ}, B ⊆ I →
-      (isMixed B ↔ (B ∩ E).Nonempty ∧ (B ∩ O).Nonempty) := by
-    intro B hBI
-    unfold isMixed
-    constructor
-    · rintro ⟨⟨x, hxB, hx0⟩, ⟨y, hyB, hy1⟩⟩
-      exact ⟨⟨x, Finset.mem_inter.mpr ⟨hxB, Finset.mem_filter.mpr ⟨hBI hxB, hx0⟩⟩⟩,
-        ⟨y, Finset.mem_inter.mpr ⟨hyB, Finset.mem_filter.mpr ⟨hBI hyB, hy1⟩⟩⟩⟩
-    · rintro ⟨⟨x, hx⟩, ⟨y, hy⟩⟩
-      rw [Finset.mem_inter] at hx hy
-      exact ⟨⟨x, hx.1, (Finset.mem_filter.mp hx.2).2⟩, ⟨y, hy.1, (Finset.mem_filter.mp hy.2).2⟩⟩
-  have hB_split : ∀ {B : Finset ℕ}, B ⊆ I → (B ∩ E) ∪ (B ∩ O) = B := by
-    intro B hBI
-    rw [← Finset.inter_union_distrib_left, hunionEO, Finset.inter_eq_left.mpr hBI]
-  -- Define forward and inverse maps between Dom and Cod
-  let toCod : Dom → Cod := fun ⟨P, hP⟩ =>
-    let PE : Finpartition E := Finpartition.ofErase (P.parts.image (· ∩ E))
-      (by
-        rw [Finset.supIndep_iff_pairwiseDisjoint]
-        intro X hX Y hY hne
-        simp only [Finset.coe_image, Set.mem_image, Finset.mem_coe] at hX hY
-        obtain ⟨A, hAP, rfl⟩ := hX
-        obtain ⟨B, hBP, rfl⟩ := hY
-        exact (P.supIndep.pairwiseDisjoint hAP hBP (fun h => hne (by rw [h]))).mono
-          Finset.inter_subset_left Finset.inter_subset_left)
-      (by
-        ext x; simp only [Finset.mem_sup, Finset.mem_image, id_eq]
-        constructor
-        · rintro ⟨_, ⟨A, _, rfl⟩, hx⟩; exact (Finset.mem_inter.mp hx).2
-        · intro hxE
-          obtain ⟨A, hAP, hxA⟩ := P.exists_mem (hEs hxE)
-          exact ⟨A ∩ E, ⟨A, hAP, rfl⟩, Finset.mem_inter.mpr ⟨hxA, hxE⟩⟩)
-    let PO : Finpartition O := Finpartition.ofErase (P.parts.image (· ∩ O))
-      (by
-        rw [Finset.supIndep_iff_pairwiseDisjoint]
-        intro X hX Y hY hne
-        simp only [Finset.coe_image, Set.mem_image, Finset.mem_coe] at hX hY
-        obtain ⟨A, hAP, rfl⟩ := hX
-        obtain ⟨B, hBP, rfl⟩ := hY
-        exact (P.supIndep.pairwiseDisjoint hAP hBP (fun h => hne (by rw [h]))).mono
-          Finset.inter_subset_left Finset.inter_subset_left)
-      (by
-        ext x; simp only [Finset.mem_sup, Finset.mem_image, id_eq]
-        constructor
-        · rintro ⟨_, ⟨A, _, rfl⟩, hx⟩; exact (Finset.mem_inter.mp hx).2
-        · intro hxO
-          obtain ⟨A, hAP, hxA⟩ := P.exists_mem (hOs hxO)
-          exact ⟨A ∩ O, ⟨A, hAP, rfl⟩, Finset.mem_inter.mpr ⟨hxA, hxO⟩⟩)
-    let Mix := P.parts.filter isMixed
-    let ME := Mix.image (· ∩ E)
-    let MO := Mix.image (· ∩ O)
-    have hinjE : Set.InjOn (· ∩ E) (Mix : Set (Finset ℕ)) := by
-      intro A hA B hB hEq
-      dsimp only at hEq
-      simp only [Mix, Finset.mem_coe, Finset.mem_filter] at hA hB
-      have hne : (A ∩ E).Nonempty := ((hisMixed_iff (P.le hA.1)).mp hA.2).1
-      obtain ⟨x, hx⟩ := hne
-      have hxA : x ∈ A := (Finset.mem_inter.mp hx).1
-      rw [hEq] at hx
-      have hxB : x ∈ B := (Finset.mem_inter.mp hx).1
-      by_contra hneAB
-      exact Finset.disjoint_left.mp (P.supIndep.pairwiseDisjoint hA.1 hB.1 hneAB) hxA hxB
-    have hinjO : Set.InjOn (· ∩ O) (Mix : Set (Finset ℕ)) := by
-      intro A hA B hB hEq
-      dsimp only at hEq
-      simp only [Mix, Finset.mem_coe, Finset.mem_filter] at hA hB
-      have hne : (A ∩ O).Nonempty := ((hisMixed_iff (P.le hA.1)).mp hA.2).2
-      obtain ⟨x, hx⟩ := hne
-      have hxA : x ∈ A := (Finset.mem_inter.mp hx).1
-      rw [hEq] at hx
-      have hxB : x ∈ B := (Finset.mem_inter.mp hx).1
-      by_contra hneAB
-      exact Finset.disjoint_left.mp (P.supIndep.pairwiseDisjoint hA.1 hB.1 hneAB) hxA hxB
-    have hME_mem : ME ∈ PE.parts.powersetCard k := by
-      rw [Finset.mem_powersetCard]
-      refine ⟨?_, ?_⟩
-      · intro X hX
-        obtain ⟨A, hA, rfl⟩ := Finset.mem_image.mp hX
-        have hAP := (Finset.mem_filter.mp hA).1
-        have hAmix := (Finset.mem_filter.mp hA).2
-        have hne : A ∩ E ≠ ∅ := Finset.nonempty_iff_ne_empty.mp ((hisMixed_iff (P.le hAP)).mp hAmix).1
-        exact Finset.mem_erase.mpr ⟨hne, Finset.mem_image_of_mem _ hAP⟩
-      · rw [Finset.card_image_of_injOn hinjE, hP]
-    have hMO_mem : MO ∈ PO.parts.powersetCard k := by
-      rw [Finset.mem_powersetCard]
-      refine ⟨?_, ?_⟩
-      · intro X hX
-        obtain ⟨A, hA, rfl⟩ := Finset.mem_image.mp hX
-        have hAP := (Finset.mem_filter.mp hA).1
-        have hAmix := (Finset.mem_filter.mp hA).2
-        have hne : A ∩ O ≠ ∅ := Finset.nonempty_iff_ne_empty.mp ((hisMixed_iff (P.le hAP)).mp hAmix).2
-        exact Finset.mem_erase.mpr ⟨hne, Finset.mem_image_of_mem _ hAP⟩
-      · rw [Finset.card_image_of_injOn hinjO, hP]
-    let e : ↥ME ≃ ↥MO :=
-      { toFun := fun a =>
-          let B := Classical.choose (Finset.mem_image.mp a.2)
-          have hB := Classical.choose_spec (Finset.mem_image.mp a.2)
-          ⟨B ∩ O, Finset.mem_image_of_mem _ hB.1⟩
-        invFun := fun b =>
-          let B := Classical.choose (Finset.mem_image.mp b.2)
-          have hB := Classical.choose_spec (Finset.mem_image.mp b.2)
-          ⟨B ∩ E, Finset.mem_image_of_mem _ hB.1⟩
-        left_inv := fun a => by
-          apply Subtype.ext
-          dsimp only
-          set B₁ := Classical.choose (Finset.mem_image.mp a.2)
-          have hB₁ := Classical.choose_spec (Finset.mem_image.mp a.2)
-          set B₂ := Classical.choose (Finset.mem_image.mp (Finset.mem_image_of_mem (· ∩ O) hB₁.1))
-          have hB₂ := Classical.choose_spec (Finset.mem_image.mp (Finset.mem_image_of_mem (· ∩ O) hB₁.1))
-          have hBeq : B₂ = B₁ := hinjO hB₂.1 hB₁.1 hB₂.2
-          rw [hBeq, hB₁.2]
-        right_inv := fun b => by
-          apply Subtype.ext
-          dsimp only
-          set B₁ := Classical.choose (Finset.mem_image.mp b.2)
-          have hB₁ := Classical.choose_spec (Finset.mem_image.mp b.2)
-          set B₂ := Classical.choose (Finset.mem_image.mp (Finset.mem_image_of_mem (· ∩ E) hB₁.1))
-          have hB₂ := Classical.choose_spec (Finset.mem_image.mp (Finset.mem_image_of_mem (· ∩ E) hB₁.1))
-          have hBeq : B₂ = B₁ := hinjE hB₂.1 hB₁.1 hB₂.2
-          rw [hBeq, hB₁.2] }
-    ⟨PE, ⟨ME, hME_mem⟩, PO, ⟨MO, hMO_mem⟩, e⟩
-  let ofCod : Cod → Dom := fun ⟨PE, ⟨ME, hME⟩, PO, ⟨MO, hMO⟩, e⟩ =>
-    have hME_sub : ME ⊆ PE.parts := (Finset.mem_powersetCard.mp hME).1
-    have hME_card : ME.card = k := (Finset.mem_powersetCard.mp hME).2
-    have hMO_sub : MO ⊆ PO.parts := (Finset.mem_powersetCard.mp hMO).1
-    let paired : Finset (Finset ℕ) := ME.attach.image (fun a => a.1 ∪ (e a).1)
-    let pts : Finset (Finset ℕ) := (PE.parts \ ME) ∪ (PO.parts \ MO) ∪ paired
-    have hsubE : ∀ A ∈ PE.parts, A ⊆ E := fun A hA => PE.le hA
-    have hsubO : ∀ B ∈ PO.parts, B ⊆ O := fun B hB => PO.le hB
-    have hdisj_AB : ∀ A ∈ PE.parts, ∀ B ∈ PO.parts, Disjoint A B :=
-      fun A hA B hB => hdisjEO.mono (hsubE A hA) (hsubO B hB)
-    have hP_indep : pts.SupIndep id := by
-      rw [Finset.supIndep_iff_pairwiseDisjoint]
-      intro X hX Y hY hneXY
-      dsimp only [Function.onFun, id_eq]
-      simp only [pts, paired, Finset.coe_union, Set.mem_union, Finset.mem_coe, Finset.mem_sdiff,
-        Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists] at hX hY
-      rcases hX with (⟨hXP, hXnot⟩ | ⟨hXP, hXnot⟩) | ⟨A₁, hA₁, rfl⟩ <;>
-        rcases hY with (⟨hYP, hYnot⟩ | ⟨hYP, hYnot⟩) | ⟨A₂, hA₂, rfl⟩
-      · exact PE.supIndep.pairwiseDisjoint hXP hYP hneXY
-      · exact hdisj_AB X hXP Y hYP
-      · exact Finset.disjoint_union_right.mpr
-          ⟨PE.supIndep.pairwiseDisjoint hXP (hME_sub hA₂) (fun h => hXnot (h ▸ hA₂)),
-           hdisj_AB X hXP (e ⟨A₂, hA₂⟩).1 (hMO_sub (e ⟨A₂, hA₂⟩).2)⟩
-      · exact (hdisj_AB Y hYP X hXP).symm
-      · exact PO.supIndep.pairwiseDisjoint hXP hYP hneXY
-      · exact Finset.disjoint_union_right.mpr
-          ⟨(hdisj_AB A₂ (hME_sub hA₂) X hXP).symm,
-           PO.supIndep.pairwiseDisjoint hXP (hMO_sub (e ⟨A₂, hA₂⟩).2)
-             (fun h => hXnot (h ▸ (e ⟨A₂, hA₂⟩).2))⟩
-      · exact Finset.disjoint_union_left.mpr
-          ⟨PE.supIndep.pairwiseDisjoint (hME_sub hA₁) hYP (fun h => hYnot (h ▸ hA₁)),
-           (hdisj_AB Y hYP (e ⟨A₁, hA₁⟩).1 (hMO_sub (e ⟨A₁, hA₁⟩).2)).symm⟩
-      · exact Finset.disjoint_union_left.mpr
-          ⟨hdisj_AB A₁ (hME_sub hA₁) Y hYP,
-           PO.supIndep.pairwiseDisjoint (hMO_sub (e ⟨A₁, hA₁⟩).2) hYP
-             (fun h => hYnot (h ▸ (e ⟨A₁, hA₁⟩).2))⟩
-      · have hneA : (⟨A₁, hA₁⟩ : ↥ME) ≠ ⟨A₂, hA₂⟩ := fun h => hneXY (by cases h; rfl)
-        have hneA' : A₁ ≠ A₂ := fun h => hneA (Subtype.ext h)
-        have hneB' : (e ⟨A₁, hA₁⟩).1 ≠ (e ⟨A₂, hA₂⟩).1 := fun h =>
-          hneA (e.injective (Subtype.ext h))
-        exact Finset.disjoint_union_left.mpr
-          ⟨Finset.disjoint_union_right.mpr
-            ⟨PE.supIndep.pairwiseDisjoint (hME_sub hA₁) (hME_sub hA₂) hneA',
-             hdisj_AB A₁ (hME_sub hA₁) (e ⟨A₂, hA₂⟩).1 (hMO_sub (e ⟨A₂, hA₂⟩).2)⟩,
-           Finset.disjoint_union_right.mpr
-            ⟨(hdisj_AB A₂ (hME_sub hA₂) (e ⟨A₁, hA₁⟩).1 (hMO_sub (e ⟨A₁, hA₁⟩).2)).symm,
-             PO.supIndep.pairwiseDisjoint (hMO_sub (e ⟨A₁, hA₁⟩).2) (hMO_sub (e ⟨A₂, hA₂⟩).2) hneB'⟩⟩
-    have hP_sup : pts.sup id = I := by
-      ext x
-      simp only [pts, paired, Finset.mem_sup, id_eq, Finset.mem_union, Finset.mem_sdiff,
-        Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
-      constructor
-      · rintro ⟨X, (⟨hXP, _⟩ | ⟨hXP, _⟩) | ⟨A, hA, rfl⟩, hxX⟩
-        · exact hEs (hsubE X hXP hxX)
-        · exact hOs (hsubO X hXP hxX)
-        · rcases Finset.mem_union.mp hxX with hxA | hxB
-          · exact hEs (hsubE A (hME_sub hA) hxA)
-          · exact hOs (hsubO (e ⟨A, hA⟩).1 (hMO_sub (e ⟨A, hA⟩).2) hxB)
-      · intro hxI
-        rw [← hunionEO, Finset.mem_union] at hxI
-        rcases hxI with hxE | hxO
-        · obtain ⟨A, hAP, hxA⟩ := PE.exists_mem hxE
-          by_cases hAM : A ∈ ME
-          · exact ⟨A ∪ (e ⟨A, hAM⟩).1, Or.inr ⟨A, hAM, rfl⟩, Finset.mem_union_left _ hxA⟩
-          · exact ⟨A, Or.inl (Or.inl ⟨hAP, hAM⟩), hxA⟩
-        · obtain ⟨B, hBP, hxB⟩ := PO.exists_mem hxO
-          by_cases hBM : B ∈ MO
-          · set a := e.symm ⟨B, hBM⟩
-            have hea : (e a).1 = B := by simp [a]
-            refine ⟨a.1 ∪ (e a).1, Or.inr ⟨a.1, a.2, rfl⟩, ?_⟩
-            rw [hea]
-            exact Finset.mem_union_right _ hxB
-          · exact ⟨B, Or.inl (Or.inr ⟨hBP, hBM⟩), hxB⟩
-    have hP_bot : (⊥ : Finset ℕ) ∉ pts := by
-      simp only [pts, paired, bot_eq_empty, Finset.mem_union, Finset.mem_sdiff,
-        Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
-      rintro ((⟨hP, _⟩ | ⟨hP, _⟩) | ⟨A, hA, hemp⟩)
-      · exact PE.bot_notMem hP
-      · exact PO.bot_notMem hP
-      · exact PE.ne_bot (hME_sub hA) (Finset.union_eq_empty.mp hemp).1
-    let P : Finpartition I := ⟨pts, hP_indep, hP_sup, hP_bot⟩
-    have hmixed : P.parts.filter isMixed = paired := by
-      ext X
-      simp only [P, pts, paired, Finset.mem_filter, Finset.mem_union, Finset.mem_sdiff,
-        Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
-      constructor
-      · rintro ⟨(⟨hXP, _⟩ | ⟨hXP, _⟩) | ⟨A, hA, rfl⟩, hmix⟩
-        · exfalso
-          obtain ⟨y, hyX, hy1⟩ := hmix.2
-          have hyE := hsubE X hXP hyX
-          have hy0 := (Finset.mem_filter.mp hyE).2
-          omega
-        · exfalso
-          obtain ⟨x, hxX, hx0⟩ := hmix.1
-          have hxO := hsubO X hXP hxX
-          have hx1 := (Finset.mem_filter.mp hxO).2
-          omega
-        · exact ⟨A, hA, rfl⟩
-      · rintro ⟨A, hA, rfl⟩
-        refine ⟨Or.inr ⟨A, hA, rfl⟩, ?_⟩
-        have hAne : A.Nonempty := Finset.nonempty_iff_ne_empty.mpr (PE.ne_bot (hME_sub hA))
-        have hBne : (e ⟨A, hA⟩).1.Nonempty :=
-          Finset.nonempty_iff_ne_empty.mpr (PO.ne_bot (hMO_sub (e ⟨A, hA⟩).2))
-        obtain ⟨x, hx⟩ := hAne
-        obtain ⟨y, hy⟩ := hBne
-        exact ⟨⟨x, Finset.mem_union_left _ hx, (Finset.mem_filter.mp (hsubE A (hME_sub hA) hx)).2⟩,
-          ⟨y, Finset.mem_union_right _ hy,
-            (Finset.mem_filter.mp (hsubO _ (hMO_sub (e ⟨A, hA⟩).2) hy)).2⟩⟩
-    have hpaired_card : paired.card = k := by
-      have hinj : Function.Injective (fun a : ↥ME => a.1 ∪ (e a).1) := by
-        intro a₁ a₂ heq
-        apply Subtype.ext
-        have h1 : (a₁.1 ∪ (e a₁).1) ∩ E = a₁.1 := by
-          rw [Finset.union_inter_distrib_right, Finset.inter_eq_left.mpr (hsubE a₁.1 (hME_sub a₁.2)),
-            Finset.disjoint_iff_inter_eq_empty.mp (hdisjEO.symm.mono_left (hsubO _ (hMO_sub (e a₁).2))),
-            Finset.union_empty]
-        have h2 : (a₂.1 ∪ (e a₂).1) ∩ E = a₂.1 := by
-          rw [Finset.union_inter_distrib_right, Finset.inter_eq_left.mpr (hsubE a₂.1 (hME_sub a₂.2)),
-            Finset.disjoint_iff_inter_eq_empty.mp (hdisjEO.symm.mono_left (hsubO _ (hMO_sub (e a₂).2))),
-            Finset.union_empty]
-        dsimp only at heq
-        rw [← h1, heq, h2]
-      rw [Finset.card_image_of_injective _ hinj, Finset.card_attach, hME_card]
-    ⟨P, by rw [hmixed, hpaired_card]⟩
-  refine Fintype.card_congr ⟨toCod, ofCod, ?_, ?_⟩
-  · rintro ⟨P, hP⟩
-    apply Subtype.ext
-    ext B
-    simp only [ofCod, toCod, Finpartition.ofErase_parts, Finset.mem_union, Finset.mem_sdiff,
-      Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists, Finset.mem_erase,
-      Finset.mem_filter]
-    constructor
-    · rintro ((⟨⟨hBne, ⟨A, hAP, rfl⟩⟩, hnotmix⟩ | ⟨⟨hBne, ⟨A, hAP, rfl⟩⟩, hnotmix⟩) |
-        ⟨X, ⟨A, ⟨hAP, hAmix⟩, rfl⟩, rfl⟩)
-      · have hAO : A ∩ O = ∅ := by
-          by_contra hne
-          have hmixA : isMixed A := (hisMixed_iff (P.le hAP)).mpr
-            ⟨Finset.nonempty_iff_ne_empty.mpr hBne, Finset.nonempty_iff_ne_empty.mpr hne⟩
-          exact hnotmix ⟨A, ⟨hAP, hmixA⟩, rfl⟩
-        have hAeq : A ∩ E = A := by
-          have := hB_split (P.le hAP)
-          rw [hAO, Finset.union_empty] at this
-          exact this
-        rw [hAeq]
-        exact hAP
-      · have hAE : A ∩ E = ∅ := by
-          by_contra hne
-          have hmixA : isMixed A := (hisMixed_iff (P.le hAP)).mpr
-            ⟨Finset.nonempty_iff_ne_empty.mpr hne, Finset.nonempty_iff_ne_empty.mpr hBne⟩
-          exact hnotmix ⟨A, ⟨hAP, hmixA⟩, rfl⟩
-        have hAeq : A ∩ O = A := by
-          have := hB_split (P.le hAP)
-          rw [hAE, Finset.empty_union] at this
-          exact this
-        rw [hAeq]
-        exact hAP
-      · simp only [Equiv.coe_fn_mk]
-        generalize_proofs hp
-        have hspec := Classical.choose_spec hp
-        have hB'P : Classical.choose hp ∈ P.parts := hspec.1.1
-        have hB'eq : Classical.choose hp = A := by
-          have hne : (A ∩ E).Nonempty := ((hisMixed_iff (P.le hAP)).mp hAmix).1
-          obtain ⟨x, hx⟩ := hne
-          have hxA : x ∈ A := (Finset.mem_inter.mp hx).1
-          have h2 : Classical.choose hp ∩ E = A ∩ E := hspec.2
-          rw [← h2] at hx
-          have hxB' : x ∈ Classical.choose hp := (Finset.mem_inter.mp hx).1
-          by_contra hneBA
-          exact Finset.disjoint_left.mp (P.supIndep.pairwiseDisjoint hB'P hAP hneBA) hxB' hxA
-        rw [hB'eq, hB_split (P.le hAP)]
-        exact hAP
-    · intro hBP
-      by_cases hmix : isMixed B
-      · refine Or.inr ⟨B ∩ E, ⟨B, ⟨hBP, hmix⟩, rfl⟩, ?_⟩
-        simp only [Equiv.coe_fn_mk]
-        generalize_proofs hp
-        have hspec := Classical.choose_spec hp
-        have hB'P : Classical.choose hp ∈ P.parts := hspec.1.1
-        have hB'eq : Classical.choose hp = B := by
-          have hne : (B ∩ E).Nonempty := ((hisMixed_iff (P.le hBP)).mp hmix).1
-          obtain ⟨x, hx⟩ := hne
-          have hxB : x ∈ B := (Finset.mem_inter.mp hx).1
-          have h2 : Classical.choose hp ∩ E = B ∩ E := hspec.2
-          rw [← h2] at hx
-          have hxB' : x ∈ Classical.choose hp := (Finset.mem_inter.mp hx).1
-          by_contra hneBB
-          exact Finset.disjoint_left.mp (P.supIndep.pairwiseDisjoint hB'P hBP hneBB) hxB' hxB
-        rw [hB'eq]
-        exact hB_split (P.le hBP)
-      · have hneB : B.Nonempty := Finset.nonempty_iff_ne_empty.mpr (P.ne_bot hBP)
-        have hnotboth := mt (hisMixed_iff (P.le hBP)).mpr hmix
-        by_cases hBE : (B ∩ E).Nonempty
-        · have hBO : B ∩ O = ∅ := by
-            by_contra hne
-            exact hnotboth ⟨hBE, Finset.nonempty_iff_ne_empty.mpr hne⟩
-          have hBeq : B ∩ E = B := by
-            have := hB_split (P.le hBP); rw [hBO, Finset.union_empty] at this; exact this
-          refine Or.inl (Or.inl ⟨⟨P.ne_bot hBP, ⟨B, hBP, hBeq⟩⟩, ?_⟩)
-          rintro ⟨A, ⟨hAP, hAmix⟩, hAE⟩
-          obtain ⟨x, hx⟩ := hBE
-          have hxB : x ∈ B := (Finset.mem_inter.mp hx).1
-          rw [← hAE] at hxB
-          have hxA : x ∈ A := (Finset.mem_inter.mp hxB).1
-          have hAB : A = B := by
-            by_contra hneAB
-            exact Finset.disjoint_left.mp (P.supIndep.pairwiseDisjoint hAP hBP hneAB) hxA
-              (Finset.mem_inter.mp hx).1
-          exact hmix (hAB ▸ hAmix)
-        · have hBE0 : B ∩ E = ∅ := Finset.not_nonempty_iff_eq_empty.mp hBE
-          have hBeq : B ∩ O = B := by
-            have := hB_split (P.le hBP); rw [hBE0, Finset.empty_union] at this; exact this
-          have hBO : (B ∩ O).Nonempty := hBeq.symm ▸ hneB
-          refine Or.inl (Or.inr ⟨⟨P.ne_bot hBP, ⟨B, hBP, hBeq⟩⟩, ?_⟩)
-          rintro ⟨A, ⟨hAP, hAmix⟩, hAO⟩
-          obtain ⟨x, hx⟩ := hBO
-          have hxB : x ∈ B := (Finset.mem_inter.mp hx).1
-          rw [← hAO] at hxB
-          have hxA : x ∈ A := (Finset.mem_inter.mp hxB).1
-          have hAB : A = B := by
-            by_contra hneAB
-            exact Finset.disjoint_left.mp (P.supIndep.pairwiseDisjoint hAP hBP hneAB) hxA
-              (Finset.mem_inter.mp hx).1
-          exact hmix (hAB ▸ hAmix)
-  · rintro ⟨PE, ⟨ME, hME⟩, PO, ⟨MO, hMO⟩, e⟩
-    have hME_sub : ME ⊆ PE.parts := (Finset.mem_powersetCard.mp hME).1
-    have hMO_sub : MO ⊆ PO.parts := (Finset.mem_powersetCard.mp hMO).1
-    have hsubE : ∀ A ∈ PE.parts, A ⊆ E := fun A hA => PE.le hA
-    have hsubO : ∀ B ∈ PO.parts, B ⊆ O := fun B hB => PO.le hB
-    set P := (ofCod ⟨PE, ⟨ME, hME⟩, PO, ⟨MO, hMO⟩, e⟩).1
-    set res := toCod (ofCod ⟨PE, ⟨ME, hME⟩, PO, ⟨MO, hMO⟩, e⟩)
-    have hP_parts : P.parts = (PE.parts \ ME) ∪ (PO.parts \ MO) ∪
-        ME.attach.image (fun a => a.1 ∪ (e a).1) := rfl
-    have hPE_eq : res.1 = PE := by
-      ext A
-      change A ∈ (P.parts.image (· ∩ E)).erase ∅ ↔ A ∈ PE.parts
-      simp only [hP_parts, Finset.mem_erase, Finset.mem_image, Finset.mem_union,
-        Finset.mem_sdiff, Finset.mem_attach, true_and, Subtype.exists]
-      constructor
-      · rintro ⟨hAne, X, (⟨hXP, _⟩ | ⟨hXP, _⟩) | ⟨Y, hYM, rfl⟩, rfl⟩
-        · rw [Finset.inter_eq_left.mpr (hsubE X hXP)]
-          exact hXP
-        · exfalso
-          exact hAne (Finset.disjoint_iff_inter_eq_empty.mp (hdisjEO.symm.mono_left (hsubO X hXP)))
-        · have heq : (Y ∪ (e ⟨Y, hYM⟩).1) ∩ E = Y := by
-            rw [Finset.union_inter_distrib_right,
-              Finset.inter_eq_left.mpr (hsubE Y (hME_sub hYM)),
-              Finset.disjoint_iff_inter_eq_empty.mp (hdisjEO.symm.mono_left (hsubO _ (hMO_sub (e ⟨Y, hYM⟩).2))),
-              Finset.union_empty]
-          rw [heq]
-          exact hME_sub hYM
-      · intro hAP
-        refine ⟨PE.ne_bot hAP, ?_⟩
-        by_cases hAM : A ∈ ME
-        · refine ⟨A ∪ (e ⟨A, hAM⟩).1, Or.inr ⟨A, hAM, rfl⟩, ?_⟩
-          rw [Finset.union_inter_distrib_right, Finset.inter_eq_left.mpr (hsubE A hAP),
-            Finset.disjoint_iff_inter_eq_empty.mp (hdisjEO.symm.mono_left (hsubO _ (hMO_sub (e ⟨A, hAM⟩).2))),
-            Finset.union_empty]
-        · exact ⟨A, Or.inl (Or.inl ⟨hAP, hAM⟩), Finset.inter_eq_left.mpr (hsubE A hAP)⟩
-    have hPO_eq : res.2.2.1 = PO := by
-      ext B
-      change B ∈ (P.parts.image (· ∩ O)).erase ∅ ↔ B ∈ PO.parts
-      simp only [hP_parts, Finset.mem_erase, Finset.mem_image, Finset.mem_union,
-        Finset.mem_sdiff, Finset.mem_attach, true_and, Subtype.exists]
-      constructor
-      · rintro ⟨hBne, X, (⟨hXP, _⟩ | ⟨hXP, _⟩) | ⟨Y, hYM, rfl⟩, rfl⟩
-        · exfalso
-          exact hBne (Finset.disjoint_iff_inter_eq_empty.mp (hdisjEO.mono_left (hsubE X hXP)))
-        · rw [Finset.inter_eq_left.mpr (hsubO X hXP)]
-          exact hXP
-        · have heq : (Y ∪ (e ⟨Y, hYM⟩).1) ∩ O = (e ⟨Y, hYM⟩).1 := by
-            rw [Finset.union_inter_distrib_right,
-              Finset.disjoint_iff_inter_eq_empty.mp (hdisjEO.mono_left (hsubE Y (hME_sub hYM))),
-              Finset.inter_eq_left.mpr (hsubO _ (hMO_sub (e ⟨Y, hYM⟩).2)),
-              Finset.empty_union]
-          rw [heq]
-          exact hMO_sub (e ⟨Y, hYM⟩).2
-      · intro hBP
-        refine ⟨PO.ne_bot hBP, ?_⟩
-        by_cases hBM : B ∈ MO
-        · set a := e.symm ⟨B, hBM⟩
-          have hea : (e a).1 = B := by simp [a]
-          refine ⟨a.1 ∪ (e a).1, Or.inr ⟨a.1, a.2, rfl⟩, ?_⟩
-          rw [Finset.union_inter_distrib_right,
-            Finset.disjoint_iff_inter_eq_empty.mp (hdisjEO.mono_left (hsubE a.1 (hME_sub a.2))),
-            hea, Finset.inter_eq_left.mpr (hsubO B hBP), Finset.empty_union]
-        · exact ⟨B, Or.inl (Or.inr ⟨hBP, hBM⟩), Finset.inter_eq_left.mpr (hsubO B hBP)⟩
-    have hP_mixed : P.parts.filter isMixed = ME.attach.image (fun a => a.1 ∪ (e a).1) := by
-      ext X
-      simp only [hP_parts, Finset.mem_filter, Finset.mem_union, Finset.mem_sdiff,
-        Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
-      constructor
-      · rintro ⟨(⟨hXP, _⟩ | ⟨hXP, _⟩) | ⟨A, hA, rfl⟩, hmix⟩
-        · exfalso
-          obtain ⟨y, hyX, hy1⟩ := hmix.2
-          have hy0 := (Finset.mem_filter.mp (hsubE X hXP hyX)).2; omega
-        · exfalso
-          obtain ⟨x, hxX, hx0⟩ := hmix.1
-          have hx1 := (Finset.mem_filter.mp (hsubO X hXP hxX)).2; omega
-        · exact ⟨A, hA, rfl⟩
-      · rintro ⟨A, hA, rfl⟩
-        refine ⟨Or.inr ⟨A, hA, rfl⟩, ?_⟩
-        obtain ⟨x, hx⟩ := Finset.nonempty_iff_ne_empty.mpr (PE.ne_bot (hME_sub hA))
-        obtain ⟨y, hy⟩ := Finset.nonempty_iff_ne_empty.mpr (PO.ne_bot (hMO_sub (e ⟨A, hA⟩).2))
-        exact ⟨⟨x, Finset.mem_union_left _ hx, (Finset.mem_filter.mp (hsubE A (hME_sub hA) hx)).2⟩,
-          ⟨y, Finset.mem_union_right _ hy,
-            (Finset.mem_filter.mp (hsubO _ (hMO_sub (e ⟨A, hA⟩).2) hy)).2⟩⟩
-    have hME_eq : res.2.1.1 = ME := by
-      change (P.parts.filter isMixed).image (· ∩ E) = ME
-      rw [hP_mixed]
-      ext A
-      simp only [Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
-      constructor
-      · rintro ⟨_, ⟨Y, hYM, rfl⟩, rfl⟩
-        have heq : (Y ∪ (e ⟨Y, hYM⟩).1) ∩ E = Y := by
-          rw [Finset.union_inter_distrib_right,
-            Finset.inter_eq_left.mpr (hsubE Y (hME_sub hYM)),
-            Finset.disjoint_iff_inter_eq_empty.mp (hdisjEO.symm.mono_left (hsubO _ (hMO_sub (e ⟨Y, hYM⟩).2))),
-            Finset.union_empty]
-        rw [heq]; exact hYM
-      · intro hAM
-        refine ⟨A ∪ (e ⟨A, hAM⟩).1, ⟨A, hAM, rfl⟩, ?_⟩
-        rw [Finset.union_inter_distrib_right,
-          Finset.inter_eq_left.mpr (hsubE A (hME_sub hAM)),
-          Finset.disjoint_iff_inter_eq_empty.mp (hdisjEO.symm.mono_left (hsubO _ (hMO_sub (e ⟨A, hAM⟩).2))),
-          Finset.union_empty]
-    have hMO_eq : res.2.2.2.1.1 = MO := by
-      change (P.parts.filter isMixed).image (· ∩ O) = MO
-      rw [hP_mixed]
-      ext B
-      simp only [Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
-      constructor
-      · rintro ⟨_, ⟨Y, hYM, rfl⟩, rfl⟩
-        have heq : (Y ∪ (e ⟨Y, hYM⟩).1) ∩ O = (e ⟨Y, hYM⟩).1 := by
-          rw [Finset.union_inter_distrib_right,
-            Finset.disjoint_iff_inter_eq_empty.mp (hdisjEO.mono_left (hsubE Y (hME_sub hYM))),
-            Finset.inter_eq_left.mpr (hsubO _ (hMO_sub (e ⟨Y, hYM⟩).2)),
-            Finset.empty_union]
-        rw [heq]; exact (e ⟨Y, hYM⟩).2
-      · intro hBM
-        set a := e.symm ⟨B, hBM⟩
-        have hea : (e a).1 = B := by simp [a]
-        refine ⟨a.1 ∪ (e a).1, ⟨a.1, a.2, rfl⟩, ?_⟩
-        rw [Finset.union_inter_distrib_right,
-          Finset.disjoint_iff_inter_eq_empty.mp (hdisjEO.mono_left (hsubE a.1 (hME_sub a.2))),
-          hea, Finset.inter_eq_left.mpr (hsubO B (hMO_sub hBM)), Finset.empty_union]
-    have hres_fun : ∀ (a : ↥res.2.1.1) (a' : ↥ME), a.1 = a'.1 →
-        (res.2.2.2.2 a).1 = (e a').1 := by
-      intro a a' haeq
-      change (Classical.choose (Finset.mem_image.mp a.2)) ∩ O = (e a').1
-      set X := Classical.choose (Finset.mem_image.mp a.2)
-      have hX := Classical.choose_spec (Finset.mem_image.mp a.2)
-      have hXmem : X ∈ ME.attach.image (fun y => y.1 ∪ (e y).1) := hP_mixed ▸ hX.1
-      rcases Finset.mem_image.mp hXmem with ⟨y, _, hyX⟩
-      have hXE : (y.1 ∪ (e y).1) ∩ E = y.1 := by
-        rw [Finset.union_inter_distrib_right,
-          Finset.inter_eq_left.mpr (hsubE y.1 (hME_sub y.2)),
-          Finset.disjoint_iff_inter_eq_empty.mp (hdisjEO.symm.mono_left (hsubO _ (hMO_sub (e y).2))),
-          Finset.union_empty]
-      have hXO : (y.1 ∪ (e y).1) ∩ O = (e y).1 := by
-        rw [Finset.union_inter_distrib_right,
-          Finset.disjoint_iff_inter_eq_empty.mp (hdisjEO.mono_left (hsubE y.1 (hME_sub y.2))),
-          Finset.inter_eq_left.mpr (hsubO _ (hMO_sub (e y).2)), Finset.empty_union]
-      have hya : y = a' := Subtype.ext (by rw [← hXE, hyX, hX.2, haeq])
-      change X ∩ O = (e a').1
-      rw [← hyX, hXO, hya]
-    rcases res with ⟨PE', ⟨ME', hME'⟩, PO', ⟨MO', hMO'⟩, e'⟩
-    dsimp only at hPE_eq hPO_eq hME_eq hMO_eq hres_fun
-    subst hPE_eq hPO_eq hME_eq hMO_eq
-    refine Sigma.ext rfl (heq_of_eq (Sigma.ext rfl (heq_of_eq (Sigma.ext rfl (heq_of_eq
-      (Sigma.ext rfl (heq_of_eq ?_)))))))
-    apply Equiv.ext
-    intro a
-    apply Subtype.ext
-    exact hres_fun a a rfl
-
-end OMA.S_oeis_a124526.Proof
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a124526.main := by
+/-- Hanna's conjecture: `a124418(n,k) = k! · a049020(⌊n/2⌋,k) · a049020(⌈n/2⌉,k)`. -/
+private theorem main_proof : ∀ n k : ℕ, k ≤ n / 2 → a124418 n k = Nat.factorial k * T n k := by
   intro n k _
-  exact OMA.S_oeis_a124526.Proof.a124418_eq_factorial_mul_T n k
+  have hmix : ∀ P : Finpartition (Icc 1 n), #(P.parts.filter isMixed) = nM Odd P := fun P => by
+    unfold nM
+    congr 1
+    exact filter_congr fun b _ => by
+      simp only [isMixed, Nat.odd_iff]
+      constructor <;> rintro ⟨⟨x, hx, h1⟩, ⟨y, hy, h2⟩⟩ <;> exact ⟨⟨y, hy, by omega⟩, ⟨x, hx, by omega⟩⟩
+  have hle : ∀ (P : Finpartition (Icc 1 n)) (p : Finset ℕ → Prop) [DecidablePred p],
+      #(P.parts.filter p) < n + 1 := fun P p _ => by
+    have h1 := card_filter_le P.parts p
+    have h2 := P.card_parts_le_card
+    simp only [Nat.card_Icc] at h2
+    omega
+  have hfib : a124418 n k = ∑ ij ∈ range (n + 1) ×ˢ range (n + 1),
+      cnt Odd (Icc 1 n) ij.1 ij.2 k := by
+    rw [a124418]
+    simp only [hmix]
+    rw [card_eq_sum_card_fiberwise (f := fun P => (nC Odd P, nN Odd P))
+      (t := range (n + 1) ×ˢ range (n + 1))]
+    · refine sum_congr rfl fun ij _ => ?_
+      rw [cnt, filter_filter]
+      congr 1
+      apply filter_congr
+      intro P _
+      simp only [Prod.ext_iff]
+      tauto
+    · intro P _
+      simp only [mem_coe, mem_product, mem_range]
+      exact ⟨hle P _, hle P _⟩
+  rw [hfib, sum_product]
+  obtain ⟨ho, he⟩ := card_odd n
+  simp only [cnt_eq Odd (Icc 1 n), ho, he, F]
+  rw [T, ← sum_eq_a049020 (by omega : n / 2 ≤ n) k,
+    ← sum_eq_a049020 (by omega : (n + 1) / 2 ≤ n) k, sum_mul_sum, mul_sum]
+  rw [sum_comm]
+  refine sum_congr rfl fun j _ => ?_
+  rw [mul_sum]
+  refine sum_congr rfl fun i _ => ?_
+  ring
+
+
+end OMA.A124526
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a124526.main := OMA.A124526.main_proof

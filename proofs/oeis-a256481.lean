@@ -65,10 +65,27 @@ theorem cover (d : ℕ) (hd : d ∈ [1, 3, 7, 9]) (i : ℕ) (hi : 1 ≤ i) :
       rw [show i - 360 + 360 = i by omega] at this
       rw [this, h0]
 
+theorem fin0 (d i : ℕ) (hp : Nat.Prime (app n0 d i)) :
+    ∀ q, q ∣ app n0 d i → 1 < q → q < app n0 d i → False := by
+  intro q hq h1 h2
+  rcases hp.eq_one_or_self_of_dvd q hq with h | h <;> omega
+
+theorem fin2 (d i : ℕ) (hp : Nat.Prime (app n0 d i)) (h2pow : 2 ∣ 10 ^ i) (hd2 : 2 ∣ d)
+    (hn0 : 0 < n0) (hb : 10 * n0 ≤ app n0 d i) : False := by
+  have fin : ∀ q, q ∣ app n0 d i → 1 < q → q < app n0 d i → False := fin0 d i hp
+  exact fin 2 (Dvd.dvd.add (Dvd.dvd.mul_left h2pow _) (Dvd.dvd.mul_right hd2 _))
+    (by norm_num) (by omega)
+
+theorem finC (d i : ℕ) (hd : d ∈ [1, 3, 7, 9]) (hi : 1 ≤ i) (hp : Nat.Prime (app n0 d i))
+    (hb : 10 * n0 ≤ app n0 d i) : False := by
+  obtain ⟨C, hC, h0⟩ := cover d hd i hi
+  obtain ⟨hC1, hC2⟩ := Cs_bounds C hC
+  exact fin0 d i hp C (Nat.dvd_of_mod_eq_zero h0) hC1 (by omega)
+
 /-- a(n0) = 0. -/
 theorem zero_term : ZeroTerm n0 := by
   intro d hd i hi hp
-  have hbig : 10 * n0 ≤ app n0 d i := by
+  have hb : 10 * n0 ≤ app n0 d i := by
     unfold app
     have h10 : 10 ≤ 10 ^ i := by
       calc 10 = 10 ^ 1 := by norm_num
@@ -78,37 +95,18 @@ theorem zero_term : ZeroTerm n0 := by
   have h2pow : 2 ∣ 10 ^ i := dvd_pow (by norm_num : 2 ∣ 10) (by omega)
   have h5pow : 5 ∣ 10 ^ i := dvd_pow (by norm_num : 5 ∣ 10) (by omega)
   have hn0 : 0 < n0 := by decide
-  -- a divisor q of app with 1 < q < app contradicts primality
-  have finish : ∀ q, q ∣ app n0 d i → 1 < q → q < app n0 d i → False := by
-    intro q hq h1 h2
-    rcases hp.eq_one_or_self_of_dvd q hq with h | h <;> omega
-  have hlarge : 10 < app n0 d i := by
-    have : 10 < 10 * n0 := by decide
-    omega
   interval_cases d
-  · exact finish 2 (Dvd.dvd.add (Dvd.dvd.mul_left h2pow _) (by simp)) (by norm_num) (by omega)
-  · obtain ⟨C, hC, h0⟩ := cover 1 (by simp) i hi
-    obtain ⟨hC1, hC2⟩ := Cs_bounds C hC
-    exact finish C (Nat.dvd_of_mod_eq_zero h0) hC1 (by omega)
-  · exact finish 2 (Dvd.dvd.add (Dvd.dvd.mul_left h2pow _) (Dvd.dvd.mul_right (by norm_num) _))
+  · exact fin0 _ i hp 2 (Dvd.dvd.add (Dvd.dvd.mul_left h2pow _) (by simp)) (by norm_num) (by omega)
+  · exact finC _ i (by simp) hi hp hb
+  · exact fin2 _ i hp h2pow (by norm_num) hn0 hb
+  · exact finC _ i (by simp) hi hp hb
+  · exact fin2 _ i hp h2pow (by norm_num) hn0 hb
+  · exact fin0 _ i hp 5 (Dvd.dvd.add (Dvd.dvd.mul_left h5pow _) (Dvd.dvd.mul_right (by norm_num) _))
       (by norm_num) (by omega)
-  · obtain ⟨C, hC, h0⟩ := cover 3 (by simp) i hi
-    obtain ⟨hC1, hC2⟩ := Cs_bounds C hC
-    exact finish C (Nat.dvd_of_mod_eq_zero h0) hC1 (by omega)
-  · exact finish 2 (Dvd.dvd.add (Dvd.dvd.mul_left h2pow _) (Dvd.dvd.mul_right (by norm_num) _))
-      (by norm_num) (by omega)
-  · exact finish 5 (Dvd.dvd.add (Dvd.dvd.mul_left h5pow _) (Dvd.dvd.mul_right (by norm_num) _))
-      (by norm_num) (by omega)
-  · exact finish 2 (Dvd.dvd.add (Dvd.dvd.mul_left h2pow _) (Dvd.dvd.mul_right (by norm_num) _))
-      (by norm_num) (by omega)
-  · obtain ⟨C, hC, h0⟩ := cover 7 (by simp) i hi
-    obtain ⟨hC1, hC2⟩ := Cs_bounds C hC
-    exact finish C (Nat.dvd_of_mod_eq_zero h0) hC1 (by omega)
-  · exact finish 2 (Dvd.dvd.add (Dvd.dvd.mul_left h2pow _) (Dvd.dvd.mul_right (by norm_num) _))
-      (by norm_num) (by omega)
-  · obtain ⟨C, hC, h0⟩ := cover 9 (by simp) i hi
-    obtain ⟨hC1, hC2⟩ := Cs_bounds C hC
-    exact finish C (Nat.dvd_of_mod_eq_zero h0) hC1 (by omega)
+  · exact fin2 _ i hp h2pow (by norm_num) hn0 hb
+  · exact finC _ i (by simp) hi hp hb
+  · exact fin2 _ i hp h2pow (by norm_num) hn0 hb
+  · exact finC _ i (by simp) hi hp hb
 
 /-- The conjecture "if a(n) = 0, then n is divisible by 3" is false. -/
 theorem disproof : ¬ ∀ n : ℕ, ZeroTerm n → 3 ∣ n := by

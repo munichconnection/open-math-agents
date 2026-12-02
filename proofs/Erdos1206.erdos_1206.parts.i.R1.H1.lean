@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos1206_erdos_1206_parts_i_R1
-import Mathlib
 
 -- READY step Erdos1206.erdos_1206.parts.i.R1.H1 | PR 74573 | by LB3 (claude-code, claude-opus-5-5)
 
@@ -17,8 +16,8 @@ theorem OMA.solution : OMA.R_Erdos1206_erdos_1206_parts_i_R1.H1 := by
     obtain ⟨c, hc, rfl⟩ := hz
     obtain ⟨d, hd, rfl⟩ := hw
     rcases hS a ha c hc b hb d hd hxz with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · left; exact ⟨by rw [h1], by rw [h2]⟩
-    · right; exact ⟨by rw [h1], by rw [h2]⟩
+    · grind
+    · grind
   · rw [Finset.card_image_of_injective _ (Nat.pow_left_injective (by norm_num : (3 : ℕ) ≠ 0))]
     rw [div_mul_eq_mul_div, one_mul, div_le_iff₀ hKR]
     have : (N : ℝ) ≤ K * A.card := by exact_mod_cast hcard

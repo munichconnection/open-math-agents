@@ -8,7 +8,7 @@ namespace Erdos142FiniteInterval
 open Asymptotics Erdos142 Filter
 open scoped Topology
 
-lemma apFree_iff {A : Set ℕ} {k : ℕ} (hk : 1 < k) :
+lemma zz8 {A : Set ℕ} {k : ℕ} (hk : 1 < k) :
     A.IsAPOfLengthFree k ↔ ¬ ∃ a d : ℕ, 0 < d ∧ ∀ i < k, a + i * d ∈ A := by
   have hk' : (1 : ℕ∞) < (k : ℕ∞) := by exact_mod_cast hk
   constructor
@@ -45,13 +45,13 @@ lemma apFree_iff {A : Set ℕ} {k : ℕ} (hk : 1 < k) :
       exact hk'.ne (by simpa using hcard)
     exact (hno ⟨a, d, hd, fun i hi => hsub (hmem i hi)⟩).elim
 
-lemma exists_maximizer {k : ℕ} (hk : 1 < k) (N : ℕ) :
+lemma zz4 {k : ℕ} (hk : 1 < k) (N : ℕ) :
     ∃ S : Finset ℕ, S ⊆ Finset.Icc 1 N ∧ (S : Set ℕ).IsAPOfLengthFree k ∧
       r k N = S.card := by
   let C : Set ℕ := {m | ∃ S : Finset ℕ, ∃ _ : S ⊆ Finset.Icc 1 N,
     ∃ _ : (S : Set ℕ).IsAPOfLengthFree k, S.card = m}
   have hz : 0 ∈ C := by
-    refine ⟨∅, Finset.empty_subset _, (apFree_iff hk).mpr ?_, rfl⟩
+    refine ⟨∅, Finset.empty_subset _, (zz8 hk).mpr ?_, rfl⟩
     rintro ⟨a, d, -, h⟩
     simpa using h 0 (by omega)
   have hb : BddAbove C := by
@@ -71,13 +71,13 @@ lemma card_le_r {k N : ℕ} {S : Finset ℕ} (hS : S ⊆ Finset.Icc 1 N)
 
 lemma r_mono {k : ℕ} (hk : 1 < k) : Monotone (r k) := by
   intro M N hMN
-  obtain ⟨S, hS, hf, hcard⟩ := exists_maximizer hk M
+  obtain ⟨S, hS, hf, hcard⟩ := zz4 hk M
   rw [hcard]
   exact card_le_r (hS.trans (Finset.Icc_subset_Icc_right hMN)) hf
 
 lemma r_add_le {k : ℕ} (hk : 1 < k) (M N : ℕ) :
     r k (M + N) ≤ r k M + r k N := by
-  obtain ⟨S, hS, hf, hcard⟩ := exists_maximizer hk (M + N)
+  obtain ⟨S, hS, hf, hcard⟩ := zz4 hk (M + N)
   let L := S.filter (· ≤ M)
   let R := S.filter (fun x => ¬ x ≤ M)
   let U := (Finset.Icc 1 N).filter (fun x => M + x ∈ S)
@@ -89,7 +89,7 @@ lemma r_add_le {k : ℕ} (hk : 1 < k) (M N : ℕ) :
     · exact fun T hT hAP => hf T (hT.trans (Finset.filter_subset _ _)) hAP
   have hU : U.card ≤ r k N := by
     apply card_le_r (Finset.filter_subset _ _)
-    rw [apFree_iff hk] at hf ⊢
+    rw [zz8 hk] at hf ⊢
     rintro ⟨a, d, hd, h⟩
     refine hf ⟨M + a, d, hd, fun i hi => ?_⟩
     change M + a + i * d ∈ S
@@ -116,7 +116,7 @@ lemma r_mul_le {k : ℕ} (hk : 1 < k) (N q : ℕ) : r k (q * N) ≤ q * r k N :=
   induction q with
   | zero =>
     simp only [zero_mul]
-    obtain ⟨S, hS, -, hcard⟩ := exists_maximizer hk 0
+    obtain ⟨S, hS, -, hcard⟩ := zz4 hk 0
     rw [hcard]
     simpa using Finset.card_le_card hS
   | succ q ih =>
@@ -135,7 +135,7 @@ open Erdos142 Finset Erdos142FiniteInterval
 def cyclicFree (p : ℕ) (B : Finset ℕ) : Prop :=
   ∀ a d : ℕ, (∀ i < 4, (a+i*d)%p ∈ B) → d%p=0
 
-def cyclicPairs (M : ℕ) (U : Finset ℕ) (h : ℕ) : Finset ℕ :=
+def zz6 (M : ℕ) (U : Finset ℕ) (h : ℕ) : Finset ℕ :=
   (range M).filter fun t => t∈U ∧ (t+h)%M∈U
 
 def sixStarts (A : Finset ℕ) (d s : ℕ) : Finset ℕ :=
@@ -145,7 +145,7 @@ def sixStarts (A : Finset ℕ) (d s : ℕ) : Finset ℕ :=
 def AnchorFamily (p : ℕ) : Prop :=
   ∀ ε : ℝ, 0 < ε → ∃ c : ℝ, 0 < c ∧ ∃ N₀ : ℕ, ∀ n : ℕ, N₀ ≤ n →
     ∃ (M : ℕ) (U : Finset ℕ), 0 < M ∧ 2*p*M ≤ n ∧ n ≤ 16*p*M ∧ cyclicFree M U ∧
-      ∀ h < M, c*M*((r 4 n : ℝ)/n)^(2+ε) ≤ (cyclicPairs M U h).card
+      ∀ h < M, c*M*((r 4 n : ℝ)/n)^(2+ε) ≤ (zz6 M U h).card
 
 /-- Representatives are used only in the two-floor embedding into the interval. -/
 def representatives {M : ℕ} (U : Finset (ZMod M)) : Finset ℕ :=
@@ -163,7 +163,7 @@ theorem free_representatives {M : ℕ} {U : Finset (ZMod M)}
 
 theorem pair_count_representatives {M : ℕ} [NeZero M] (U : Finset (ZMod M)) (h : ℕ) :
     (U.filter fun z => z+(h:ZMod M)∈U).card ≤
-      (cyclicPairs M (representatives U) h).card := by
+      (zz6 M (representatives U) h).card := by
   apply card_le_card_of_injOn (ZMod.val : ZMod M → ℕ)
   · intro z hz
     obtain ⟨hzU,hzplus⟩ := mem_filter.mp hz
@@ -254,7 +254,6 @@ open scoped Classical
 
 open Erdos142 Finset Erdos142FiniteInterval Erdos142PaletteAnchor Erdos142PopularTemplates
 
-
 /-- Read five binary digits as ternary digits. -/
 def label (i : Fin 29) : ℕ :=
   i.val%2 + 3*(i.val/2%2) + 9*(i.val/4%2) + 27*(i.val/8%2) + 81*(i.val/16%2)
@@ -302,7 +301,7 @@ theorem recover_label {Q a b c x y z : ℕ} (hx : 2*x< Q) (hy : 2*y< Q) (hz : 2*
 
 theorem packed_free {M : ℕ} {U : Finset ℕ} (hfree : cyclicFree M U) :
     ((packed M U : Finset ℕ):Set ℕ).IsAPOfLengthFree 4 := by
-  apply (apFree_iff (by decide : 1 < 4)).mpr
+  apply (zz8 (by decide : 1 < 4)).mpr
   rintro ⟨a,d,hd,hall⟩
   have reps (i : Fin 4) :
       ∃ (r : Fin 29) (t b : ℕ), t<2*M ∧ t%M∈U ∧ b∈lanes r.val ∧
@@ -357,10 +356,9 @@ theorem packed_free {M : ℕ} {U : Finset ℕ} (hfree : cyclicFree M U) :
   change t 3=t 0+3*e at endrow
   omega
 
-
 theorem packed_six {M : ℕ} {U : Finset ℕ} (hM : 0< M) (d : ℕ) (hd : d≤29*M) :
     ∃ s : ℕ, 0< s ∧ s≤4 ∧ ∃ h< M,
-      (cyclicPairs M U h).card ≤ (sixStarts (packed M U) d s).card := by
+      (zz6 M U h).card ≤ (sixStarts (packed M U) d s).card := by
   let r : Fin 29 := ⟨d%29,Nat.mod_lt _ (by decide)⟩
   let s := step r.val
   let q := d/29
@@ -375,7 +373,7 @@ theorem packed_six {M : ℕ} {U : Finset ℕ} (hM : 0< M) (d : ℕ) (hd : d≤29
   obtain ⟨hs,hs'⟩ := step_bounds r.val
   refine ⟨s,hs,hs',q%M,Nat.mod_lt _ hM,?_⟩
   calc
-    _ = ((cyclicPairs M U (q%M)).image f).card := (card_image_of_injective _ inj).symm
+    _ = ((zz6 M U (q%M)).image f).card := (card_image_of_injective _ inj).symm
     _ ≤ _ := card_le_card ?_
   intro x hx
   obtain ⟨t,ht,rfl⟩ := mem_image.mp hx
@@ -402,7 +400,7 @@ theorem packed_six {M : ℕ} {U : Finset ℕ} (hM : 0< M) (d : ℕ) (hd : d≤29
 def IntervalAnchors : Prop :=
   ∀ ε : ℝ, 0 < ε → ∃ c : ℝ, 0 < c ∧ ∃ N₀ : ℕ, ∀ n : ℕ, N₀ ≤ n →
     ∃ (M : ℕ) (U : Finset ℕ), 0 < M ∧ 30000*M ≤ n ∧ n ≤ 29000000*M ∧ cyclicFree M U ∧
-      ∀ h < M, c*M*((r 4 n : ℝ)/n)^(2+ε) ≤ (cyclicPairs M U h).card
+      ∀ h < M, c*M*((r 4 n : ℝ)/n)^(2+ε) ≤ (zz6 M U h).card
 
 /-- All finite geometry is unconditional. Only the popular-difference cyclic anchor remains. -/
 theorem official_h1_of_scale (anchors : IntervalAnchors) :
@@ -427,19 +425,19 @@ theorem official_h1_of_scale (anchors : IntervalAnchors) :
       _ ≤ (a/29000000)*n := mul_le_mul_of_nonneg_right (min_le_left _ _) (by positivity)
       _ ≤ (a/29000000)*(29000000*M) := mul_le_mul_of_nonneg_left hsR (by positivity)
       _ = _ := by field_simp
-    have hc' : c*n*w ≤ (cyclicPairs M U h).card :=
+    have hc' : c*n*w ≤ (zz6 M U h).card :=
       (mul_le_mul_of_nonneg_right hscaled hw).trans (counts h hlt)
-    have hreal : ((cyclicPairs M U h).card:ℝ) ≤ (sixStarts (packed M U) d s).card :=
+    have hreal : ((zz6 M U h).card:ℝ) ≤ (sixStarts (packed M U) d s).card :=
       by exact_mod_cast hcount
     change c*n*w ≤ 1+(sixStarts (packed M U) d s).card
     linarith
   · refine ⟨∅,empty_subset _,?_,?_⟩
-    · apply (apFree_iff (by decide : 1 < 4)).mpr
+    · apply (zz8 (by decide : 1 < 4)).mpr
       rintro ⟨a,d,hd,hall⟩
       simpa using hall 0 (by decide)
     · intro d _ _
       refine ⟨1,by decide,by decide,?_⟩
-      obtain ⟨S,hS,_,hs⟩ := exists_maximizer (by decide : 1 < 4) n
+      obtain ⟨S,hS,_,hs⟩ := zz4 (by decide : 1 < 4) n
       have rk : r 4 n ≤ n := by simpa only [← hs,Nat.card_Icc,Nat.add_sub_cancel_right] using card_le_card hS
       have hnr : 0 < (n:ℝ) := by exact_mod_cast hn
       have hw1 : w ≤ 1 := Real.rpow_le_one (by positivity)
@@ -519,7 +517,7 @@ theorem exp_penalty {x : ℝ} (hx : 0≤ x) (h₁ : x≤1) : Real.exp (-x)≤1-x
     _ ≤ 1/(1+x) := by rw [one_div]; exact inv_anti₀ (by linarith) (by linarith)
     _ ≤ _ := (div_le_iff₀ (by linarith)).mpr (by nlinarith [mul_nonneg hx (sub_nonneg.mpr h₁)])
 
-theorem block_laplace (e : J × K ↪ I) (Y : J → (K→Ω) → ℝ)
+theorem zzA (e : J × K ↪ I) (Y : J → (K→Ω) → ℝ)
     (hY : ∀ j v, Y j v∈Set.Icc (0:ℝ) 1) :
     (𝔼 u : I→Ω, Real.exp (-(∑ j, Y j (fun k => u (e (j,k)))))) ≤
       Real.exp (-(∑ j, 𝔼 v : K→Ω, Y j v)/2) := by
@@ -577,7 +575,7 @@ theorem simultaneous {D : Type*} [Fintype D] (J K : D → Type*)
     ∃ u : I→Ω, ∀ h, m h/4 ≤ ∑ j, Y h j (fun k => u (e h (j,k))) := by
   apply laplace_union _ m _ hbudget
   intro h
-  apply (block_laplace (e h) (Y h) (hY h)).trans
+  apply (zzA (e h) (Y h) (hY h)).trans
   exact Real.exp_le_exp.mpr (by linarith [hmean h])
 
 end Erdos142FiberSampling
@@ -601,7 +599,7 @@ noncomputable def assembly (T : Finset G) (A : G→Finset F) : Finset (G×F) :=
 noncomputable def starts {V : Type*} [Add V] (A B : Finset V) (h : V) : Finset V :=
   A.filter fun x => x+h∈B
 
-theorem starts_mem {V : Type*} [Add V] (A B : Finset V) (x h : V) :
+theorem zz2 {V : Type*} [Add V] (A B : Finset V) (x h : V) :
     x∈starts A B h ↔ x∈A ∧ x+h∈B := by simp [starts]
 
 theorem starts_card_le {V : Type*} [Add V] (A B : Finset V) (h : V) :
@@ -620,19 +618,8 @@ theorem affine_free {k : ℕ} (hk : 0< k) {S : Finset F} (hf : free k S) (ab : F
     exact (mul_eq_zero.mp hm).resolve_left h
 
 omit [CommRing G] [Field F] in
-theorem assembly_mem (T : Finset G) (A : G→Finset F) (w : G×F) :
+theorem zz7 (T : Finset G) (A : G→Finset F) (w : G×F) :
     w∈assembly T A ↔ w.1∈T ∧ w.2∈A w.1 := by simp [assembly]
-
-theorem assembly_free {k : ℕ} (hk : 3≤ k) {T : Finset G} (hT : free 3 T)
-    (A : G→Finset F) (hA : ∀ x, free k (A x)) : free k (assembly T A) := by
-  intro a d hall
-  have h₁ : d.1=0 := hT a.1 d.1 (fun i hi =>
-    ((assembly_mem ..).mp (hall i (by omega))).1)
-  have h₂ : d.2=0 := hA a.1 a.2 d.2 (fun i hi => by
-    have h := ((assembly_mem ..).mp (hall i hi)).2
-    change a.2+(i:F)*d.2∈A (a.1+(i:G)*d.1) at h
-    simpa only [h₁,mul_zero,add_zero] using h)
-  exact Prod.ext h₁ h₂
 
 theorem assembly_count (T : Finset G) (A : G→Finset F) (e : G) (v : F) :
     (∑ x∈starts T T e, (starts (A x) (A (x+e)) v).card) ≤
@@ -641,9 +628,9 @@ theorem assembly_count (T : Finset G) (A : G→Finset F) (e : G) (v : F) :
   apply card_le_card_of_injOn (fun z : (x:G) × F => (z.1,z.2))
   · rintro ⟨x,y⟩ hz
     obtain ⟨hb,hf⟩ := mem_sigma.mp hz
-    obtain ⟨h₁,h₂⟩ := (starts_mem ..).mp hb
-    obtain ⟨h₃,h₄⟩ := (starts_mem ..).mp hf
-    exact (starts_mem ..).mpr ⟨(assembly_mem ..).mpr ⟨h₁,h₃⟩,(assembly_mem ..).mpr ⟨h₂,h₄⟩⟩
+    obtain ⟨h₁,h₂⟩ := (zz2 ..).mp hb
+    obtain ⟨h₃,h₄⟩ := (zz2 ..).mp hf
+    exact (zz2 ..).mpr ⟨(zz7 ..).mpr ⟨h₁,h₃⟩,(zz7 ..).mpr ⟨h₂,h₄⟩⟩
   · rintro ⟨x,y⟩ _ ⟨z,w⟩ _ eq
     obtain ⟨rfl,rfl⟩ := Prod.mk.inj eq
     rfl
@@ -675,8 +662,8 @@ theorem pull_count {m p : ℕ} (hc : m.Coprime p) (U : Finset (ZMod m × ZMod p)
   let φ := ZMod.chineseRemainder hc
   apply card_le_card_of_injOn φ.symm
   · intro x hx
-    obtain ⟨h₁,h₂⟩ := (starts_mem ..).mp hx
-    refine (starts_mem ..).mpr ⟨(pull_mem hc U _).mpr ?_,(pull_mem hc U _).mpr ?_⟩
+    obtain ⟨h₁,h₂⟩ := (zz2 ..).mp hx
+    refine (zz2 ..).mpr ⟨(pull_mem hc U _).mpr ?_,(pull_mem hc U _).mpr ?_⟩
     · exact (φ.apply_symm_apply x).symm ▸ h₁
     · simpa only [map_add,φ,RingEquiv.apply_symm_apply] using h₂
   · exact φ.symm.injective.injOn
@@ -694,85 +681,6 @@ variable [DecidableEq G]
 def oneCoord (T : Finset G) : ↥T × Unit ↪ G where
   toFun z := z.1.val
   inj' := by rintro ⟨x,⟨⟩⟩ ⟨y,⟨⟩⟩ he; exact Prod.ext (Subtype.ext he) rfl
-
-omit [Fintype G] [DecidableEq G] in
-theorem no_adjacent {T : Finset G} (hT : free 3 T) {x h : G} (hne : h≠0)
-    (hx : x∈T) (hy : x+h∈T) (hz : x+h+h∈T) : False := by
-  apply hne
-  apply hT x h
-  intro i hi
-  interval_cases i <;> simp_all [two_mul,add_assoc]
-
-noncomputable def twoCoord (T : Finset G) {h : G} (hT : free 3 T) (hne : h≠0) :
-    ↥(starts T T h) × Bool ↪ G where
-  toFun z := if z.2 then z.1.val+h else z.1.val
-  inj' := by
-    rintro ⟨⟨x,hx⟩,b⟩ ⟨⟨y,hy⟩,c⟩ eq
-    obtain ⟨hx₁,hx₂⟩ := (starts_mem ..).mp hx
-    obtain ⟨hy₁,hy₂⟩ := (starts_mem ..).mp hy
-    cases b <;> cases c
-    · exact Prod.ext (Subtype.ext eq) rfl
-    · change x=y+h at eq
-      exact (no_adjacent hT hne hy₁ hy₂ (eq ▸ hx₂)).elim
-    · change x+h=y at eq
-      exact (no_adjacent hT hne hx₁ hx₂ (eq.symm ▸ hy₂)).elim
-    · exact Prod.ext (Subtype.ext (add_right_cancel eq)) rfl
-
-/-- Finite inputs consist of capped single-fiber and cross-fiber statistics and their means.
-The same assignment serves every shift of the product, including the zero shift. -/
-theorem simultaneous_fibers (T : Finset G) (hT : free 3 T) (A : Ω→Finset F)
-    (s m : ℝ) (hs : 0< s)
-    (hcard : ∀ a, ((A a).card : ℝ)≤ s)
-    (same : ∀ v : F, m ≤ (T.card:ℝ) *
-      (𝔼 a : Ω, ((starts (A a) (A a) v).card:ℝ)/s))
-    (cross : ∀ e : G, e≠0 → ∀ v : F, m ≤ ((starts T T e).card:ℝ) *
-      (𝔼 a : Ω×Ω, ((starts (A a.1) (A a.2) v).card:ℝ)/s))
-    (budget : (Fintype.card (G×F):ℝ)*Real.exp (-m/4)<1) :
-    ∃ u : G→Ω, ∀ e : G, ∀ v : F,
-      m*s/4 ≤ ((starts (assembly T (A ∘ u)) (assembly T (A ∘ u)) (e,v)).card:ℝ) := by
-  let Y (p q : Ω) (v : F) := ((starts (A p) (A q) v).card:ℝ)/s
-  have hY (a b : Ω) (v : F) : Y a b v∈Set.Icc (0:ℝ) 1 := by
-    have hle : (starts (A a) (A b) v).card ≤ (A a).card := starts_card_le _ _ _
-    exact ⟨div_nonneg (by positivity) hs.le,(div_le_one hs).mpr ((Nat.cast_le.mpr hle).trans (hcard a))⟩
-  let Z (u : G→Ω) (d : G×F) := ∑ x∈starts T T d.1,Y (u x) (u (x+d.1)) d.2
-  have hLap (d : G×F) : (𝔼 u : G→Ω, Real.exp (-Z u d)) ≤ Real.exp (-m/2) := by
-    rcases d with ⟨e,v⟩
-    by_cases he : e=0
-    · subst e
-      let f (_i : ↥T) (a : Unit→Ω) := Y (a ()) (a ()) v
-      have E (i : ↥T) : (𝔼 a : Unit→Ω, f i a)=(𝔼 a : Ω,Y a a v) :=
-        Fintype.expect_equiv (Equiv.funUnique Unit Ω) _ _ (fun _ => rfl)
-      have hzero : starts T T 0=T := by ext x; simp [starts]
-      have Hz (u : G→Ω) : Z u (0,v)=∑ j : ↥T, f j (fun k => u (oneCoord T (j,k))) := by
-        change (∑ x∈starts T T 0,Y (u x) (u (x+0)) v)=∑ j : ↥T,Y (u j.val) (u j.val) v
-        rw [hzero]
-        simpa only [add_zero] using (T.sum_coe_sort (fun x => Y (u x) (u x) v)).symm
-      have hmean : m≤∑ j : ↥T, 𝔼 a : Unit→Ω, f j a := by
-        simpa only [E,sum_const,card_univ,Fintype.card_coe,nsmul_eq_mul] using (same v)
-      simp only [Hz]
-      apply (block_laplace (oneCoord T) f (fun j a => hY (a ()) (a ()) v)).trans
-      exact Real.exp_le_exp.mpr (by linarith)
-    · let R := starts T T e
-      let f (_i : ↥R) (a : Bool→Ω) := Y (a false) (a true) v
-      have E (i : ↥R) : (𝔼 a : Bool→Ω, f i a)=(𝔼 a : Ω×Ω,Y a.1 a.2 v) :=
-        Fintype.expect_equiv (Equiv.boolArrowEquivProd Ω) _ _ (fun _ => rfl)
-      have Hz (u : G→Ω) : Z u (e,v)=∑ j : ↥R, f j (fun k => u (twoCoord T hT he (j,k))) := by
-        change (∑ x∈R,Y (u x) (u (x+e)) v)=∑ j : ↥R,Y (u j.val) (u (j.val+e)) v
-        exact (R.sum_coe_sort (fun x => Y (u x) (u (x+e)) v)).symm
-      have hmean : m≤∑ j : ↥R, 𝔼 a : Bool→Ω, f j a := by
-        simpa only [E,sum_const,card_univ,Fintype.card_coe,nsmul_eq_mul] using (cross e he v)
-      simp only [Hz]
-      apply (block_laplace (twoCoord T hT he) f (fun j a => hY (a false) (a true) v)).trans
-      exact Real.exp_le_exp.mpr (by linarith)
-  obtain ⟨u,hu⟩ := laplace_union Z (fun _ => m) hLap (by simpa using budget)
-  refine ⟨u,fun e v => ?_⟩
-  have hn := (le_div_iff₀ hs).mp (by
-    simpa only [Z,Y,div_eq_mul_inv,←Finset.sum_mul] using hu (e,v) :
-      m/4≤(∑ x∈starts T T e, ((starts (A (u x)) (A (u (x+e))) v).card:ℝ))/s)
-  have hh := assembly_count T (A ∘ u) e v
-  have hr : (∑ x∈starts T T e, ((starts (A (u x)) (A (u (x+e))) v).card:ℝ))≤
-      ((starts (assembly T (A ∘ u)) (assembly T (A ∘ u)) (e,v)).card:ℝ) := by exact_mod_cast hh
-  exact (by linarith : m*s/4≤∑ x∈starts T T e, ((starts (A (u x)) (A (u (x+e))) v).card:ℝ)).trans hr
 
 end Erdos142FiberPopulation
 
@@ -801,14 +709,14 @@ theorem no_three_pairs {T : Finset G} (hf : free 4 T) {x h : G} (hne : h≠0)
   apply hf (x-h-h) h
   intro i hi
   interval_cases i
-  · simpa only [Nat.cast_zero,zero_mul,add_zero] using ((starts_mem ..).mp h₀).1
-  · convert ((starts_mem ..).mp h₁).1 using 1
+  · simpa only [Nat.cast_zero,zero_mul,add_zero] using ((zz2 ..).mp h₀).1
+  · convert ((zz2 ..).mp h₁).1 using 1
     push_cast
     ring
-  · convert ((starts_mem ..).mp h₂).1 using 1
+  · convert ((zz2 ..).mp h₂).1 using 1
     push_cast
     ring
-  · convert ((starts_mem ..).mp h₂).2 using 1
+  · convert ((zz2 ..).mp h₂).2 using 1
     push_cast
     ring
 
@@ -878,7 +786,7 @@ theorem simultaneous_four_fibers (T : Finset G) (hT : free 4 T) (A : Ω→Finset
       have hmean : m≤∑ j : ↥T, 𝔼 a : Unit→Ω, f j a := by
         simpa only [E,sum_const,card_univ,Fintype.card_coe,nsmul_eq_mul] using (same v)
       simp only [Hz]
-      apply (block_laplace (oneCoord T) f (fun j a => hY (a ()) (a ()) v)).trans
+      apply (zzA (oneCoord T) f (fun j a => hY (a ()) (a ()) v)).trans
       exact Real.exp_le_exp.mpr (by linarith)
     · let R := pick T e
       let f (_i : ↥R) (a : Bool→Ω) := Y (a false) (a true) v
@@ -896,7 +804,7 @@ theorem simultaneous_four_fibers (T : Finset G) (hT : free 4 T) (A : Ω→Finset
       calc
         _ ≤ 𝔼 u : G→Ω, Real.exp (-(∑ j : ↥R, f j (fun k => u (pairCoord T e (j,k))))) :=
           expect_le_expect (fun u _ => Real.exp_le_exp.mpr (neg_le_neg (Hz u)))
-        _ ≤ _ := (block_laplace (pairCoord T e) f (fun _ a => hY (a false) (a true) v)).trans
+        _ ≤ _ := (zzA (pairCoord T e) f (fun _ a => hY (a false) (a true) v)).trans
           (Real.exp_le_exp.mpr (by linarith))
   obtain ⟨u,hu⟩ := laplace_union Z (fun _ => m) hLap (by simpa using budget)
   refine ⟨u,fun e v => ?_⟩
@@ -912,9 +820,9 @@ omit [DecidableEq G] in
 theorem assembly_free_same {k : ℕ} {T : Finset G} (hT : free k T)
     (A : G→Finset F) (hA : ∀ x, free k (A x)) : free k (assembly T A) := by
   intro a d hall
-  have h₁ : d.1=0 := hT a.1 d.1 (fun i hi => ((assembly_mem ..).mp (hall i hi)).1)
+  have h₁ : d.1=0 := hT a.1 d.1 (fun i hi => ((zz7 ..).mp (hall i hi)).1)
   have h₂ : d.2=0 := hA a.1 a.2 d.2 (fun i hi => by
-    have h := ((assembly_mem ..).mp (hall i hi)).2
+    have h := ((zz7 ..).mp (hall i hi)).2
     change a.2+(i:F)*d.2∈A (a.1+(i:G)*d.1) at h
     simpa only [h₁,mul_zero,add_zero] using h)
   exact Prod.ext h₁ h₂
@@ -994,7 +902,7 @@ noncomputable def indicator (S : Finset F) (x : F) : ℝ := by
   exact if x∈S then 1 else 0
 
 omit [Field F] in
-theorem sum_indicator (S : Finset F) : ∑ x : F, indicator S x = (S.card : ℝ) := by
+theorem zz5 (S : Finset F) : ∑ x : F, indicator S x = (S.card : ℝ) := by
   classical
   simp [indicator]
 
@@ -1015,8 +923,8 @@ theorem sum_active (S : Finset F) (x : F) :
   have split (u : F × F) : active S u x =
       indicator S (ev u x) - (if u.1=0 then indicator S u.2 else 0) := by
     by_cases h : u.1=0 <;> simp [active,h,ev]
-  simp only [split,sum_sub_distrib,sum_one,sum_indicator]
-  simp [Fintype.sum_prod_type,sub_mul,sum_indicator]
+  simp only [split,sum_sub_distrib,sum_one,zz5]
+  simp [Fintype.sum_prod_type,sub_mul,zz5]
 
 theorem sum_active_two (S : Finset F) {x y : F} (hne : x≠y) :
     ∑ u : F × F, active S u x * active S u y = (S.card : ℝ)^2 - S.card := by
@@ -1027,8 +935,8 @@ theorem sum_active_two (S : Finset F) {x y : F} (hne : x≠y) :
     by_cases h : u.1=0
     · simp [active,h,ev,← sq,indicator_sq]
     · simp [active,h]
-  simp only [split,sum_sub_distrib,sum_two hne,sum_indicator]
-  simp [Fintype.sum_prod_type,sum_indicator,pow_two]
+  simp only [split,sum_sub_distrib,sum_two hne,zz5]
+  simp [Fintype.sum_prod_type,zz5,pow_two]
 
 theorem sum_self_shift (S : Finset F) {v : F} (hv : v≠0) :
     ∑ u : F × F, ∑ x : F, active S u x * active S u (x+v) =
@@ -1073,7 +981,7 @@ theorem indicator_dot (A B : Finset F) (v : F) :
     _ = ∑ x : F, (if x∈starts A B v then (1:ℝ) else 0) := by
       apply sum_congr rfl
       intro x _
-      by_cases hx : x∈A <;> by_cases hy : x+v∈B <;> simp [starts_mem,hx,hy]
+      by_cases hx : x∈A <;> by_cases hy : x+v∈B <;> simp [zz2,hx,hy]
     _ = _ := by simp
 
 theorem self_rate (S : Finset F) (hs : 2≤ S.card) (v : F)
@@ -1200,29 +1108,29 @@ namespace Erdos142DigitPower
 open Finset Erdos142FiberCRT
 open scoped Classical
 
-def upperDigits (b : ℕ) (D : Finset ℕ) : ℕ → Finset ℕ
+def zz1 (b : ℕ) (D : Finset ℕ) : ℕ → Finset ℕ
   | 0 => {0}
-  | t+1 => (range (b*b^t)).filter fun x => x%b∈D ∧ x/b∈upperDigits b D t
+  | t+1 => (range (b*b^t)).filter fun x => x%b∈D ∧ x/b∈zz1 b D t
 
 def startsNat (M : ℕ) (A : Finset ℕ) (h : ℕ) : Finset ℕ :=
   A.filter fun x => (x+h)%M∈A
 
-theorem bounded {b t x : ℕ} {D : Finset ℕ} (hx : x∈upperDigits b D t) : x< b^t := by
+theorem bounded {b t x : ℕ} {D : Finset ℕ} (hx : x∈zz1 b D t) : x< b^t := by
   cases t with
-  | zero => simpa [upperDigits] using hx
+  | zero => simpa [zz1] using hx
   | succ t => simpa only [pow_succ'] using mem_range.mp (mem_filter.mp hx).1
 
 theorem succ_mem (b t x : ℕ) (D : Finset ℕ) :
-    x∈upperDigits b D (t+1) ↔ x< b*b^t ∧ x%b∈D ∧ x/b∈upperDigits b D t := by simp [upperDigits]
+    x∈zz1 b D (t+1) ↔ x< b*b^t ∧ x%b∈D ∧ x/b∈zz1 b D t := by simp [zz1]
 
 theorem mod_succ_mem {b : ℕ} (hb : 0< b) (t x : ℕ) (D : Finset ℕ) :
-    x%(b*b^t)∈upperDigits b D (t+1) ↔ x%b∈D ∧ (x/b)%(b^t)∈upperDigits b D t := by
+    x%(b*b^t)∈zz1 b D (t+1) ↔ x%b∈D ∧ (x/b)%(b^t)∈zz1 b D t := by
   rw [succ_mem,Nat.mod_mod_of_dvd _ (Nat.dvd_mul_right _ _),Nat.mod_mul_right_div_self]
   simp [Nat.mod_lt _ (Nat.mul_pos hb (pow_pos hb t))]
 
 theorem free_digits {b k : ℕ} (hb : 0< b) {D : Finset ℕ}
     (hD : ∀ a d : ℕ, (∀ i< k,(a+i*d)%b∈D) → d%b=0) (t a d : ℕ)
-    (H : ∀ i< k, (a+i*d)%(b^t)∈upperDigits b D t) : d%(b^t)=0 := by
+    (H : ∀ i< k, (a+i*d)%(b^t)∈zz1 b D t) : d%(b^t)=0 := by
   induction t generalizing a d with
   | zero => exact Nat.mod_one _
   | succ t ih =>
@@ -1234,12 +1142,12 @@ theorem free_digits {b k : ℕ} (hb : 0< b) {D : Finset ℕ}
 
 theorem count_digits {b ρ : ℕ} (hb : 0< b) {D : Finset ℕ} (hd : ∀ z∈D, z< b)
     (rich : ∀ h, ρ≤(startsNat b D h).card) (t h : ℕ) :
-    ρ^t≤(startsNat (b^t) (upperDigits b D t) h).card := by
+    ρ^t≤(startsNat (b^t) (zz1 b D t) h).card := by
   induction t generalizing h with
-  | zero => simp [startsNat,upperDigits,Nat.mod_one]
+  | zero => simp [startsNat,zz1,Nat.mod_one]
   | succ t ih =>
     let L := startsNat b D h
-    let K (z : ℕ) := startsNat (b^t) (upperDigits b D t) ((z+h)/b)
+    let K (z : ℕ) := startsNat (b^t) (zz1 b D t) ((z+h)/b)
     calc
       ρ^(t+1) = ρ*ρ^t := pow_succ' _ _
       _ ≤ L.card*ρ^t := Nat.mul_le_mul_right _ (rich h)
@@ -1258,13 +1166,13 @@ theorem count_digits {b ρ : ℕ} (hb : 0< b) {D : Finset ℕ} (hd : ∀ z∈D, 
           rw [Nat.mul_succ] at bound
           apply mem_filter.mpr
           constructor
-          · change z+b*u∈upperDigits b D (t+1)
+          · change z+b*u∈zz1 b D (t+1)
             apply (succ_mem ..).mpr
             exact ⟨by omega,by simpa only [Nat.add_mul_mod_self_left,Nat.mod_eq_of_lt lo] using hD,
               by simpa only [Nat.add_mul_div_left _ _ hb,Nat.div_eq_of_lt lo,Nat.zero_add] using hU⟩
           · rw [pow_succ']
             apply (mod_succ_mem hb ..).mpr
-            change (z+b*u+h)%b∈D ∧ (z+b*u+h)/b%b^t∈upperDigits b D t
+            change (z+b*u+h)%b∈D ∧ (z+b*u+h)/b%b^t∈zz1 b D t
             rw [show z+b*u+h=z+h+b*u by omega,Nat.add_mul_mod_self_left,Nat.add_mul_div_left _ _ hb]
             exact ⟨hDh,by simpa only [Nat.add_comm] using hUh⟩
         · rintro ⟨x,u⟩ hx ⟨y,v⟩ hy he
@@ -1279,10 +1187,10 @@ theorem count_digits {b ρ : ℕ} (hb : 0< b) {D : Finset ℕ} (hd : ∀ z∈D, 
           obtain rfl : u=v := Nat.eq_of_mul_eq_mul_left hb (Nat.add_left_cancel he)
           rfl
 
-noncomputable def residueSet {b : ℕ} (T : Finset (ZMod b)) : Finset ℕ := T.image ZMod.val
+noncomputable def zz9 {b : ℕ} (T : Finset (ZMod b)) : Finset ℕ := T.image ZMod.val
 
 theorem residue_iff {b : ℕ} [NeZero b] (T : Finset (ZMod b)) (x : ℕ) :
-    x∈residueSet T ↔ x< b ∧ (x:ZMod b)∈T := by
+    x∈zz9 T ↔ x< b ∧ (x:ZMod b)∈T := by
   constructor
   · intro hx
     obtain ⟨z,hz,rfl⟩ := mem_image.mp hx
@@ -1290,11 +1198,11 @@ theorem residue_iff {b : ℕ} [NeZero b] (T : Finset (ZMod b)) (x : ℕ) :
   · rintro ⟨hlt,hm⟩
     exact mem_image.mpr ⟨(x:ZMod b),hm,ZMod.val_natCast_of_lt hlt⟩
 
-noncomputable def powerAlphabet {b : ℕ} (T : Finset (ZMod b)) (t : ℕ) : Finset (ZMod (b^t)) :=
-  (upperDigits b (residueSet T) t).image (fun x : ℕ => (x:ZMod (b^t)))
+noncomputable def zz3 {b : ℕ} (T : Finset (ZMod b)) (t : ℕ) : Finset (ZMod (b^t)) :=
+  (zz1 b (zz9 T) t).image (fun x : ℕ => (x:ZMod (b^t)))
 
 theorem mem_power {b : ℕ} [NeZero b] (T : Finset (ZMod b)) (t : ℕ) (z : ZMod (b^t)) :
-    z∈powerAlphabet T t ↔ z.val∈upperDigits b (residueSet T) t := by
+    z∈zz3 T t ↔ z.val∈zz1 b (zz9 T) t := by
   constructor
   · intro hz
     obtain ⟨x,hx,rfl⟩ := mem_image.mp hz
@@ -1303,8 +1211,8 @@ theorem mem_power {b : ℕ} [NeZero b] (T : Finset (ZMod b)) (t : ℕ) (z : ZMod
     exact mem_image.mpr ⟨z.val,h,ZMod.natCast_zmod_val z⟩
 
 theorem power_free {b k : ℕ} [NeZero b] {T : Finset (ZMod b)} (hT : free k T) (t : ℕ) :
-    free k (powerAlphabet T t) := by
-  have hbase (a d : ℕ) (hall : ∀ i< k,(a+i*d)%b∈residueSet T) : d%b=0 := by
+    free k (zz3 T t) := by
+  have hbase (a d : ℕ) (hall : ∀ i< k,(a+i*d)%b∈zz9 T) : d%b=0 := by
     apply Nat.mod_eq_zero_of_dvd
     apply (ZMod.natCast_eq_zero_iff d b).mp
     apply hT (a:ZMod b)
@@ -1320,12 +1228,12 @@ theorem power_free {b k : ℕ} [NeZero b] {T : Finset (ZMod b)} (hT : free k T) 
 
 theorem power_count {b ρ : ℕ} [NeZero b] {T : Finset (ZMod b)}
     (rich : ∀ h, ρ≤(starts T T h).card) (t : ℕ) (h : ZMod (b^t)) :
-    ρ^t≤(starts (powerAlphabet T t) (powerAlphabet T t) h).card := by
-  have hh (n : ℕ) : ρ≤(startsNat b (residueSet T) n).card := by
+    ρ^t≤(starts (zz3 T t) (zz3 T t) h).card := by
+  have hh (n : ℕ) : ρ≤(startsNat b (zz9 T) n).card := by
     apply (rich (n:ZMod b)).trans
     apply card_le_card_of_injOn (ZMod.val : ZMod b→ℕ)
     · intro z hz
-      obtain ⟨h₁,h₂⟩ := (starts_mem ..).mp hz
+      obtain ⟨h₁,h₂⟩ := (zz2 ..).mp hz
       apply mem_filter.mpr
       exact ⟨mem_image_of_mem _ h₁,(residue_iff T _).mpr ⟨Nat.mod_lt _ (NeZero.pos b),by
         simpa only [ZMod.natCast_mod,Nat.cast_add,ZMod.natCast_zmod_val] using h₂⟩⟩
@@ -1334,7 +1242,7 @@ theorem power_count {b ρ : ℕ} [NeZero b] {T : Finset (ZMod b)}
   apply card_le_card_of_injOn (fun x : ℕ => (x:ZMod (b^t)))
   · intro x hx
     obtain ⟨h₁,h₂⟩ := mem_filter.mp hx
-    apply (starts_mem ..).mpr
+    apply (zz2 ..).mpr
     refine ⟨mem_image_of_mem _ h₁,(mem_power _ _ _).mpr ?_⟩
     have e : ((x+h.val : ℕ):ZMod (b^t))=(x:ZMod (b^t))+h := by simp
     rwa [←e,ZMod.val_natCast]
@@ -1344,13 +1252,13 @@ theorem power_count {b ρ : ℕ} [NeZero b] {T : Finset (ZMod b)}
     simpa only [ZMod.val_natCast_of_lt h₁,ZMod.val_natCast_of_lt h₂] using congrArg ZMod.val he
 
 theorem raw_card {b : ℕ} (hb : 0< b) (D : Finset ℕ) (hD : ∀ z∈D,z< b) (t : ℕ) :
-    (upperDigits b D t).card=D.card^t := by
+    (zz1 b D t).card=D.card^t := by
   induction t with
-  | zero => simp [upperDigits]
+  | zero => simp [zz1]
   | succ t ih =>
-    let X := D ×ˢ upperDigits b D t
+    let X := D ×ˢ zz1 b D t
     let f (z : ℕ×ℕ) := z.1+b*z.2
-    have H : X.image f=upperDigits b D (t+1) := by
+    have H : X.image f=zz1 b D (t+1) := by
       ext x
       constructor
       · intro hx
@@ -1361,7 +1269,7 @@ theorem raw_card {b : ℕ} (hb : 0< b) (D : Finset ℕ) (hD : ∀ z∈D,z< b) (t
         have hlt := Nat.mul_le_mul_left b (Nat.succ_le_of_lt hi)
         rw [Nat.mul_succ] at hlt
         apply (succ_mem ..).mpr
-        change a+b*z< b*b^t ∧ (a+b*z)%b∈D ∧ (a+b*z)/b∈upperDigits b D t
+        change a+b*z< b*b^t ∧ (a+b*z)%b∈D ∧ (a+b*z)/b∈zz1 b D t
         exact ⟨by omega,by simpa only [Nat.add_mul_mod_self_left,Nat.mod_eq_of_lt lo] using ha,
           by simpa only [Nat.add_mul_div_left _ _ hb,Nat.div_eq_of_lt lo,Nat.zero_add] using hu⟩
       · intro hx
@@ -1380,12 +1288,12 @@ theorem raw_card {b : ℕ} (hb : 0< b) (D : Finset ℕ) (hD : ∀ z∈D,z< b) (t
     rw [←H,card_image_of_injOn inj,card_product,ih,pow_succ']
 
 theorem power_card {b : ℕ} [NeZero b] (T : Finset (ZMod b)) (t : ℕ) :
-    (powerAlphabet T t).card=T.card^t := by
-  have hj : Set.InjOn (fun x : ℕ => (x:ZMod (b^t))) (upperDigits b (residueSet T) t) := by
+    (zz3 T t).card=T.card^t := by
+  have hj : Set.InjOn (fun x : ℕ => (x:ZMod (b^t))) (zz1 b (zz9 T) t) := by
     intro x hx y hy he
     simpa only [ZMod.val_natCast_of_lt (bounded hx),ZMod.val_natCast_of_lt (bounded hy)] using congrArg ZMod.val he
-  rw [powerAlphabet,card_image_of_injOn hj,raw_card (NeZero.pos b) _ (fun z hz => ((residue_iff T z).mp hz).1),
-    residueSet,card_image_of_injective _ (ZMod.val_injective b)]
+  rw [zz3,card_image_of_injOn hj,raw_card (NeZero.pos b) _ (fun z hz => ((residue_iff T z).mp hz).1),
+    zz9,card_image_of_injective _ (ZMod.val_injective b)]
 
 end Erdos142DigitPower
 
@@ -1405,13 +1313,13 @@ theorem base_free : free 4 base := by
 
 theorem base_count (e : ZMod 17) : 3≤(starts base base e).card := by
   have check : ∀ h : ZMod 17, 3≤(base.filter (fun x => x+h∈base)).card := by decide
-  have eq : starts base base e = base.filter (fun x => x+e∈base) := by ext; simp [starts_mem]
+  have eq : starts base base e = base.filter (fun x => x+e∈base) := by ext; simp [zz2]
   rw [eq]
   exact check e
 
 theorem digit_power (t : ℕ) :
     ∃ T : Finset (ZMod (17^t)), free 4 T ∧ T.card=8^t ∧ ∀ h, 3^t ≤ (starts T T h).card :=
-  ⟨powerAlphabet base t,power_free base_free t,by rw [power_card,base_card],power_count base_count t⟩
+  ⟨zz3 base t,power_free base_free t,by rw [power_card,base_card],power_count base_count t⟩
 
 end Erdos142Digits17
 
@@ -1656,7 +1564,6 @@ noncomputable def split {R : Type*} [Fintype R] (m : ℕ) (hm : 2*m ≤ Fintype.
 
 end Erdos142TwoTrial
 
-
 namespace Erdos142ResidualTrials
 
 open Finset Erdos142FiberCRT Erdos142FiberMatching Erdos142FourPopulation
@@ -1794,7 +1701,7 @@ theorem centered_indicator (S : Finset F) :
     ∑ x : F, (indicator S x - (S.card : ℝ) / Fintype.card F) = 0 := by
   classical
   have hp : (Fintype.card F : ℝ) ≠ 0 := by positivity
-  simp [sum_sub_distrib, sum_indicator]
+  simp [sum_sub_distrib, zz5]
   field_simp
   ring
 
@@ -1816,7 +1723,7 @@ theorem indicator_energy (S : Finset F) :
       change (indicator S x-b)^2 = _
       nlinarith [hs x]
     _ = S.card - (2*b)*S.card + Fintype.card F * b^2 := by
-      simp [sum_add_distrib, sum_sub_distrib, ← mul_sum, sum_indicator]
+      simp [sum_add_distrib, sum_sub_distrib, ← mul_sum, zz5]
     _ ≤ _ := by
       nlinarith [mul_nonneg (show 0 ≤ (Fintype.card F : ℝ) by positivity) (sq_nonneg b),
         congrArg (fun z : ℝ => z*b) hmean]
@@ -1977,7 +1884,6 @@ theorem weak_edge (S : Finset F) (hs : 0< S.card) (v : F) :
 
 end Erdos142WeakOverlap
 
-
 namespace Erdos142NonzeroShift
 
 open Finset Erdos142FiberCRT Erdos142ResidualTrials Erdos142WeakOverlap
@@ -2038,7 +1944,7 @@ theorem short_cyclic {p L : ℕ} (hL : 2*L < p) (A : Finset ℕ)
       (by rw [ex,ey,ez]; ring)
     have h₂ := short_midpoint hL (bound hy) (bound hz) (bound hw)
       (by rw [ey,ez,ew]; ring)
-    have free := (apFree_iff (by decide : 1<4)).mp hf
+    have free := (zz8 (by decide : 1<4)).mp hf
     have forward {u v r t : ℕ} (hu : u∈A) (hv : v∈A) (hr : r∈A) (ht : t∈A)
         (h₁ : u+r=2*v) (h₂ : v+t=2*r) (inc : u< v) : False := by
       apply free
@@ -2063,10 +1969,10 @@ theorem prime_fiber_large (n p : ℕ) (hp : 8 ≤ p) (hn : p ≤ n) :
   let L := p/4
   have hL : 0< L := by dsimp [L]; omega
   have small : 2*L < p := by dsimp [L]; omega
-  obtain ⟨A,hA,hf,hcard⟩ := exists_maximizer (by decide : 1<4) L
+  obtain ⟨A,hA,hf,hcard⟩ := zz4 (by decide : 1<4) L
   obtain ⟨card,free⟩ := short_cyclic small A hA hf
   have pairfree : ((Icc 1 2 : Finset ℕ) : Set ℕ).IsAPOfLengthFree 4 := by
-    apply (apFree_iff (by decide : 1<4)).mpr
+    apply (zz8 (by decide : 1<4)).mpr
     rintro ⟨a,d,hd,terms⟩
     have h₀ := (mem_Icc.mp (terms 0 (by decide))).1
     have h₃ := (mem_Icc.mp (terms 3 (by decide))).2
@@ -2096,13 +2002,6 @@ theorem prime_fiber_large (n p : ℕ) (hp : 8 ≤ p) (hn : p ≤ n) :
     _ ≤ (8*L)*(t*r 4 L) := Nat.mul_le_mul_right _ hpL
     _ = 8*(t*L)*r 4 L := by ring
     _ ≤ 16*n*r 4 L := Nat.mul_le_mul_right _ (by omega)
-
-theorem prime_fiber (n p : ℕ) (hp : 8 ≤ p) (hn : p ≤ n) :
-    ∃ S : Finset (ZMod p),
-      (∀ a d : ZMod p, (∀ i:ℕ, i<4 → a+(i:ZMod p)*d∈S) → d=0) ∧
-      p * r 4 n ≤ 16*n*S.card := by
-  obtain ⟨S,_,hf,cap⟩ := prime_fiber_large n p hp hn
-  exact ⟨S,hf,cap⟩
 
 /-- The prime can be fitted to the modulus window required by the official geometric lift. -/
 theorem bertrand_scale (n K b : ℕ) (hK : 0< K) (hb : 0< b)
@@ -2211,9 +2110,9 @@ theorem dilation_count (S : Finset F) (v i j : F) :
     apply Nat.cast_inj.mpr
     apply Finset.card_bij' (fun x _ => (j-i)*x) (fun y _ => (j-i)⁻¹*y)
     · intro x hx
-      simpa [starts_mem,fiber,h,mul_add] using hx
+      simpa [zz2,fiber,h,mul_add] using hx
     · intro x hx
-      simpa [starts_mem,fiber,h,mul_add,←mul_assoc] using hx
+      simpa [zz2,fiber,h,mul_add,←mul_assoc] using hx
     · intro x _
       simp [h]
     · intro x _
@@ -2232,7 +2131,7 @@ theorem all_shifts (I S : Finset F) (size : 2*(Fintype.card F : ℝ) ≤ I.card*
   have hy : ∑ x : F, Y x = L*s := by
     dsimp [Y,L,s]
     rw [sum_comm]
-    simp [sum_translate,sum_indicator]
+    simp [sum_translate,zz5]
   have hy₂ : ∑ x : F, (Y x)^2 =
       ∑ i ∈ I, ∑ j ∈ I, ((starts S S ((j-i)*v)).card:ℝ) := by
     calc
@@ -2275,12 +2174,12 @@ theorem remove_pairs (T D : Finset G) (e : G) :
   classical
   have sub : starts T T e ⊆ (starts (T\D) (T\D) e ∪ D) ∪ D.image (fun y => y-e) := by
     intro x hx
-    obtain ⟨h₀,h₁⟩ := (starts_mem ..).mp hx
+    obtain ⟨h₀,h₁⟩ := (zz2 ..).mp hx
     by_cases d₀ : x∈D
     · exact mem_union_left _ (mem_union_right _ d₀)
     by_cases d₁ : x+e∈D
     · exact mem_union_right _ (mem_image.mpr ⟨x+e,d₁,by simp⟩)
-    exact mem_union_left _ (mem_union_left _ ((starts_mem ..).mpr
+    exact mem_union_left _ (mem_union_left _ ((zz2 ..).mpr
       ⟨mem_sdiff.mpr ⟨h₀,d₀⟩,mem_sdiff.mpr ⟨h₁,d₁⟩⟩))
   exact (card_le_card sub).trans (by
     have h₀ := card_union_le (starts (T\D) (T\D) e) D
@@ -2361,12 +2260,12 @@ theorem mixed (T : Finset G) (I S : Finset F)
         ∑ x∈starts R R e, W x := by
       apply sum_congr rfl
       intro x hx
-      obtain ⟨h₀,h₁⟩ := (starts_mem ..).mp hx
+      obtain ⟨h₀,h₁⟩ := (zz2 ..).mp hx
       simp only [weight,W,off h₀,off h₁]
     have sub : starts R R e⊆ starts T T e := by
       intro x hx
-      obtain ⟨h₀,h₁⟩ := (starts_mem ..).mp hx
-      exact (starts_mem ..).mpr ⟨subR h₀,subR h₁⟩
+      obtain ⟨h₀,h₁⟩ := (zz2 ..).mp hx
+      exact (zz2 ..).mpr ⟨subR h₀,subR h₁⟩
     exact (hu e ez v).trans (same.le.trans
       (sum_le_sum_of_subset_of_nonneg sub (fun x _ _ => nonneg x)))
 end Erdos142MixedAnchors
@@ -2387,7 +2286,7 @@ theorem roth_le_four (N : ℕ) : rothNumberNat N ≤ r 4 N := by
     have hb := mem_range.mp (ha hy)
     change 1+y∈Icc 1 N
     exact mem_Icc.mpr ⟨by omega,by omega⟩
-  · rw [apFree_iff (by decide : 1<4)]
+  · rw [zz8 (by decide : 1<4)]
     rintro ⟨x,d,hd,hap⟩
     have term (i : ℕ) (hi : i<4) : ∃ b∈A, 1+b=x+i*d := mem_map.mp (hap i hi)
     obtain ⟨a,ha,ea⟩ := term 0 (by decide)
@@ -2432,7 +2331,7 @@ theorem eventual_room (C : ℝ) (hC : 1≤ C) : ∃ n₀:ℕ, ∀ n≥ n₀,
     calc
       _ = Real.exp (4*q)*((n:ℝ)*(Real.exp (4*q))⁻¹) := by field_simp
       _ ≤ _ := mul_le_mul_of_nonneg_left root (Real.exp_nonneg _)
-  obtain ⟨A,hA,_,ha⟩ := exists_maximizer (by decide : 1<4) n
+  obtain ⟨A,hA,_,ha⟩ := zz4 (by decide : 1<4) n
   have rr : r 4 n≤ n := by simpa [ha] using card_le_card hA
   refine ⟨by exact_mod_cast ng,rp,(one_le_div rp).mpr (by exact_mod_cast rr),?_⟩
   calc
@@ -2662,7 +2561,7 @@ theorem anchors (K : ℕ) (hk : 0< K) : ZModAnchorFamily K := by
   obtain ⟨lp,size,budget⟩ := scale.2 p S.card pp ub' den llo
   have labels : 8*L^2≤ R^t := by exact_mod_cast cover
   have hspos : 0<(S.card:ℝ) := by exact_mod_cast (by omega : 0< S.card)
-  obtain ⟨U,hU,pairs⟩ := Erdos142FiniteSquare.pack cop (powerAlphabet T t)
+  obtain ⟨U,hU,pairs⟩ := Erdos142FiniteSquare.pack cop (zz3 T t)
     (power_free hfree t) S hS lpos (by exact_mod_cast lp) hspos
     (fun e => labels.trans (power_count rich t e)) size budget
   refine ⟨H*p,U,Nat.mul_pos hpos hp.pos,lb,ub,hU,?_⟩
@@ -2674,7 +2573,7 @@ theorem anchors (K : ℕ) (hk : 0< K) : ZModAnchorFamily K := by
   apply (mass.trans (pairs h)).trans
   exact_mod_cast Finset.card_le_card (by
     intro x hx
-    exact Finset.mem_filter.mpr ((starts_mem U U x h).mp hx))
+    exact Finset.mem_filter.mpr ((zz2 U U x h).mp hx))
 
 end Erdos142AsymptoticAnchor
 

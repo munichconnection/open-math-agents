@@ -5,14 +5,11 @@ namespace BC281733
 theorem desc_mod (p N M : ℕ) (hN : p = N + 1) (hM : N = M + 1) :
     ∀ k, k ≤ M → (((3 * N + 1).descFactorial k : ℕ) : ZMod p) =
       (-1) ^ k * (((k + 1).factorial : ℕ) : ZMod p) := by
-  have e : ((3 * N + 1 : ℕ) : ZMod p) + 2 = 3 * (p : ZMod p) := by
-    have h' : 3 * N + 1 + 2 = 3 * p := by omega
-    have h'' := congrArg (fun x : ℕ => (x : ZMod p)) h'
-    simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one] at h''
-    push_cast
-    linear_combination h''
-  rw [ZMod.natCast_self, mul_zero] at e
-  have h3 : ((3 * N + 1 : ℕ) : ZMod p) = -2 := by linear_combination e
+  have h3 : ((3 * N + 1 : ℕ) : ZMod p) = -2 := by
+    have h : ((N + 1 : ℕ) : ZMod p) = 0 := by
+      rw [← hN]; exact ZMod.natCast_self p
+    push_cast at h ⊢
+    linear_combination 3 * h
   intro k
   induction k with
   | zero =>
@@ -78,14 +75,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a281733.main := by
       apply mul_left_cancel₀ hfact
       linear_combination h
     have h16 : (16 : ZMod p) ^ N = 1 := by
-      have hne : (16 : ZMod p) ≠ 0 := by
-        intro h0
-        have h0' : ((16 : ℕ) : ZMod p) = 0 := by exact_mod_cast h0
-        rw [CharP.cast_eq_zero_iff (ZMod p) p] at h0'
-        have h24 : p ∣ 2 ^ 4 := by norm_num; exact h0'
-        have h2 : p ∣ 2 := hp.dvd_of_dvd_pow h24
-        have := Nat.le_of_dvd (by norm_num) h2
+      have htwo : (2 : ZMod p) ≠ 0 := by
+        intro h
+        have := Nat.le_of_dvd (by decide : 0 < 2) ((ZMod.natCast_eq_zero_iff 2 p).mp h)
         omega
+      have hne : (16 : ZMod p) ≠ 0 := by
+        convert pow_ne_zero 4 htwo using 1 <;> norm_num
       have := ZMod.pow_card_sub_one_eq_one hne
       rwa [show p - 1 = N by omega] at this
     have hT : OMA.S_oeis_a281733.T p = 16 ^ N * X := by

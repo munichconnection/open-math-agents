@@ -8,7 +8,6 @@ T(n,n-1) = A046802(n,n-1) + n A046802(n,n) = (n + E1(n,1)) + n, and E1(n,1) + n 
 by induction from the Eulerian recurrence.
 -/
 
-namespace OMA.P_oeis_a248727
 open OMA.S_oeis_a248727 Polynomial
 
 theorem T_eq (n k : ℕ) : T n k = ∑ i ∈ Finset.range (n + 1), a046802 n i * i.choose k := by
@@ -43,17 +42,16 @@ theorem sub (m : ℕ) : a046802 (m + 1) m = m + 1 + eulerian (m + 1) 1 := by
   rw [this, Finset.sum_singleton]
   simp [eul_zero]
 
-end OMA.P_oeis_a248727
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a248727.main := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   rw [Nat.add_sub_cancel]
-  rw [OMA.P_oeis_a248727.T_eq, Finset.sum_range_succ, Finset.sum_range_succ,
+  rw [T_eq, Finset.sum_range_succ, Finset.sum_range_succ,
     Finset.sum_eq_zero (fun i hi => by
       have : i < m := Finset.mem_range.mp hi
       rw [Nat.choose_eq_zero_of_lt this, mul_zero])]
-  simp only [OMA.P_oeis_a248727.diag, OMA.P_oeis_a248727.sub,
+  simp only [diag, sub,
     Nat.choose_self, Nat.choose_succ_self_right, OMA.S_oeis_a248727.a052944]
-  have := OMA.P_oeis_a248727.eul_one (m + 1)
+  have := eul_one (m + 1)
   omega

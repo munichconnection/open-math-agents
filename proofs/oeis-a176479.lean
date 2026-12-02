@@ -77,9 +77,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a176479.main := by
     rw [← t3, ← t2, ← t1] at k
     push_cast at k
     unfold a
-    have goalq : ((((m + 3 : ℕ) : ℤ) * (((m + 3 : ℕ) : ℤ) - 1) * ((((m + 3 : ℕ) : ℤ) + 1) * (Nat.smallSchroder (m + 3 + 1) : ℤ))
-        - 3 * (2 * ((m + 3 : ℕ) : ℤ) - 1) * (((m + 3 : ℕ) : ℤ) - 1) * ((((m + 2 : ℕ) : ℤ) + 1) * (Nat.smallSchroder (m + 2 + 1) : ℤ))
-        + ((m + 3 : ℕ) : ℤ) * (((m + 3 : ℕ) : ℤ) - 2) * ((((m + 1 : ℕ) : ℤ) + 1) * (Nat.smallSchroder (m + 1 + 1) : ℤ)) : ℤ) : ℚ) = 0 := by
-      push_cast
-      linear_combination (((m : ℚ) + 3) * ((m : ℚ) + 2) / 2) * k
-    exact_mod_cast goalq
+    apply Int.cast_injective (α := ℚ)
+    push_cast
+    linear_combination (((m : ℚ) + 3) * ((m : ℚ) + 2) / 2) * k

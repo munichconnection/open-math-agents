@@ -19,17 +19,10 @@ theorem OMA.gen (n : ℕ) : ∀ (A B C : ℕ) (i j k : Bool),
         (A + i.toNat ≤ 2 * v + b.toNat) ↔ (A/2 + (borrow A i b).toNat ≤ v) := by
       intro A v i b
       unfold borrow
-      by_cases h : b.toNat < A % 2 + i.toNat
-      · rw [decide_eq_true h]
-        have := Bool.toNat_le b
-        have := Bool.toNat_le i
-        simp only [Bool.toNat_true]
-        omega
-      · rw [decide_eq_false h]
-        have := Bool.toNat_le b
-        have := Bool.toNat_le i
-        simp only [Bool.toNat_false]
-        omega
+      have := b.toNat_le
+      have := i.toNat_le
+      by_cases h : b.toNat < A % 2 + i.toNat <;> simp only [h, decide_true, decide_false,
+        Bool.toNat_true, Bool.toNat_false] <;> omega
     have gt : ∀ (f : Bool → Bool → Bool → ℕ), get (tab f) i j k = f i j k := by
       intro f
       cases i <;> cases j <;> cases k <;> rfl

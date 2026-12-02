@@ -239,7 +239,6 @@ noncomputable def weight (σ : ℝ) (n : ℕ) : ℝ :=
   if n = 0 then 0 else (n : ℝ) ^ (-σ)
 noncomputable def mass (σ : ℝ) (A : Set ℕ) : ℝ :=
   ∑' n, A.indicator (weight σ) n
-noncomputable def prob (σ : ℝ) (A : Set ℕ) : ℝ := mass σ A / mass σ Set.univ
 lemma weight_nonneg (σ : ℝ) (n : ℕ) : 0 ≤ weight σ n := by
   simp only [weight]
   split_ifs <;> positivity
@@ -300,60 +299,9 @@ lemma mass_diff {σ : ℝ} (hσ : 1 < σ) (A B : Set ℕ) (hBA : B ⊆ A) :
   · exact (hnA (hBA hnB)).elim
   · simp [hnA, hnB]
 
-lemma prob_dvd {σ : ℝ} (hσ : 1 < σ) {d : ℕ} (hd : d ≠ 0) :
-    prob σ {n | d ∣ n} = weight σ d := by
-  unfold prob
-  rw [mass_dvd σ hd, mul_div_cancel_right₀ _ (ne_of_gt (mass_univ_pos hσ))]
 
 
-def sift {ι : Type*} (q : ι → ℕ) (s : Finset ι) (d : ℕ) : Set ℕ :=
-  {n | d ∣ n ∧ ∀ i ∈ s, ¬ q i ∣ n}
 
-lemma sift_mass {ι : Type*} [DecidableEq ι] (σ : ℝ) (hσ : 1 < σ) (q : ι → ℕ) :
-    ∀ (s : Finset ι) (d : ℕ), d ≠ 0 →
-      (∀ i ∈ s, q i ≠ 0) →
-      (∀ i ∈ s, Nat.Coprime d (q i)) →
-      (∀ i ∈ s, ∀ j ∈ s, i ≠ j → Nat.Coprime (q i) (q j)) →
-      mass σ (sift q s d) =
-        weight σ d * (∏ i ∈ s, (1 - weight σ (q i))) * mass σ Set.univ := by
-  classical
-  intro s
-  induction s using Finset.induction with
-  | empty =>
-    intro d hd _ _ _
-    simpa [sift] using mass_dvd σ hd
-  | @insert a s ha ih =>
-    intro d hd hz hc hp
-    have hza : q a ≠ 0 := hz a (by simp)
-    have hda : Nat.Coprime d (q a) := hc a (by simp)
-    have hzs : ∀ i ∈ s, q i ≠ 0 := fun i hi ↦ hz i (by simp [hi])
-    have hcs : ∀ i ∈ s, Nat.Coprime d (q i) := fun i hi ↦ hc i (by simp [hi])
-    have hps : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → Nat.Coprime (q i) (q j) :=
-      fun i hi j hj hij ↦ hp i (by simp [hi]) j (by simp [hj]) hij
-    have hcas : ∀ i ∈ s, Nat.Coprime (d * q a) (q i) := by
-      intro i hi
-      have hneq : a ≠ i := fun h ↦ ha (h ▸ hi)
-      exact (hcs i hi).mul_left (hp a (by simp) i (by simp [hi]) hneq)
-    have hsift : sift q (insert a s) d = sift q s d \ sift q s (d*q a) := by
-      ext n
-      simp only [sift, Set.mem_ofPred_eq, Finset.mem_insert, forall_eq_or_imp,
-        Set.mem_sdiff]
-      have hiff : d*q a ∣ n ↔ d ∣ n ∧ q a ∣ n := by
-        constructor
-        · intro h
-          exact ⟨dvd_trans (dvd_mul_right d (q a)) h,
-            dvd_trans (dvd_mul_left (q a) d) h⟩
-        · rintro ⟨h1,h2⟩
-          exact hda.mul_dvd_of_dvd_of_dvd h1 h2
-      rw [hiff]
-      tauto
-    have hsub : sift q s (d*q a) ⊆ sift q s d := by
-      intro n hn
-      exact ⟨dvd_trans (dvd_mul_right d (q a)) hn.1, hn.2⟩
-    rw [hsift, mass_diff hσ _ _ hsub, ih d hd hzs hcs hps,
-      ih (d*q a) (mul_ne_zero hd hza) hzs hcas hps,
-      weight_mul, Finset.prod_insert ha]
-    ring
 
 
 def localState (p r n : ℕ) : Prop :=
@@ -456,15 +404,6 @@ lemma cylinder_mass {ι : Type*} [DecidableEq ι] (σ : ℝ) (hσ : 1 < σ)
         ring
 
 
-lemma cylinder_prob {ι : Type*} [DecidableEq ι] (σ : ℝ) (hσ : 1 < σ)
-    (q r : ι → ℕ) (s : Finset ι)
-    (hz : ∀ i ∈ s, q i ≠ 0)
-    (hp : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → Nat.Coprime (q i) (q j)) :
-    prob σ (cylinder q r s 1) = ∏ i ∈ s, localFactor σ (q i) (r i) := by
-  unfold prob
-  rw [cylinder_mass σ hσ q r s 1 (by decide) hz (by simp) hp, weight_one]
-  simp only [one_mul]
-  exact mul_div_cancel_right₀ _ (ne_of_gt (mass_univ_pos hσ))
 
 
 def state (p n : ℕ) : Fin 3 :=
@@ -1717,7 +1656,6 @@ def headFront : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
     headFront ps (mask+bit) (bit*2) (ceilDiv (weight*(p-1)) (p*p))
       (min scaleHead (ceilDiv (power * headFactor p) scaleHead))
 
-def frontPrimes : List ℕ := [3,5,7,11,13,17,19,23,29,31]
 
 
 def prefixState (mask : ℕ) : ℕ × ℕ :=
@@ -1732,107 +1670,11 @@ def headBlock (mask : ℕ) : ℕ :=
   headFront [13,17,19,23,29,31] mask 16 st.1 st.2
 
 set_option maxRecDepth 16384 in
-set_option maxHeartbeats 4000000 in
-theorem block_00 : headBlock 0 ≤ 740000000000000000000000000000000000000000 := by
-  decide
-
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 4000000 in
-theorem block_01 : headBlock 1 ≤ 66868669958223899282489645420161220000000000000000000000000000000000000000 := by
-  decide
-
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 4000000 in
-theorem block_02 : headBlock 2 ≤ 3538725978830707217190000000000000000000000000000000000000000 := by
-  decide
-
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 4000000 in
-theorem block_03 : headBlock 3 ≤ 445542590727514924927430861011424112310000000000000000000000000000000000000000 := by
-  decide
-
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 4000000 in
-theorem block_04 : headBlock 4 ≤ 2570835114336230000000000000000000000000000000000000000 := by
-  decide
-
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 4000000 in
-theorem block_05 : headBlock 5 ≤ 24241361545501852726333836924714144160000000000000000000000000000000000000000 := by
-  decide
-
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 4000000 in
-theorem block_06 : headBlock 6 ≤ 669475036654443038112193261008130000000000000000000000000000000000000000 := by
-  decide
-
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 4000000 in
-theorem block_07 : headBlock 7 ≤ 387903698278653340440447230303932612570000000000000000000000000000000000000000 := by
-  decide
-
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 4000000 in
-theorem block_08 : headBlock 8 ≤ 12675312750000000000000000000000000000000000000000 := by
-  decide
-
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 4000000 in
-theorem block_09 : headBlock 9 ≤ 2067824650740929484344600534765518370000000000000000000000000000000000000000 := by
-  decide
-
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 4000000 in
-theorem block_10 : headBlock 10 ≤ 61092975938878530086747410260000000000000000000000000000000000000000 := by
-  decide
-
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 4000000 in
-theorem block_11 : headBlock 11 ≤ 246847807995506671189375510193411662550000000000000000000000000000000000000000 := by
-  decide
-
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 4000000 in
-theorem block_12 : headBlock 12 ≤ 44383195738389387513920000000000000000000000000000000000000000 := by
-  decide
-
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 4000000 in
-theorem block_13 : headBlock 13 ≤ 49363043704490486092194886659186568010000000000000000000000000000000000000000 := by
-  decide
-
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 4000000 in
-theorem block_14 : headBlock 14 ≤ 76849562347973343525194596365803940000000000000000000000000000000000000000 := by
-  decide
-
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 4000000 in
-theorem block_15 : headBlock 15 ≤ 35263972570786667312767930027630237510000000000000000000000000000000000000000 := by
-  decide
-
+set_option maxHeartbeats 64000000 in
 theorem head_bound_blocks :
     3 * 100000 * (headBlock 0 + headBlock 1 + headBlock 2 + headBlock 3 + headBlock 4 + headBlock 5 + headBlock 6 + headBlock 7 + headBlock 8 + headBlock 9 + headBlock 10 + headBlock 11 + headBlock 12 + headBlock 13 + headBlock 14 + headBlock 15) < 224 * 16 * scaleHead := by
-  have h0 := block_00
-  have h1 := block_01
-  have h2 := block_02
-  have h3 := block_03
-  have h4 := block_04
-  have h5 := block_05
-  have h6 := block_06
-  have h7 := block_07
-  have h8 := block_08
-  have h9 := block_09
-  have h10 := block_10
-  have h11 := block_11
-  have h12 := block_12
-  have h13 := block_13
-  have h14 := block_14
-  have h15 := block_15
   unfold scaleHead
-  norm_num at *
-  omega
-
+  decide
 end DensityCert
 
 namespace Rounding
@@ -2511,27 +2353,7 @@ theorem head_subset_bound :
   rw [← rawSum_eq_subsetSum DensityCert.headPrimes (by decide)]
   exact real_raw_bound
 
-lemma subsetSum_target (H : Finset ℕ) :
-    subsetSum H 1 ((1/2:ℚ)^200) =
-      ∑ U ∈ H.powerset,
-        (∏ p ∈ H, if p ∈ U then wone p else wzero p) *
-          min 1 ((10/3) * ((∏ p ∈ U, (p:ℚ)/((p-1:ℕ):ℚ))/2)^200) := by
-  unfold subsetSum
-  apply Finset.sum_congr rfl
-  intro U hU
-  simp only [one_mul]
-  congr 1
-  congr 1
-  unfold pfactor
-  rw [Finset.prod_pow, div_pow]
-  ring
 
-theorem head_explicit_bound :
-    (3/16:ℚ) * (∑ U ∈ DensityCert.headPrimes.toFinset.powerset,
-        (∏ p ∈ DensityCert.headPrimes.toFinset, if p ∈ U then wone p else wzero p) *
-          min 1 ((10/3) * ((∏ p ∈ U, (p:ℚ)/((p-1:ℕ):ℚ))/2)^200)) < 224/100000 := by
-  rw [← subsetSum_target]
-  exact head_subset_bound
 
 end Rounding
 

@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_120922
-
 /-!
 The Cantor space `ℕ → Bool` is a counterexample. It is compact, so it is star compact with
 `K = univ`; it is metrizable, hence Tychonoff, and its diagonal is closed in a metrizable space,
@@ -21,10 +20,7 @@ theorem main_proof :
     exact ⟨U, hU, hxU, ⟨x, hxU, Set.mem_univ x⟩⟩
   have hd : IsGδ (Set.diagonal (ℕ → Bool)) := isClosed_diagonal.isGδ
   have hc := h (ℕ → Bool) hs hd
-  have hcard : Cardinal.mk (ℕ → Bool) = 2 ^ Cardinal.aleph0 := by
-    rw [← Cardinal.power_def]; simp
-  exact lt_irrefl _ (hcard ▸ hc)
-
+  aesop
 end OMA.P_mo_120922
 
 theorem OMA.solution : type_of% @OMA.S_mo_120922.main :=

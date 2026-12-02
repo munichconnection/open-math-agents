@@ -1,5 +1,4 @@
 import OMAReductions.R_mo_243771_R1_H1_R1
-import Mathlib
 
 /-! The candidate `q` satisfies `6q = p + 1` or `6q = 5p + 1`, hence `q · 3! ≡ 1 = (-1)^4 (mod p)`,
 and `q < p`, `3 ≤ (p - 1) / 2` since `p ≥ 7`. -/
@@ -8,8 +7,7 @@ and `q < p`, `3 ≤ (p - 1) / 2` since `p ≥ 7`. -/
 
 theorem OMA.solution : OMA.R_mo_243771_R1_H1_R1.H1 := by
   intro p hp h5 h4 h
-  have hf : (Nat.factorial 3 : ZMod p) = 6 := by norm_num [Nat.factorial]
-  have hodd : p % 2 = 1 := by omega
+  have hf : (Nat.factorial 3 : ZMod p) = 6 := by norm_num
   rcases h with ⟨h3, hq⟩ | ⟨h3, hq⟩
   · refine ⟨(p + 1) / 6, 3, hq, by omega, by norm_num, by omega, Or.inr ?_⟩
     have h6 : 6 * ((p + 1) / 6) = p + 1 := by omega

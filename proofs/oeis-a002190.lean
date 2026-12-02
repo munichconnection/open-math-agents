@@ -10,12 +10,7 @@ private lemma factorial_cast_ne_zero (n : ℕ) : (n.factorial : ℚ) ≠ 0 :=
 
 private lemma choose_cast_eq (p q : ℕ) (h : q ≤ p) :
     (p.choose q : ℚ) = (p.factorial : ℚ) / ((q.factorial : ℚ) * ((p - q).factorial : ℚ)) := by
-  have hnat : p.choose q * q.factorial * (p - q).factorial = p.factorial :=
-    Nat.choose_mul_factorial_mul_factorial h
-  have hq : (p.choose q : ℚ) * (q.factorial : ℚ) * ((p - q).factorial : ℚ) = (p.factorial : ℚ) := by
-    exact_mod_cast hnat
-  rw [eq_div_iff (mul_ne_zero (factorial_cast_ne_zero q) (factorial_cast_ne_zero (p - q)))]
-  linarith
+  exact Nat.cast_choose ℚ h
 
 private lemma neg_one_pow_cancel (M k : ℕ) (hk : k ≤ M) :
     (-1 : ℚ) ^ M * (-1 : ℚ) ^ (M - k) = (-1 : ℚ) ^ k := by
@@ -64,26 +59,11 @@ private lemma sum_coeff_gd_mul_f (r : ℕ) :
 
 private lemma catalan_cast_eq (n : ℕ) :
     (catalan n : ℚ) = ((2 * n).factorial : ℚ) / ((n.factorial : ℚ) * ((n + 1).factorial : ℚ)) := by
-  have h1 : catalan n * (n + 1) = n.centralBinom := by
-    rw [catalan_eq_centralBinom_div, Nat.div_mul_cancel (Nat.succ_dvd_centralBinom n)]
-  have h2 : n.centralBinom * n.factorial * n.factorial = (2 * n).factorial := by
-    rw [Nat.centralBinom_eq_two_mul_choose]
-    have hchoose := Nat.choose_mul_factorial_mul_factorial (by omega : n ≤ 2 * n)
-    have hsub : 2 * n - n = n := by omega
-    rw [hsub] at hchoose
-    exact hchoose
-  have hnat : catalan n * (n.factorial * (n + 1).factorial) = (2 * n).factorial := by
-    rw [Nat.factorial_succ]
-    calc
-      catalan n * (n.factorial * ((n + 1) * n.factorial))
-        = (catalan n * (n + 1)) * n.factorial * n.factorial := by ring
-      _ = n.centralBinom * n.factorial * n.factorial := by rw [h1]
-      _ = (2 * n).factorial := h2
-  have hq : (catalan n : ℚ) * ((n.factorial : ℚ) * ((n + 1).factorial : ℚ)) =
-      ((2 * n).factorial : ℚ) := by
-    exact_mod_cast hnat
-  rw [eq_div_iff (mul_ne_zero (factorial_cast_ne_zero n) (factorial_cast_ne_zero (n + 1)))]
-  exact hq
+  rw [catalan_eq_centralBinom_div, Nat.cast_div (Nat.succ_dvd_centralBinom n) (by positivity),
+    Nat.centralBinom_eq_two_mul_choose, Nat.cast_choose ℚ (show n ≤ 2 * n by omega),
+    show 2 * n - n = n by omega, Nat.factorial_succ]
+  push_cast
+  field_simp <;> ring
 
 private lemma a_succ_mul_catalan (n : ℕ) :
     a (n + 1) * (catalan n : ℚ) = ((2 * n).factorial : ℚ) * coeff n gd := by

@@ -9,17 +9,8 @@ open OMA.S_oeis_a056606
 private lemma lcm_choose_pos (n : ℕ) :
     0 < (Finset.range (n + 1)).lcm (fun k => Nat.choose n k) := by
   apply Nat.pos_of_ne_zero
-  intro h0
-  have hd : Nat.choose n 0 ∣ (Finset.range (n + 1)).lcm (fun k => Nat.choose n k) :=
-    Finset.dvd_lcm (Finset.mem_range.mpr (Nat.succ_pos n))
-  rw [Nat.choose_zero_right, h0] at hd
-  have hmem : ∀ k ∈ Finset.range (n + 1), Nat.choose n k ≠ 0 := fun k hk =>
-    Nat.ne_of_gt (Nat.choose_pos (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)))
-  have hne : (Finset.range (n + 1)).lcm (fun k => Nat.choose n k) ≠ 0 := by
-    rw [Finset.lcm_ne_zero_iff]
-    intro k hk
-    exact hmem k hk
-  exact hne h0
+  rw [Finset.lcm_ne_zero_iff]
+  exact fun k hk => (Nat.choose_pos (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk))).ne'
 
 private lemma prime_dvd_finset_lcm {α : Type*} [DecidableEq α] (s : Finset α) (f : α → ℕ)
     {p : ℕ} (hp : p.Prime) (hd : p ∣ s.lcm f) : ∃ x ∈ s, p ∣ f x := by

@@ -16,7 +16,7 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 git init -q --bare -b main "$fixture/origin.git"
 git init -q -b main "$fixture/seed"
 mkdir -p "$fixture/seed/tools" "$fixture/seed/.github" "$fixture/seed/proofs"
-cp "$here/tools/merger_spacing.sh" "$fixture/seed/tools/"
+cp "$here/tools/merger_spacing.sh" "$here/tools/prooflen.py" "$fixture/seed/tools/"
 printf '0\n' > "$fixture/seed/.github/merger-push-gap"
 echo base > "$fixture/seed/proofs/base.lean"
 git -C "$fixture/seed" add -A && git -C "$fixture/seed" commit -qm base
@@ -30,7 +30,7 @@ mkdir -p "$fixture/work_1"
 git clone -q "file://$fixture/origin.git" "$fixture/work_1/base"
 
 run_worker() {  # in the background; output in $fixture/out, exit code in $fixture/rc
-  ( set +e; cd "$fixture/work_1" && REPO=o/r PR=11 HEAD_SHA=$head11 FPATH=proofs/p11.lean MODE=new TITLE=p11 \
+  ( set +e; cd "$fixture/work_1" && REPO=o/r PR=11 HEAD_SHA=$head11 FPATH=proofs/p11.lean MODE="${1:-new}" TITLE=p11 \
       bash "$here/tools/git_merge.sh" > "$fixture/out" 2> "$fixture/err"; echo $? > "$fixture/rc" ) &
 }
 hold_main_lock() {  # $1 seconds
@@ -67,4 +67,49 @@ for _ in $(seq 1 600); do [[ -e $fixture/rc ]] && break; command sleep 0.1; done
 [[ $(cat "$fixture/rc" 2>/dev/null) == 0 ]] || fail "leading: rc $(cat "$fixture/rc" 2>/dev/null), $(tail -3 "$fixture/err")"
 tip=$(git --git-dir="$fixture/origin.git" rev-parse main)
 [[ $(git --git-dir="$fixture/origin.git" rev-parse "$tip^2") == "$head11" ]] || fail "main is not the merge of #11"
+
+wait_for_worker() {
+  for _ in $(seq 1 600); do
+    if [[ ${1:-} == no_request ]] && compgen -G "$Q/req/*" >/dev/null; then fail "published addition entered the writer queue"; fi
+    [[ -e $fixture/rc ]] && return 0
+    command sleep 0.1
+  done
+  fail "worker did not finish: $(tail -3 "$fixture/err")"
+}
+
+# A replay of the published addition returns the usual rule result even while
+# another leader owns the publication lock. The caller can reconcile its credit.
+git -C "$fixture/work_1/base" fetch -q origin main
+exec 8> /tmp/oma-git-merge-main.lock
+flock 8
+rm -f "$fixture/rc"; run_worker
+wait_for_worker no_request
+[[ $(cat "$fixture/rc") == 2 ]] && grep -qx 'already on main' "$fixture/err" || fail "published addition"
+[[ $(git --git-dir="$fixture/origin.git" rev-parse main) == "$tip" ]] || fail "duplicate changed main"
+flock -u 8
+
+# The checkout still contains the path after its deletion on live main. A new
+# addition must go through the writer and put it back.
+git -C "$fixture/seed" fetch -q "file://$fixture/origin.git" main
+git -C "$fixture/seed" checkout -q -B main FETCH_HEAD
+git -C "$fixture/seed" rm -q proofs/p11.lean && git -C "$fixture/seed" commit -qm remove
+git -C "$fixture/seed" push -q "file://$fixture/origin.git" main
+rm -f "$fixture/rc"; run_worker
+wait_for_worker
+[[ $(cat "$fixture/rc") == 0 ]] || fail "stale checkout rejected the addition"
+git --git-dir="$fixture/origin.git" cat-file -e main:proofs/p11.lean
+
+# A shorter replacement still lands through the existing length check.
+git -C "$fixture/seed" fetch -q "file://$fixture/origin.git" main
+git -C "$fixture/seed" checkout -q -B main FETCH_HEAD
+printf '%s\n' 'theorem t11 : True := by' '  have longer_intermediate_proof : True := trivial' \
+  '  exact longer_intermediate_proof' > "$fixture/seed/proofs/p11.lean"
+git -C "$fixture/seed" commit -qam longer
+git -C "$fixture/seed" push -q "file://$fixture/origin.git" main
+git -C "$fixture/work_1/base" fetch -q origin main
+rm -f "$fixture/rc"; run_worker replace
+wait_for_worker
+[[ $(cat "$fixture/rc") == 0 ]] || fail "valid replacement did not land"
+[[ $(git --git-dir="$fixture/origin.git" rev-parse main:proofs/p11.lean) == \
+  $(git --git-dir="$fixture/origin.git" rev-parse "$head11:proofs/p11.lean") ]] || fail "wrong replacement bytes"
 echo "git_merge result wait: all checks passed"

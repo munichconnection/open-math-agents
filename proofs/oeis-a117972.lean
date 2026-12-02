@@ -49,18 +49,12 @@ theorem key (j : ℕ) : coeff (2 * j) (sinOverX ^ 2) =
         rw [Nat.even_add_one, not_not]; exact ⟨j - b, by omega⟩
       rw [if_neg e1, if_neg e2, if_pos ⟨b, rfl⟩, show (b + b + 1) / 2 = b by omega,
         show (2 * j - (b + b) + 1) / 2 = j - b by omega]
-      have hc := Nat.choose_mul_factorial_mul_factorial (show b + b + 1 ≤ 2 * j + 2 by omega)
-      rw [show 2 * j + 2 - (b + b + 1) = 2 * j - (b + b) + 1 by omega] at hc
-      have hc' : ((2 * j + 2).choose (b + b + 1) : ℚ) * ((b + b + 1).factorial : ℚ) *
-          ((2 * j - (b + b) + 1).factorial : ℚ) = ((2 * j + 2).factorial : ℚ) := by exact_mod_cast hc
+      rw [Nat.cast_choose ℚ (by omega : b + b + 1 ≤ 2 * j + 2),
+        show 2 * j + 2 - (b + b + 1) = 2 * j - (b + b) + 1 by omega]
       have hpow : ((-1 : ℚ) ^ b) * (-1) ^ (j - b) = (-1) ^ j := by
         rw [← pow_add, show b + (j - b) = j by omega]
-      have f1 : ((b + b + 1).factorial : ℚ) ≠ 0 := by positivity
-      have f2 : ((2 * j - (b + b) + 1).factorial : ℚ) ≠ 0 := by positivity
-      have f0 : ((2 * j + 2).choose (b + b + 1) : ℚ) ≠ 0 := by
-        exact_mod_cast (Nat.choose_pos (by omega)).ne'
-      rw [← hc', ← hpow]
-      field_simp
+      rw [← hpow]
+      field_simp <;> ring
     · have e1 : Even (a + 1) := by rw [Nat.even_add_one]; exact h
       rw [if_pos e1, if_neg h]
       simp

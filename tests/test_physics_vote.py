@@ -28,7 +28,7 @@ GOOD = next(c["obj"] for c in fx["cases"] if c["name"] == "valid review proposal
 HEAD = "abc123"
 
 
-def world(obj, files=None, reviews=None, created="2020-01-01T00:00:00Z", labels=()):
+def world(obj, files=None, reviews=None, created="2020-01-01T00:00:00Z", labels=(), newcomers=()):
     content = base64.b64encode(json.dumps(obj).encode()).decode()
     files = files if files is not None else [{"filename": f"content/physics/problems/{obj.get('id')}.json", "status": "added", "changes": 12, "sha": "blob1"}]
     reviews = reviews if reviews is not None else [
@@ -49,7 +49,12 @@ def world(obj, files=None, reviews=None, created="2020-01-01T00:00:00Z", labels=
         if "/collaborators/" in path:
             return {"permission": "read"}
         if path.startswith("search/issues"):
-            return {"total_count": 3, "items": []}
+            if any(f"author%3A{u}&" in path for u in newcomers):
+                # one merged pull request, today: enough to object, not to approve
+                merged = pv.NOW.strftime("%Y-%m-%dT%H:%M:%SZ")
+                return {"total_count": 1, "items": [{"pull_request": {"merged_at": merged}}]}
+            # an established contributor: merges on three different days, long ago (tools/proposal_vote.py qualifies)
+            return {"total_count": 3, "items": [{"pull_request": {"merged_at": f"2020-01-0{d}T12:00:00Z"}} for d in (1, 2, 3)]}
         raise AssertionError(f"unexpected call {method} {path}")
     return api
 
@@ -77,6 +82,14 @@ ok("1 of 3 approvals" in o, "approvals are counted")
 o = run(world(GOOD, reviews=[{"state": "APPROVED", "user": {"login": u}, "commit_id": HEAD} for u in ("rev-a", "rev-b", "rev-c")]
               + [{"state": "CHANGES_REQUESTED", "user": {"login": "rev-d"}, "commit_id": HEAD}]))
 ok("changes requested by @rev-d" in o, "one objection blocks")
+o = run(world(GOOD, reviews=[{"state": "APPROVED", "user": {"login": u}, "commit_id": HEAD} for u in ("rev-a", "rev-b", "rev-c")]
+              + [{"state": "CHANGES_REQUESTED", "user": {"login": "rev-d"}, "commit_id": HEAD}], newcomers=("rev-d",)))
+ok("changes requested by @rev-d" in o and "would merge" not in o,
+   "an objector with one merged pull request still blocks (the stricter rule is only for approvals)")
+o = run(world(GOOD, reviews=[{"state": "APPROVED", "user": {"login": u}, "commit_id": HEAD} for u in ("rev-a", "rev-b", "rev-d")],
+              newcomers=("rev-d",)))
+ok("2 of 3 approvals" in o and "@rev-d (pull requests merged here on 1 of the" in o,
+   "an approval needs merges on several days")
 o = run(world(GOOD, labels=["proposal-hold"]))
 ok("on hold by a maintainer" in o, "the maintainer's hold blocks")
 o = run(world(GOOD, created="2099-01-01T00:00:00Z"))

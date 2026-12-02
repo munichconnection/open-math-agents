@@ -61,12 +61,7 @@ theorem count_eq (n k m : ℕ) (hk : 1 ≤ k) (hmk : m * k ≤ n) :
 
 theorem icc_filter (c m : ℕ) (hm : 1 ≤ m) :
     ((Finset.Icc 1 c).filter (fun i => i = m)).card = if m ≤ c then 1 else 0 := by
-  rw [Finset.filter_eq']
-  by_cases h : m ≤ c
-  · have hp : m ∈ Finset.Icc 1 c := Finset.mem_Icc.mpr ⟨hm, h⟩
-    rw [if_pos hp, if_pos h, Finset.card_singleton]
-  · have hn : m ∉ Finset.Icc 1 c := fun h' => h (Finset.mem_Icc.mp h').2
-    rw [if_neg hn, if_neg h, Finset.card_empty]
+  by_cases h : m ≤ c <;> simp [Finset.filter_eq', Finset.mem_Icc, hm, h]
 
 end P1A221650
 

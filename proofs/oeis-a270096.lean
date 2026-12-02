@@ -24,11 +24,8 @@ lemma split (x : ℕ) (hx : 1 < x) (h : ¬ IsPrimePow x) :
     ∃ u v, x = u * v ∧ Nat.Coprime u v ∧ 1 < u ∧ 1 < v := by
   obtain ⟨p, hp, hpx⟩ := Nat.exists_prime_and_dvd (by omega : x ≠ 1)
   obtain ⟨e, r, hr, hxe⟩ := Nat.exists_eq_pow_mul_and_not_dvd (by omega : x ≠ 0) p hp.ne_one
-  have he : e ≠ 0 := by
-    rintro rfl
-    apply hr
-    rw [hxe, pow_zero, one_mul] at hpx
-    exact hpx
+  have he : e ≠ 0 := by rintro rfl; simp_all
+
   have hr0 : r ≠ 0 := by
     rintro rfl
     simp at hxe
@@ -50,18 +47,10 @@ lemma key (n s t m D : ℕ) (hn : n = 2 ^ s * t) (hsm : s ≤ m) (hmn : m ≤ n)
   have h2 : 2 ^ (n - m) ≡ 1 [MOD t] := by
     rw [hc, pow_mul]
     simpa using h1.pow c
-  have h3 : 2 ^ (m - s) * 1 ≡ 2 ^ (m - s) * 2 ^ (n - m) [MOD t] := (h2.mul_left _).symm
-  have h4 := h3.mul_left' (2 ^ s)
-  have e1 : 2 ^ s * (2 ^ (m - s) * 1) = 2 ^ m := by
-    rw [mul_one, ← pow_add]
-    congr 1
-    omega
-  have e2 : 2 ^ s * (2 ^ (m - s) * 2 ^ (n - m)) = 2 ^ n := by
-    rw [← pow_add, ← pow_add]
-    congr 1
-    omega
-  rw [e1, e2, ← hn] at h4
-  exact h4
+  have h4 := ((h2.mul_left (2 ^ (m - s))).mul_left' (2 ^ s)).symm
+  rw [mul_one, ← pow_add, ← pow_add, ← pow_add, ← hn] at h4
+  convert h4 using 2 <;> omega
+
 
 lemma three_mul_le (s : ℕ) (hs : 4 ≤ s) : 3 * s ≤ 2 ^ s := by
   induction s, hs using Nat.le_induction with
@@ -87,9 +76,7 @@ theorem bound (n : ℕ) (h8 : 8 < n) : 3 * a n ≤ n := by
   obtain ⟨s, t, ht, hn⟩ := Nat.exists_eq_two_pow_mul_odd (by omega : n ≠ 0)
   have ht0 : 0 < t := ht.pos
   have hs : s < 2 ^ s := Nat.lt_two_pow_self
-  have hsn : s ≤ n := by
-    have : 2 ^ s * 1 ≤ 2 ^ s * t := Nat.mul_le_mul_left _ ht0
-    omega
+  have hsn : s ≤ n := hn ▸ hs.le.trans (Nat.le_mul_of_pos_right _ ht0)
   rcases Nat.lt_or_ge t 2 with ht1 | ht2
   · -- n is a power of 2
     have : t = 1 := by omega
@@ -112,11 +99,8 @@ theorem bound (n : ℕ) (h8 : 8 < n) : 3 * a n ≤ n := by
         have hp' := hp.nat_prime
         obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
         have hp3 : 3 ≤ p := by
-          have hpo : Odd p := by
-            have hd : p ∣ t := by rw [← hpk]; exact dvd_pow_self p (by omega)
-            exact Odd.of_dvd_nat ht hd
+          have := Nat.odd_iff.1 (ht.of_dvd_nat (hpk ▸ dvd_pow_self p (by omega) : p ∣ t))
           have := hp'.two_le
-          rcases hpo with ⟨c, hc⟩
           omega
         have htot : t.totient = p ^ j * (p - 1) := by
           rw [← hpk, Nat.totient_prime_pow_succ hp']
@@ -137,12 +121,8 @@ theorem bound (n : ℕ) (h8 : 8 < n) : 3 * a n ≤ n := by
       · obtain ⟨u, v, huv, hcop, hu, hv⟩ := split t (by omega) hpp
         have huo : Odd u := Odd.of_dvd_nat ht ⟨v, huv⟩
         have hvo : Odd v := Odd.of_dvd_nat ht ⟨u, by rw [huv, mul_comm]⟩
-        have hu3 : 3 ≤ u := by
-          rcases huo with ⟨c, hc⟩
-          omega
-        have hv3 : 3 ≤ v := by
-          rcases hvo with ⟨c, hc⟩
-          omega
+        have := Nat.odd_iff.1 huo
+        have := Nat.odd_iff.1 hvo
         obtain ⟨x, hx⟩ := Nat.totient_even (by omega : 2 < u)
         obtain ⟨y, hy⟩ := Nat.totient_even (by omega : 2 < v)
         have hxu : u.totient < u := Nat.totient_lt u hu
@@ -150,22 +130,15 @@ theorem bound (n : ℕ) (h8 : 8 < n) : 3 * a n ≤ n := by
         have hxpos : 0 < u.totient := Nat.totient_pos.mpr (by omega)
         have hypos : 0 < v.totient := Nat.totient_pos.mpr (by omega)
         have h1u : 2 ^ (2 * x * y) ≡ 1 [MOD u] := by
-          have := (two_pow_totient u huo).pow y
-          rw [← pow_mul, one_pow, hx] at this
-          convert this using 2
-          ring
+          rw [show 2 * x * y = u.totient * y by rw [hx]; ring, pow_mul]
+          simpa using (two_pow_totient u huo).pow y
         have h1v : 2 ^ (2 * x * y) ≡ 1 [MOD v] := by
-          have := (two_pow_totient v hvo).pow x
-          rw [← pow_mul, one_pow, hy] at this
-          convert this using 2
-          ring
+          rw [show 2 * x * y = v.totient * x by rw [hy]; ring, pow_mul]
+          simpa using (two_pow_totient v hvo).pow x
         have h1t : 2 ^ (2 * x * y) ≡ 1 [MOD t] := by
           rw [huv]
           exact (Nat.modEq_and_modEq_iff_modEq_mul hcop).mp ⟨h1u, h1v⟩
-        have hDpos : 0 < 2 * x * y := by
-          have : 0 < x := by omega
-          have : 0 < y := by omega
-          positivity
+        have hDpos : 0 < 2 * x * y := Nat.mul_pos (by omega) (by omega)
         have hDlt : 2 * (2 * x * y) + 1 ≤ t := by
           rw [huv]
           have h1 : 2 * x + 1 ≤ u := by omega
@@ -186,9 +159,7 @@ theorem bound (n : ℕ) (h8 : 8 < n) : 3 * a n ≤ n := by
     · obtain ⟨h5, h6⟩ := key_mod n s t t.totient hn hsn (Nat.totient_pos.mpr ht0)
         (two_pow_totient t ht)
       have h7 : t.totient < t := Nat.totient_lt t (by omega)
-      have h4 : 4 ≤ 2 ^ s := by
-        have : 2 ^ 2 ≤ 2 ^ s := Nat.pow_le_pow_right (by norm_num) hs2
-        omega
+      have h4 : 2 ^ 2 ≤ 2 ^ s := Nat.pow_le_pow_right two_pos hs2
       have h8' : 3 * s + 3 * t ≤ 2 ^ s * t + 6 := by nlinarith
       omega
 

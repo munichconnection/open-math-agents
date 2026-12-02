@@ -769,10 +769,6 @@ private theorem counts35 :
   checkRows_counts baseComplete (markDepth := 20) (base := 3653867) (width := 159053)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk035_data) (left := 0) (count := 496150) state13 gate14.down
 
-private theorem checked35 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk035_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts35
-
 private theorem state14 : 516211 ≤ oddCount 3812920 := by
   let row : Row := (7625840, 7630540, 516212, 5852)
   have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk035_data) := by
@@ -793,10 +789,6 @@ private theorem counts36 :
     ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk036_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 3812920) (width := 164757)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk036_data) (left := 0) (count := 516211) state14 gate15.down
-
-private theorem checked36 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk036_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts36
 
 private theorem state15 : 536974 ≤ oddCount 3977677 := by
   let row : Row := (7955354, 7960809, 536975, 5868)
@@ -819,10 +811,6 @@ private theorem counts37 :
   checkRows_counts baseComplete (markDepth := 20) (base := 3977677) (width := 160428)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk037_data) (left := 0) (count := 536974) state15 gate16.down
 
-private theorem checked37 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk037_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts37
-
 private theorem state16 : 557108 ≤ oddCount 4138105 := by
   let row : Row := (8276209, 8282017, 557109, 5883)
   have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk037_data) := by
@@ -843,10 +831,6 @@ private theorem counts38 :
     ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk038_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 4138105) (width := 164044)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk038_data) (left := 0) (count := 557108) state16 gate17.down
-
-private theorem checked38 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk038_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts38
 
 private theorem state17 : 577711 ≤ oddCount 4302149 := by
   let row : Row := (8604298, 8610288, 577712, 5897)
@@ -869,10 +853,6 @@ private theorem counts39 :
   checkRows_counts baseComplete (markDepth := 20) (base := 4302149) (width := 197426)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk039_data) (left := 0) (count := 577711) state17 gate18.down
 
-private theorem checked39 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk039_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts39
-
 private theorem state18 : 602431 ≤ oddCount 4499575 := by
   let row : Row := (8999150, 9004918, 602432, 5913)
   have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk039_data) := by
@@ -893,10 +873,6 @@ private theorem counts40 :
     ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk040_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 4499575) (width := 188777)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk040_data) (left := 0) (count := 602431) state18 gate19.down
-
-private theorem checked40 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk040_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts40
 
 private theorem state19 : 625965 ≤ oddCount 4688352 := by
   let row : Row := (9376703, 9383919, 625966, 5929)
@@ -919,10 +895,6 @@ private theorem counts41 :
   checkRows_counts baseComplete (markDepth := 20) (base := 4688352) (width := 200224)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk041_data) (left := 0) (count := 625965) state19 gate20.down
 
-private theorem checked41 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk041_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts41
-
 private theorem state20 : 650830 ≤ oddCount 4888576 := by
   let row : Row := (9777151, 9783208, 650831, 5944)
   have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk041_data) := by
@@ -943,10 +915,6 @@ private theorem counts42 :
     ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk042_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 4888576) (width := 182511)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk042_data) (left := 0) (count := 650830) state20 gate21.down
-
-private theorem checked42 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk042_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts42
 
 private theorem state21 : 673433 ≤ oddCount 5071087 := by
   let row : Row := (10142174, 10148599, 673434, 5958)
@@ -969,10 +937,6 @@ private theorem counts43 :
   checkRows_counts baseComplete (markDepth := 20) (base := 5071087) (width := 173784)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk043_data) (left := 0) (count := 673433) state21 gate22.down
 
-private theorem checked43 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk043_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts43
-
 private theorem state22 : 694969 ≤ oddCount 5244871 := by
   let row : Row := (10489742, 10495812, 694970, 5970)
   have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk043_data) := by
@@ -993,10 +957,6 @@ private theorem counts44 :
     ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk044_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 5244871) (width := 209300)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk044_data) (left := 0) (count := 694969) state22 gate23.down
-
-private theorem checked44 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk044_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts44
 
 private theorem state23 : 720855 ≤ oddCount 5454171 := by
   let row : Row := (10908342, 10916145, 720856, 5985)
@@ -1019,10 +979,6 @@ private theorem counts45 :
   checkRows_counts baseComplete (markDepth := 20) (base := 5454171) (width := 230505)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk045_data) (left := 0) (count := 720855) state23 gate24.down
 
-private theorem checked45 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk045_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts45
-
 private theorem state24 : 749252 ≤ oddCount 5684676 := by
   let row : Row := (11369352, 11376715, 749253, 6000)
   have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk045_data) := by
@@ -1043,10 +999,6 @@ private theorem counts46 :
     ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk046_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 5684676) (width := 236518)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk046_data) (left := 0) (count := 749252) state24 gate25.down
-
-private theorem checked46 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk046_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts46
 
 private theorem state25 : 778351 ≤ oddCount 5921194 := by
   let row : Row := (11842388, 11850288, 778352, 6015)
@@ -1069,10 +1021,6 @@ private theorem counts47 :
   checkRows_counts baseComplete (markDepth := 20) (base := 5921194) (width := 257761)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk047_data) (left := 0) (count := 778351) state25 gate26.down
 
-private theorem checked47 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk047_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts47
-
 private theorem state26 : 809989 ≤ oddCount 6178955 := by
   let row : Row := (12357910, 12367194, 809990, 6031)
   have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk047_data) := by
@@ -1093,10 +1041,6 @@ private theorem counts48 :
     ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk048_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 6178955) (width := 288518)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk048_data) (left := 0) (count := 809989) state26 gate27.down
-
-private theorem checked48 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk048_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts48
 
 private theorem state27 : 845298 ≤ oddCount 6467473 := by
   let row : Row := (12934946, 12943060, 845299, 6047)
@@ -1119,10 +1063,6 @@ private theorem counts49 :
   checkRows_counts baseComplete (markDepth := 20) (base := 6467473) (width := 262568)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk049_data) (left := 0) (count := 845298) state27 gate28.down
 
-private theorem checked49 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk049_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts49
-
 private theorem state28 : 877222 ≤ oddCount 6730041 := by
   let row : Row := (13460082, 13467635, 877223, 6062)
   have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk049_data) := by
@@ -1143,10 +1083,6 @@ private theorem counts50 :
     ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk050_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 6730041) (width := 259512)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk050_data) (left := 0) (count := 877222) state28 gate29.down
-
-private theorem checked50 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk050_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts50
 
 private theorem state29 : 908819 ≤ oddCount 6989553 := by
   let row : Row := (13979106, 13987308, 908820, 6076)
@@ -1169,10 +1105,6 @@ private theorem counts51 :
   checkRows_counts baseComplete (markDepth := 20) (base := 6989553) (width := 275562)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk051_data) (left := 0) (count := 908819) state29 gate30.down
 
-private theorem checked51 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk051_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts51
-
 private theorem state30 : 942288 ≤ oddCount 7265115 := by
   let row : Row := (14530230, 14538267, 942289, 6090)
   have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk051_data) := by
@@ -1193,10 +1125,6 @@ private theorem counts52 :
     ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk052_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 7265115) (width := 289485)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk052_data) (left := 0) (count := 942288) state30 gate31.down
-
-private theorem checked52 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk052_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts52
 
 private theorem state31 : 977303 ≤ oddCount 7554600 := by
   let row : Row := (15109199, 15118340, 977304, 6105)
@@ -1219,10 +1147,6 @@ private theorem counts53 :
   checkRows_counts baseComplete (markDepth := 20) (base := 7554600) (width := 269840)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk053_data) (left := 0) (count := 977303) state31 gate32.down
 
-private theorem checked53 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk053_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts53
-
 private theorem state32 : 1009918 ≤ oddCount 7824440 := by
   let row : Row := (15648880, 15658554, 1009919, 6118)
   have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk053_data) := by
@@ -1243,10 +1167,6 @@ private theorem counts54 :
     ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk054_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 7824440) (width := 295343)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk054_data) (left := 0) (count := 1009918) state32 gate33.down
-
-private theorem checked54 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk054_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts54
 
 private theorem state33 : 1045539 ≤ oddCount 8119783 := by
   let row : Row := (16239565, 16247785, 1045540, 6131)
@@ -1269,10 +1189,6 @@ private theorem counts55 :
   checkRows_counts baseComplete (markDepth := 20) (base := 8119783) (width := 291783)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk055_data) (left := 0) (count := 1045539) state33 gate34.down
 
-private theorem checked55 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk055_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts55
-
 private theorem state34 : 1080660 ≤ oddCount 8411566 := by
   let row : Row := (16823132, 16834680, 1080661, 6145)
   have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk055_data) := by
@@ -1293,10 +1209,6 @@ private theorem counts56 :
     ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk056_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 8411566) (width := 335914)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk056_data) (left := 0) (count := 1080660) state34 gate35.down
-
-private theorem checked56 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk056_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts56
 
 private theorem state35 : 1121073 ≤ oddCount 8747480 := by
   let row : Row := (17494959, 17506889, 1121074, 6159)
@@ -1319,10 +1231,6 @@ private theorem counts57 :
   checkRows_counts baseComplete (markDepth := 20) (base := 8747480) (width := 374291)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk057_data) (left := 0) (count := 1121073) state35 gate36.down
 
-private theorem checked57 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk057_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts57
-
 private theorem state36 : 1165872 ≤ oddCount 9121771 := by
   let row : Row := (18243541, 18253998, 1165873, 6174)
   have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk057_data) := by
@@ -1343,10 +1251,6 @@ private theorem counts58 :
     ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk058_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 9121771) (width := 379597)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk058_data) (left := 0) (count := 1165872) state36 gate37.down
-
-private theorem checked58 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk058_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts58
 
 private theorem state37 : 1211203 ≤ oddCount 9501368 := by
   let row : Row := (19002735, 19016402, 1211204, 6190)
@@ -1369,10 +1273,6 @@ private theorem counts59 :
   checkRows_counts baseComplete (markDepth := 20) (base := 9501368) (width := 375472)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk059_data) (left := 0) (count := 1211203) state37 gate38.down
 
-private theorem checked59 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk059_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts59
-
 private theorem state38 : 1255898 ≤ oddCount 9876840 := by
   let row : Row := (19753680, 19765907, 1255899, 6204)
   have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk059_data) := by
@@ -1393,10 +1293,6 @@ private theorem counts60 :
     ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk060_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 9876840) (width := 393800)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk060_data) (left := 0) (count := 1255898) state38 gate39.down
-
-private theorem checked60 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk060_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts60
 
 private theorem state39 : 1302704 ≤ oddCount 10270640 := by
   let row : Row := (20541280, 20552117, 1302705, 6218)
@@ -1419,10 +1315,6 @@ private theorem counts61 :
   checkRows_counts baseComplete (markDepth := 20) (base := 10270640) (width := 393267)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk061_data) (left := 0) (count := 1302704) state39 gate40.down
 
-private theorem checked61 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk061_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts61
-
 private theorem state40 : 1349378 ≤ oddCount 10663907 := by
   let row : Row := (21327813, 21339799, 1349379, 6232)
   have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk061_data) := by
@@ -1443,10 +1335,6 @@ private theorem counts62 :
     ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk062_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 10663907) (width := 422741)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk062_data) (left := 0) (count := 1349378) state40 gate41.down
-
-private theorem checked62 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk062_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts62
 
 private theorem state41 : 1399459 ≤ oddCount 11086648 := by
   let row : Row := (22173296, 22185041, 1399460, 6246)
@@ -1469,10 +1357,6 @@ private theorem counts63 :
   checkRows_counts baseComplete (markDepth := 20) (base := 11086648) (width := 402564)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk063_data) (left := 0) (count := 1399459) state41 gate42.down
 
-private theorem checked63 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk063_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts63
-
 private theorem state42 : 1446944 ≤ oddCount 11489212 := by
   let row : Row := (22978424, 22992841, 1446945, 6260)
   have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk063_data) := by
@@ -1493,10 +1377,6 @@ private theorem counts64 :
     ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk064_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 11489212) (width := 436270)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk064_data) (left := 0) (count := 1446944) state42 gate43.down
-
-private theorem checked64 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk064_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts64
 
 private theorem state43 : 1498311 ≤ oddCount 11925482 := by
   let row : Row := (23850964, 23862016, 1498312, 6273)
@@ -1519,10 +1399,6 @@ private theorem counts65 :
   checkRows_counts baseComplete (markDepth := 20) (base := 11925482) (width := 454570)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk065_data) (left := 0) (count := 1498311) state43 gate44.down
 
-private theorem checked65 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk065_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts65
-
 private theorem state44 : 1551889 ≤ oddCount 12380052 := by
   let row : Row := (24760103, 24774326, 1551890, 6287)
   have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk065_data) := by
@@ -1543,10 +1419,6 @@ private theorem counts66 :
     ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk066_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 12380052) (width := 453475)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk066_data) (left := 0) (count := 1551889) state44 gate45.down
-
-private theorem checked66 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk066_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts66
 
 private theorem state45 : 1604957 ≤ oddCount 12833527 := by
   let row : Row := (25667054, 25682550, 1604958, 6301)
@@ -1569,10 +1441,6 @@ private theorem counts67 :
   checkRows_counts baseComplete (markDepth := 20) (base := 12833527) (width := 458243)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk067_data) (left := 0) (count := 1604957) state45 gate46.down
 
-private theorem checked67 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk067_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts67
-
 private theorem state46 : 1658716 ≤ oddCount 13291770 := by
   let row : Row := (26583540, 26596880, 1658717, 6313)
   have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk067_data) := by
@@ -1593,10 +1461,6 @@ private theorem counts68 :
     ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk068_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 13291770) (width := 491465)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk068_data) (left := 0) (count := 1658716) state46 gate47.down
-
-private theorem checked68 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk068_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts68
 
 private theorem state47 : 1716124 ≤ oddCount 13783235 := by
   let row : Row := (27566469, 27582669, 1716125, 6327)
@@ -1619,10 +1483,6 @@ private theorem counts69 :
   checkRows_counts baseComplete (markDepth := 20) (base := 13783235) (width := 527127)
     (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk069_data) (left := 0) (count := 1716124) state47 gate48.down
 
-private theorem checked69 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk069_data), row.2.2.1 ≤ row.1.primeCounting :=
-  bounds_from_counts counts69
-
 private theorem state48 : 1777637 ≤ oddCount 14310362 := by
   let row : Row := (28620723, 28638959, 1777638, 6341)
   have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk069_data) := by
@@ -1635,4 +1495,4 @@ private theorem state48 : 1777637 ≤ oddCount 14310362 := by
   omega
 
 theorem OMA.solution : OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.H2 :=
-  dispatchMiddle checked35 checked36 checked37 checked38 checked39 checked40 checked41 checked42 checked43 checked44 checked45 checked46 checked47 checked48 checked49 checked50 checked51 checked52 checked53 checked54 checked55 checked56 checked57 checked58 checked59 checked60 checked61 checked62 checked63 checked64 checked65 checked66 checked67 checked68 checked69
+  dispatchMiddle (bounds_from_counts counts35) (bounds_from_counts counts36) (bounds_from_counts counts37) (bounds_from_counts counts38) (bounds_from_counts counts39) (bounds_from_counts counts40) (bounds_from_counts counts41) (bounds_from_counts counts42) (bounds_from_counts counts43) (bounds_from_counts counts44) (bounds_from_counts counts45) (bounds_from_counts counts46) (bounds_from_counts counts47) (bounds_from_counts counts48) (bounds_from_counts counts49) (bounds_from_counts counts50) (bounds_from_counts counts51) (bounds_from_counts counts52) (bounds_from_counts counts53) (bounds_from_counts counts54) (bounds_from_counts counts55) (bounds_from_counts counts56) (bounds_from_counts counts57) (bounds_from_counts counts58) (bounds_from_counts counts59) (bounds_from_counts counts60) (bounds_from_counts counts61) (bounds_from_counts counts62) (bounds_from_counts counts63) (bounds_from_counts counts64) (bounds_from_counts counts65) (bounds_from_counts counts66) (bounds_from_counts counts67) (bounds_from_counts counts68) (bounds_from_counts counts69)

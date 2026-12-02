@@ -1,404 +1,329 @@
 import OMAStatements.S_erdos_112
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Zify
+import Mathlib
 
--- Problem: Erdős Problem 112
--- Upstream: formal-conjectures statements/erdos-112.lean:0 (declaration OMA.S_erdos_112.main)
--- Credit: @parker-spec
+/-!
+# Erdős Problem 112: the recorded upper bounds
 
-namespace Erdos112Proof
+Source: https://www.erdosproblems.com/112 (Erdős–Rado 1967).
 
-open OMA.S_erdos_112
+`k(n, m)` is the least `k` such that every directed graph on `k` vertices contains an independent
+set of size `n` or a transitive tournament of size `m`. The problem asks to determine `k(n, m)`;
+that question stays open. The statement proved here is the pair of known upper bounds recorded
+on the source page, together with the fact that `k(n, m)` is well defined:
 
-/-- `U` contains an independent set of size `n` in `G`. -/
-private def HasIndepIn {V : Type*} (G : Digraph V) (U : Finset V) (n : ℕ) : Prop :=
-  ∃ S : Finset V, S ⊆ U ∧ S.card = n ∧ ∀ u ∈ S, ∀ v ∈ S, u ≠ v → ¬ G.Adj u v
+* Erdős–Rado: `(2 n - 3) k(n, m) ≤ 2 ^ (m - 1) (n - 1) ^ m + n - 2` for `n ≥ 2`, `m ≥ 1`;
+* `k(n, 3) ≤ n ^ 2` (attributed on the source page to Larson–Mitchell 1997).
 
-/-- `U` contains a transitive tournament of size `m` in `G`. -/
-private def HasTTIn {V : Type*} (G : Digraph V) (U : Finset V) (m : ℕ) : Prop :=
-  ∃ f : Fin m ↪ V, (∀ i : Fin m, f i ∈ U) ∧ ∀ i j : Fin m, i < j → G.Adj (f i) (f j)
+So this file is a formalization of known results, not a solution of the open problem. The
+arguments below are the standard elementary ones (written without consulting the two papers).
 
-private lemma hasIndepIn_mono {V : Type*} {G : Digraph V} {U₁ U₂ : Finset V} {n : ℕ}
-    (hsub : U₁ ⊆ U₂) (h : HasIndepIn G U₁ n) : HasIndepIn G U₂ n := by
-  rcases h with ⟨S, hSU, hcard, hind⟩
-  exact ⟨S, hSU.trans hsub, hcard, hind⟩
+## Outline
 
-private lemma hasTTIn_mono {V : Type*} {G : Digraph V} {U₁ U₂ : Finset V} {m : ℕ}
-    (hsub : U₁ ⊆ U₂) (h : HasTTIn G U₁ m) : HasTTIn G U₂ m := by
-  rcases h with ⟨f, hfU, hfAdj⟩
-  exact ⟨f, fun i => hsub (hfU i), hfAdj⟩
+* `Q n m N`: in every digraph, every set `S` of at least `N` vertices contains an independent
+  `n`-set or a transitive tournament on `m` vertices (given as a list).
+* `Q_step`: `Q n m N → Q n (m + 1) (2 (n - 1) (N - 1) + n)`. Take a maximum independent subset
+  `I` of `S`. If it has fewer than `n` vertices, every other vertex of `S` is joined to `I`, so
+  some `v ∈ I` has `N` out-neighbours or `N` in-neighbours outside `I`; a transitive tournament
+  on `m` vertices among them extends by `v` (in front, respectively at the end).
+* The recurrence `B n 0 = 1`, `B n (j + 1) = 2 (n - 1) (B n j - 1) + n` bounds `k(n, j + 1)` and
+  solves to `(2 n - 3) B n j = 2 ^ j (n - 1) ^ (j + 1) + n - 2`: exactly the Erdős–Rado formula.
+* `Q_three`: `Q n 3 (n ^ 2)` by induction on `n`, via `k(n + 1, 3) ≤ k(n, 3) + 2 n + 1`: fix a
+  vertex `v`; an arc inside its out-neighbourhood or inside its in-neighbourhood gives a
+  transitive triangle with `v`; otherwise both are independent, so each has at most `n` vertices
+  (or we are done), and the remaining `n ^ 2` vertices, none joined to `v`, contain a transitive
+  triangle or an independent `n`-set, to which `v` is added.
+-/
 
-private lemma hasIndepIn_one {V : Type*} (G : Digraph V) {U : Finset V} (hU : 1 ≤ U.card) :
-    HasIndepIn G U 1 := by
-  obtain ⟨v, hv⟩ := Finset.card_pos.mp (by omega : 0 < U.card)
-  refine ⟨{v}, Finset.singleton_subset_iff.mpr hv, Finset.card_singleton v, ?_⟩
-  intro x hx y hy hxy
-  rw [Finset.mem_singleton] at hx hy
-  exact absurd (hx.trans hy.symm) hxy
+namespace OMA.E112
 
-private lemma hasTTIn_one {V : Type*} (G : Digraph V) {U : Finset V} (hU : 1 ≤ U.card) :
-    HasTTIn G U 1 := by
-  obtain ⟨v, hv⟩ := Finset.card_pos.mp (by omega : 0 < U.card)
-  refine ⟨⟨fun _ => v, fun a b _ => Subsingleton.elim a b⟩, fun _ => hv, ?_⟩
-  intro i j hij
-  exact absurd hij (by omega)
+/-- No arc between two distinct members of `T`. -/
+def Indep {V : Type} (G : Digraph V) (T : Finset V) : Prop :=
+  ∀ u ∈ T, ∀ v ∈ T, u ≠ v → ¬ G.Adj u v
 
-private lemma hasTTIn_two_of_adj {V : Type*} {G : Digraph V} {U : Finset V} {x y : V}
-    (hx : x ∈ U) (hy : y ∈ U) (hxy : x ≠ y) (hadj : G.Adj x y) :
-    HasTTIn G U 2 := by
-  let g : Fin 2 → V := fun i => if i.val = 0 then x else y
-  have hg_inj : Function.Injective g := by
-    intro a b hab
-    by_cases ha : a.val = 0 <;> by_cases hb : b.val = 0
-    · exact Fin.ext (by omega)
-    · simp only [g, ha, hb, ↓reduceIte] at hab
-      exact absurd hab hxy
-    · simp only [g, ha, hb, ↓reduceIte] at hab
-      exact absurd hab.symm hxy
-    · exact Fin.ext (by omega)
-  refine ⟨⟨g, hg_inj⟩, ?_, ?_⟩
-  · intro i
-    change g i ∈ U
-    by_cases hi : i.val = 0
-    · simp only [g, hi, ↓reduceIte]; exact hx
-    · simp only [g, hi, ↓reduceIte]; exact hy
-  · intro i j hij
-    change G.Adj (g i) (g j)
-    have hi : i.val = 0 := by
-      have : i.val < j.val := hij
-      omega
-    have hj : j.val ≠ 0 := by
-      have : i.val < j.val := hij
-      omega
-    simp only [g, hi, hj, ↓reduceIte]
-    exact hadj
+/-- Every set of at least `N` vertices of every digraph contains an independent `n`-set or a
+transitive tournament on `m` vertices. -/
+def Q (n m N : ℕ) : Prop :=
+  ∀ (V : Type) (G : Digraph V) (S : Finset V), N ≤ S.card →
+    (∃ T : Finset V, T ⊆ S ∧ T.card = n ∧ Indep G T) ∨
+    (∃ l : List V, l.length = m ∧ l.Nodup ∧ l.Pairwise G.Adj ∧ ∀ x ∈ l, x ∈ S)
 
-/-- Strict out-neighborhood of `v` within `U`. -/
-private noncomputable def outN {V : Type*} (G : Digraph V) (U : Finset V) (v : V) : Finset V := by
+theorem Indep.mono {V : Type} {G : Digraph V} {T U : Finset V} (h : Indep G U) (hTU : T ⊆ U) :
+    Indep G T := fun u hu v hv huv => h u (hTU hu) v (hTU hv) huv
+
+theorem Q_base (n : ℕ) : Q n 1 1 := by
+  intro V G S hS
+  obtain ⟨x, hx⟩ := Finset.card_pos.mp hS
+  exact Or.inr ⟨[x], rfl, List.nodup_singleton x, List.pairwise_singleton _ _, by simpa using hx⟩
+
+/-- The Erdős–Rado step. -/
+theorem Q_step {n m N : ℕ} (h : Q n m N) :
+    Q n (m + 1) (2 * (n - 1) * (N - 1) + n) := by
   classical
-  exact U.filter (fun w => w ≠ v ∧ G.Adj v w)
-
-/-- Strict in-neighborhood of `v` within `U`. -/
-private noncomputable def inN {V : Type*} (G : Digraph V) (U : Finset V) (v : V) : Finset V := by
-  classical
-  exact U.filter (fun w => w ≠ v ∧ G.Adj w v)
-
-private lemma mem_outN {V : Type*} {G : Digraph V} {U : Finset V} {v w : V} :
-    w ∈ outN G U v ↔ w ∈ U ∧ w ≠ v ∧ G.Adj v w := by
-  classical
-  simp only [outN, Finset.mem_filter]
-
-private lemma mem_inN {V : Type*} {G : Digraph V} {U : Finset V} {v w : V} :
-    w ∈ inN G U v ↔ w ∈ U ∧ w ≠ v ∧ G.Adj w v := by
-  classical
-  simp only [inN, Finset.mem_filter]
-
-private lemma outN_subset {V : Type*} (G : Digraph V) (U : Finset V) (v : V) :
-    outN G U v ⊆ U := by
-  intro w hw
-  exact (mem_outN.mp hw).1
-
-private lemma inN_subset {V : Type*} (G : Digraph V) (U : Finset V) (v : V) :
-    inN G U v ⊆ U := by
-  intro w hw
-  exact (mem_inN.mp hw).1
-
-private lemma outN_mono {V : Type*} (G : Digraph V) {U₁ U₂ : Finset V} (hsub : U₁ ⊆ U₂) (v : V) :
-    outN G U₁ v ⊆ outN G U₂ v := by
-  intro w hw
-  rcases mem_outN.mp hw with ⟨h1, h2, h3⟩
-  exact mem_outN.mpr ⟨hsub h1, h2, h3⟩
-
-private lemma inN_mono {V : Type*} (G : Digraph V) {U₁ U₂ : Finset V} (hsub : U₁ ⊆ U₂) (v : V) :
-    inN G U₁ v ⊆ inN G U₂ v := by
-  intro w hw
-  rcases mem_inN.mp hw with ⟨h1, h2, h3⟩
-  exact mem_inN.mpr ⟨hsub h1, h2, h3⟩
-
-private lemma hasTTIn_succ_of_outN {V : Type*} {G : Digraph V} {U : Finset V} {v : V} {m : ℕ}
-    (hv : v ∈ U) (h : HasTTIn G (outN G U v) m) : HasTTIn G U (m + 1) := by
-  rcases h with ⟨f, hfU, hfAdj⟩
-  have hf_mem : ∀ i : Fin m, f i ∈ U ∧ f i ≠ v ∧ G.Adj v (f i) :=
-    fun i => mem_outN.mp (hfU i)
-  let g : Fin (m + 1) → V := fun i =>
-    if hi : i.val = 0 then v else f ⟨i.val - 1, by omega⟩
-  have hg_inj : Function.Injective g := by
-    intro a b hab
-    by_cases ha : a.val = 0 <;> by_cases hb : b.val = 0
-    · exact Fin.ext (by omega)
-    · simp only [g, ha, hb, ↓reduceDIte] at hab
-      exact absurd hab.symm (hf_mem ⟨b.val - 1, by omega⟩).2.1
-    · simp only [g, ha, hb, ↓reduceDIte] at hab
-      exact absurd hab (hf_mem ⟨a.val - 1, by omega⟩).2.1
-    · simp only [g, ha, hb, ↓reduceDIte] at hab
-      have h' := f.injective hab
-      have hval : a.val - 1 = b.val - 1 := congrArg Fin.val h'
-      exact Fin.ext (by omega)
-  refine ⟨⟨g, hg_inj⟩, ?_, ?_⟩
-  · intro i
-    change g i ∈ U
-    by_cases hi : i.val = 0
-    · simp only [g, hi, ↓reduceDIte]; exact hv
-    · simp only [g, hi, ↓reduceDIte]; exact (hf_mem ⟨i.val - 1, by omega⟩).1
-  · intro i j hij
-    change G.Adj (g i) (g j)
-    have hlt : i.val < j.val := hij
-    by_cases hi : i.val = 0
-    · have hj : j.val ≠ 0 := by omega
-      simp only [g, hi, hj, ↓reduceDIte]
-      exact (hf_mem ⟨j.val - 1, by omega⟩).2.2
-    · have hj : j.val ≠ 0 := by omega
-      simp only [g, hi, hj, ↓reduceDIte]
-      apply hfAdj
-      show i.val - 1 < j.val - 1
-      omega
-
-private lemma hasTTIn_succ_of_inN {V : Type*} {G : Digraph V} {U : Finset V} {v : V} {m : ℕ}
-    (hv : v ∈ U) (h : HasTTIn G (inN G U v) m) : HasTTIn G U (m + 1) := by
-  rcases h with ⟨f, hfU, hfAdj⟩
-  have hf_mem : ∀ i : Fin m, f i ∈ U ∧ f i ≠ v ∧ G.Adj (f i) v :=
-    fun i => mem_inN.mp (hfU i)
-  let g : Fin (m + 1) → V := fun i =>
-    if hi : i.val < m then f ⟨i.val, hi⟩ else v
-  have hg_inj : Function.Injective g := by
-    intro a b hab
-    by_cases ha : a.val < m <;> by_cases hb : b.val < m
-    · simp only [g, ha, hb, ↓reduceDIte] at hab
-      have h' := f.injective hab
-      exact Fin.ext (Fin.mk.inj h')
-    · simp only [g, ha, hb, ↓reduceDIte] at hab
-      exact absurd hab (hf_mem ⟨a.val, ha⟩).2.1
-    · simp only [g, ha, hb, ↓reduceDIte] at hab
-      exact absurd hab.symm (hf_mem ⟨b.val, hb⟩).2.1
-    · exact Fin.ext (by omega)
-  refine ⟨⟨g, hg_inj⟩, ?_, ?_⟩
-  · intro i
-    change g i ∈ U
-    by_cases hi : i.val < m
-    · simp only [g, hi, ↓reduceDIte]; exact (hf_mem ⟨i.val, hi⟩).1
-    · simp only [g, hi, ↓reduceDIte]; exact hv
-  · intro i j hij
-    change G.Adj (g i) (g j)
-    have hlt : i.val < j.val := hij
-    have hi : i.val < m := by omega
-    by_cases hj : j.val < m
-    · simp only [g, hi, hj, ↓reduceDIte]
-      exact hfAdj ⟨i.val, hi⟩ ⟨j.val, hj⟩ hij
-    · simp only [g, hi, hj, ↓reduceDIte]
-      exact (hf_mem ⟨i.val, hi⟩).2.2
-
-/-- Extending an independent set `S'` outside `{v} ∪ outN v ∪ inN v` by inserting `v`. -/
-private lemma hasIndepIn_insert_nonneighbors {V : Type*} {G : Digraph V} {U : Finset V}
-    {v : V} {r : ℕ} (hv : v ∈ U)
-    (h : HasIndepIn G (by classical exact U \ insert v (outN G U v ∪ inN G U v)) r) :
-    HasIndepIn G U (r + 1) := by
-  classical
-  rcases h with ⟨S', hS'sub, hS'card, hS'ind⟩
-  have hv_not : v ∉ S' := by
-    intro hmem
-    have := hS'sub hmem
-    simp only [Finset.mem_sdiff, Finset.mem_insert, true_or, not_true_eq_false, and_false] at this
-  refine ⟨insert v S', ?_, ?_, ?_⟩
-  · intro x hx
-    rcases Finset.mem_insert.mp hx with rfl | hx'
-    · exact hv
-    · exact (Finset.mem_sdiff.mp (hS'sub hx')).1
-  · rw [Finset.card_insert_of_notMem hv_not, hS'card]
-  · intro x hx y hy hxy
-    rcases Finset.mem_insert.mp hx with rfl | hx' <;>
-    rcases Finset.mem_insert.mp hy with rfl | hy'
-    · exact absurd rfl hxy
-    · have hy_sdiff := Finset.mem_sdiff.mp (hS'sub hy')
-      intro hadj
-      apply hy_sdiff.2
-      exact Finset.mem_insert_of_mem (Finset.mem_union_left _ (mem_outN.mpr ⟨hy_sdiff.1, hxy.symm, hadj⟩))
-    · have hx_sdiff := Finset.mem_sdiff.mp (hS'sub hx')
-      intro hadj
-      apply hx_sdiff.2
-      exact Finset.mem_insert_of_mem (Finset.mem_union_right _ (mem_inN.mpr ⟨hx_sdiff.1, hxy, hadj⟩))
-    · exact hS'ind x hx' y hy' hxy
-
-/-- Greedy extraction of an independent set of size `r + 1` when all in- and out-degrees
-are at most `d`. -/
-private lemma exists_indep_of_deg_bound {V : Type*} (G : Digraph V) (d : ℕ) :
-    ∀ (r : ℕ) (U : Finset V),
-      (∀ v ∈ U, (outN G U v).card ≤ d ∧ (inN G U v).card ≤ d) →
-      r * (2 * d + 1) + 1 ≤ U.card →
-      HasIndepIn G U (r + 1)
-  | 0, U, _, hcard => hasIndepIn_one G (by simpa using hcard)
-  | r + 1, U, hdeg, hcard => by
-    classical
-    obtain ⟨v, hv⟩ := Finset.card_pos.mp (by omega : 0 < U.card)
-    let B : Finset V := insert v (outN G U v ∪ inN G U v)
-    have hB : B.card ≤ 2 * d + 1 := by
-      have h1 : B.card ≤ (outN G U v ∪ inN G U v).card + 1 := Finset.card_insert_le _ _
-      have h2 : (outN G U v ∪ inN G U v).card ≤ (outN G U v).card + (inN G U v).card :=
-        Finset.card_union_le _ _
-      have hdv := hdeg v hv
-      omega
-    let U' : Finset V := U \ B
-    have hU'sub : U' ⊆ U := Finset.sdiff_subset
-    have hU'card : r * (2 * d + 1) + 1 ≤ U'.card := by
-      have hsd : U.card - B.card ≤ U'.card := Finset.le_card_sdiff B U
-      have hmul : (r + 1) * (2 * d + 1) = r * (2 * d + 1) + (2 * d + 1) := by ring
-      omega
-    have hdeg' : ∀ w ∈ U', (outN G U' w).card ≤ d ∧ (inN G U' w).card ≤ d := by
+  intro V G S hS
+  -- a maximum independent subset of S
+  obtain ⟨I, hI, hmax⟩ := Finset.exists_max_image (S.powerset.filter (fun T => Indep G T))
+    Finset.card ⟨∅, by
+      rw [Finset.mem_filter, Finset.mem_powerset]
+      exact ⟨Finset.empty_subset _, fun u hu => absurd hu (Finset.notMem_empty u)⟩⟩
+  rw [Finset.mem_filter, Finset.mem_powerset] at hI
+  obtain ⟨hIS, hIind⟩ := hI
+  by_cases hIc : n ≤ I.card
+  · obtain ⟨T, hTI, hTc⟩ := Finset.exists_subset_card_eq hIc
+    exact Or.inl ⟨T, hTI.trans hIS, hTc, hIind.mono hTI⟩
+  -- every w in S \ I is joined to some v in I
+  have hcover : ∀ w ∈ S \ I, ∃ v ∈ I, G.Adj v w ∨ G.Adj w v := by
+    intro w hw
+    rw [Finset.mem_sdiff] at hw
+    by_contra hcon
+    have hind : Indep G (insert w I) := by
+      intro a ha b hb hab
+      rcases Finset.mem_insert.mp ha with ha' | ha' <;>
+        rcases Finset.mem_insert.mp hb with hb' | hb'
+      · exact absurd (ha'.trans hb'.symm) hab
+      · rw [ha']; exact fun hadj => hcon ⟨b, hb', Or.inr hadj⟩
+      · rw [hb']; exact fun hadj => hcon ⟨a, ha', Or.inl hadj⟩
+      · exact hIind a ha' b hb' hab
+    have hmem : insert w I ∈ S.powerset.filter (fun T => Indep G T) := by
+      rw [Finset.mem_filter, Finset.mem_powerset]
+      exact ⟨Finset.insert_subset hw.1 hIS, hind⟩
+    have hle := hmax _ hmem
+    rw [Finset.card_insert_of_notMem hw.2] at hle
+    omega
+  by_cases hbig : ∃ v ∈ I, N ≤ ((S \ I).filter (fun w => G.Adj v w)).card ∨
+      N ≤ ((S \ I).filter (fun w => G.Adj w v)).card
+  · obtain ⟨v, hvI, hv | hv⟩ := hbig
+    · rcases h V G _ hv with ⟨T, hTS, hTc, hTI⟩ | ⟨l, hl, hnd, hp, hmem⟩
+      · exact Or.inl ⟨T, hTS.trans ((Finset.filter_subset _ _).trans Finset.sdiff_subset),
+          hTc, hTI⟩
+      · refine Or.inr ⟨v :: l, by simp [hl], ?_, ?_, ?_⟩
+        · rw [List.nodup_cons]
+          refine ⟨fun hvl => ?_, hnd⟩
+          have h1 := hmem v hvl
+          rw [Finset.mem_filter, Finset.mem_sdiff] at h1
+          exact h1.1.2 hvI
+        · rw [List.pairwise_cons]
+          refine ⟨fun a ha => ?_, hp⟩
+          have h1 := hmem a ha
+          rw [Finset.mem_filter] at h1
+          exact h1.2
+        · intro x hx
+          rcases List.mem_cons.mp hx with hx' | hx'
+          · rw [hx']; exact hIS hvI
+          · have h1 := hmem x hx'
+            rw [Finset.mem_filter, Finset.mem_sdiff] at h1
+            exact h1.1.1
+    · rcases h V G _ hv with ⟨T, hTS, hTc, hTI⟩ | ⟨l, hl, hnd, hp, hmem⟩
+      · exact Or.inl ⟨T, hTS.trans ((Finset.filter_subset _ _).trans Finset.sdiff_subset),
+          hTc, hTI⟩
+      · refine Or.inr ⟨l ++ [v], by simp [hl], ?_, ?_, ?_⟩
+        · rw [List.nodup_append]
+          refine ⟨hnd, List.nodup_singleton v, ?_⟩
+          intro a ha b hb hab
+          rw [List.mem_singleton] at hb
+          have h1 := hmem a ha
+          rw [Finset.mem_filter, Finset.mem_sdiff] at h1
+          rw [hab, hb] at h1
+          exact h1.1.2 hvI
+        · rw [List.pairwise_append]
+          refine ⟨hp, List.pairwise_singleton _ _, ?_⟩
+          intro a ha b hb
+          rw [List.mem_singleton] at hb
+          have h1 := hmem a ha
+          rw [Finset.mem_filter] at h1
+          rw [hb]
+          exact h1.2
+        · intro x hx
+          rcases List.mem_append.mp hx with hx' | hx'
+          · have h1 := hmem x hx'
+            rw [Finset.mem_filter, Finset.mem_sdiff] at h1
+            exact h1.1.1
+          · rw [List.mem_singleton] at hx'
+            rw [hx']; exact hIS hvI
+  · exfalso
+    have h1 : (S \ I) ⊆ I.biUnion (fun v => (S \ I).filter (fun w => G.Adj v w) ∪
+        (S \ I).filter (fun w => G.Adj w v)) := by
       intro w hw
-      have hwU := hU'sub hw
-      exact ⟨(Finset.card_le_card (outN_mono G hU'sub w)).trans (hdeg w hwU).1,
-             (Finset.card_le_card (inN_mono G hU'sub w)).trans (hdeg w hwU).2⟩
-    have ih := exists_indep_of_deg_bound G d r U' hdeg' hU'card
-    exact hasIndepIn_insert_nonneighbors hv ih
-
-/-- Recursive Erdős–Rado upper bound `er n j` for `k(n, j + 1)`. -/
-private def er (n : ℕ) : ℕ → ℕ
-  | 0 => 1
-  | j + 1 => (n - 1) * (2 * (er n j - 1) + 1) + 1
-
-private lemma er_pos (n j : ℕ) : 1 ≤ er n j := by
-  cases j <;> simp [er]
-
-/-- Closed-form polynomial identity for `er n j` when `n ≥ 2`. -/
-private lemma er_identity (n : ℕ) (hn : 2 ≤ n) :
-    ∀ j : ℕ, (2 * n - 3) * er n j = 2 ^ j * (n - 1) ^ (j + 1) + n - 2
-  | 0 => by
-    simp only [er, pow_zero, zero_add, pow_one, one_mul]
+      obtain ⟨v, hvI, hadj⟩ := hcover w hw
+      rw [Finset.mem_biUnion]
+      refine ⟨v, hvI, ?_⟩
+      rw [Finset.mem_union, Finset.mem_filter, Finset.mem_filter]
+      rcases hadj with h' | h'
+      · exact Or.inl ⟨hw, h'⟩
+      · exact Or.inr ⟨hw, h'⟩
+    have h2 : (S \ I).card ≤ I.card * (2 * (N - 1)) := by
+      calc (S \ I).card ≤ (I.biUnion (fun v => (S \ I).filter (fun w => G.Adj v w) ∪
+              (S \ I).filter (fun w => G.Adj w v))).card := Finset.card_le_card h1
+        _ ≤ ∑ v ∈ I, ((S \ I).filter (fun w => G.Adj v w) ∪
+              (S \ I).filter (fun w => G.Adj w v)).card := Finset.card_biUnion_le
+        _ ≤ ∑ _v ∈ I, 2 * (N - 1) := by
+            apply Finset.sum_le_sum
+            intro v hv
+            have h3 : ¬ N ≤ ((S \ I).filter (fun w => G.Adj v w)).card :=
+              fun hh => hbig ⟨v, hv, Or.inl hh⟩
+            have h3' : ¬ N ≤ ((S \ I).filter (fun w => G.Adj w v)).card :=
+              fun hh => hbig ⟨v, hv, Or.inr hh⟩
+            have h4 := Finset.card_union_le ((S \ I).filter (fun w => G.Adj v w))
+              ((S \ I).filter (fun w => G.Adj w v))
+            omega
+        _ = I.card * (2 * (N - 1)) := by simp
+    have h3 : S.card - I.card ≤ (S \ I).card := Finset.le_card_sdiff _ _
+    have h4 : I.card * (2 * (N - 1)) ≤ (n - 1) * (2 * (N - 1)) :=
+      Nat.mul_le_mul_right _ (by omega)
+    have e : 2 * (n - 1) * (N - 1) = (n - 1) * (2 * (N - 1)) := by ring
     omega
-  | j + 1 => by
-    have ih := er_identity n hn j
-    have hpos : 1 ≤ er n j := er_pos n j
-    have hpow : 1 ≤ 2 ^ (j + 1) * (n - 1) ^ (j + 2) := by
-      have h1 : 1 ≤ 2 ^ (j + 1) := Nat.one_le_pow _ _ (by omega)
-      have h2 : 1 ≤ (n - 1) ^ (j + 2) := Nat.one_le_pow _ _ (by omega)
-      exact Nat.mul_pos h1 h2
-    have hpow_j : 1 ≤ 2 ^ j * (n - 1) ^ (j + 1) := by
-      have h1 : 1 ≤ 2 ^ j := Nat.one_le_pow _ _ (by omega)
-      have h2 : 1 ≤ (n - 1) ^ (j + 1) := Nat.one_le_pow _ _ (by omega)
-      exact Nat.mul_pos h1 h2
-    simp only [er]
-    zify [hn, hpos, hpow, hpow_j,
-      (by omega : 3 ≤ 2 * n), (by omega : 1 ≤ n), (by omega : 2 ≤ 2 ^ j * (n - 1) ^ (j + 1) + n),
-      (by omega : 2 ≤ 2 ^ (j + 1) * (n - 1) ^ (j + 2) + n)] at ih ⊢
-    calc
-      (2 * (n : ℤ) - 3) * (((n : ℤ) - 1) * (2 * ((er n j : ℤ) - 1) + 1) + 1)
-          = 2 * ((n : ℤ) - 1) * ((2 * (n : ℤ) - 3) * (er n j : ℤ)) -
-              (2 * (n : ℤ) - 3) * ((n : ℤ) - 2) := by ring
-      _ = 2 * ((n : ℤ) - 1) * (2 ^ j * ((n : ℤ) - 1) ^ (j + 1) + (n : ℤ) - 2) -
-              (2 * (n : ℤ) - 3) * ((n : ℤ) - 2) := by rw [ih]
-      _ = 2 ^ (j + 1) * ((n : ℤ) - 1) ^ (j + 2) + (n : ℤ) - 2 := by ring
 
-/-- Erdős–Rado forcing theorem on any vertex subset `U`. -/
-private lemma er_forcing {V : Type*} (G : Digraph V) (n : ℕ) (hn : 1 ≤ n) :
-    ∀ (j : ℕ) (U : Finset V), er n j ≤ U.card →
-      HasIndepIn G U n ∨ HasTTIn G U (j + 1)
-  | 0, U, hcard => Or.inr (hasTTIn_one G (by simpa [er] using hcard))
-  | j + 1, U, hcard => by
-    by_cases hout : ∃ v ∈ U, er n j ≤ (outN G U v).card
-    · rcases hout with ⟨v, hv, hvc⟩
-      rcases er_forcing G n hn j (outN G U v) hvc with hind | htt
-      · exact Or.inl (hasIndepIn_mono (outN_subset G U v) hind)
-      · exact Or.inr (hasTTIn_succ_of_outN hv htt)
-    · by_cases hin : ∃ v ∈ U, er n j ≤ (inN G U v).card
-      · rcases hin with ⟨v, hv, hvc⟩
-        rcases er_forcing G n hn j (inN G U v) hvc with hind | htt
-        · exact Or.inl (hasIndepIn_mono (inN_subset G U v) hind)
-        · exact Or.inr (hasTTIn_succ_of_inN hv htt)
-      · push Not at hout hin
-        have hdeg : ∀ v ∈ U, (outN G U v).card ≤ er n j - 1 ∧ (inN G U v).card ≤ er n j - 1 := by
-          intro v hv
-          have h1 := hout v hv
-          have h2 := hin v hv
-          omega
-        have hres := exists_indep_of_deg_bound G (er n j - 1) (n - 1) U hdeg (by simpa [er] using hcard)
-        have hn' : n - 1 + 1 = n := by omega
-        rw [hn'] at hres
-        exact Or.inl hres
-
-/-- Larson–Mitchell forcing theorem for transitive triangles: `k(n, 3) ≤ n^2`. -/
-private lemma lm_forcing {V : Type*} (G : Digraph V) :
-    ∀ (r : ℕ) (U : Finset V), (r + 1) ^ 2 ≤ U.card →
-      HasIndepIn G U (r + 1) ∨ HasTTIn G U 3
-  | 0, U, hcard => Or.inl (hasIndepIn_one G (by simpa using hcard))
-  | r + 1, U, hcard => by
-    classical
-    have hpos : 0 < U.card := by
-      have h1 : 1 ≤ (r + 1 + 1) ^ 2 := Nat.one_le_pow _ _ (by omega)
-      omega
+/-- `k(n, 3) ≤ n ^ 2`, by induction on `n`. -/
+theorem Q_three (n : ℕ) : Q n 3 (n ^ 2) := by
+  classical
+  induction n with
+  | zero =>
+    intro V G S _
+    exact Or.inl ⟨∅, Finset.empty_subset _, rfl, by intro u hu; simp at hu⟩
+  | succ n ih =>
+    intro V G S hS
+    have hpos : 0 < S.card := lt_of_lt_of_le (by positivity) hS
     obtain ⟨v, hv⟩ := Finset.card_pos.mp hpos
-    by_cases hout_edge : ∃ x ∈ outN G U v, ∃ y ∈ outN G U v, x ≠ y ∧ G.Adj x y
-    · rcases hout_edge with ⟨x, hx, y, hy, hxy, hadj⟩
-      exact Or.inr (hasTTIn_succ_of_outN hv (hasTTIn_two_of_adj hx hy hxy hadj))
-    · by_cases hin_edge : ∃ x ∈ inN G U v, ∃ y ∈ inN G U v, x ≠ y ∧ G.Adj x y
-      · rcases hin_edge with ⟨x, hx, y, hy, hxy, hadj⟩
-        exact Or.inr (hasTTIn_succ_of_inN hv (hasTTIn_two_of_adj hx hy hxy hadj))
-      · push Not at hout_edge hin_edge
-        by_cases hout_big : r + 2 ≤ (outN G U v).card
-        · obtain ⟨S, hSsub, hScard⟩ := Finset.exists_subset_card_eq hout_big
-          refine Or.inl ⟨S, hSsub.trans (outN_subset G U v), hScard, ?_⟩
-          intro x hx y hy hxy
-          exact hout_edge x (hSsub hx) y (hSsub hy) hxy
-        · by_cases hin_big : r + 2 ≤ (inN G U v).card
-          · obtain ⟨S, hSsub, hScard⟩ := Finset.exists_subset_card_eq hin_big
-            refine Or.inl ⟨S, hSsub.trans (inN_subset G U v), hScard, ?_⟩
-            intro x hx y hy hxy
-            exact hin_edge x (hSsub hx) y (hSsub hy) hxy
-          · let B : Finset V := insert v (outN G U v ∪ inN G U v)
-            have hB : B.card ≤ 2 * r + 3 := by
-              have h1 : B.card ≤ (outN G U v ∪ inN G U v).card + 1 := Finset.card_insert_le _ _
-              have h2 : (outN G U v ∪ inN G U v).card ≤ (outN G U v).card + (inN G U v).card :=
-                Finset.card_union_le _ _
-              omega
-            let U' : Finset V := U \ B
-            have hU'card : (r + 1) ^ 2 ≤ U'.card := by
-              have hsd : U.card - B.card ≤ U'.card := Finset.le_card_sdiff B U
-              have hsq : (r + 1 + 1) ^ 2 = (r + 1) ^ 2 + (2 * r + 3) := by ring
-              omega
-            rcases lm_forcing G r U' hU'card with hind | htt
-            · exact Or.inl (hasIndepIn_insert_nonneighbors hv hind)
-            · exact Or.inr (hasTTIn_mono Finset.sdiff_subset htt)
+    set A := S.filter (fun a => a ≠ v ∧ G.Adj v a) with hA
+    set B := S.filter (fun b => b ≠ v ∧ G.Adj b v) with hB
+    by_cases h1 : ∃ a ∈ A, ∃ b ∈ A, a ≠ b ∧ G.Adj a b
+    · obtain ⟨a, ha, b, hb, hab, hadj⟩ := h1
+      simp only [hA, Finset.mem_filter] at ha hb
+      refine Or.inr ⟨[v, a, b], rfl, ?_, ?_, ?_⟩
+      · simp [ha.2.1.symm, hb.2.1.symm, hab]
+      · simp [ha.2.2, hb.2.2, hadj]
+      · simp [hv, ha.1, hb.1]
+    by_cases h2 : ∃ a ∈ B, ∃ b ∈ B, a ≠ b ∧ G.Adj a b
+    · obtain ⟨a, ha, b, hb, hab, hadj⟩ := h2
+      simp only [hB, Finset.mem_filter] at ha hb
+      refine Or.inr ⟨[a, b, v], rfl, ?_, ?_, ?_⟩
+      · simp [ha.2.1, hb.2.1, hab]
+      · simp [ha.2.2, hb.2.2, hadj]
+      · simp [hv, ha.1, hb.1]
+    have hAI : Indep G A := fun a ha b hb hab hadj => h1 ⟨a, ha, b, hb, hab, hadj⟩
+    have hBI : Indep G B := fun a ha b hb hab hadj => h2 ⟨a, ha, b, hb, hab, hadj⟩
+    by_cases hAc : n + 1 ≤ A.card
+    · obtain ⟨T, hTA, hTc⟩ := Finset.exists_subset_card_eq hAc
+      exact Or.inl ⟨T, hTA.trans (Finset.filter_subset _ _), hTc, hAI.mono hTA⟩
+    by_cases hBc : n + 1 ≤ B.card
+    · obtain ⟨T, hTB, hTc⟩ := Finset.exists_subset_card_eq hBc
+      exact Or.inl ⟨T, hTB.trans (Finset.filter_subset _ _), hTc, hBI.mono hTB⟩
+    set R := S \ insert v (A ∪ B) with hR
+    have hRS : R ⊆ S := Finset.sdiff_subset
+    have hcard : n ^ 2 ≤ R.card := by
+      have h3 : (insert v (A ∪ B)).card ≤ 1 + (A.card + B.card) := by
+        calc (insert v (A ∪ B)).card ≤ (A ∪ B).card + 1 := Finset.card_insert_le _ _
+          _ ≤ A.card + B.card + 1 := by gcongr; exact Finset.card_union_le _ _
+          _ = 1 + (A.card + B.card) := by ring
+      have h4 : S.card - (insert v (A ∪ B)).card ≤ R.card := Finset.le_card_sdiff _ _
+      have h5 : (n + 1) ^ 2 = n ^ 2 + 2 * n + 1 := by ring
+      omega
+    rcases ih V G R hcard with ⟨T, hTR, hTc, hTI⟩ | ⟨l, hl, hnd, hp, hmem⟩
+    · have hvT : v ∉ T := fun h => by
+        have := hTR h
+        simp [hR] at this
+      refine Or.inl ⟨insert v T, ?_, ?_, ?_⟩
+      · intro x hx
+        rcases Finset.mem_insert.mp hx with rfl | hx
+        · exact hv
+        · exact hRS (hTR hx)
+      · rw [Finset.card_insert_of_notMem hvT, hTc]
+      · have key : ∀ w ∈ T, ¬ G.Adj v w ∧ ¬ G.Adj w v := by
+          intro w hw
+          have hwR := hTR hw
+          have hwS := hRS hwR
+          simp only [hR, Finset.mem_sdiff, Finset.mem_insert, Finset.mem_union, hA, hB,
+            Finset.mem_filter, not_or, not_and] at hwR
+          obtain ⟨-, hwv, hwA, hwB⟩ := hwR
+          exact ⟨hwA hwS hwv, hwB hwS hwv⟩
+        intro u hu w hw huw
+        rcases Finset.mem_insert.mp hu with hu' | hu' <;>
+          rcases Finset.mem_insert.mp hw with hw' | hw'
+        · exact absurd (hu'.trans hw'.symm) huw
+        · rw [hu']; exact (key w hw').1
+        · rw [hw']; exact (key u hu').2
+        · exact hTI u hu' w hw' huw
+    · exact Or.inr ⟨l, hl, hnd, hp, fun x hx => hRS (hmem x hx)⟩
 
-private lemma forces_of_fin {n m K : ℕ}
-    (h : ∀ G : Digraph (Fin K), HasIndepIn G Finset.univ n ∨ HasTTIn G Finset.univ m) :
-    Forces n m K := by
+/-- `Q n m N` gives the forcing property of the statement on `Fin N`. -/
+theorem Q_forces {n m N : ℕ} (h : Q n m N) : OMA.S_erdos_112.Forces n m N := by
   intro G
-  rcases h G with ⟨S, _, hcard, hind⟩ | ⟨f, _, hfAdj⟩
-  · exact Or.inl ⟨S, hcard, hind⟩
-  · exact Or.inr ⟨f, hfAdj⟩
+  rcases h (Fin N) G Finset.univ (by simp) with ⟨T, -, hT, hI⟩ | ⟨l, hl, hnd, hp, -⟩
+  · exact Or.inl ⟨T, hT, hI⟩
+  · right
+    subst hl
+    refine ⟨⟨fun i => l.get i, ?_⟩, ?_⟩
+    · exact List.nodup_iff_injective_get.mp hnd
+    · intro i j hij
+      exact List.pairwise_iff_get.mp hp i j hij
 
-private lemma forces_er (n m : ℕ) (hn : 1 ≤ n) (hm : 1 ≤ m) :
-    Forces n m (er n (m - 1)) := by
-  apply forces_of_fin
-  intro G
-  have h := er_forcing G n hn (m - 1) Finset.univ (by simp)
-  have hm' : m - 1 + 1 = m := by omega
-  rw [hm'] at h
-  exact h
+/-- The Erdős–Rado bound for `k(n, j + 1)`. -/
+def B (n : ℕ) : ℕ → ℕ
+  | 0 => 1
+  | j + 1 => 2 * (n - 1) * (B n j - 1) + n
 
-private lemma forces_lm (n : ℕ) (hn : 1 ≤ n) :
-    Forces n 3 (n ^ 2) := by
-  apply forces_of_fin
-  intro G
-  have h := lm_forcing G (n - 1) Finset.univ (by simp [show n - 1 + 1 = n by omega])
-  have hn' : n - 1 + 1 = n := by omega
-  rw [hn'] at h
-  exact h
+theorem B_pos {n : ℕ} (hn : 1 ≤ n) (j : ℕ) : 1 ≤ B n j := by
+  cases j with
+  | zero => simp [B]
+  | succ j => simp only [B]; omega
 
-end Erdos112Proof
+theorem Q_B (n j : ℕ) : Q n (j + 1) (B n j) := by
+  induction j with
+  | zero => exact Q_base n
+  | succ j ih => exact Q_step ih
 
-theorem OMA.solution : type_of% @OMA.S_erdos_112.main := by
+/-- Closed form of the recurrence (with `n = t + 2`): the Erdős–Rado formula. -/
+theorem B_closed (t j : ℕ) : (2 * t + 1) * B (t + 2) j = 2 ^ j * (t + 1) ^ (j + 1) + t := by
+  induction j with
+  | zero => simp [B]; ring
+  | succ j ih =>
+    obtain ⟨b, hb⟩ : ∃ b, B (t + 2) j = b + 1 :=
+      ⟨B (t + 2) j - 1, by have := B_pos (n := t + 2) (by omega) j; omega⟩
+    simp only [B, hb] at ih ⊢
+    have h1 : t + 2 - 1 = t + 1 := by omega
+    have h2 : b + 1 - 1 = b := by omega
+    rw [h1, h2]
+    have e : (2 * t + 1) * (2 * (t + 1) * b + (t + 2))
+        = 2 * (t + 1) * ((2 * t + 1) * (b + 1)) - 2 * (t + 1) * (2 * t + 1)
+          + (2 * t + 1) * (t + 2) := by
+      have : 2 * (t + 1) * (2 * t + 1) ≤ 2 * (t + 1) * ((2 * t + 1) * (b + 1)) := by
+        apply Nat.mul_le_mul_left; nlinarith
+      zify [this]; ring
+    rw [e, ih]
+    have h3 : 2 * (t + 1) * (2 * t + 1) ≤ 2 * (t + 1) * (2 ^ j * (t + 1) ^ (j + 1) + t) := by
+      have : 2 * t + 1 ≤ 2 ^ j * (t + 1) ^ (j + 1) + t := by
+        have := ih
+        nlinarith [Nat.zero_le b]
+      exact Nat.mul_le_mul_left _ this
+    zify [h3]; ring
+
+/-- The statement of Erdős Problem 112 as formalized: `k(n, m)` is well defined, the
+Erdős–Rado bound, and `k(n, 3) ≤ n ^ 2`. -/
+theorem final :
+    (∀ n m : ℕ, 1 ≤ n → 1 ≤ m → OMA.S_erdos_112.Forces n m (OMA.S_erdos_112.k n m)) ∧
+    (∀ n m : ℕ, 2 ≤ n → 1 ≤ m →
+      (2 * n - 3) * OMA.S_erdos_112.k n m ≤ 2 ^ (m - 1) * (n - 1) ^ m + n - 2) ∧
+    (∀ n : ℕ, 1 ≤ n → OMA.S_erdos_112.k n 3 ≤ n ^ 2) := by
   refine ⟨?_, ?_, ?_⟩
+  · intro n m _ hm
+    obtain ⟨j, rfl⟩ : ∃ j, m = j + 1 := ⟨m - 1, by omega⟩
+    exact Nat.sInf_mem (s := {K : ℕ | OMA.S_erdos_112.Forces n (j + 1) K})
+      ⟨B n j, Q_forces (Q_B n j)⟩
   · intro n m hn hm
-    have hne : {K : ℕ | OMA.S_erdos_112.Forces n m K}.Nonempty :=
-      ⟨Erdos112Proof.er n (m - 1), Erdos112Proof.forces_er n m hn hm⟩
-    exact Nat.sInf_mem hne
-  · intro n m hn hm
-    have hle : OMA.S_erdos_112.k n m ≤ Erdos112Proof.er n (m - 1) :=
-      Nat.sInf_le (Erdos112Proof.forces_er n m (by omega) hm)
-    have hmul : (2 * n - 3) * OMA.S_erdos_112.k n m ≤ (2 * n - 3) * Erdos112Proof.er n (m - 1) :=
-      Nat.mul_le_mul_left (2 * n - 3) hle
-    have hid := Erdos112Proof.er_identity n hn (m - 1)
-    have hm' : m - 1 + 1 = m := by omega
-    rw [hm'] at hid
-    omega
-  · intro n hn
-    exact Nat.sInf_le (Erdos112Proof.forces_lm n hn)
+    obtain ⟨j, rfl⟩ : ∃ j, m = j + 1 := ⟨m - 1, by omega⟩
+    obtain ⟨t, rfl⟩ : ∃ t, n = t + 2 := ⟨n - 2, by omega⟩
+    have hk : OMA.S_erdos_112.k (t + 2) (j + 1) ≤ B (t + 2) j :=
+      Nat.sInf_le (Q_forces (Q_B (t + 2) j))
+    have h1 : 2 * (t + 2) - 3 = 2 * t + 1 := by omega
+    have h2 : j + 1 - 1 = j := by omega
+    have h3 : t + 2 - 1 = t + 1 := by omega
+    rw [h1, h2, h3]
+    calc (2 * t + 1) * OMA.S_erdos_112.k (t + 2) (j + 1)
+        ≤ (2 * t + 1) * B (t + 2) j := Nat.mul_le_mul_left _ hk
+      _ = 2 ^ j * (t + 1) ^ (j + 1) + t := B_closed t j
+      _ = 2 ^ j * (t + 1) ^ (j + 1) + (t + 2) - 2 := by omega
+  · intro n _
+    exact Nat.sInf_le (Q_forces (Q_three n))
+
+end OMA.E112
+
+theorem OMA.solution : type_of% @OMA.S_erdos_112.main := OMA.E112.final

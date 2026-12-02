@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a264924
 import Mathlib
+import Mathlib.RingTheory.PowerSeries.Expand
 
 open OMA.S_oeis_a264924
 
@@ -20,11 +21,7 @@ private lemma finite_supportedPart {α : Type*} [DecidableEq α] (S : Finset α)
   have hinj : Function.Injective (fun (P : SupportedPart S w n) (x : ↥S) =>
       (⟨P.parts.count x.1, Nat.lt_succ_of_le (by
         have hle : Multiset.replicate (P.parts.count x.1) x.1 ≤ P.parts :=
-          Multiset.le_iff_count.mpr fun a => by
-            rw [Multiset.count_replicate]
-            split_ifs with ha
-            · subst ha; exact le_rfl
-            · exact Nat.zero_le _
+          Multiset.le_count_iff_replicate_le.mp le_rfl
         have hadd := congrArg (fun M => (M.map w).sum) (Multiset.sub_add_cancel hle)
         rw [Multiset.map_add, Multiset.sum_add, Multiset.map_replicate, Multiset.sum_replicate,
           smul_eq_mul, P.sum_w] at hadd
@@ -48,43 +45,13 @@ private noncomputable def genSeries {α : Type*} (S : Finset α) (w : α → ℕ
 private lemma one_sub_X_pow_mul_geom (d : ℕ) (hd : 1 ≤ d) :
     (1 - PowerSeries.X ^ d : PowerSeries ℤ) *
       PowerSeries.mk (fun n => if d ∣ n then (1 : ℤ) else 0) = 1 := by
-  set G : PowerSeries ℤ := PowerSeries.mk (fun n => if d ∣ n then (1 : ℤ) else 0)
-  rw [sub_mul, one_mul]
-  ext n
-  rw [map_sub, PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_one]
-  simp only [G, PowerSeries.coeff_mk]
-  by_cases hn0 : n = 0
-  · subst hn0
-    have hnd : ¬ (d ≤ 0) := by omega
-    simp [hnd]
-  · rw [if_neg hn0]
-    by_cases hdn : d ≤ n
-    · rw [if_pos hdn]
-      have hiff : d ∣ n ↔ d ∣ n - d := by
-        constructor
-        · rintro ⟨k, hk⟩
-          have hk1 : 1 ≤ k := by
-            by_contra h0
-            have hk0 : k = 0 := by omega
-            rw [hk0, mul_zero] at hk
-            exact hn0 hk
-          exact ⟨k - 1, by rw [Nat.mul_sub_left_distrib, mul_one]; omega⟩
-        · rintro ⟨k, hk⟩
-          exact ⟨k + 1, by rw [mul_add, mul_one]; omega⟩
-      by_cases hdvd : d ∣ n
-      · rw [if_pos hdvd, if_pos (hiff.mp hdvd), sub_self]
-      · rw [if_neg hdvd, if_neg (mt hiff.mpr hdvd), sub_self]
-    · rw [if_neg hdn, sub_zero]
-      have hndvd : ¬ (d ∣ n) := by
-        rintro ⟨k, hk⟩
-        have hk1 : 1 ≤ k := by
-          by_contra h0
-          have hk0 : k = 0 := by omega
-          rw [hk0, mul_zero] at hk
-          exact hn0 hk
-        have : d ≤ d * k := Nat.le_mul_of_pos_right d hk1
-        omega
-      rw [if_neg hndvd]
+  have h : PowerSeries.expand d (by omega) (PowerSeries.mk 1 : PowerSeries ℤ) =
+      PowerSeries.mk (fun n => if d ∣ n then (1 : ℤ) else 0) := by
+    ext n
+    simp [PowerSeries.coeff_expand]
+  simpa only [map_mul, map_sub, map_one, h,
+    PowerSeries.expand_X (R := ℤ) d (by omega), mul_comm] using
+    congrArg (PowerSeries.expand d (by omega)) (PowerSeries.mk_one_mul_one_sub_eq_one ℤ)
 
 private lemma euler_prod_genSeries {α : Type*} [DecidableEq α] (S : Finset α) (w : α → ℕ)
     (hw : ∀ x ∈ S, 1 ≤ w x) :
@@ -138,11 +105,7 @@ private lemma euler_prod_genSeries {α : Type*} [DecidableEq α] (S : Finset α)
         { toFun := fun P =>
             let k := P.parts.count a
             have hle : Multiset.replicate k a ≤ P.parts :=
-              Multiset.le_iff_count.mpr fun x => by
-                rw [Multiset.count_replicate]
-                split_ifs with hx
-                · subst hx; exact le_rfl
-                · exact Nat.zero_le _
+              Multiset.le_count_iff_replicate_le.mp le_rfl
             have hadd := congrArg (fun M => (M.map w).sum) (Multiset.sub_add_cancel hle)
             have hsum_sub : ((P.parts - Multiset.replicate k a).map w).sum + k * w a = n := by
               simpa [Multiset.map_add, Multiset.sum_add, Multiset.map_replicate,
@@ -178,11 +141,7 @@ private lemma euler_prod_genSeries {α : Type*} [DecidableEq α] (S : Finset α)
             apply SupportedPart.ext'
             dsimp only
             have hle : Multiset.replicate (P.parts.count a) a ≤ P.parts :=
-              Multiset.le_iff_count.mpr fun x => by
-                rw [Multiset.count_replicate]
-                split_ifs with hx
-                · subst hx; exact le_rfl
-                · exact Nat.zero_le _
+              Multiset.le_count_iff_replicate_le.mp le_rfl
             exact Multiset.sub_add_cancel hle
           right_inv := fun ⟨k, Q⟩ => by
             dsimp only
@@ -390,23 +349,10 @@ private lemma card_pos_tuples :
 
 private lemma binomExp_eq_choose (k : ℕ) :
     binomExp k = Nat.choose (k + 3) 3 := by
-  unfold binomExp
-  have hf : Nat.factorial 3 = 6 := by decide
-  have hmul : Nat.choose (k + 3) 3 * Nat.factorial 3 =
-      (k + 1) * (k + 2) * (k + 3) := by
-    have h1 := Nat.choose_mul_factorial_mul_factorial (show 3 ≤ k + 3 by omega)
-    rw [show k + 3 - 3 = k by omega] at h1
-    have hfac : Nat.factorial (k + 3) =
-        (k + 1) * (k + 2) * (k + 3) * Nat.factorial k := by
-      simp only [Nat.factorial_succ]
-      ring
-    rw [hfac] at h1
-    have hpos : 0 < Nat.factorial k := Nat.factorial_pos k
-    have h2 : (Nat.choose (k + 3) 3 * Nat.factorial 3) * Nat.factorial k =
-        ((k + 1) * (k + 2) * (k + 3)) * Nat.factorial k := by
-      linarith
-    exact Nat.eq_of_mul_eq_mul_right hpos h2
-  rw [← hmul, Nat.mul_div_cancel _ (by rw [hf]; decide)]
+  rw [Nat.choose_eq_descFactorial_div_factorial]
+  norm_num [binomExp, Nat.descFactorial_succ, Nat.add_sub_assoc, Nat.factorial]
+  congr 1
+  ring
 
 private lemma main_proof (n : ℕ) : a n = (Nat.card (FourColorPartition n) : ℤ) := by
   set M := n + 1

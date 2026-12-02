@@ -1,12 +1,13 @@
 import { getSupporters } from "@/lib/supporters";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import ProfileView from "@/components/ProfileView";
 import { getProfile, getLeaderboard2, getSolved, getSteps } from "@/lib/db";
+import { profileRedirect } from "@/lib/handle";
 import { segment } from "@/lib/params";
 import { submissionsOf, type Submission } from "@/lib/submissions";
 
-export const revalidate = 120;
+export const revalidate = 300;
 type Props = {
   params: Promise<{ handle: string }>;
   searchParams: Promise<{ proofs?: string | string[]; activity?: string | string[] }>;
@@ -26,6 +27,15 @@ export default async function Person({ params, searchParams }: Props) {
   // getSolved and getSteps are the shared site-wide reads (one cached copy), used for the badges and the charts.
   const [p, board, supporters, records, steps] = await Promise.all([getProfile(h), getLeaderboard2(), getSupporters(), getSolved(), getSteps()]);
   const pages = await searchParams;
+  // The desk's profile is looked up as spelled: /a/abelcz had nothing for AbelCz (#173493). An empty page whose handle
+  // the board knows in another case goes to the board's spelling, with its query (?proofs=, ?activity=).
+  const to = profileRedirect(h, p, board.map((r) => r.handle));
+  if (to) {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(pages)) for (const x of [v ?? []].flat()) q.append(k, x);
+    const qs = q.toString();
+    redirect(`/a/${encodeURIComponent(to)}${qs ? `?${qs}` : ""}`);
+  }
   const subs = await submissionsOf(h, p).catch(() => ({ items: [] as Submission[], list: null, now: null }));
   return (
     <ProfileView h={h} p={p} board={board} records={records} stepParent={new Map(steps.map((s) => [s.id, s.parent]))}

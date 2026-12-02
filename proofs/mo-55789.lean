@@ -1,46 +1,25 @@
 import OMAStatements.S_mo_55789
-import Mathlib
+
+/-- Both hitting distributions solve the same three-site Dirichlet problem. -/
+private theorem weights (a b c l r : ℚ)
+    (ha : a = (b+l)/2) (hb : b = (c+a)/2) (hc : c = (r+b)/2) :
+    2/3*a + 1/3*b = 2/3*l + 1/3*r := by linarith
 
 theorem OMA.solution : type_of% @OMA.S_mo_55789.main := by
-  intro h g hb ha gb ga μ₁ μ₂ m0 m1 m4 m3
+  intro h g hb ha gb ga μ ν m0 m1 m4 m3
   constructor
   · intro y hy
-    have e0 : h 0 y = (h (0 + 1) y + h (0 - 1) y) / 2 := ha y 0 (by decide)
-    have e1 : h 1 y = (h (1 + 1) y + h (1 - 1) y) / 2 := ha y 1 (by decide)
-    have e2 : h 2 y = (h (2 + 1) y + h (2 - 1) y) / 2 := ha y 2 (by decide)
-    rw [show (0 : ZMod 5) + 1 = 1 by decide, show (0 : ZMod 5) - 1 = 4 by decide] at e0
-    rw [show (1 : ZMod 5) + 1 = 2 by decide, show (1 : ZMod 5) - 1 = 0 by decide] at e1
-    rw [show (2 : ZMod 5) + 1 = 3 by decide, show (2 : ZMod 5) - 1 = 1 by decide] at e2
-    have b3 : h 3 y = if (3 : ZMod 5) = y then 1 else 0 := hb y 3 (by decide)
-    have b4 : h 4 y = if (4 : ZMod 5) = y then 1 else 0 := hb y 4 (by decide)
-    rw [Finset.sum_pair (show (0 : ZMod 5) ≠ 1 by decide), m0, m1]
+    rw [Finset.sum_pair (by decide : (0 : ZMod 5) ≠ 1), m0, m1,
+      weights (h 0 y) (h 1 y) (h 2 y) (h 4 y) (h 3 y)
+        (ha y 0 (by decide)) (ha y 1 (by decide)) (ha y 2 (by decide)),
+      hb y 4 (by decide), hb y 3 (by decide)]
     simp only [Finset.mem_insert, Finset.mem_singleton] at hy
-    rcases hy with rfl | rfl
-    · rw [if_pos rfl] at b3
-      rw [if_neg (show (4 : ZMod 5) ≠ 3 by decide)] at b4
-      rw [m3]
-      linarith
-    · rw [if_neg (show (3 : ZMod 5) ≠ 4 by decide)] at b3
-      rw [if_pos rfl] at b4
-      rw [m4]
-      linarith
+    rcases hy with rfl | rfl <;> norm_num [m3,m4] <;> decide
   · intro y hy
-    have e2 : g 2 y = (g (2 + 1) y + g (2 - 1) y) / 2 := ga y 2 (by decide)
-    have e3 : g 3 y = (g (3 + 1) y + g (3 - 1) y) / 2 := ga y 3 (by decide)
-    have e4 : g 4 y = (g (4 + 1) y + g (4 - 1) y) / 2 := ga y 4 (by decide)
-    rw [show (2 : ZMod 5) + 1 = 3 by decide, show (2 : ZMod 5) - 1 = 1 by decide] at e2
-    rw [show (3 : ZMod 5) + 1 = 4 by decide, show (3 : ZMod 5) - 1 = 2 by decide] at e3
-    rw [show (4 : ZMod 5) + 1 = 0 by decide, show (4 : ZMod 5) - 1 = 3 by decide] at e4
-    have b0 : g 0 y = if (0 : ZMod 5) = y then 1 else 0 := gb y 0 (by decide)
-    have b1 : g 1 y = if (1 : ZMod 5) = y then 1 else 0 := gb y 1 (by decide)
-    rw [Finset.sum_pair (show (3 : ZMod 5) ≠ 4 by decide), m3, m4]
+    have flip {x y u : ℚ} (h : x = (y+u)/2) : x = (u+y)/2 := by rwa [add_comm]
+    have eq := weights (g 4 y) (g 3 y) (g 2 y) (g 0 y) (g 1 y)
+      (flip (ga y 4 (by decide))) (flip (ga y 3 (by decide))) (flip (ga y 2 (by decide)))
+    rw [Finset.sum_pair (by decide : (3 : ZMod 5) ≠ 4),m3,m4,add_comm,eq,
+      gb y 0 (by decide),gb y 1 (by decide)]
     simp only [Finset.mem_insert, Finset.mem_singleton] at hy
-    rcases hy with rfl | rfl
-    · rw [if_pos rfl] at b0
-      rw [if_neg (show (1 : ZMod 5) ≠ 0 by decide)] at b1
-      rw [m0]
-      linarith
-    · rw [if_neg (show (0 : ZMod 5) ≠ 1 by decide)] at b0
-      rw [if_pos rfl] at b1
-      rw [m1]
-      linarith
+    rcases hy with rfl | rfl <;> norm_num [m0,m1] <;> decide

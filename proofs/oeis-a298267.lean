@@ -1,26 +1,22 @@
 import OMAStatements.S_oeis_a298267
 import Mathlib
-open OMA.S_oeis_a298267 PowerSeries
 
-theorem P298267.rec (m : ℕ) :
-    a (m + 9) - 2 * a (m + 8) + a (m + 7) - a (m + 2) + 2 * a (m + 1) - a m = 0 := by
-  obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 7 ∧ m = 7 * q + r :=
-    ⟨m / 7, m % 7, Nat.mod_lt _ (by norm_num), (Nat.div_add_mod m 7).symm⟩
-  simp only [a]
-  grind
+open OMA.S_oeis_a298267 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a298267.main := by
-  refine ⟨?_, fun n hn => ?_⟩
-  · rw [show ∀ F : ℚ⟦X⟧, F * (1 - X) ^ 3 * (1 + X + X ^ 2 + X ^ 3 + X ^ 4 + X ^ 5 + X ^ 6) = F - C 2 * (X ^ 1 * F) + X ^ 2 * F - X ^ 7 * F + C 2 * (X ^ 8 * F) - X ^ 9 * F from fun F => by simp only [map_ofNat]; ring,
-      show (X * (1 + X) * (3 - 2 * X + 4 * X ^ 2 - 2 * X ^ 3 + 3 * X ^ 4) : ℚ⟦X⟧) = C 3 * X ^ 1 + X ^ 2 + C 2 * X ^ 3 + C 2 * X ^ 4 + X ^ 5 + C 3 * X ^ 6 by simp only [map_ofNat]; ring]
-    ext n
-    simp only [map_add, map_sub, coeff_C_mul, coeff_mk, coeff_X_pow_mul', coeff_X_pow]
-    rcases lt_or_ge n 9 with h | h
-    · interval_cases n <;> norm_num [a]
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h
-    have := congrArg (Int.cast : ℤ → ℚ) (P298267.rec m)
-    push_cast at this
-    simp
-    linarith
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  simp
-  linarith [P298267.rec m]
+  have h (n : ℕ) : a (n+9) = 2 * a (n+8) - a (n+7) + a (n+2) - 2 * a (n+1) + a n := by
+    obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 7 ∧ n = 7*q+r := ⟨n/7, n%7, by omega⟩
+    interval_cases r <;> simp only [a] <;> push_cast <;> ring_nf <;> omega
+  constructor
+  · rw [mul_assoc, show ((1 - X) ^ 3 * (1 + X + X ^ 2 + X ^ 3 + X ^ 4 + X ^ 5 + X ^ 6) : ℚ⟦X⟧) =
+      -X^9+2*X^8-X^7+X^2-2*X+1 by ring]
+    ext (_ | _ | _ | _ | _ | _ | _ | _ | _ | n) <;>
+    simp [pow_succ, mul_sub, mul_add, add_mul, ← mul_assoc, coeff_succ_mul_X, coeff_X, coeff_mul_C,
+      ← map_ofNat (C : ℚ →+* _)] <;>
+    first
+    | (have := congrArg (Int.cast (R := ℚ)) (h n)
+       push_cast at this
+       linarith)
+    | norm_num [a]
+  · intro n hn
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    exact h k

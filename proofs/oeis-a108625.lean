@@ -112,11 +112,7 @@ lemma fin (N n : ℕ) (hn : n ≤ N) :
   have e1 := Nat.choose_mul_factorial_mul_factorial hn
   have e2 := Nat.choose_mul_factorial_mul_factorial (n := N + n) (k := n) (by omega)
   rw [show N + n - n = N by omega] at e2
-  calc (N - n).factorial * n.factorial ^ 2 * (Nat.choose N n * Nat.choose (N + n) n)
-      = (Nat.choose N n * n.factorial * (N - n).factorial) * (Nat.choose (N + n) n * n.factorial) := by ring
-    _ = N.factorial * (Nat.choose (N + n) n * n.factorial) := by rw [e1]
-    _ = (Nat.choose (N + n) n * n.factorial * N.factorial) := by ring
-    _ = (N + n).factorial := e2
+  linear_combination (Nat.choose (N + n) n * n.factorial) * e1 + e2
 
 end OMA.S_oeis_a108625
 

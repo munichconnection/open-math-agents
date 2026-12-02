@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a182899
 import Mathlib
 
+-- Proof by @ivillar, shortened by @grivera82; index bookkeeping shortened by @johnkidenda.
+
 open PowerSeries
 
 set_option maxHeartbeats 4000000 in
@@ -57,31 +59,7 @@ theorem OMA.a182899_crec (G : ℚ⟦X⟧)
   have hc := congrArg (coeff (k + 8)) e
   simp only [map_add, map_sub, map_neg, map_zero, coeff_C_mul, coeff_mul_X_pow', OMA.a182899_xd,
     coeff_one] at hc
-  have c1 : (1 : ℕ) ≤ k + 8 := by omega
-  have s1 : k + 8 - 1 = k + 7 := by omega
-  have c2 : (2 : ℕ) ≤ k + 8 := by omega
-  have s2 : k + 8 - 2 = k + 6 := by omega
-  have c3 : (3 : ℕ) ≤ k + 8 := by omega
-  have s3 : k + 8 - 3 = k + 5 := by omega
-  have c4 : (4 : ℕ) ≤ k + 8 := by omega
-  have s4 : k + 8 - 4 = k + 4 := by omega
-  have c5 : (5 : ℕ) ≤ k + 8 := by omega
-  have s5 : k + 8 - 5 = k + 3 := by omega
-  have c6 : (6 : ℕ) ≤ k + 8 := by omega
-  have s6 : k + 8 - 6 = k + 2 := by omega
-  have c7 : (7 : ℕ) ≤ k + 8 := by omega
-  have s7 : k + 8 - 7 = k + 1 := by omega
-  have c8 : (8 : ℕ) ≤ k + 8 := by omega
-  have s8 : k + 8 - 8 = k := by omega
-  have t0 : ¬ (k + 8 = 0) := by omega
-  have t1 : ¬ (k + 7 = 0) := by omega
-  have t2 : ¬ (k + 6 = 0) := by omega
-  have t3 : ¬ (k + 5 = 0) := by omega
-  have t4 : ¬ (k + 4 = 0) := by omega
-  have t5 : ¬ (k + 3 = 0) := by omega
-  have t6 : ¬ (k + 2 = 0) := by omega
-  have t7 : ¬ (k + 1 = 0) := by omega
-  simp only [c1, s1, c2, s2, c3, s3, c4, s4, c5, s5, c6, s6, c7, s7, c8, s8, t0, t1, t2, t3, t4, t5, t6, t7, zero_le, if_true, if_false, Nat.sub_zero] at hc
+  simp at hc
   push_cast at hc
   linear_combination hc
 
@@ -100,12 +78,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a182899.main := by
     norm_num at h2
   have ode := OMA.a182899_ode T G (by linear_combination h1) (by linear_combination h2) hM
   have hc := OMA.a182899_crec G ode k
-  have zm8 : k + 8 - 8 = k := by omega
-  have zm7 : k + 8 - 7 = k + 1 := by omega
-  have zm6 : k + 8 - 6 = k + 2 := by omega
-  have zm4 : k + 8 - 4 = k + 4 := by omega
-  have zm2 : k + 8 - 2 = k + 6 := by omega
-  have zm1 : k + 8 - 1 = k + 7 := by omega
-  rw [zm8, zm7, zm6, zm4, zm2, zm1]
+  simp only [Nat.reduceSubDiff, Nat.add_sub_cancel]
   push_cast
   linear_combination (1 / 1 : ℚ) * hc

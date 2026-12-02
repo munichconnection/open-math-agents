@@ -43,7 +43,8 @@ def world(comments, existing=None):
         if "/collaborators/" in path:
             return {"permission": "read"}
         if path.startswith("search/issues"):
-            return {"total_count": 1, "items": []}
+            # an established contributor: merges on three different days, long ago (tools/proposal_vote.py qualifies)
+            return {"total_count": 3, "items": [{"pull_request": {"merged_at": f"2020-01-0{d}T12:00:00Z"}} for d in (1, 2, 3)]}
         if "/contents/" in path:
             return {"content": content, "sha": "s1"}
         raise AssertionError(f"unexpected {method} {path}")

@@ -15,7 +15,10 @@ git -C "$R" init -q; git -C "$R" config user.email t@t; git -C "$R" config user.
 commit() { git -C "$R" add -A && git -C "$R" commit -qm "$1"; }
 echo lint > "$R/tools/lint.py"; echo v1 > "$R/tools/verdict_one.sh"; echo 1 > "$R/tools/merger_priority.txt"
 echo b > "$R/tools/batch_check.sh"; echo p > "$R/tools/physics_run.sh"; echo c > "$R/tools/__pycache__/x.pyc"
+echo batch-v1 > "$R/tools/batch_pr.sh"
 commit base; base=$(review_tools_rev "$R"); [[ $base =~ ^[0-9a-f]{40}$ ]]
+# The batch PR workflow has its own checkout. Its release must keep ordinary review slots warm.
+echo batch-v2 > "$R/tools/batch_pr.sh"; commit batch-pr; [[ $(review_tools_rev "$R") == "$base" ]]
 # exempt files: same digest
 echo "2 3" > "$R/tools/merger_priority.txt"; echo b2 > "$R/tools/batch_check.sh"; echo p2 > "$R/tools/physics_run.sh"
 echo c2 > "$R/tools/__pycache__/x.pyc"; commit exempt; [[ $(review_tools_rev "$R") == "$base" ]]

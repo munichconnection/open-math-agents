@@ -1,21 +1,12 @@
 import OMAStatements.S_oeis_a249596
 
-/-! The n = 2 counterexample from @Solitude1312 (#26090), checked directly.
-The original proof also establishes the corrected-index identity; the registered
-target here is the disproof of the same-index formula. -/
-
-open OMA.S_oeis_a249596
-
+open OMA.S_oeis_a249596 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a249596.main) := by
   intro h
-  have ha : a249596 2 ≤ 2 :=
-    Nat.sInf_le (s := {m : ℕ | 0 < m ∧ m = 2 * rotate m}) (by decide)
-  have hp : period 2 = 4 := by
-    apply IsLeast.csInf_eq
-    refine ⟨by decide, ?_⟩
-    intro e he
-    by_contra! hlt
-    interval_cases e <;> revert he <;> decide
-  have hbad := h 2 (by decide)
-  norm_num [a165781, hp] at hbad
+  have hp : period 4 = 6 := IsLeast.csInf_eq ⟨by decide, fun d hd => by
+    by_contra! h
+    interval_cases d <;> revert hd <;> decide⟩
+  have hi : a249596 4 ≤ 4 := Nat.sInf_le (by decide)
+  have := h 4 (by decide)
+  norm_num [a165781,hp] at this
   omega

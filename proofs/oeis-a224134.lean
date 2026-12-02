@@ -103,141 +103,11 @@ theorem rec_next (ok : S → A → Prop) [∀ s a, Decidable (ok s a)] (nx : S �
   · simp [h]
 end kit
 
-
 section flags
-
-def KUni (s : List ℕ) : Prop := ∃ m, (s.take m).Pairwise (· ≤ ·) ∧ (s.drop m).Pairwise (· ≥ ·)
 
 def fok (f : Fin 3) (b : Fin 2) : Prop := ¬ (f = 2 ∧ b = 1)
 instance (f : Fin 3) (b : Fin 2) : Decidable (fok f b) := by unfold fok; infer_instance
-def fnx (f : Fin 3) (b : Fin 2) : Fin 3 := if b = 1 then 1 else if f = 0 then 0 else 2
-
-def runOK : Fin 3 → List (Fin 2) → Prop
-  | _, [] => True
-  | f, b :: l => fok f b ∧ runOK (fnx f b) l
-
-def lmap (l : List (Fin 2)) : List ℕ := l.map Fin.val
-
-def spec : Fin 3 → List (Fin 2) → Prop
-  | 0, l => KUni (lmap l)
-  | 1, l => (lmap l).Pairwise (· ≥ ·)
-  | 2, l => ∀ b ∈ l, b = 0
-
-theorem pw_const (l : List ℕ) (c : ℕ) (h : ∀ x ∈ l, x = c) : l.Pairwise (· ≥ ·) := by
-  induction l with
-  | nil => exact List.Pairwise.nil
-  | cons a l ih =>
-    refine List.pairwise_cons.mpr ⟨fun x hx => ?_, ih (fun x hx => h x (List.mem_cons_of_mem _ hx))⟩
-    rw [h x (List.mem_cons_of_mem _ hx), h a (List.mem_cons_self)]
-
-theorem kuni0 (s : List ℕ) : KUni (0 :: s) ↔ KUni s := by
-  constructor
-  · rintro ⟨m, h1, h2⟩
-    cases m with
-    | zero =>
-      simp only [List.drop_zero, List.pairwise_cons] at h2
-      exact ⟨0, by simp, by simpa using h2.2⟩
-    | succ k =>
-      simp only [List.take_succ_cons, List.drop_succ_cons, List.pairwise_cons] at h1 h2
-      exact ⟨k, h1.2, h2⟩
-  · rintro ⟨m, h1, h2⟩
-    refine ⟨m + 1, ?_, ?_⟩
-    · simp only [List.take_succ_cons, List.pairwise_cons]
-      exact ⟨fun x _ => Nat.zero_le x, h1⟩
-    · simpa using h2
-
-theorem kuni1 (s : List ℕ) (hs : ∀ x ∈ s, x ≤ 1) : KUni (1 :: s) ↔ s.Pairwise (· ≥ ·) := by
-  constructor
-  · rintro ⟨m, h1, h2⟩
-    cases m with
-    | zero =>
-      simp only [List.drop_zero, List.pairwise_cons] at h2
-      exact h2.2
-    | succ k =>
-      simp only [List.take_succ_cons, List.drop_succ_cons, List.pairwise_cons] at h1 h2
-      rw [← List.take_append_drop k s, List.pairwise_append]
-      refine ⟨pw_const _ 1 (fun x hx => ?_), h2, fun a ha b hb => ?_⟩
-      · have := h1.1 x hx
-        have := hs x (List.mem_of_mem_take hx)
-        omega
-      · have := h1.1 a ha
-        have := hs a (List.mem_of_mem_take ha)
-        have := hs b (List.mem_of_mem_drop hb)
-        omega
-  · intro h
-    refine ⟨0, by simp, ?_⟩
-    simp only [List.drop_zero, List.pairwise_cons]
-    exact ⟨fun x hx => hs x hx, h⟩
-
-theorem ge1 (s : List ℕ) (hs : ∀ x ∈ s, x ≤ 1) : (1 :: s).Pairwise (· ≥ ·) ↔ s.Pairwise (· ≥ ·) := by
-  rw [List.pairwise_cons]
-  exact ⟨fun h => h.2, fun h => ⟨fun x hx => hs x hx, h⟩⟩
-
-theorem ge0 (s : List ℕ) : (0 :: s).Pairwise (· ≥ ·) ↔ ∀ x ∈ s, x = 0 := by
-  rw [List.pairwise_cons]
-  exact ⟨fun h x hx => by have := h.1 x hx; omega,
-    fun h => ⟨fun x hx => by have := h x hx; omega, pw_const s 0 h⟩⟩
-
-theorem lmap_le (l : List (Fin 2)) : ∀ x ∈ lmap l, x ≤ 1 := by
-  intro x hx
-  simp only [lmap, List.mem_map] at hx
-  obtain ⟨b, _, rfl⟩ := hx
-  have := b.2
-  omega
-
-theorem lz (l : List (Fin 2)) : (∀ b ∈ l, b = 0) ↔ ∀ x ∈ lmap l, x = 0 := by
-  constructor
-  · intro h x hx
-    obtain ⟨b, hb, rfl⟩ := List.mem_map.mp hx
-    simp [h b hb]
-  · intro h b hb
-    have := h b (List.mem_map_of_mem hb)
-    exact Fin.ext (by simpa using this)
-
-theorem runOK_iff : ∀ (l : List (Fin 2)) (f : Fin 3), runOK f l ↔ spec f l := by
-  intro l
-  induction l with
-  | nil =>
-    intro f
-    fin_cases f
-    · exact ⟨fun _ => ⟨0, by simp [lmap]⟩, fun _ => trivial⟩
-    · exact ⟨fun _ => by simp [spec, lmap], fun _ => trivial⟩
-    · exact ⟨fun _ => by simp [spec], fun _ => trivial⟩
-  | cons b l ih =>
-    intro f
-    have hl := lmap_le l
-    fin_cases f <;> fin_cases b
-    · have h1 : fnx 0 0 = 0 := by decide
-      have h2 : fok 0 0 := by decide
-      show (fok 0 0 ∧ runOK (fnx 0 0) l) ↔ KUni ((0:ℕ) :: lmap l)
-      rw [h1, kuni0]
-      exact ⟨fun h => (ih 0).mp h.2, fun h => ⟨h2, (ih 0).mpr h⟩⟩
-    · have h1 : fnx 0 1 = 1 := by decide
-      have h2 : fok 0 1 := by decide
-      show (fok 0 1 ∧ runOK (fnx 0 1) l) ↔ KUni ((1:ℕ) :: lmap l)
-      rw [h1, kuni1 _ hl]
-      exact ⟨fun h => (ih 1).mp h.2, fun h => ⟨h2, (ih 1).mpr h⟩⟩
-    · have h1 : fnx 1 0 = 2 := by decide
-      have h2 : fok 1 0 := by decide
-      show (fok 1 0 ∧ runOK (fnx 1 0) l) ↔ ((0:ℕ) :: lmap l).Pairwise (· ≥ ·)
-      rw [h1, ge0, ← lz]
-      exact ⟨fun h => (ih 2).mp h.2, fun h => ⟨h2, (ih 2).mpr h⟩⟩
-    · have h1 : fnx 1 1 = 1 := by decide
-      have h2 : fok 1 1 := by decide
-      show (fok 1 1 ∧ runOK (fnx 1 1) l) ↔ ((1:ℕ) :: lmap l).Pairwise (· ≥ ·)
-      rw [h1, ge1 _ hl]
-      exact ⟨fun h => (ih 1).mp h.2, fun h => ⟨h2, (ih 1).mpr h⟩⟩
-    · have h1 : fnx 2 0 = 2 := by decide
-      have h2 : fok 2 0 := by decide
-      show (fok 2 0 ∧ runOK (fnx 2 0) l) ↔ ∀ x ∈ (0 :: l : List (Fin 2)), x = 0
-      rw [h1, List.forall_mem_cons]
-      exact ⟨fun h => ⟨rfl, (ih 2).mp h.2⟩, fun h => ⟨h2, (ih 2).mpr h.2⟩⟩
-    · show (fok 2 1 ∧ runOK (fnx 2 1) l) ↔ ∀ x ∈ (1 :: l : List (Fin 2)), x = 0
-      constructor
-      · intro h; exact absurd ⟨rfl, rfl⟩ h.1
-      · intro h; exact absurd (h 1 List.mem_cons_self) (by decide)
 end flags
-
 
 section ofn
 
@@ -292,7 +162,6 @@ theorem gf_gen (b : ℕ → ℚ) (m q : ℕ) (d p : ℕ → ℚ) (D N : PowerSer
     · simp [h, hp n (by omega)]
   · intro j _ hj; simp [Ne.symm hj]
   · intro h; simp at h; simp [hp n (by omega)]
-
 
 section win2
 
@@ -447,7 +316,6 @@ theorem good_iff {n : ℕ} (x : Fin n → A) :
 
 end win2
 
-
 abbrev AL := Fin 3 → Fin 2
 instance : DecidableRel BlockOK := fun u v => by unfold BlockOK; infer_instance
 instance : ∀ u v w, Decidable (TriOK u v w) := fun u v w => by unfold TriOK; infer_instance
@@ -562,7 +430,6 @@ theorem recS (n : ℕ) (hn : 5 < n) : (a n : ℤ) = (4 : ℤ) * (a (n - 1) : ℤ
     push_cast
     ring
   exact_mod_cast key
-
 
 theorem gf_main : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) = G := by
   unfold G

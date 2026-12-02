@@ -163,158 +163,16 @@ theorem char (n : ℕ) :
     have := sum_proper_add hn
     omega
 
-theorem even_of_char {n : ℕ} (hn : 0 < n)
-    (hp : ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) = 2 * n) : 2 ∣ n := by
-  by_contra hodd
-  have hall : ∀ p ∈ n.primeFactors, 2 ∣ 1 + p ^ n.factorization p := by
-    intro p hp'
-    have hpd : p ∣ n := Nat.dvd_of_mem_primeFactors hp'
-    have hp2 : ¬ 2 ∣ p := fun h => hodd (h.trans hpd)
-    have hpodd : p % 2 = 1 := by omega
-    have h1 : (p ^ n.factorization p) % 2 = 1 := by
-      rw [Nat.pow_mod, hpodd]
-      simp
-    omega
-  have hconst : ∏ _p ∈ n.primeFactors, (2 : ℕ) = 2 ^ n.primeFactors.card :=
-    Finset.prod_const 2
-  have hdvd : 2 ^ n.primeFactors.card ∣ 2 * n := by
-    rw [← hp, ← hconst]
-    exact Finset.prod_dvd_prod_of_dvd _ _ hall
-  rcases Nat.lt_or_ge n.primeFactors.card 2 with hlt | hge
-  · have hc : n.primeFactors.card = 0 ∨ n.primeFactors.card = 1 := by omega
-    rcases hc with h0 | h1
-    · have hP : n.primeFactors = ∅ := Finset.card_eq_zero.1 h0
-      rw [hP, Finset.prod_empty] at hp
-      omega
-    · obtain ⟨p, hP⟩ := Finset.card_eq_one.1 h1
-      have hn' := Nat.prod_primeFactors_pow_factorization hn.ne'
-      rw [hP, Finset.prod_singleton] at hp
-      rw [hP, Finset.prod_singleton] at hn'
-      have hn1 : n = 1 := by omega
-      subst hn1
-      simp at hP
-  · have h4 : 2 ^ 2 ∣ 2 ^ n.primeFactors.card := pow_dvd_pow 2 hge
-    have h5 : 2 ^ 2 ∣ 2 * n := h4.trans hdvd
-    omega
-
-theorem key {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n) :
-    0 < n.factorization 2 ∧ 2 ^ n.factorization 2 + 1 ∣ n / 2 ^ n.factorization 2 := by
-  obtain ⟨hn, hp⟩ := (char n).1 h
-  have h2 : 2 ∣ n := even_of_char hn hp
-  have h2P : 2 ∈ n.primeFactors := Nat.mem_primeFactors.2 ⟨Nat.prime_two, h2, hn.ne'⟩
-  have hv : 0 < n.factorization 2 := Nat.prime_two.factorization_pos_of_dvd hn.ne' h2
-  refine ⟨hv, ?_⟩
-  have hfd : 1 + 2 ^ n.factorization 2 ∣ 2 * n := by
-    rw [← hp]
-    exact Finset.dvd_prod_of_mem (fun p => 1 + p ^ n.factorization p) h2P
-  have hcop : Nat.Coprime (1 + 2 ^ n.factorization 2) 2 := by
-    rw [Nat.coprime_comm, Nat.Prime.coprime_iff_not_dvd Nat.prime_two]
-    intro hd
-    obtain ⟨k, hk⟩ := dvd_pow_self 2 hv.ne'
-    omega
-  have hfn : 1 + 2 ^ n.factorization 2 ∣ n := hcop.dvd_of_dvd_mul_left hfd
-  obtain ⟨m, hm⟩ := Nat.ordProj_dvd n 2
-  have hpos : 0 < 2 ^ n.factorization 2 := pow_pos Nat.two_pos _
-  have hdm : n / 2 ^ n.factorization 2 = m := Nat.div_eq_of_eq_mul_right hpos hm
-  have hcop2 : Nat.Coprime (1 + 2 ^ n.factorization 2) (2 ^ n.factorization 2) :=
-    Nat.Coprime.pow_right _ hcop
-  have hfm : 1 + 2 ^ n.factorization 2 ∣ m := by
-    apply hcop2.dvd_of_dvd_mul_left
-    rw [← hm]
-    exact hfn
-  rw [hdm, add_comm]
-  exact hfm
-
-theorem v2_pos_dvd : ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
-    0 < padicValNat 2 n ∧ 2 ^ padicValNat 2 n + 1 ∣ n / 2 ^ padicValNat 2 n := by
-  intro n h
-  rw [← Nat.factorization_def n Nat.prime_two]
-  exact key h
-
-theorem v2_lt_odd : ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
-    padicValNat 2 n < n / 2 ^ padicValNat 2 n := by
-  intro n h
-  obtain ⟨_, hd⟩ := v2_pos_dvd n h
-  have hn : 0 < n := h.2
-  have hpos : 0 < 2 ^ padicValNat 2 n := pow_pos Nat.two_pos _
-  have hm : 0 < n / 2 ^ padicValNat 2 n :=
-    Nat.div_pos (Nat.le_of_dvd hn pow_padicValNat_dvd) hpos
-  have hle := Nat.le_of_dvd hm hd
-  have hlt : padicValNat 2 n < 2 ^ padicValNat 2 n := Nat.lt_two_pow_self
-  omega
 
 
 
-theorem pv_prod {ι : Type*} (s : Finset ι) (f : ι → ℕ) (hf : ∀ i ∈ s, f i ≠ 0) :
-    padicValNat 3 (∏ i ∈ s, f i) = ∑ i ∈ s, padicValNat 3 (f i) := by
-  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    have hs : ∀ i ∈ s, f i ≠ 0 := fun i hi => hf i (Finset.mem_insert_of_mem hi)
-    rw [Finset.prod_insert ha, Finset.sum_insert ha,
-      padicValNat.mul (hf a (Finset.mem_insert_self a s)) (Finset.prod_ne_zero_iff.mpr hs),
-      ih hs]
-
-theorem pv_term (p e : ℕ) :
-    padicValNat 3 (1 + p ^ e) =
-      if p % 3 = 2 ∧ Odd e then padicValNat 3 (p + 1) + padicValNat 3 e else 0 := by
-  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
-  split_ifs with h
-  · obtain ⟨h2, ho⟩ := h
-    have hxy : 3 ∣ p + 1 := by omega
-    have hx : ¬ 3 ∣ p := by omega
-    have := padicValNat.pow_add_pow (p := 3) (x := p) (y := 1) (by decide) hxy hx ho
-    rw [one_pow] at this
-    rw [add_comm]
-    exact this
-  · apply padicValNat.eq_zero_of_not_dvd
-    intro hd
-    have hmod : p % 3 = 0 ∨ p % 3 = 1 ∨ p % 3 = 2 := by omega
-    rcases hmod with h0 | h1 | h2
-    · rcases e with _ | e'
-      · have : p ^ 0 % 3 = 1 := by simp
-        omega
-      · have : p ^ (e' + 1) % 3 = 0 := by
-          rw [Nat.pow_mod, h0]; simp
-        omega
-    · have : p ^ e % 3 = 1 := by
-        rw [Nat.pow_mod, h1]; simp
-      omega
-    · have he : ¬ Odd e := fun ho => h ⟨h2, ho⟩
-      rw [Nat.not_odd_iff_even] at he
-      obtain ⟨k, hk⟩ := he
-      have : p ^ e % 3 = 1 := by
-        rw [hk, ← two_mul, pow_mul, Nat.pow_mod]
-        have : (p ^ 2) % 3 = 1 := by
-          rw [Nat.pow_mod, h2]
-        rw [this]; simp
-      omega
-
-theorem v3_identity (n : ℕ) (hpos : 0 < n)
-    (hprod : ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) = 2 * n) :
-    padicValNat 3 n =
-      (∑ p ∈ n.primeFactors.filter (fun p => p % 3 = 2 ∧ Odd (n.factorization p)), padicValNat 3 (p + 1)) +
-      (∑ p ∈ n.primeFactors.filter (fun p => p % 3 = 2 ∧ Odd (n.factorization p)), padicValNat 3 (n.factorization p)) := by
-  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
-  have h1 := congrArg (padicValNat 3) hprod
-  have hf : ∀ p ∈ n.primeFactors, 1 + p ^ n.factorization p ≠ 0 := fun p _ => by omega
-  rw [pv_prod _ _ hf, padicValNat.mul (by norm_num) hpos.ne'] at h1
-  have h2 : padicValNat 3 2 = 0 := padicValNat.eq_zero_of_not_dvd (by norm_num)
-  rw [h2, zero_add] at h1
-  rw [← h1, Finset.sum_filter, Finset.sum_filter, ← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
-  intro p _
-  rw [pv_term p (n.factorization p)]
-  split_ifs <;> simp
 
 
-theorem v3_step : ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
-    let T := n.primeFactors.filter (fun p => p % 3 = 2 ∧ Odd (n.factorization p))
-    padicValNat 3 n =
-      (∑ p ∈ T, padicValNat 3 (p + 1)) + (∑ p ∈ T, padicValNat 3 (n.factorization p)) :=
-  fun n hn => v3_identity n ((char n).mp hn).1 ((char n).mp hn).2
+
+
+
+
+
 
 theorem prod_eq : ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
     ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) = 2 * n :=

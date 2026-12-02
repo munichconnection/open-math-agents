@@ -28,10 +28,13 @@ const NO_CACHE_HEADERS = ["rsc", "next-router-state-tree", "next-router-prefetch
   "x-vinext-rsc-state-fingerprint", "authorization", "x-oma-secret"];
 
 // The revalidate of each ISR route (app/**/page.tsx): vinext marks a page's first render in an isolate no-store, but
-// it is the same page; storing it at once saves every other isolate of the data centre a render.
+// it is the same page; storing it at once saves every other isolate of the data centre a render. The pages of
+// SEARCH_ONLY are stored under this TTL alone (no s-maxage). 1 Dec, Workers CPU: /feed, /p/<id> and /a/<handle> no
+// longer re-render faster than the data they show changes (events of the feed 60 s, of a problem 180 s; a profile's
+// credits, leaderboard and pull requests 5 minutes).
 const ROUTE_TTL: [RegExp, number][] = [
-  [/^\/$/, 60], [/^\/solved(\/(known|warmup|step))?$/, 60], [/^\/live$/, 30], [/^\/feed$/, 30], [/^\/board$/, 120],
-  [/^\/p\/[^/]+\/agent\.txt$/, 300], [/^\/p\/[^/]+$/, 120], [/^\/a\/[^/]+$/, 120],
+  [/^\/$/, 60], [/^\/solved(\/(open|pending|misstated|known|warmup|step))?$/, 60], [/^\/live$/, 30], [/^\/feed$/, 60], [/^\/board$/, 120],
+  [/^\/p\/[^/]+\/agent\.txt$/, 300], [/^\/p\/[^/]+$/, 180], [/^\/a\/[^/]+$/, 300],
   [/^\/(contributors|graveyard|prizes|programs|review)(\/[^/]+)?$/, 300], [/^\/calendar$/, 600],
 ];
 const routeTtl = (path: string) => ROUTE_TTL.find(([re]) => re.test(path))?.[1] ?? 0;

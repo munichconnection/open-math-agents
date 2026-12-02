@@ -1,62 +1,29 @@
 import FormalConjectures.ErdosProblems.«704»
 
-/-! A pair of points at unit distance has a scaled coordinate gap of at least one. -/
+/-! Colour `x` by the floors of the coordinates of `√n • x`, modulo `⌈√n⌉ + 1`.
 
-open Erdos704 SimpleGraph
+For `x`, `y` at distance one the scaled points have distance `√n`, so some scaled coordinates differ
+by at least one (averaging), while all differ by at most `√n`. Equal colours would force equal floors
+and hence a gap below one. The colouring, the averaging step and the divisibility argument are reused
+from the previous proof in this repository; scaling the points first makes the sum and coordinate
+bounds direct consequences of `EuclideanSpace.dist_sq_eq` and `PiLp.dist_apply_le`, and Mathlib's
+`Int.eq_zero_of_abs_lt_dvd` and `Int.abs_sub_lt_one_of_floor_eq_floor` replace the floor lemma. -/
 
-/-- Floors in the same residue class must agree if the inputs are close enough. -/
-private lemma floor_eq_of_close {m : ℕ} {u v : ℝ} (h : |u - v| + 1 ≤ (m : ℝ))
-    (hc : (⌊u⌋ : ZMod m) = (⌊v⌋ : ZMod m)) : ⌊u⌋ = ⌊v⌋ := by
-  have hd := (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ m).mp hc
-  have hr : |(⌊v⌋ : ℝ) - (⌊u⌋ : ℝ)| < (m : ℝ) := by
-    apply abs_lt.mpr
-    constructor <;>
-      linarith [Int.floor_le u, Int.floor_le v, Int.lt_floor_add_one u,
-        Int.lt_floor_add_one v, le_abs_self (u - v), neg_le_abs (u - v)]
-  have hz : (⌊v⌋ - ⌊u⌋).natAbs < m := by
-    exact_mod_cast (show ((⌊v⌋ - ⌊u⌋).natAbs : ℝ) < (m : ℝ) by
-      simpa only [Nat.cast_natAbs, Int.cast_abs, Int.cast_sub] using hr)
-  exact (sub_eq_zero.mp (Int.eq_zero_of_dvd_of_natAbs_lt_natAbs hd (by simpa using hz))).symm
+open SimpleGraph Finset
 
 theorem OMA.solution : type_of% @Erdos704.erdos_704.variants.cube_colouring := by
-  intro n
-  let s := Real.sqrt (n : ℝ)
-  let m := ⌈s⌉₊ + 1
-  have hs : 0 ≤ s := Real.sqrt_nonneg _
-  have hmlo : s + 1 ≤ (m : ℝ) := by simpa [m] using add_le_add_left (Nat.le_ceil s) 1
-  have hmhi : (m : ℝ) ≤ 2 + s := by
-    simp only [m, Nat.cast_add, Nat.cast_one]
-    linarith [Nat.ceil_lt_add_one hs]
-  let : NeZero m := ⟨by simp [m]⟩
-  let c (x : EuclideanSpace ℝ (Fin n)) (i : Fin n) : ZMod m := ⌊s * x i⌋
-  have coloring : (unitDistanceGraph n).Coloring (Fin n → ZMod m) := by
-    apply Coloring.mk c
-    intro x y hxy hc
-    change dist x y = 1 at hxy
-    have hdist : ∑ i, (x i - y i) ^ 2 = 1 := by
-      simpa [hxy, Real.dist_eq, sq_abs] using (EuclideanSpace.dist_sq_eq x y).symm
-    have hn : 0 < n := by
-      by_contra! h
-      obtain rfl : n = 0 := by omega
-      simp at hdist
-    let : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
-    have hsum : ∑ i : Fin n, (1 : ℝ) ≤ ∑ i, (s * (x i - y i)) ^ 2 := by
-      simp [mul_pow, ← Finset.mul_sum, hdist, s, Real.sq_sqrt (Nat.cast_nonneg n)]
-    obtain ⟨i, _, hi⟩ := Finset.exists_le_of_sum_le Finset.univ_nonempty hsum
-    have hcoord : |x i - y i| ≤ 1 := by
-      simpa [Real.dist_eq, hxy] using PiLp.dist_apply_le x y i
-    have hclose : |s * x i - s * y i| + 1 ≤ (m : ℝ) := by
-      rw [← mul_sub, abs_mul, abs_of_nonneg hs]
-      exact (add_le_add_left (mul_le_of_le_one_right hs hcoord) _).trans hmlo
-    have hf : (⌊s * x i⌋ : ℝ) = ⌊s * y i⌋ := by
-      exact_mod_cast floor_eq_of_close hclose (congrFun hc i)
-    have hsmall : |s * x i - s * y i| < 1 := by
-      apply abs_lt.mpr
-      constructor <;> linarith [Int.floor_le (s * x i), Int.floor_le (s * y i),
-        Int.lt_floor_add_one (s * x i), Int.lt_floor_add_one (s * y i)]
-    rw [mul_sub] at hi
-    apply (not_lt_of_ge hi)
-    simpa only [one_pow] using sq_lt_sq.mpr (by simpa only [abs_one] using hsmall :
-      |s * x i - s * y i| < |(1 : ℝ)|)
-  refine ⟨Fintype.card (Fin n → ZMod m), coloring.colorable, ?_⟩
-  simpa [Fintype.card_fun, ZMod.card] using pow_le_pow_left₀ (Nat.cast_nonneg m) hmhi n
+  refine fun n => ⟨_, Coloring.colorable ⟨fun x (i : Fin n) => (⌊(√n • x) i⌋ : ZMod (⌈√n⌉₊ + 1)),
+    fun {x y} (h : dist x y = 1) e => ?_⟩, ?_⟩
+  · have d : dist (√n • x) (√n • y) = √n := by simp [dist_smul₀, h]
+    generalize √n • x = u, √n • y = v at d e
+    have ⟨i, _, a⟩ := exists_le_of_sum_le (f := 1)
+      (nonempty_iff_ne_empty.2 fun k => by simp [EuclideanSpace.dist_eq, k] at h)
+      (show _ ≤ ∑ i, dist (u i) (v i) ^ 2 by simp [← EuclideanSpace.dist_sq_eq, d])
+    refine a.not_gt <| (sq_lt_one_iff₀ dist_nonneg).2 <| Int.abs_sub_lt_one_of_floor_eq_floor <|
+      .symm <| sub_eq_zero.1 <| Int.eq_zero_of_abs_lt_dvd
+        ((ZMod.intCast_eq_intCast_iff_dvd_sub ..).1 (congrFun e i)) ?_
+    rify
+    grind [Nat.le_ceil √n, Int.floor_le, Int.sub_one_lt_floor, Real.dist_eq, PiLp.dist_apply_le u v i]
+  · simp
+    gcongr ?_ ^ _
+    linarith [Nat.ceil_lt_add_one (Real.sqrt_nonneg n)]

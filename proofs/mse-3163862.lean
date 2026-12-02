@@ -1,7 +1,4 @@
 import OMAStatements.S_mse_3163862
-import Mathlib
+-- oma: refreshed
 
-open OMA.S_mse_3163862 in
-theorem OMA.solution : type_of% @OMA.S_mse_3163862.main := by
-  unfold satisfies
-  decide +kernel
+theorem OMA.solution : type_of% @OMA.S_mse_3163862.main := by norm_num [OMA.S_mse_3163862.satisfies]

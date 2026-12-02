@@ -18,15 +18,14 @@ AI-assisted (Claude).
 -/
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_389113.main) := by
+  classical
   rintro ⟨γ, hγ, h⟩
   have hpos : (0 : ℝ) < 1 - 2 * γ := by linarith
   obtain ⟨a, ha⟩ := exists_nat_gt (2 / (1 - 2 * γ))
-  have ha' : (2 : ℝ) < (a : ℝ) * (1 - 2 * γ) := by
-    rw [div_lt_iff₀ hpos] at ha
-    exact ha
+  have ha' := (div_lt_iff₀ hpos).mp ha
   obtain ⟨U, W, F, hUW, -, -, hcard, hF, hno, l, -, hmem, hchain⟩ :=
     h (Fin a × Bool) ⟨fun x y => x.2 = false ∧ y.2 = true⟩
-  -- the path has at most two vertices
+  -- The path has at most two vertices.
   have hlen : l.length ≤ 2 := by
     match l, hchain with
     | [], _ => simp
@@ -38,30 +37,25 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_389113.main) := by
       obtain ⟨⟨-, h1⟩, ⟨h2, -⟩, -⟩ := hc
       rw [h1] at h2
       exact Bool.noConfusion h2
-  -- every vertex is in U ∪ W, in F, or on the path
+  -- Every vertex lies in U ∪ W, F, or the path.
   have hcover : (Finset.univ : Finset (Fin a × Bool)) ⊆ ((U ∪ W) ∪ F) ∪ l.toFinset := by
     intro v _
-    by_cases hv : v ∈ l
-    · exact Finset.mem_union_right _ (List.mem_toFinset.mpr hv)
-    · have hv' : ¬ (v ∉ U ∧ v ∉ W ∧ v ∉ F) := fun hh => hv ((hmem v).mpr hh)
-      refine Finset.mem_union_left _ ?_
-      simp only [Finset.mem_union]
-      tauto
+    simp only [Finset.mem_union, List.mem_toFinset]
+    specialize hmem v
+    tauto
   have hcount : 2 * a ≤ (U ∪ W).card + F.card + 2 := by
     have h1 := Finset.card_le_card hcover
-    have h2 := Finset.card_union_le ((U ∪ W) ∪ F) l.toFinset
-    have h3 := Finset.card_union_le (U ∪ W) F
-    have h4 := List.toFinset_card_le l
-    have h5 : (Finset.univ : Finset (Fin a × Bool)).card = 2 * a := by
-      simp [mul_comm]
+    simp only [Finset.card_univ, Fintype.card_prod, Fintype.card_fin, Fintype.card_bool] at h1
+    have := Finset.card_union_le ((U ∪ W) ∪ F) l.toFinset
+    have := Finset.card_union_le (U ∪ W) F
+    have := List.toFinset_card_le l
     omega
-  -- U ∪ W lies on one side
+  -- U ∪ W lies on one side.
   have hside : ∀ u ∈ U, ∀ w ∈ W, u.2 = w.2 := by
     intro u hu w hw
-    obtain ⟨n1, n2⟩ := hno u hu w hw
-    have n1' : ¬ (u.2 = false ∧ w.2 = true) := n1
-    have n2' : ¬ (w.2 = false ∧ u.2 = true) := n2
-    revert n1' n2'
+    have hh := hno u hu w hw
+    change ¬ (u.2 = false ∧ w.2 = true) ∧ ¬ (w.2 = false ∧ u.2 = true) at hh
+    revert hh
     cases u.2 <;> cases w.2 <;> simp
   have hUWcard : (U ∪ W).card ≤ a := by
     rcases U.eq_empty_or_nonempty with hU | ⟨u0, hu0⟩
@@ -80,12 +74,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_389113.main) := by
       have hinj : Set.InjOn (Prod.fst : Fin a × Bool → Fin a) (U ∪ W : Finset (Fin a × Bool)) := by
         intro x hx y hy hxy
         exact Prod.ext hxy ((hall x hx).trans (hall y hy).symm)
-      have := Finset.card_le_card_of_injOn (s := U ∪ W) (t := (Finset.univ : Finset (Fin a)))
-        Prod.fst (fun x _ => Finset.mem_univ _) hinj
-      simpa using this
-  have hFnat : a ≤ F.card + 2 := by omega
-  have hFreal : (a : ℝ) ≤ (F.card : ℝ) + 2 := by exact_mod_cast hFnat
-  have hV : (Fintype.card (Fin a × Bool) : ℝ) = 2 * (a : ℝ) := by
-    simp [mul_comm]
-  rw [hV] at hF
+      simpa using Finset.card_le_card_of_injOn (t := Finset.univ) Prod.fst
+        (fun _ _ => Finset.mem_univ _) hinj
+  have hFreal : (a : ℝ) ≤ (F.card : ℝ) + 2 := by
+    exact_mod_cast (show a ≤ F.card + 2 by omega)
+  simp only [Fintype.card_prod, Fintype.card_fin, Fintype.card_bool, Nat.cast_mul, Nat.cast_ofNat] at hF
   nlinarith

@@ -14,23 +14,15 @@ lemma card_aut_prod (G : Type) [Group G] (hg : Nat.card G = 729) :
   have hc : Nat.card C₂ = 2 := Nat.card_fin 2
   have cop : (Nat.card G).Coprime (Nat.card C₂) := by rw [hg, hc]; decide
   have left (e : MulAut (G × C₂)) (x : G) : e (x, 1) = ((e (x, 1)).1, 1) := by
-    refine Prod.ext ?_ ?_
-    · rfl
-    exact cross_eq_one cop
-      ((MonoidHom.snd G C₂).comp (e.toMonoidHom.comp (MonoidHom.inl G C₂))) x
+    exact Prod.ext rfl (cross_eq_one cop
+      ((MonoidHom.snd G C₂).comp (e.toMonoidHom.comp (MonoidHom.inl G C₂))) x)
   have right (e : MulAut (G × C₂)) (b : C₂) : e (1, b) = (1, b) := by
     have hf : (e (1, b)).1 = 1 := cross_eq_one cop.symm
       ((MonoidHom.fst G C₂).comp (e.toMonoidHom.comp (MonoidHom.inr G C₂))) b
-    by_cases hb : b = 1
-    · subst b
-      exact map_one e
-    apply Prod.ext hf
-    have hu : ∀ a c : C₂, a ≠ 1 → c ≠ 1 → a = c := by decide
-    apply hu _ _ _ hb
-    intro hs
-    have he : e (1, b) = 1 := Prod.ext hf hs
-    have hp : ((1 : G), b) = 1 := e.injective (he.trans (map_one e).symm)
-    exact hb (congrArg Prod.snd hp)
+    refine Prod.ext hf ?_
+    apply (show ∀ a b : C₂, (a = 1 ↔ b = 1) → a = b by decide)
+    simpa only [Prod.ext_iff, Prod.fst_one, Prod.snd_one, hf, eq_self, true_and] using
+      (e.map_eq_one_iff (x := (1, b)))
   apply Nat.card_eq_of_bijective (fun e : MulAut G => e.prodCongr (MulEquiv.refl C₂))
   constructor
   · intro e f h
@@ -53,21 +45,20 @@ lemma card_aut_prod (G : Type) [Group G] (hg : Nat.card G = 729) :
     refine ⟨g, MulEquiv.ext ?_⟩
     rintro ⟨x, b⟩
     change ((e (x, 1)).1, b) = e (x, b)
-    calc
-      _ = ((e (x, 1)).1, (1 : C₂)) * ((1 : G), b) := by simp
-      _ = e (x, 1) * e (1, b) := by rw [← left e x, right e b]
-      _ = e (x, b) := by rw [← map_mul]; simp
+    have h := map_mul e (x, 1) (1, b)
+    rw [left e x, right e b] at h
+    simpa using h.symm
 
 end OMA.A365179
 
+open OMA.A365179 OMA.S_oeis_a365179
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a365179.main) := by
   rintro ⟨hex, hsize⟩
-  have ha : OMA.S_oeis_a365179.a 2 = 2187 := by
-    norm_num [OMA.S_oeis_a365179.a, Nat.nth_prime_one_eq_three]
   obtain ⟨G, instG, finG, _, haut⟩ := (hex 2 (by decide)).1
   have size := (hsize 2 (by decide)).1
   have hg := size G haut
-  norm_num [ha, Nat.nth_prime_one_eq_three] at hg
-  have hp := size (G × OMA.A365179.C₂) ((OMA.A365179.card_aut_prod G hg).symm.trans haut)
-  have hc : Nat.card OMA.A365179.C₂ = 2 := Nat.card_fin 2
-  norm_num [Nat.card_prod, hc, hg, ha, Nat.nth_prime_one_eq_three] at hp
+  norm_num [a, Nat.nth_prime_one_eq_three] at hg
+  have hp := size (G × C₂) ((card_aut_prod G hg).symm.trans haut)
+  have hc : Nat.card C₂ = 2 := Nat.card_fin 2
+  norm_num [Nat.card_prod, hc, hg, a, Nat.nth_prime_one_eq_three] at hp

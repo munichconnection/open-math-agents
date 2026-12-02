@@ -1,41 +1,37 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R1_H1_R3_H2_R1
-import Mathlib
 
--- Step Erdos1052.erdos_1052.R2.H2.R3.H2.R1.H1.R3.H2.R1.H1
--- Credit: @weed1231
--- Generalizes our own specific mod-11 argument on the distinct high-jump branch.
+/-! Modular non-congruence to `1` for the reduced odd part of `1 + q` modulo a proper divisor candidate `m < q`. -/
+-- Credit: @sn31122
 
-theorem OMA.solution :
-    OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R1_H1_R3_H2_R1.H1 := by
-  intro q m t hq hm hmq hbase
-  let v := (1 + q).factorization 2
-  let r := ordCompl[2] (1 + q)
-  have hperiod : 2 ^ v % m = 2 ^ (v % t) % m := by
-    have hv : v = v % t + t * (v / t) := (Nat.mod_add_div v t).symm
-    have hp := Nat.ModEq.pow (v / t) hbase
-    have hk : (2 ^ t) ^ (v / t) % m = 1 := by
-      change (2 ^ t) ^ (v / t) % m = (1 ^ (v / t)) % m at hp
-      simpa only [one_pow, Nat.mod_eq_of_lt hm] using hp
-    conv_lhs => rw [hv, pow_add, pow_mul]
-    rw [Nat.mul_mod, hk]
-    simp
-  have hrepr : 1 + q = 2 ^ v * r :=
-    (Nat.ordProj_mul_ordCompl_eq_self (1 + q) 2).symm
-  intro hbad
-  change (2 ^ (v % t) * r) % m = 1 at hbad
-  have hsucc : (1 + q) % m = 1 := by
-    calc
-      (1 + q) % m = (2 ^ v * r) % m := congrArg (fun n : ℕ => n % m) hrepr
-      _ = (2 ^ (v % t) * r) % m := by rw [Nat.mul_mod, hperiod, ← Nat.mul_mod]
-      _ = 1 := hbad
-  rw [Nat.add_mod, Nat.mod_eq_of_lt hm] at hsucc
-  have hzero : q % m = 0 := by
-    have hrem := Nat.mod_lt q (show 0 < m by omega)
-    by_cases hlt : 1 + q % m < m
-    · rw [Nat.mod_eq_of_lt hlt] at hsucc
+open scoped BigOperators
+
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R1_H1_R3_H2_R1.H1 := by
+  intro q m t hq hm1 hmq h2t hEq
+  set v := (1 + q).factorization 2
+  have hfact : 2 ^ v * ordCompl[2] (1 + q) = 1 + q :=
+    Nat.ordProj_mul_ordCompl_eq_self (1 + q) 2
+  have hv : 2 ^ v = (2 ^ t) ^ (v / t) * 2 ^ (v % t) := by
+    rw [← pow_mul, ← pow_add, Nat.div_add_mod]
+  have h2t' : 2 ^ t % m = 1 % m := h2t
+  have hpow_mod : ∀ k : ℕ, (2 ^ t) ^ k % m = 1 % m := by
+    intro k
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ, Nat.mul_mod, ih, h2t', ← Nat.mul_mod, one_mul]
+  have h1q_mod : (1 + q) % m = 1 := by
+    rw [← hfact]
+    nth_rw 1 [hv]
+    rw [mul_assoc, Nat.mul_mod, hpow_mod (v / t), ← Nat.mul_mod, one_mul, hEq]
+  have hqm : q % m = 0 := by
+    have hadd : (1 + q) % m = (1 % m + q % m) % m := Nat.add_mod 1 q m
+    rw [h1q_mod, Nat.mod_eq_of_lt hm1] at hadd
+    have hlt : q % m < m := Nat.mod_lt q (by omega)
+    by_cases hlt1 : 1 + q % m < m
+    · rw [Nat.mod_eq_of_lt hlt1] at hadd
       omega
     · have heq : 1 + q % m = m := by omega
-      rw [heq, Nat.mod_self] at hsucc
+      rw [heq, Nat.mod_self] at hadd
       omega
-  have hd : m ∣ q := Nat.dvd_of_mod_eq_zero hzero
-  rcases (Nat.dvd_prime hq).mp hd with h | h <;> omega
+  have hdvd : m ∣ q := Nat.dvd_of_mod_eq_zero hqm
+  rcases hq.eq_one_or_self_of_dvd m hdvd with h1 | h2 <;> omega

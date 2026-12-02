@@ -2,6 +2,7 @@ import OMAStatements.S_oeis_a101912
 import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic
+open Polynomial Finset
 
 open scoped BigOperators
 
@@ -19,13 +20,13 @@ private lemma coeff_sq_zmod2 (f : PowerSeries (ZMod 2)) (n : ℕ) :
     PowerSeries.coeff n (f ^ 2) =
       if n % 2 = 0 then PowerSeries.coeff (n / 2) f else 0 := by
   rw [sq, PowerSeries.coeff_mul]
-  let S := Finset.antidiagonal n
+  let S := antidiagonal n
   let S_lt := S.filter (fun p : ℕ × ℕ => p.1 < p.2)
   let S_gt := S.filter (fun p : ℕ × ℕ => p.2 < p.1)
   let S_eq := S.filter (fun p : ℕ × ℕ => p.1 = p.2)
   have hpart : S = S_lt ∪ S_gt ∪ S_eq := by
     ext p
-    simp only [Finset.mem_union, S_lt, S_gt, S_eq, Finset.mem_filter]
+    simp only [mem_union, S_lt, S_gt, S_eq, mem_filter]
     constructor
     · intro hp
       rcases lt_trichotomy p.1 p.2 with h | h | h
@@ -34,39 +35,39 @@ private lemma coeff_sq_zmod2 (f : PowerSeries (ZMod 2)) (n : ℕ) :
       · exact Or.inl (Or.inr ⟨hp, h⟩)
     · rintro ((⟨hp, _⟩ | ⟨hp, _⟩) | ⟨hp, _⟩) <;> exact hp
   have hd1 : Disjoint S_lt S_gt := by
-    rw [Finset.disjoint_left]; intro p h1 h2
-    simp only [S_lt, S_gt, Finset.mem_filter] at h1 h2; omega
+    rw [disjoint_left]; intro p h1 h2
+    simp only [S_lt, S_gt, mem_filter] at h1 h2; omega
   have hd2 : Disjoint (S_lt ∪ S_gt) S_eq := by
-    rw [Finset.disjoint_left]; intro p h1 h2
-    simp only [Finset.mem_union, S_lt, S_gt, S_eq, Finset.mem_filter] at h1 h2
+    rw [disjoint_left]; intro p h1 h2
+    simp only [mem_union, S_lt, S_gt, S_eq, mem_filter] at h1 h2
     rcases h1 with h1 | h1 <;> omega
-  rw [show Finset.antidiagonal n = S from rfl, hpart, Finset.sum_union hd2, Finset.sum_union hd1]
+  rw [show antidiagonal n = S from rfl, hpart, sum_union hd2, sum_union hd1]
   have hswap : ∑ p ∈ S_lt, PowerSeries.coeff p.1 f * PowerSeries.coeff p.2 f =
       ∑ p ∈ S_gt, PowerSeries.coeff p.1 f * PowerSeries.coeff p.2 f := by
-    refine Finset.sum_bij (fun p _ => (p.2, p.1)) ?_ ?_ ?_ ?_
+    refine sum_bij (fun p _ => (p.2, p.1)) ?_ ?_ ?_ ?_
     · intro p hp
-      simp only [S_lt, S_gt, S, Finset.mem_filter, Finset.mem_antidiagonal] at hp ⊢
+      simp only [S_lt, S_gt, S, mem_filter, mem_antidiagonal] at hp ⊢
       exact ⟨by omega, hp.2⟩
     · intro p₁ _ p₂ _ h
       exact Prod.ext (congrArg Prod.snd h) (congrArg Prod.fst h)
     · intro q hq
-      simp only [S_lt, S_gt, S, Finset.mem_filter, Finset.mem_antidiagonal] at hq ⊢
+      simp only [S_lt, S_gt, S, mem_filter, mem_antidiagonal] at hq ⊢
       exact ⟨(q.2, q.1), ⟨by omega, hq.2⟩, rfl⟩
     · intro p _; exact mul_comm _ _
   rw [← hswap, zmod2_add_self, zero_add]
   split_ifs with hev
   · have hSeq : S_eq = {(n / 2, n / 2)} := by
       ext ⟨a, b⟩
-      simp only [S_eq, S, Finset.mem_filter, Finset.mem_antidiagonal, Finset.mem_singleton,
+      simp only [S_eq, S, mem_filter, mem_antidiagonal, mem_singleton,
         Prod.mk.injEq]
       omega
-    rw [hSeq, Finset.sum_singleton, zmod2_mul_self]
+    rw [hSeq, sum_singleton, zmod2_mul_self]
   · have hSeq : S_eq = ∅ := by
       ext ⟨a, b⟩
-      simp only [S_eq, S, Finset.mem_filter, Finset.mem_antidiagonal, Finset.notMem_empty,
+      simp only [S_eq, S, mem_filter, mem_antidiagonal, notMem_empty,
         iff_false, not_and]
       omega
-    rw [hSeq, Finset.sum_empty]
+    rw [hSeq, sum_empty]
 
 private lemma ps_zmod2_mul_eq_zero {f g : PowerSeries (ZMod 2)}
     (hf : f ≠ 0) (hfg : f * g = 0) : g = 0 := by
@@ -87,17 +88,17 @@ private lemma ps_zmod2_mul_eq_zero {f g : PowerSeries (ZMod 2)}
   have hnlt : ∀ k < n, PowerSeries.coeff k g = 0 := by
     intro k hk; by_contra h; exact Nat.find_min hex_g hk h
   have hc := congrArg (PowerSeries.coeff (m + n)) hfg
-  rw [PowerSeries.coeff_mul, map_zero, Finset.sum_eq_single (m, n)] at hc
+  rw [PowerSeries.coeff_mul, map_zero, sum_eq_single (m, n)] at hc
   · exact mul_ne_zero hm hn hc
   · rintro ⟨a, b⟩ hab hne
-    rw [Finset.mem_antidiagonal] at hab
+    rw [mem_antidiagonal] at hab
     by_cases ha : a < m
     · rw [hmlt a ha, zero_mul]
     · have hb : b < n := by
         by_contra hbn
         exact hne (Prod.ext (by omega) (by omega))
       rw [hnlt b hb, mul_zero]
-  · intro hnot; exact False.elim (hnot (Finset.mem_antidiagonal.mpr rfl))
+  · intro hnot; exact False.elim (hnot (mem_antidiagonal.mpr rfl))
 
 private lemma A2_eq (A₂ : PowerSeries (ZMod 2))
     (hA₂ : A₂ = PowerSeries.mk (fun n => (a101912 n : ZMod 2))) :
@@ -111,10 +112,10 @@ private lemma A2_eq (A₂ : PowerSeries (ZMod 2))
     rw [show A₂ ^ 3 = A₂ ^ 2 * A₂ by ring, PowerSeries.coeff_mul,
       Finset.Nat.sum_antidiagonal_eq_sum_range_succ
         (fun i j => PowerSeries.coeff i (A₂ ^ 2) * PowerSeries.coeff j A₂)]
-    have hsum_even : ∑ i ∈ Finset.range (m + 1),
+    have hsum_even : ∑ i ∈ range (m + 1),
         PowerSeries.coeff i (A₂ ^ 2) * PowerSeries.coeff (m - i) A₂ =
         ∑ k : Fin (m / 2 + 1), (a101912 k.val : ZMod 2) * (a101912 (m - 2 * k.val) : ZMod 2) := by
-      have hrew : ∀ i ∈ Finset.range (m + 1),
+      have hrew : ∀ i ∈ range (m + 1),
           PowerSeries.coeff i (A₂ ^ 2) * PowerSeries.coeff (m - i) A₂ =
           if i % 2 = 0 then (a101912 (i / 2) : ZMod 2) * (a101912 (m - i) : ZMod 2) else 0 := by
         intro i _
@@ -122,17 +123,17 @@ private lemma A2_eq (A₂ : PowerSeries (ZMod 2))
         split_ifs
         · simp [hA₂]
         · simp
-      rw [Finset.sum_congr rfl hrew, ← Finset.sum_filter]
+      rw [sum_congr rfl hrew, ← sum_filter]
       symm
-      refine Finset.sum_bij (fun (k : Fin (m / 2 + 1)) _ => 2 * k.val) ?_ ?_ ?_ ?_
+      refine sum_bij (fun (k : Fin (m / 2 + 1)) _ => 2 * k.val) ?_ ?_ ?_ ?_
       · intro k _
-        simp only [Finset.mem_filter, Finset.mem_range]
+        simp only [mem_filter, mem_range]
         have := k.isLt; omega
       · intro k₁ _ k₂ _ h
         ext; omega
       · intro i hi
-        simp only [Finset.mem_filter, Finset.mem_range] at hi
-        exact ⟨⟨i / 2, by omega⟩, Finset.mem_univ _, by dsimp; omega⟩
+        simp only [mem_filter, mem_range] at hi
+        exact ⟨⟨i / 2, by omega⟩, mem_univ _, by dsimp; omega⟩
       · intro k _
         simp only [show 2 * k.val / 2 = k.val by omega]
     rw [hsum_even, hA₂, PowerSeries.coeff_mk]
@@ -148,14 +149,14 @@ private lemma exists_int_poly_mul {A : ℕ → ℤ} {P Q : Polynomial ℚ} (hP :
       (Pz : PowerSeries ℤ) * PowerSeries.mk A = (Qz : PowerSeries ℤ) := by
   let S := P.support ∪ Q.support
   let D : ℕ := ∏ i ∈ S, (P.coeff i).den * (Q.coeff i).den
-  have hDpos : 0 < D := Finset.prod_pos fun i _ => Nat.mul_pos (P.coeff i).pos (Q.coeff i).pos
+  have hDpos : 0 < D := prod_pos fun i _ => Nat.mul_pos (P.coeff i).pos (Q.coeff i).pos
   have hDne : (D : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hD_int_P : ∀ i : ℕ, ∃ z : ℤ, (D : ℚ) * P.coeff i = (z : ℚ) := by
     intro i
     by_cases hi : i ∈ P.support
-    · have hiS : i ∈ S := Finset.mem_union_left _ hi
+    · have hiS : i ∈ S := mem_union_left _ hi
       have hdvd : (P.coeff i).den ∣ D :=
-        dvd_trans (dvd_mul_right _ _) (Finset.dvd_prod_of_mem _ hiS)
+        dvd_trans (dvd_mul_right _ _) (dvd_prod_of_mem _ hiS)
       obtain ⟨c, hc⟩ := hdvd
       refine ⟨(c : ℤ) * (P.coeff i).num, ?_⟩
       have hq : P.coeff i = ((P.coeff i).num : ℚ) / ((P.coeff i).den : ℚ) :=
@@ -166,14 +167,14 @@ private lemma exists_int_poly_mul {A : ℕ → ℤ} {P Q : Polynomial ℚ} (hP :
             rw [hc, ← hq]
         _ = ((c : ℤ) * (P.coeff i).num : ℤ) := by
             push_cast; field_simp
-    · rw [Polynomial.notMem_support_iff.mp hi, mul_zero]
+    · rw [notMem_support_iff.mp hi, mul_zero]
       exact ⟨0, by simp⟩
   have hD_int_Q : ∀ i : ℕ, ∃ z : ℤ, (D : ℚ) * Q.coeff i = (z : ℚ) := by
     intro i
     by_cases hi : i ∈ Q.support
-    · have hiS : i ∈ S := Finset.mem_union_right _ hi
+    · have hiS : i ∈ S := mem_union_right _ hi
       have hdvd : (Q.coeff i).den ∣ D :=
-        dvd_trans (dvd_mul_left _ _) (Finset.dvd_prod_of_mem _ hiS)
+        dvd_trans (dvd_mul_left _ _) (dvd_prod_of_mem _ hiS)
       obtain ⟨c, hc⟩ := hdvd
       refine ⟨(c : ℤ) * (Q.coeff i).num, ?_⟩
       have hq : Q.coeff i = ((Q.coeff i).num : ℚ) / ((Q.coeff i).den : ℚ) :=
@@ -184,49 +185,49 @@ private lemma exists_int_poly_mul {A : ℕ → ℤ} {P Q : Polynomial ℚ} (hP :
             rw [hc, ← hq]
         _ = ((c : ℤ) * (Q.coeff i).num : ℤ) := by
             push_cast; field_simp
-    · rw [Polynomial.notMem_support_iff.mp hi, mul_zero]
+    · rw [notMem_support_iff.mp hi, mul_zero]
       exact ⟨0, by simp⟩
-  let Pz : Polynomial ℤ := ∑ i ∈ P.support, Polynomial.monomial i (Classical.choose (hD_int_P i))
-  let Qz : Polynomial ℤ := ∑ i ∈ Q.support, Polynomial.monomial i (Classical.choose (hD_int_Q i))
+  let Pz : Polynomial ℤ := ∑ i ∈ P.support, monomial i (Classical.choose (hD_int_P i))
+  let Qz : Polynomial ℤ := ∑ i ∈ Q.support, monomial i (Classical.choose (hD_int_Q i))
   have hPz_coeff : ∀ i : ℕ, (Pz.coeff i : ℚ) = (D : ℚ) * P.coeff i := by
     intro i
-    simp only [Pz, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial]
+    simp only [Pz, finsetSum_coeff, coeff_monomial]
     by_cases hi : i ∈ P.support
-    · rw [Finset.sum_eq_single i]
+    · rw [sum_eq_single i]
       · simp only [↓reduceIte]
         exact (Classical.choose_spec (hD_int_P i)).symm
       · intro j _ hji; simp [hji]
       · intro hnot; exact absurd hi hnot
-    · rw [Finset.sum_eq_zero]
-      · rw [Polynomial.notMem_support_iff.mp hi, mul_zero, Int.cast_zero]
+    · rw [sum_eq_zero]
+      · rw [notMem_support_iff.mp hi, mul_zero, Int.cast_zero]
       · intro j hj; have hji : j ≠ i := fun h => hi (h ▸ hj); simp [hji]
   have hQz_coeff : ∀ i : ℕ, (Qz.coeff i : ℚ) = (D : ℚ) * Q.coeff i := by
     intro i
-    simp only [Qz, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial]
+    simp only [Qz, finsetSum_coeff, coeff_monomial]
     by_cases hi : i ∈ Q.support
-    · rw [Finset.sum_eq_single i]
+    · rw [sum_eq_single i]
       · simp only [↓reduceIte]
         exact (Classical.choose_spec (hD_int_Q i)).symm
       · intro j _ hji; simp [hji]
       · intro hnot; exact absurd hi hnot
-    · rw [Finset.sum_eq_zero]
-      · rw [Polynomial.notMem_support_iff.mp hi, mul_zero, Int.cast_zero]
+    · rw [sum_eq_zero]
+      · rw [notMem_support_iff.mp hi, mul_zero, Int.cast_zero]
       · intro j hj; have hji : j ≠ i := fun h => hi (h ▸ hj); simp [hji]
   refine ⟨Pz, Qz, ?_, ?_⟩
   · intro h0
     apply hP
     ext i
     have hi := hPz_coeff i
-    rw [h0, Polynomial.coeff_zero, Int.cast_zero] at hi
+    rw [h0, coeff_zero, Int.cast_zero] at hi
     exact (mul_eq_zero.mp hi.symm).resolve_left hDne
   · ext n
     have hq := congrArg (PowerSeries.coeff n) hEq
     rw [PowerSeries.coeff_mul] at hq ⊢
-    simp only [Polynomial.coeff_coe, PowerSeries.coeff_mk] at hq ⊢
-    have hmul : ((∑ p ∈ Finset.antidiagonal n, Pz.coeff p.1 * A p.2 : ℤ) : ℚ) = (Qz.coeff n : ℚ) := by
+    simp only [coeff_coe, PowerSeries.coeff_mk] at hq ⊢
+    have hmul : ((∑ p ∈ antidiagonal n, Pz.coeff p.1 * A p.2 : ℤ) : ℚ) = (Qz.coeff n : ℚ) := by
       push_cast
-      rw [hQz_coeff n, ← hq, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun p _ => ?_
+      rw [hQz_coeff n, ← hq, mul_sum]
+      refine sum_congr rfl fun p _ => ?_
       rw [hPz_coeff p.1, mul_assoc]
     exact_mod_cast hmul
 
@@ -253,8 +254,8 @@ private lemma exists_zmod2_poly_mul {A : ℕ → ℤ} {Pz Qz : Polynomial ℤ} (
         ext n
         have h := congrArg (fun x => φ (PowerSeries.coeff n x)) hEq
         rw [PowerSeries.coeff_mul] at h ⊢
-        simp only [Polynomial.coeff_coe, PowerSeries.coeff_mk, map_sum, map_mul] at h ⊢
-        simpa [p, q, φ, Polynomial.coeff_map] using h
+        simp only [coeff_coe, PowerSeries.coeff_mk, map_sum, map_mul] at h ⊢
+        simpa [p, q, φ, coeff_map] using h
       by_cases hp0 : p = 0
       · have hq0 : q = 0 := by
           rw [hp0, Polynomial.coe_zero, zero_mul] at hpq
@@ -264,74 +265,74 @@ private lemma exists_zmod2_poly_mul {A : ℕ → ℤ} {Pz Qz : Polynomial ℤ} (
         have hP_even : ∀ i : ℕ, 2 ∣ Pz.coeff i := by
           intro i
           have hi : (Pz.coeff i : ZMod 2) = 0 := by
-            have := congrArg (fun f => Polynomial.coeff f i) hp0
-            simpa [p, φ, Polynomial.coeff_map] using this
+            have := congrArg (fun f => coeff f i) hp0
+            simpa [p, φ, coeff_map] using this
           exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mp hi
         have hQ_even : ∀ i : ℕ, 2 ∣ Qz.coeff i := by
           intro i
           have hi : (Qz.coeff i : ZMod 2) = 0 := by
-            have := congrArg (fun f => Polynomial.coeff f i) hq0
-            simpa [q, φ, Polynomial.coeff_map] using this
+            have := congrArg (fun f => coeff f i) hq0
+            simpa [q, φ, coeff_map] using this
           exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mp hi
-        let P' : Polynomial ℤ := ∑ i ∈ Pz.support, Polynomial.monomial i (Pz.coeff i / 2)
-        let Q' : Polynomial ℤ := ∑ i ∈ Qz.support, Polynomial.monomial i (Qz.coeff i / 2)
+        let P' : Polynomial ℤ := ∑ i ∈ Pz.support, monomial i (Pz.coeff i / 2)
+        let Q' : Polynomial ℤ := ∑ i ∈ Qz.support, monomial i (Qz.coeff i / 2)
         have hP'_coeff : ∀ i : ℕ, 2 * P'.coeff i = Pz.coeff i := by
           intro i
-          simp only [P', Polynomial.finsetSum_coeff, Polynomial.coeff_monomial]
+          simp only [P', finsetSum_coeff, coeff_monomial]
           by_cases hi : i ∈ Pz.support
-          · rw [Finset.sum_eq_single i]
+          · rw [sum_eq_single i]
             · simp only [↓reduceIte]; exact Int.mul_ediv_cancel' (hP_even i)
             · intro j _ hji; simp [hji]
             · intro hnot; exact absurd hi hnot
-          · rw [Finset.sum_eq_zero]
-            · rw [Polynomial.notMem_support_iff.mp hi, mul_zero]
+          · rw [sum_eq_zero]
+            · rw [notMem_support_iff.mp hi, mul_zero]
             · intro j hj; have hji : j ≠ i := fun h => hi (h ▸ hj); simp [hji]
         have hQ'_coeff : ∀ i : ℕ, 2 * Q'.coeff i = Qz.coeff i := by
           intro i
-          simp only [Q', Polynomial.finsetSum_coeff, Polynomial.coeff_monomial]
+          simp only [Q', finsetSum_coeff, coeff_monomial]
           by_cases hi : i ∈ Qz.support
-          · rw [Finset.sum_eq_single i]
+          · rw [sum_eq_single i]
             · simp only [↓reduceIte]; exact Int.mul_ediv_cancel' (hQ_even i)
             · intro j _ hji; simp [hji]
             · intro hnot; exact absurd hi hnot
-          · rw [Finset.sum_eq_zero]
-            · rw [Polynomial.notMem_support_iff.mp hi, mul_zero]
+          · rw [sum_eq_zero]
+            · rw [notMem_support_iff.mp hi, mul_zero]
             · intro j hj; have hji : j ≠ i := fun h => hi (h ▸ hj); simp [hji]
         have hP'ne : P' ≠ 0 := by
           intro h0; apply hPz; ext i
-          rw [← hP'_coeff i, h0, Polynomial.coeff_zero, mul_zero]
+          rw [← hP'_coeff i, h0, coeff_zero, mul_zero]
         have hEq' : (P' : PowerSeries ℤ) * PowerSeries.mk A = (Q' : PowerSeries ℤ) := by
           ext n
           have h := congrArg (PowerSeries.coeff n) hEq
           rw [PowerSeries.coeff_mul] at h ⊢
-          simp only [Polynomial.coeff_coe, PowerSeries.coeff_mk] at h ⊢
-          have h2 : 2 * ∑ x ∈ Finset.antidiagonal n, P'.coeff x.1 * A x.2 = 2 * Q'.coeff n := by
-            rw [Finset.mul_sum, hQ'_coeff n, ← h]
-            refine Finset.sum_congr rfl fun x _ => ?_
+          simp only [coeff_coe, PowerSeries.coeff_mk] at h ⊢
+          have h2 : 2 * ∑ x ∈ antidiagonal n, P'.coeff x.1 * A x.2 = 2 * Q'.coeff n := by
+            rw [mul_sum, hQ'_coeff n, ← h]
+            refine sum_congr rfl fun x _ => ?_
             rw [← mul_assoc, hP'_coeff x.1]
           linarith
         have hsum_lt : (∑ i ∈ P'.support, (P'.coeff i).natAbs) <
             ∑ i ∈ Pz.support, (Pz.coeff i).natAbs := by
           have hsub : P'.support ⊆ Pz.support := by
             intro i hi
-            rw [Polynomial.mem_support_iff] at hi ⊢
+            rw [mem_support_iff] at hi ⊢
             rw [← hP'_coeff i]; omega
           have hpos_sum : 0 < ∑ i ∈ P'.support, (P'.coeff i).natAbs := by
-            obtain ⟨i, hi⟩ := Polynomial.support_nonempty.mpr hP'ne
+            obtain ⟨i, hi⟩ := support_nonempty.mpr hP'ne
             have h1 : 0 < (P'.coeff i).natAbs :=
-              Int.natAbs_pos.mpr (Polynomial.mem_support_iff.mp hi)
+              Int.natAbs_pos.mpr (mem_support_iff.mp hi)
             exact lt_of_lt_of_le h1
-              (Finset.single_le_sum (f := fun j => (P'.coeff j).natAbs) (fun _ _ => Nat.zero_le _) hi)
+              (single_le_sum (f := fun j => (P'.coeff j).natAbs) (fun _ _ => Nat.zero_le _) hi)
           have hdouble : 2 * ∑ i ∈ P'.support, (P'.coeff i).natAbs =
               ∑ i ∈ Pz.support, (Pz.coeff i).natAbs := by
-            rw [Finset.mul_sum]
+            rw [mul_sum]
             have h1 : ∑ i ∈ P'.support, 2 * (P'.coeff i).natAbs =
                 ∑ i ∈ P'.support, (Pz.coeff i).natAbs := by
-              refine Finset.sum_congr rfl fun i _ => ?_
+              refine sum_congr rfl fun i _ => ?_
               rw [← hP'_coeff i, Int.natAbs_mul]; rfl
             rw [h1]
-            refine Finset.sum_subset hsub fun i _ hi' => ?_
-            have h0 : P'.coeff i = 0 := Polynomial.notMem_support_iff.mp hi'
+            refine sum_subset hsub fun i _ hi' => ?_
+            have h0 : P'.coeff i = 0 := notMem_support_iff.mp hi'
             rw [← hP'_coeff i, h0, mul_zero]; rfl
           omega
         exact ih (∑ i ∈ P'.support, (P'.coeff i).natAbs) (by omega) P' Q' hP'ne le_rfl hEq'
@@ -378,7 +379,7 @@ private theorem prove_disproof : ¬ type_of% @OMA.S_oeis_a101912.main := by
   have hpoly : S * R ^ 2 + Polynomial.X * S ^ 3 = R ^ 3 := by
     ext n
     have := congrArg (PowerSeries.coeff n) hpoly_ps
-    rwa [Polynomial.coeff_coe, Polynomial.coeff_coe] at this
+    rwa [coeff_coe, coeff_coe] at this
   have hcop : IsCoprime S R := by
     let a := EuclideanDomain.gcdA p q
     let b := EuclideanDomain.gcdB p q
@@ -411,7 +412,7 @@ private theorem prove_disproof : ¬ type_of% @OMA.S_oeis_a101912.main := by
       _ = R ^ 2 + R ^ 3 := by rw [hpoly]
       _ = R ^ 2 * (R + 1) := by ring
   by_cases hdeg : R.natDegree = 0
-  · have hRC : R = Polynomial.C (R.coeff 0) := Polynomial.eq_C_of_natDegree_eq_zero hdeg
+  · have hRC : R = Polynomial.C (R.coeff 0) := eq_C_of_natDegree_eq_zero hdeg
     have hc : R.coeff 0 = 0 ∨ R.coeff 0 = 1 := by
       generalize R.coeff 0 = c
       fin_cases c
@@ -426,15 +427,15 @@ private theorem prove_disproof : ¬ type_of% @OMA.S_oeis_a101912.main := by
       exact Polynomial.X_ne_zero hXeq
   · have hRpos : 1 ≤ R.natDegree := Nat.pos_of_ne_zero hdeg
     have hR1_deg : (R + 1).natDegree = R.natDegree := by
-      rw [Polynomial.natDegree_add_eq_left_of_natDegree_lt]
-      rw [Polynomial.natDegree_one]
+      rw [natDegree_add_eq_left_of_natDegree_lt]
+      rw [natDegree_one]
       omega
     have hR1_ne : R + 1 ≠ 0 := by
-      intro h0; rw [h0, Polynomial.natDegree_zero] at hR1_deg; omega
+      intro h0; rw [h0, natDegree_zero] at hR1_deg; omega
     have hdeg_eq : (Polynomial.X : Polynomial (ZMod 2)).natDegree = (R ^ 2 * (R + 1)).natDegree :=
-      congrArg Polynomial.natDegree hXeq
-    rw [Polynomial.natDegree_X, Polynomial.natDegree_mul (pow_ne_zero 2 hRne) hR1_ne,
-      Polynomial.natDegree_pow, hR1_deg] at hdeg_eq
+      congrArg natDegree hXeq
+    rw [natDegree_X, natDegree_mul (pow_ne_zero 2 hRne) hR1_ne,
+      natDegree_pow, hR1_deg] at hdeg_eq
     omega
 
 end OMA.P_oeis_a101912

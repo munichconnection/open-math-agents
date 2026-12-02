@@ -9,7 +9,7 @@ namespace OMA.P_oeis_a293483
 
 open OMA.S_oeis_a293483
 
-private lemma card_range_pow_cyclic {G : Type*} [CommGroup G] [Fintype G] [IsCyclic G] (k : ℕ) :
+lemma card_range_pow_cyclic {G : Type*} [CommGroup G] [Fintype G] [IsCyclic G] (k : ℕ) :
     Nat.card (Set.range (fun u : G => u ^ k)) = Fintype.card G / Nat.gcd (Fintype.card G) k := by
   obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := G)
   have hord : orderOf g = Fintype.card G := by
@@ -27,7 +27,7 @@ private lemma card_range_pow_cyclic {G : Type*} [CommGroup G] [Fintype G] [IsCyc
   change Nat.card (Subgroup.zpowers (g ^ k)) = _
   rw [Nat.card_zpowers, orderOf_pow, hord]
 
-private lemma pow_surjective_of_coprime {G : Type*} [Group G] [Fintype G] (k : ℕ)
+lemma pow_surjective_of_coprime {G : Type*} [Group G] [Fintype G] (k : ℕ)
     (hcop : Nat.Coprime (Fintype.card G) k) :
     Function.Surjective (fun u : G => u ^ k) := by
   intro y
@@ -45,7 +45,7 @@ private lemma pow_surjective_of_coprime {G : Type*} [Group G] [Fintype G] (k : �
   rw [hexp, zpow_sub, zpow_one, zpow_mul, zpow_natCast, pow_card_eq_one, one_zpow, inv_one, mul_one]
 
 /-- For `e ≥ 3`, the square-root-of-1 solutions in `(ZMod (2^e))ˣ` have cardinality 4. -/
-private lemma card_ker_sq_two_pow (e : ℕ) (he : 3 ≤ e) :
+lemma card_ker_sq_two_pow (e : ℕ) (he : 3 ≤ e) :
     Nat.card (powMonoidHom (α := (ZMod (2 ^ e))ˣ) 2).ker = 4 := by
   have : NeZero (2 ^ e) := ⟨pow_ne_zero e (by decide)⟩
   set M := 2 ^ e
@@ -61,11 +61,7 @@ private lemma card_ker_sq_two_pow (e : ℕ) (he : 3 ≤ e) :
       _ ≤ 2 ^ (e - 1) := Nat.pow_le_pow_right (by decide) (by omega)
   -- The 4 residues in Finset ℕ: {1, H - 1, H + 1, M - 1}
   set S : Finset ℕ := {1, H - 1, H + 1, M - 1}
-  have hScard : S.card = 4 := by
-    simp only [S]
-    rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem,
-        Finset.card_insert_of_notMem, Finset.card_singleton] <;>
-    simp only [Finset.mem_insert, Finset.mem_singleton] <;> omega
+  have hScard : S.card = 4 := by grind
   -- Bijection between ker(sq) and S via u ↦ (u : ZMod M).val
   have heq : (powMonoidHom (α := (ZMod (2 ^ e))ˣ) 2).ker ≃ {x : ℕ // x ∈ S} := by
     refine Equiv.ofBijective
@@ -84,11 +80,10 @@ private lemma card_ker_sq_two_pow (e : ℕ) (he : 3 ≤ e) :
         rw [hx0] at hx_zmod; simp at hx_zmod
       have hpos_sq : 1 ≤ x ^ 2 := by nlinarith
       have hdvd : M ∣ x ^ 2 - 1 := by
-        have h0 : ((x ^ 2 : ℕ) : ZMod M) = (1 : ZMod M) := by simpa [Nat.cast_pow] using hx_zmod
-        have hsub0 : ((x ^ 2 - 1 : ℕ) : ZMod M) = 0 := by
-          rw [Nat.cast_sub hpos_sq, h0, Nat.cast_one, sub_self]
+        have h0 : ((x ^ 2 : ℕ) : ZMod M) = (1 : ZMod M) := by simp_all
+        have hsub0 : ((x ^ 2 - 1 : ℕ) : ZMod M) = 0 := by aesop
         exact (ZMod.natCast_eq_zero_iff _ M).mp hsub0
-      have hfac : x ^ 2 - 1 = (x - 1) * (x + 1) := by zify [hpos_sq, hx_pos]; ring
+      have hfac : x ^ 2 - 1 = (x - 1) * (x + 1) := by grind
       rw [hfac] at hdvd
       have hx_odd : x % 2 = 1 := by
         have h2dvd : 2 ∣ (x - 1) * (x + 1) := dvd_trans ⟨H, hM⟩ hdvd
@@ -97,11 +92,9 @@ private lemma card_ker_sq_two_pow (e : ℕ) (he : 3 ≤ e) :
       have hdiv_or : H ∣ (x - 1) ∨ H ∣ (x + 1) := by
         by_cases h4 : 4 ∣ (x - 1)
         · left
-          have h2not : ¬ 4 ∣ (x + 1) := by omega
           have h2dvd_p : 2 ∣ (x + 1) := by omega
           rcases h2dvd_p with ⟨q, hq⟩
-          have hq_odd : Odd q := by
-            rw [Nat.odd_iff]; omega
+          have hq_odd : Odd q := by grind
           have hcopq : Nat.Coprime H q :=
             (Nat.coprime_two_left.mpr hq_odd).pow_left (e - 1)
           have hH_dvd : H ∣ (x - 1) * q := by
@@ -111,8 +104,7 @@ private lemma card_ker_sq_two_pow (e : ℕ) (he : 3 ≤ e) :
         · right
           have h2dvd_m : 2 ∣ (x - 1) := by omega
           rcases h2dvd_m with ⟨q, hq⟩
-          have hq_odd : Odd q := by
-            rw [Nat.odd_iff]; omega
+          have hq_odd : Odd q := by grind
           have hcopq : Nat.Coprime H q :=
             (Nat.coprime_two_left.mpr hq_odd).pow_left (e - 1)
           have hH_dvd : H ∣ q * (x + 1) := by
@@ -142,15 +134,10 @@ private lemma card_ker_sq_two_pow (e : ℕ) (he : 3 ≤ e) :
       exact congrArg Subtype.val hval
     · -- surjective
       rintro ⟨x, hx⟩
-      have hxlt : x < M := by
-        simp only [S, Finset.mem_insert, Finset.mem_singleton] at hx
-        omega
+      have hxlt : x < M := by grind
       have hxsq : (x : ZMod M) ^ 2 = 1 := by
         simp only [S, Finset.mem_insert, Finset.mem_singleton] at hx
         have hM_z : (M : ZMod M) = 0 := ZMod.natCast_self M
-        have h2H_z : (2 : ZMod M) * (H : ZMod M) = 0 := by
-          change ((2 : ℕ) : ZMod M) * (H : ZMod M) = 0
-          rw [← Nat.cast_mul, ← hM, hM_z]
         have hH2_z : (H : ZMod M) ^ 2 = 0 := by
           have hdvd : M ∣ H ^ 2 := by
             rw [hM]
@@ -165,23 +152,23 @@ private lemma card_ker_sq_two_pow (e : ℕ) (he : 3 ≤ e) :
         · simp
         · rw [Nat.cast_sub (by omega : 1 ≤ H), Nat.cast_one]
           calc ((H : ZMod M) - 1) ^ 2 = (H : ZMod M) ^ 2 - (2 * (H : ZMod M)) + 1 := by ring
-            _ = 1 := by rw [hH2_z, h2H_z]; ring
+            _ = 1 := by simp_all
         · rw [Nat.cast_add, Nat.cast_one]
           calc ((H : ZMod M) + 1) ^ 2 = (H : ZMod M) ^ 2 + (2 * (H : ZMod M)) + 1 := by ring
-            _ = 1 := by rw [hH2_z, h2H_z]; ring
-        · rw [Nat.cast_sub (by omega : 1 ≤ M), hM_z, Nat.cast_one]; ring
+            _ = 1 := by simp_all
+        · aesop
       let u : (ZMod M)ˣ := ⟨(x : ZMod M), (x : ZMod M), by simpa [sq] using hxsq, by simpa [sq] using hxsq⟩
       have hu_mem : u ∈ (powMonoidHom (α := (ZMod M)ˣ) 2).ker := by
         rw [MonoidHom.mem_ker, powMonoidHom_apply]
         apply Units.ext
-        simpa [u] using hxsq
+        omega
       refine ⟨⟨u, hu_mem⟩, ?_⟩
       ext1
       change (x : ZMod M).val = x
       rw [ZMod.val_natCast, Nat.mod_eq_of_lt hxlt]
   rw [Nat.card_congr heq, Nat.card_eq_fintype_card, Fintype.card_coe, hScard]
 
-private lemma a293483_two_pow_ge3 (e : ℕ) (he : 3 ≤ e) :
+lemma a293483_two_pow_ge3 (e : ℕ) (he : 3 ≤ e) :
     a293483 (2 ^ e) = 2 ^ (e - 3) := by
   have : NeZero (2 ^ e) := ⟨pow_ne_zero e (by decide)⟩
   have hcard : Fintype.card (ZMod (2 ^ e))ˣ = 2 ^ (e - 1) := by
@@ -212,10 +199,10 @@ private lemma a293483_two_pow_ge3 (e : ℕ) (he : 3 ≤ e) :
   rw [card_ker_sq_two_pow e he, hcard] at hmul
   have hexp : 2 ^ (e - 1) = 4 * 2 ^ (e - 3) := by
     calc 2 ^ (e - 1) = 2 ^ (2 + (e - 3)) := by congr 1; omega
-      _ = 4 * 2 ^ (e - 3) := by rw [pow_add]; norm_num
+      _ = 4 * 2 ^ (e - 3) := by grind
   omega
 
-private lemma a293483_odd_prime_pow (p e : ℕ) (hp : p.Prime) (hp2 : p ≠ 2) (he : 1 ≤ e) :
+lemma a293483_odd_prime_pow (p e : ℕ) (hp : p.Prime) (hp2 : p ≠ 2) (he : 1 ≤ e) :
     a293483 (p ^ e) = ((p - 1) * p ^ (e - 1)) / Nat.gcd ((p - 1) * p ^ (e - 1)) 6 := by
   have : NeZero (p ^ e) := ⟨pow_ne_zero e hp.ne_zero⟩
   have : IsCyclic (ZMod (p ^ e))ˣ := ZMod.isCyclic_units_of_prime_pow p hp hp2 e
@@ -223,22 +210,13 @@ private lemma a293483_odd_prime_pow (p e : ℕ) (hp : p.Prime) (hp2 : p ≠ 2) (
   rw [card_range_pow_cyclic 6, ZMod.card_units_eq_totient, Nat.totient_prime_pow hp (by omega)]
   rw [mul_comm]
 
-private lemma a293483_one : a293483 1 = 1 := by
-  have : NeZero (1 : ℕ) := ⟨by decide⟩
-  have hsurj : Function.Surjective (fun u : (ZMod 1)ˣ => u ^ 6) :=
-    pow_surjective_of_coprime 6 (by rw [ZMod.card_units_eq_totient]; decide)
-  unfold a293483
-  rw [hsurj.range_eq, Nat.card_univ, Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]; decide
+lemma a293483_one : a293483 1 = 1 := by simp [a293483]
 
-private lemma a293483_two_pow_le3 (e : ℕ) (he : e ≤ 3) : a293483 (2 ^ e) = 1 := by
+lemma a293483_two_pow_le3 (e : ℕ) (he : e ≤ 3) : a293483 (2 ^ e) = 1 := by
   have hcases : e = 0 ∨ e = 1 ∨ e = 2 ∨ e = 3 := by omega
   rcases hcases with rfl | rfl | rfl | rfl
   · simpa using a293483_one
-  · have : NeZero (2 : ℕ) := ⟨by decide⟩
-    have hsurj : Function.Surjective (fun u : (ZMod 2)ˣ => u ^ 6) :=
-      pow_surjective_of_coprime 6 (by rw [ZMod.card_units_eq_totient]; decide)
-    unfold a293483
-    rw [pow_one, hsurj.range_eq, Nat.card_univ, Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]; decide
+  · simp [a293483]
   · have : NeZero (4 : ℕ) := ⟨by decide⟩
     have hconst : Set.range (fun u : (ZMod 4)ˣ => u ^ 6) = {1} := by
       ext y; simp only [Set.mem_range, Set.mem_singleton_iff]
@@ -253,7 +231,7 @@ private lemma a293483_two_pow_le3 (e : ℕ) (he : e ≤ 3) : a293483 (2 ^ e) = 1
     rw [show (2 ^ 2 : ℕ) = 4 by decide, hconst, Nat.card_unique]
   · simpa using a293483_two_pow_ge3 3 le_rfl
 
-private lemma prove_main :
+lemma prove_main :
     (∀ e : ℕ, e ≤ 3 → a293483 (2 ^ e) = 1) ∧
     (∀ e : ℕ, 3 ≤ e → a293483 (2 ^ e) = 2 ^ (e - 3)) ∧
     (∀ e : ℕ, e ≤ 2 → a293483 (3 ^ e) = 1) ∧
@@ -277,7 +255,7 @@ private lemma prove_main :
       rw [← pow_succ', show e - 2 + 1 = e - 1 by omega]
     have hgcd : Nat.gcd ((3 - 1) * 3 ^ (e - 1)) 6 = 6 := by
       rw [hexp, show (3 - 1) * (3 * 3 ^ (e - 2)) = 6 * 3 ^ (e - 2) by ring]
-      exact Nat.gcd_eq_right (dvd_mul_right 6 _)
+      simp
     rw [hgcd, hexp, show (3 - 1) * (3 * 3 ^ (e - 2)) = 6 * 3 ^ (e - 2) by ring,
         Nat.mul_div_cancel_left _ (by decide)]
   · intro p e hp he hmod
@@ -296,7 +274,7 @@ private lemma prove_main :
         have hcop_g3 : Nat.Coprime (Nat.gcd ((p - 1) * p ^ (e - 1)) 6) 3 :=
           hcop3.coprime_dvd_left (Nat.gcd_dvd_left _ _)
         exact hcop_g3.dvd_of_dvd_mul_right (by simpa [show (6 : ℕ) = 2 * 3 by decide] using hd1)
-      · exact Nat.dvd_gcd h2dvd (by decide)
+      · grind [Nat.dvd_gcd]
     rw [hgcd]
   · intro p e hp he hmod
     have hp2 : p ≠ 2 := by omega

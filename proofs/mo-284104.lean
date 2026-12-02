@@ -1,14 +1,8 @@
 import OMAStatements.S_mo_284104
 
-namespace OMA.P_mo_284104
-
 open OMA.S_mo_284104
 
-theorem main :
-    ∀ (A : Type*) [Ring A] [Algebra ℂ A] (s t : Set A) (π : A →ₐ[ℂ] A),
-      (∀ x ∈ s, π x = x) →
-      (∀ x ∈ (t \ s), ∃ c : ℂ, π x = algebraMap ℂ A c) →
-      Algebra.adjoin ℂ s ⊓ Algebra.adjoin ℂ t = Algebra.adjoin ℂ (s ∩ t) := by
+theorem OMA.solution : type_of% @OMA.S_mo_284104.main := by
   intro A _ _ s t π hfix hspecial
   let D := Algebra.adjoin ℂ (s ∩ t)
   have fixed : Algebra.adjoin ℂ s ≤ π.equalizer (AlgHom.id ℂ A) :=
@@ -30,6 +24,3 @@ theorem main :
   · exact le_inf (Algebra.adjoin_mono Set.inter_subset_left)
       (Algebra.adjoin_mono Set.inter_subset_right)
 
-end OMA.P_mo_284104
-
-theorem OMA.solution : type_of% @OMA.S_mo_284104.main := OMA.P_mo_284104.main

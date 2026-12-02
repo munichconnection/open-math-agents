@@ -116,6 +116,60 @@ class PublisherTest(unittest.TestCase):
             self.assertEqual(self.git('ls-remote', 'origin', ref), f'{self.main}\t{ref}')
             self.assertFalse(writer.pacing_ready())
 
+    def commit_fixture(self):
+        self.git('add', '-A')
+        self.git('commit', '-qm', 'change fixture')
+        return self.git('rev-parse', 'HEAD')
+
+    def test_checked_proof_survives_an_independent_library_addition(self):
+        (self.repo / 'data/extra.json').write_text(json.dumps({'problems': [{'id': 'mo-target'}]}))
+        before_statement = self.commit_fixture()
+        statement = self.repo / 'statements/mo-target.lean'
+        statement.parent.mkdir()
+        statement.write_text('import Mathlib\nnamespace OMA.S_mo_target\n'
+                             'theorem main : ∀ n : Nat, n + 0 = n := by sorry\nend OMA.S_mo_target\n')
+        checked = self.commit_fixture()
+        path = 'proofs/mo-target.lean'
+        proof = self.repo / path
+        proof.parent.mkdir(exist_ok=True)
+        proof.write_text('import OMAStatements.S_mo_target\n\n'
+                         'theorem OMA.solution : type_of% @OMA.S_mo_target.main := by\n  intro n\n  rfl\n')
+        head = self.commit_fixture()
+        row = dict(path=path, head=head, blob=self.git('rev-parse', f'{head}:{path}'), mode='new',
+                   checked_base=checked, policy_tree=self.git('rev-parse', f'{checked}:tools'))
+        self.git('switch', '-q', '--detach', checked)
+        (self.repo / 'reductions').mkdir()
+        (self.repo / 'reductions/mo-target.lean').write_text('import Mathlib\n')
+        (self.repo / 'statements/another.lean').write_text('import Mathlib\n')
+        current = self.commit_fixture()
+        self.assertTrue(writer.inputs_match(self.repo, current, row))
+        self.assertFalse(writer.inputs_match(self.repo, current, dict(row, checked_base=before_statement)))
+        (self.repo / 'statements/mo_target.lean').write_text('import Mathlib\n')
+        self.assertFalse(writer.inputs_match(self.repo, self.commit_fixture(), row))
+        self.assertFalse(proof.exists())
+
+    def test_changed_or_ambiguous_library_sources_require_review(self):
+        library = self.repo / 'statements'
+        library.mkdir()
+        original = library / 'target.lean'
+        original.write_text('import Mathlib\n')
+        checked = self.commit_fixture()
+        for change in ('edit', 'remove', 'rename', 'two aliases', 'symlink'):
+            with self.subTest(change=change):
+                self.git('switch', '-q', '--detach', checked)
+                if change == 'edit':
+                    original.write_text('import Mathlib\n-- updated\n')
+                elif change == 'remove':
+                    original.unlink()
+                elif change == 'rename':
+                    original.rename(library / 'renamed.lean')
+                elif change == 'two aliases':
+                    (library / 'next-item.lean').write_text('import Mathlib\n')
+                    (library / 'next_item.lean').write_text('import Mathlib\n')
+                else:
+                    (library / 'alias.lean').symlink_to(original.name)
+                self.assertIsNone(writer.independent_library_additions(self.repo, checked, self.commit_fixture()))
+
     def test_rebuilt_chain_is_verified_then_atomically_published(self):
         plan, rows = self.prepare()
         self.assertEqual([row['pr'] for row in rows], [2, 3])

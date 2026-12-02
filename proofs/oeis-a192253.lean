@@ -1,126 +1,37 @@
 import OMAStatements.S_oeis_a192253
 import Mathlib
 
-namespace A192253
-open OMA.S_oeis_a192253
-open Polynomial
+def OMA.u : ℕ → ℤ × ℤ × ℤ × ℤ
+  | 0 => (1, 0, 1, 0)
+  | n+1 => ((u n).2.1, (u n).1 + (u n).2.1, (u n).2.2.1 + (n+1).factorial * (u n).2.1,
+      (u n).2.2.2 + (n+1).factorial * ((u n).1 + (u n).2.1))
 
-lemma q_monic : (X ^ 2 - X - 1 : ℤ[X]).Monic := by
-  have h : (X ^ 2 - X - 1 : ℤ[X]) = X ^ (1 + 1) - (X + 1) := by ring
-  rw [h]
-  apply monic_X_pow_sub
-  have : degree (X + 1 : ℤ[X]) ≤ 1 := by compute_degree
-  exact lt_of_le_of_lt this (by norm_num)
-
-lemma q_degree : degree (X ^ 2 - X - 1 : ℤ[X]) = 2 := by
-  compute_degree!
-
-lemma red_eq (f s : ℤ[X]) (u v : ℤ) (h : f = (X ^ 2 - X - 1) * s + (C u + C v * X)) :
-    f %ₘ (X ^ 2 - X - 1) = C u + C v * X := by
-  have hdeg : degree (C u + C v * X : ℤ[X]) < degree (X ^ 2 - X - 1 : ℤ[X]) := by
-    rw [q_degree]
-    have : degree (C u + C v * X : ℤ[X]) ≤ 1 := by compute_degree
-    exact lt_of_le_of_lt this (by norm_num)
-  have hsum : (C u + C v * X) + (X ^ 2 - X - 1) * s = f := by rw [h]; ring
-  exact (div_modByMonic_unique s (C u + C v * X) q_monic ⟨hsum, hdeg⟩).2
-
-lemma coeff_one_lin (u v : ℤ) : (C u + C v * X : ℤ[X]).coeff 1 = v := by
-  rw [coeff_add, coeff_C_mul, coeff_X_one, coeff_C_of_ne_zero (by norm_num)]
-  ring
-
-lemma coeff_zero_lin (u v : ℤ) : (C u + C v * X : ℤ[X]).coeff 0 = u := by
-  rw [coeff_add, coeff_C_mul, coeff_X_zero, coeff_C_zero]
-  ring
-
-/-- x^k reduces to fu(k).1 + fu(k).2 x (shifted Fibonacci numbers). -/
-def fu : ℕ → ℤ × ℤ
-  | 0 => (1, 0)
-  | n + 1 => ((fu n).2, (fu n).1 + (fu n).2)
-
-lemma xpow_red (k : ℕ) :
-    ∃ s : ℤ[X], (X : ℤ[X]) ^ k = (X ^ 2 - X - 1) * s + (C (fu k).1 + C (fu k).2 * X) := by
-  induction k with
-  | zero =>
-    refine ⟨0, ?_⟩
-    simp [fu]
-  | succ k ih =>
-    obtain ⟨s, hs⟩ := ih
-    refine ⟨X * s + C (fu k).2, ?_⟩
-    rw [pow_succ, hs]
-    simp only [fu, map_add]
-    ring
-
-lemma f_rec (k : ℕ) : (fu (k + 2)).2 = (fu (k + 1)).2 + (fu k).2 := by
-  simp only [fu]
-  ring
-
-/-- The pair (constant term, coefficient of x) of the reduction of p(n,x). -/
-def PV : ℕ → ℤ × ℤ
-  | 0 => (1, 0)
-  | n + 1 => ((PV n).1 + ((n + 1).factorial : ℤ) * (fu (n + 1)).1,
-      (PV n).2 + ((n + 1).factorial : ℤ) * (fu (n + 1)).2)
-
-lemma p_succ (n : ℕ) : p (n + 1) = p n + C (((n + 1).factorial : ℤ)) * X ^ (n + 1) := by
-  unfold p
-  rw [Finset.sum_range_succ]
-
-lemma p_zero : p 0 = 1 := by
-  unfold p
-  simp
-
-lemma p_red (n : ℕ) : ∃ s : ℤ[X], p n = (X ^ 2 - X - 1) * s + (C (PV n).1 + C (PV n).2 * X) := by
-  induction n with
-  | zero =>
-    refine ⟨0, ?_⟩
-    rw [p_zero]
-    simp [PV]
-  | succ n ih =>
-    obtain ⟨s, hs⟩ := ih
-    obtain ⟨t, ht⟩ := xpow_red (n + 1)
-    refine ⟨s + C (((n + 1).factorial : ℤ)) * t, ?_⟩
-    rw [p_succ, hs, ht]
-    simp only [PV, map_add, map_mul]
-    ring
-
-lemma a_eq (n : ℕ) : a (n + 1) = (PV n).2 := by
-  obtain ⟨s, hs⟩ := p_red n
-  unfold a
-  rw [show n + 1 - 1 = n by omega, red_eq _ s _ _ hs, coeff_one_lin]
-
-lemma PV_succ (n : ℕ) :
-    (PV (n + 1)).2 = (PV n).2 + ((n + 1).factorial : ℤ) * (fu (n + 1)).2 := by
-  simp only [PV]
-
-lemma key (m : ℕ) :
-    (PV (m + 3)).2 - ((m : ℤ) + 4) * (PV (m + 2)).2 - ((m : ℤ) + 3) * ((m : ℤ) + 1) * (PV (m + 1)).2
-      + ((m : ℤ) + 3) * ((m : ℤ) + 2) * (PV m).2 = 0 := by
-  have h3 := PV_succ (m + 2)
-  have h2 := PV_succ (m + 1)
-  have h1 := PV_succ m
-  have hf := f_rec (m + 1)
-  have g3 : ((m + 2 + 1).factorial : ℤ) = ((m : ℤ) + 3) * (((m : ℤ) + 2) * ((m + 1).factorial : ℤ)) := by
-    rw [Nat.factorial_succ (m + 2), Nat.factorial_succ (m + 1)]
-    push_cast
-    ring
-  have g2 : ((m + 1 + 1).factorial : ℤ) = ((m : ℤ) + 2) * ((m + 1).factorial : ℤ) := by
-    rw [Nat.factorial_succ (m + 1)]
-    push_cast
-    ring
-  rw [g3] at h3
-  rw [g2] at h2
-  linear_combination h3 - ((m : ℤ) + 3) * h2 - ((m : ℤ) + 3) * ((m : ℤ) + 2) * h1
-    + ((m : ℤ) + 3) * ((m : ℤ) + 2) * ((m + 1).factorial : ℤ) * hf
-
-end A192253
-
+open Polynomial OMA OMA.S_oeis_a192253 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a192253.main := by
+  have m : (X^2 - X - 1 : ℤ[X]).Monic := by monicity!
+  have A (n : ℕ) : a (n+1) = (u n).2.2.2 := by
+    have ⟨t, s, ht, hs⟩ : ∃ t s, (X:ℤ[X])^n = (X^2-X-1)*t + (C (u n).1 + C (u n).2.1 * X) ∧
+        p n = (X^2-X-1)*s + (C (u n).2.2.1 + C (u n).2.2.2 * X) := by
+      induction n with
+      | zero => exact ⟨0, 0, by simp [u], by simp [p, u]⟩
+      | succ n ih =>
+        obtain ⟨t, s, ht, hs⟩ := ih
+        have ht' : (X:ℤ[X])^(n+1) = (X^2-X-1)*(X*t + C (u n).2.1) +
+            (C (u n).2.1 + C ((u n).1 + (u n).2.1) * X) := by
+          rw [pow_succ, ht]
+          simp
+          ring
+        refine ⟨_, s + C (((n+1).factorial : ℕ) : ℤ) * (X*t + C (u n).2.1), ht', ?_⟩
+        rw [show p (n+1) = p n + C (((n+1).factorial : ℕ) : ℤ) * X^(n+1) from
+          Finset.sum_range_succ _ _, hs, ht']
+        simp [u]
+        ring
+    rw [a, Nat.add_sub_cancel, hs, add_modByMonic, self_mul_modByMonic m,
+      (modByMonic_eq_self_iff m).2 ((show degree _ ≤ 1 by compute_degree).trans_lt (by
+        rw [show (X^2-X-1 : ℤ[X]).degree = 2 by compute_degree!]
+        norm_num))]
+    simp [-eq_intCast, coeff_C]
   intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-  have e1 : m + 4 - 1 = m + 2 + 1 := by omega
-  have e2 : m + 4 - 2 = m + 1 + 1 := by omega
-  have e3 : m + 4 - 3 = m + 1 := by omega
-  rw [e1, e2, e3, show m + 4 = m + 3 + 1 by omega, A192253.a_eq, A192253.a_eq, A192253.a_eq,
-    A192253.a_eq]
-  have h := A192253.key m
-  push_cast
-  linear_combination h
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  simp [A, u, Nat.factorial_succ]
+  ring

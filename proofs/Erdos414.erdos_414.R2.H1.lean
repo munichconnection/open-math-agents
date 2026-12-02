@@ -10,8 +10,6 @@ theorem OMA.solution : OMA.R_Erdos414_erdos_414_R2.H1 := by
   have hfh : ∀ x, 0 < x → f x = Erdos414.h x := by
     intro x hx
     simp only [hf, Erdos414.h, Nat.card_divisors hx.ne']
-  have hpos : ∀ x, 0 < x → 0 < Erdos414.h x := by
-    intro x hx; unfold Erdos414.h; omega
   have hit : ∀ i x, 0 < x → f^[i] x = Erdos414.h^[i] x := by
     intro i
     induction i with
@@ -19,20 +17,17 @@ theorem OMA.solution : OMA.R_Erdos414_erdos_414_R2.H1 := by
     | succ i ih =>
       intro x hx
       rw [Function.iterate_succ_apply, Function.iterate_succ_apply, hfh x hx]
-      exact ih _ (hpos x hx)
+      apply ih
+      unfold Erdos414.h
+      omega
   let Meet : ℕ → ℕ → Prop := fun a b => ∃ i j, Erdos414.h^[i] a = Erdos414.h^[j] b
   have symm : ∀ a b, Meet a b → Meet b a := by
     rintro a b ⟨i, j, e⟩; exact ⟨j, i, e.symm⟩
   have trans : ∀ a b c, Meet a b → Meet b c → Meet a c := by
     rintro a b c ⟨i, j, e1⟩ ⟨k, l, e2⟩
-    refine ⟨i + k, j + l, ?_⟩
-    calc Erdos414.h^[i + k] a = Erdos414.h^[k] (Erdos414.h^[i] a) := by
-            rw [add_comm, Function.iterate_add_apply]
-      _ = Erdos414.h^[k] (Erdos414.h^[j] b) := by rw [e1]
-      _ = Erdos414.h^[j] (Erdos414.h^[k] b) := by
-            rw [← Function.iterate_add_apply, ← Function.iterate_add_apply, add_comm]
-      _ = Erdos414.h^[j] (Erdos414.h^[l] c) := by rw [e2]
-      _ = Erdos414.h^[j + l] c := by rw [Function.iterate_add_apply]
+    refine ⟨k + i, j + l, ?_⟩
+    rw [Function.iterate_add_apply, e1, ← Function.iterate_add_apply, add_comm k j,
+      Function.iterate_add_apply, e2, ← Function.iterate_add_apply]
   have key : ∀ n, 0 < n → Meet n 1 := by
     intro n
     induction n using Nat.strong_induction_on with

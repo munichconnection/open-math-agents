@@ -1,32 +1,23 @@
 import OMAStatements.S_oeis_a228775
-import Mathlib
 
-open OMA.S_oeis_a228775
-private theorem a12 : a 12 = 43 := by
-  unfold a
-  have hleast : IsLeast {j : ℕ | 1 ≤ j ∧ ¬ ∃ p : ℕ, p.Prime ∧ j * 12 < p ∧ p ≤ (j + 1) * 12} 44 := by
-    constructor
-    · constructor
-      · decide
-      · intro ⟨p, hp, hlo, hhi⟩
-        interval_cases p <;> norm_num at hp
+open OMA.S_oeis_a228775 in
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a228775.main) := fun H => by
+  have hl : IsLeast {j : ℕ | 1 ≤ j ∧ ¬ ∃ p : ℕ, p.Prime ∧ j * 13 < p ∧ p ≤ (j + 1) * 13} 87 := by
+    refine ⟨⟨by decide, ?_⟩, ?_⟩
+    · rintro ⟨p,hp,lo,hi⟩
+      exact (by decide +kernel : ∀ p ∈ Finset.Icc 1132 1144, ¬ p.Prime) p (by simp; omega) hp
     · intro j hj
-      by_contra! hlt
-      have h : ∀ j ∈ Finset.Icc 1 43, ∃ p ∈ Finset.Icc (j * 12 + 1) ((j + 1) * 12), p.Prime := by decide +kernel
-      obtain ⟨p, hp, hprime⟩ := h j (Finset.mem_Icc.mpr ⟨hj.1, by omega⟩)
-      exact hj.2 ⟨p, hprime, by have := (Finset.mem_Icc.mp hp).1; omega, (Finset.mem_Icc.mp hp).2⟩
-  rw [hleast.csInf_eq]
-
-private theorem logbound : Real.log 516 < (13 : ℝ) / 2 := by
-  apply (Real.log_lt_iff_lt_exp (by norm_num)).mpr
-  have h := Real.sum_le_exp_of_nonneg (show (0 : ℝ) ≤ 13 / 2 by norm_num) 12
-  norm_num [Finset.sum_range_succ] at h
-  linarith
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a228775.main) := by
-  intro h
-  have hh := h 12 (by decide)
-  rw [a12] at hh
-  norm_num at hh
-  have hn : 0 ≤ Real.log 516 := Real.log_nonneg (by norm_num)
-  nlinarith [logbound]
+      by_contra! e
+      obtain ⟨p,hp,hp'⟩ := (by decide +kernel : ∀ j ∈ Finset.Icc 1 86,
+        ∃ p ∈ Finset.Icc (j*13+1) ((j+1)*13), p.Prime) j (by simp; exact ⟨hj.1, by omega⟩)
+      simp only [Finset.mem_Icc] at hp
+      exact hj.2 ⟨p,hp',by omega,hp.2⟩
+  have h := H 13 (by decide)
+  unfold a at h
+  rw [hl.csInf_eq] at h
+  norm_num at h
+  have hb : Real.log 1118 < 9 := (Real.log_lt_iff_lt_exp (by norm_num)).2 (by
+    have := Real.sum_le_exp_of_nonneg (show (0:ℝ) ≤ 9 by norm_num) 7
+    norm_num [Finset.sum_range_succ] at this
+    linarith)
+  nlinarith [Real.log_nonneg (show (1:ℝ) ≤ 1118 by norm_num)]

@@ -130,60 +130,24 @@ private lemma choose_add_mul_fact (x y : ℕ) :
 private lemma trinom_symm (a b c : ℕ) :
     choose (a + b) a * choose (a + b + c) c =
     choose (a + c) a * choose (a + c + b) b := by
-  have h1 := choose_add_mul_fact a b
-  have h2 : choose (a + b + c) c * (factorial c * factorial (a + b)) =
-      factorial (a + b + c) := by
-    simpa [add_comm] using choose_add_mul_fact c (a + b)
-  have h3 := choose_add_mul_fact a c
-  have h4 : choose (a + c + b) b * (factorial b * factorial (a + c)) =
-      factorial (a + c + b) := by
-    simpa [add_comm] using choose_add_mul_fact b (a + c)
-  have hpos : 0 < factorial a * factorial b * factorial c := by positivity
-  have hL : (choose (a + b) a * choose (a + b + c) c) *
-      (factorial a * factorial b * factorial c) = factorial (a + b + c) := by
-    calc (choose (a + b) a * choose (a + b + c) c) *
-          (factorial a * factorial b * factorial c)
-        = choose (a + b + c) c * (factorial c * (choose (a + b) a * (factorial a * factorial b))) := by ring
-      _ = choose (a + b + c) c * (factorial c * factorial (a + b)) := by rw [h1]
-      _ = factorial (a + b + c) := h2
-  have hR : (choose (a + c) a * choose (a + c + b) b) *
-      (factorial a * factorial b * factorial c) = factorial (a + b + c) := by
-    calc (choose (a + c) a * choose (a + c + b) b) *
-          (factorial a * factorial b * factorial c)
-        = choose (a + c + b) b * (factorial b * (choose (a + c) a * (factorial a * factorial c))) := by ring
-      _ = choose (a + c + b) b * (factorial b * factorial (a + c)) := by rw [h3]
-      _ = factorial (a + c + b) := h4
-      _ = factorial (a + b + c) := by rw [show a + c + b = a + b + c by omega]
-  exact eq_of_mul_eq_mul_right hpos (hL.trans hR.symm)
+  have h1 := Nat.choose_mul (n := a + b + c) (k := a + b) (s := a) (by omega)
+  rw [Nat.choose_symm_of_eq_add (show a + b + c = (a + b) + c by rfl)] at h1
+  have h2 := Nat.choose_mul (n := a + b + c) (k := a + c) (s := a) (by omega)
+  rw [Nat.choose_symm_of_eq_add (show a + b + c = (a + c) + b by omega)] at h2
+  simp only [Nat.add_sub_cancel_left, show a + b + c - a = b + c by omega] at h1 h2
+  calc
+    _ = (a + b + c).choose a * (b + c).choose b := by simpa [mul_comm] using h1
+    _ = (a + b + c).choose a * (b + c).choose c := by rw [Nat.choose_symm_add]
+    _ = _ := by simpa [Nat.add_right_comm, mul_comm] using h2.symm
 
 private lemma trinom_diag_even (a b : ℕ) (hb : 0 < b) :
     2 ∣ choose (a + b) a * choose (a + b + b) b := by
   have h1 : choose (a + b) a * choose (a + b + b) b =
       choose (a + 2 * b) a * choose (2 * b) b := by
-    have hL : (choose (a + b) a * choose (a + b + b) b) *
-        (factorial a * factorial b * factorial b) = factorial (a + 2 * b) := by
-      have ha1 := choose_add_mul_fact a b
-      have ha2 : choose (a + b + b) b * (factorial b * factorial (a + b)) =
-          factorial (a + b + b) := by
-        simpa [add_comm] using choose_add_mul_fact b (a + b)
-      calc (choose (a + b) a * choose (a + b + b) b) *
-            (factorial a * factorial b * factorial b)
-          = choose (a + b + b) b * (factorial b * (choose (a + b) a * (factorial a * factorial b))) := by ring
-        _ = choose (a + b + b) b * (factorial b * factorial (a + b)) := by rw [ha1]
-        _ = factorial (a + b + b) := ha2
-        _ = factorial (a + 2 * b) := by rw [show a + b + b = a + 2 * b by omega]
-    have hR : (choose (a + 2 * b) a * choose (2 * b) b) *
-        (factorial a * factorial b * factorial b) = factorial (a + 2 * b) := by
-      have hb1 : choose (2 * b) b * (factorial b * factorial b) = factorial (2 * b) := by
-        simpa [two_mul] using choose_add_mul_fact b b
-      have hb2 := choose_add_mul_fact a (2 * b)
-      calc (choose (a + 2 * b) a * choose (2 * b) b) *
-            (factorial a * factorial b * factorial b)
-          = choose (a + 2 * b) a * (factorial a * (choose (2 * b) b * (factorial b * factorial b))) := by ring
-        _ = choose (a + 2 * b) a * (factorial a * factorial (2 * b)) := by rw [hb1]
-        _ = factorial (a + 2 * b) := hb2
-    have hpos : 0 < factorial a * factorial b * factorial b := by positivity
-    exact eq_of_mul_eq_mul_right hpos (hL.trans hR.symm)
+    have h := Nat.choose_mul (n := a + 2 * b) (k := a + b) (s := a) (by omega)
+    rw [Nat.choose_symm_of_eq_add (show a + 2 * b = (a + b) + b by omega)] at h
+    simpa only [show a + b + b = a + 2 * b by omega,
+      show a + 2 * b - a = 2 * b by omega, Nat.add_sub_cancel_left, mul_comm] using h
   rw [h1]
   have h2b : 2 ∣ choose (2 * b) b := by
     cases b with

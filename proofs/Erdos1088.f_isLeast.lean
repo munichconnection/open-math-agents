@@ -52,41 +52,50 @@ private lemma ramsey {α C : Type*} [LinearOrder α] [Fintype C] [Nonempty C] :
     exact ⟨u.filter (g · = c), (filter_subset _ u).trans hus, hc, c, fun v hv hvt => by
       rw [hg v hv (fun i => filter_subset _ u (hvt i)), (mem_filter.mp (hvt 0)).2]⟩
 
-private lemma no_pattern {d : ℕ} {z : Fin (4 * d + 8) → ℝ^d} (hz : Function.Injective z)
+/- A squared distance matrix has a mixed difference equal to an inner product.
+Moving both endpoints of one edge leaves at least one endpoint move invisible
+to any distinct edge. A fixed equality pattern would therefore give too many
+mutually orthogonal nonzero vectors. -/
+
+set_option maxHeartbeats 600000 in
+private lemma no_pattern {d : ℕ} {z : Fin (8 * d + 16) → ℝ^d} (hz : Function.Injective z)
     {a b c g : Fin 4} (hab : a < b) (hcg : c < g) (hne : b = g → a ≠ c)
-    (hdist : ∀ φ : Fin 4 → Fin (4 * d + 8), StrictMono φ →
+    (hdist : ∀ φ : Fin 4 → Fin (8 * d + 16), StrictMono φ →
       dist (z (φ a)) (z (φ b)) = dist (z (φ c)) (z (φ g))) : False := by
-  wlog hne_bg : b ≠ g generalizing z a b c g
-  · obtain rfl : b = g := not_ne_iff.mp hne_bg
-    have hac := Fin.rev_injective.ne (hne rfl)
-    exact this (hz.comp Fin.rev_injective) (Fin.rev_lt_rev.mpr hab) (Fin.rev_lt_rev.mpr hcg)
-      (absurd · hac) (fun φ hφ => by
-        dsimp; rw [dist_comm, dist_comm (z (φ b.rev).rev)]
-        exact hdist (fun t => (φ t.rev).rev) (fun _ _ ht => Fin.rev_lt_rev.mpr (hφ (Fin.rev_lt_rev.mpr ht)))) hac
-  wlog hbg : b < g generalizing a b c g
-  · exact this hcg hab (fun h => absurd h.symm hne_bg) (fun φ hφ => (hdist φ hφ).symm)
-      hne_bg.symm (lt_of_le_of_ne (not_lt.mp hbg) hne_bg.symm)
-  have hconst (p q : ℕ) (h : 3 ≤ p ∧ p + 3 ≤ q ∧ q ≤ 4 * d + 4) :
-      ‖z ⟨p, by omega⟩ - z ⟨q, by omega⟩‖ ^ 2 =
-        ‖z ⟨p + a.1 - c.1, by omega⟩ - z ⟨p + b.1 - c.1, by omega⟩‖ ^ 2 := by
-    have hφ := congrArg (· ^ 2) (hdist
-      (fun t => ⟨if t < g then p + t.1 - c.1 else if t = g then q else 4 * d + 7, by split_ifs <;> omega⟩)
-      (fun _ _ ht => by simp only [Fin.lt_def]; split_ifs <;> omega)).symm
-    simpa only [hab.trans hbg, hbg, hcg, lt_irrefl, ↓reduceIte, Nat.add_sub_cancel, dist_eq_norm] using hφ
-  let w : Fin (d + 1) → ℝ^d := fun r => z ⟨4 * r.1 + 4, by omega⟩ - z ⟨4 * r.1 + 3, by omega⟩
-  have := (linearIndependent_of_ne_zero_of_inner_eq_zero (v := w)
-    (fun r hr => by have := Fin.mk.inj (hz (sub_eq_zero.mp hr)); omega) (by
-      intro r s hrs
-      wlog h : r < s generalizing r s
-      · rw [real_inner_comm]; exact this hrs.symm (lt_of_le_of_ne (not_lt.mp h) hrs.symm)
-      have heq (p : ℕ) (hp : 3 ≤ p ∧ p + 3 ≤ 4 * s.1 + 3) :=
-        (hconst p (4 * s.1 + 3) (by omega)).trans (hconst p (4 * s.1 + 4) (by omega)).symm
-      have h1 := heq (4 * r.1 + 3) (by omega)
-      have h2 := heq (4 * r.1 + 4) (by omega)
-      simp only [norm_sub_sq_real] at h1 h2
-      simp only [w, inner_sub_left, inner_sub_right]
-      linarith)).fintype_card_le_finrank
-  simp at this
+  let pt (r : Fin (d + 1)) (i : Fin 2) : Fin (8 * d + 16) := ⟨8 * r.val + 4 + i.val, by omega⟩
+  let w (r : Fin (d + 1)) := z (pt r 1) - z (pt r 0)
+  suffices LinearIndependent ℝ w by simpa using this.fintype_card_le_finrank
+  apply linearIndependent_of_ne_zero_of_inner_eq_zero
+  · intro r hr
+    have := congrArg Fin.val (hz (sub_eq_zero.mp hr))
+    simp [pt] at this
+  · intro r s hrs
+    wlog h : r < s generalizing r s
+    · rw [real_inner_comm]
+      exact this hrs.symm (by omega)
+    let pos (i j : Fin 2) (t : Fin 4) : Fin (8 * d + 16) := ⟨
+      if t < a then t.val else if t = a then (pt r i).val else if t < b then 8*r.val + 6 + t.val
+      else if t = b then (pt s j).val else 8*s.val + 6 + t.val,
+      by dsimp [pt]; split_ifs <;> omega⟩
+    have mono i j : StrictMono (pos i j) := by
+      intro t u htu
+      simp only [Fin.lt_def, pos, pt]
+      split_ifs <;> omega
+    let D (i j : Fin 2) := dist (z (pos i j c)) (z (pos i j g)) ^ 2
+    have edge (i j : Fin 2) : ‖z (pt r i) - z (pt s j)‖ ^ 2 = D i j := by
+      apply congrArg (fun x : ℝ => x ^ 2)
+      simpa [pos, hab.not_gt, hab.ne', dist_eq_norm] using hdist _ (mono i j)
+    have mixed : D 0 0 + D 1 1 = D 0 1 + D 1 0 := by
+      by_cases hb : b = c ∨ b = g
+      · have hc : c ≠ a := by omega
+        have hg : g ≠ a := by omega
+        simp only [D, pos, if_neg hc, if_neg hg]
+        apply add_comm
+      · push Not at hb
+        simp only [D, pos, if_neg (Ne.symm hb.1), if_neg (Ne.symm hb.2)]
+    simp only [← edge, norm_sub_sq_real] at mixed
+    simp only [w, inner_sub_left, inner_sub_right]
+    linarith
 
 theorem OMA.solution : type_of% @Erdos1088.f_isLeast := by
   intro d n
@@ -94,7 +103,7 @@ theorem OMA.solution : type_of% @Erdos1088.f_isLeast := by
     ⟨Nat.sInf_mem hne, fun _ => Nat.sInf_le⟩
   classical
   let : LinearOrder (ℝ^d) := linearOrderOfSTO WellOrderingRel
-  obtain ⟨N, hN⟩ := ramsey (α := ℝ^d) (C := Fin 4 × Fin 4 × Fin 4 × Fin 4 → Bool) 4 (max n (4 * d + 8))
+  obtain ⟨N, hN⟩ := ramsey (α := ℝ^d) (C := Fin 4 × Fin 4 × Fin 4 × Fin 4 → Bool) 4 (max n (8 * d + 16))
   refine ⟨max n N, le_max_left _ _, fun S hS => ?_⟩
   obtain ⟨t, hts, ht, _, hcol⟩ := hN S (by omega)
     (fun v q => decide (dist (v q.1) (v q.2.1) = dist (v q.2.2.1) (v q.2.2.2)))
@@ -119,7 +128,7 @@ theorem OMA.solution : type_of% @Erdos1088.f_isLeast := by
   obtain ⟨e, hve, het, he⟩ := exists_subsuperset_card_eq (n := 4) hvt (card_image_le.trans (by simp)) (by omega)
   let φ := e.orderIsoOfFin he
   have hm (k : Fin 4) : ![a, b, c, g] k ∈ e := hve (mem_image_of_mem _ (mem_univ k))
-  obtain ⟨t', ht', ht'c⟩ := exists_subset_card_eq (show 4 * d + 8 ≤ t.card by omega)
+  obtain ⟨t', ht', ht'c⟩ := exists_subset_card_eq (show 8 * d + 16 ≤ t.card by omega)
   let ψ := t'.orderEmbOfFin ht'c
   exact no_pattern ψ.injective (φ.symm.lt_iff_lt.mpr h1) (φ.symm.lt_iff_lt.mpr h2)
     (fun hbg hac => hne (by simp [Subtype.ext_iff] at hbg hac; rw [hac, hbg])) fun ρ hρ =>

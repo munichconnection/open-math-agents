@@ -2,6 +2,8 @@ import OMAStatements.S_oeis_a307706
 
 namespace OMA.P_oeis_a307706
 
+-- This shorter proof preserves @xor2k's disproof from PR #74549.
+
 open OMA.S_oeis_a307706
 open scoped Classical
 
@@ -236,22 +238,13 @@ private lemma a307706_ne_nine (n : ℕ) (hn : 1 ≤ n) : a307706 n ≠ 9 := by
       have hU_sub : U ⊆ S := (Finset.mem_powerset.mp hU).trans hS'_sub
       have hmul : (unitDiv n U : ℝ) * (unitDiv n (S \ U) : ℝ) = (n : ℝ) := by
         exact_mod_cast unitDiv_mul_compl n (by omega) hU_sub
-      have hpos1 : (0 : ℝ) < (Real.sqrt 2 + 1) * (unitDiv n U : ℝ) ^ 2 := by
-        have h1 : (0 : ℝ) < Real.sqrt 2 + 1 := by linarith [sqrt2_gt_one]
-        have h2 : (0 : ℝ) < (unitDiv n U : ℝ) := Nat.cast_pos.mpr (unitDiv_pos n U hU_sub)
-        positivity
-      have hprod := mul_lt_mul'' hg1 hg2 hpos1.le (by positivity)
-      have hsq : (Real.sqrt 2 + 1) ^ 2 * (n : ℝ) ^ 2 < (n : ℝ) ^ 2 := by
-        calc (Real.sqrt 2 + 1) ^ 2 * (n : ℝ) ^ 2
-            = ((Real.sqrt 2 + 1) * (unitDiv n U : ℝ) ^ 2) *
-              ((Real.sqrt 2 + 1) * (unitDiv n (S \ U) : ℝ) ^ 2) := by
-                rw [← hmul]; ring
-          _ < (n : ℝ) * (n : ℝ) := hprod
-          _ = (n : ℝ) ^ 2 := by ring
-      have hn2_pos : (0 : ℝ) < (n : ℝ) ^ 2 := by positivity
-      have hgt1 : (1 : ℝ) < (Real.sqrt 2 + 1) ^ 2 := by
-        have := sqrt2_gt_one; nlinarith
-      nlinarith
+      have bound (T : Finset ℕ) (h : good T) :
+          (unitDiv n T : ℝ) ^ 2 < (n : ℝ) :=
+        (le_mul_of_one_le_left (sq_nonneg _) (by linarith [sqrt2_gt_one])).trans_lt h
+      have hp := mul_lt_mul'' (bound U hg1) (bound (S \ U) hg2)
+        (sq_nonneg _) (sq_nonneg _)
+      rw [← mul_pow, hmul, pow_two] at hp
+      exact (lt_irrefl _) hp
     -- Partition `S.powerset.filter good` into `U` with `p₀ ∉ U` and `T` with `p₀ ∈ T`
     let G0 := S'.powerset.filter good
     let G1 := S'.powerset.filter (fun U => good (S \ U))
@@ -355,32 +348,21 @@ private lemma a307706_ne_nine (n : ℕ) (hn : 1 ≤ n) : a307706 n ≠ 9 := by
         have hU2_subS : U2 ⊆ S := hU2.1.trans hS'_sub
         have hmul2 : (unitDiv n U2 : ℝ) * (unitDiv n (S \ U2) : ℝ) = (n : ℝ) := by
           exact_mod_cast unitDiv_mul_compl n (by omega) hU2_subS
-        have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
-        have hU2_sq_le : (unitDiv n U2 : ℝ) ^ 2 ≤ (Real.sqrt 2 + 1) * (n : ℝ) := by
-          have hmul_le : (n : ℝ) * (unitDiv n U2 : ℝ) ^ 2 ≤
-              (Real.sqrt 2 + 1) * (n : ℝ) ^ 2 := by
-            have h0 : (0 : ℝ) ≤ (unitDiv n U2 : ℝ) ^ 2 := sq_nonneg _
-            have hstep := mul_le_mul_of_nonneg_right h2 h0
-            calc (n : ℝ) * (unitDiv n U2 : ℝ) ^ 2
-                ≤ (Real.sqrt 2 + 1) * (unitDiv n (S \ U2) : ℝ) ^ 2 * (unitDiv n U2 : ℝ) ^ 2 := hstep
-              _ = (Real.sqrt 2 + 1) * ((unitDiv n U2 : ℝ) * (unitDiv n (S \ U2) : ℝ)) ^ 2 := by ring
-              _ = (Real.sqrt 2 + 1) * (n : ℝ) ^ 2 := by rw [hmul2]
-          nlinarith
-        have hU1_pos : (0 : ℝ) < (unitDiv n U1 : ℝ) :=
+        -- Multiplying the two failure bounds forces n² ≤ c² (u w)².
+        -- The growth v ≥ 3u and the complementary identity v w = n give 9 (u w)² ≤ n².
+        have hw : (0 : ℝ) < (unitDiv n (S \ U2) : ℝ) :=
+          Nat.cast_pos.mpr (unitDiv_pos n _ Finset.sdiff_subset)
+        have hu : (0 : ℝ) < (unitDiv n U1 : ℝ) :=
           Nat.cast_pos.mpr (unitDiv_pos n U1 (hU1.1.trans hS'_sub))
-        have h9_le : 9 * (unitDiv n U1 : ℝ) ^ 2 ≤ (unitDiv n U2 : ℝ) ^ 2 := by
-          have h3R : 3 * (unitDiv n U1 : ℝ) ≤ (unitDiv n U2 : ℝ) := by exact_mod_cast hU2_ge
-          nlinarith
-        have hchain : 9 * (unitDiv n U1 : ℝ) ^ 2 ≤
-            (Real.sqrt 2 + 1) ^ 2 * (unitDiv n U1 : ℝ) ^ 2 := by
-          have hpos2 : (0 : ℝ) < Real.sqrt 2 + 1 := by linarith [sqrt2_gt_one]
-          calc 9 * (unitDiv n U1 : ℝ) ^ 2 ≤ (unitDiv n U2 : ℝ) ^ 2 := h9_le
-            _ ≤ (Real.sqrt 2 + 1) * (n : ℝ) := hU2_sq_le
-            _ ≤ (Real.sqrt 2 + 1) * ((Real.sqrt 2 + 1) * (unitDiv n U1 : ℝ) ^ 2) :=
-                mul_le_mul_of_nonneg_left h1 hpos2.le
-            _ = (Real.sqrt 2 + 1) ^ 2 * (unitDiv n U1 : ℝ) ^ 2 := by ring
-        have hsq_lt := sqrt2_add_one_sq_lt_nine
-        nlinarith [sq_pos_of_pos hU1_pos]
+        have hv : 3 * (unitDiv n U1 : ℝ) ≤ (unitDiv n U2 : ℝ) := by
+          exact_mod_cast hU2_ge
+        have h₃ := mul_le_mul_of_nonneg_right hv hw.le
+        rw [hmul2] at h₃
+        have hlower := mul_le_mul h₃ h₃ (by positivity) (by positivity)
+        have hupper := mul_le_mul h1 h2 (by positivity) (by positivity)
+        have hstrict := mul_lt_mul_of_pos_right sqrt2_add_one_sq_lt_nine
+          (show 0 < ((unitDiv n U1 : ℝ) * (unitDiv n (S \ U2) : ℝ)) ^ 2 by positivity)
+        nlinarith only [hlower, hupper, hstrict]
       -- Lift `F` into `Finset (Finset ↥S')` and invoke Mathlib's `IsAntichain.sperner`
       let lift : Finset ℕ → Finset ↥S' := fun U =>
         Finset.univ.filter fun x : ↥S' => x.val ∈ U
@@ -422,3 +404,4 @@ end OMA.P_oeis_a307706
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a307706.main) :=
   OMA.P_oeis_a307706.main_disproof
+

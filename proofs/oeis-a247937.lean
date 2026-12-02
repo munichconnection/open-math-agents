@@ -4,10 +4,9 @@ import OMAStatements.S_oeis_a247937
 -- which no m + 3 > 3 divides; hence the set is empty, not infinite.
 open OMA.S_oeis_a247937 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a247937.main) := fun h => by
-  have key (m) : (u 0 m = 0 ∨ u 0 m = 1) ∧ (u 0 (m+1) = 0 ∨ u 0 (m+1) = 1) := by
-    induction m with
-    | zero => simp [u]
-    | succ m ih => exact ⟨ih.2, by simpa [u] using ih.1⟩
-  obtain ⟨m, hm, hd⟩ := (h 0 (by decide) 3 (by norm_num)).nonempty
-  rcases (key m).1 with e | e <;> rw [e] at hd <;> have := Int.le_of_dvd (by simp [u]) hd <;> simp [u] at this <;> omega
-
+  obtain ⟨m, hm, hd⟩ := (h 0 (by decide) 3 (by decide)).nonempty
+  have bounds (i : ℕ) : 0 ≤ u 0 i ∧ u 0 i ≤ 1 := by
+    induction i using Nat.twoStepInduction <;> simp_all [u]
+  have := bounds m
+  have := Int.le_of_dvd (show 0 < u 0 m + 1 by omega) hd
+  omega

@@ -13,24 +13,17 @@ theorem cauchy_of_almost_noninc (u : ℕ → ℝ) (hu : ∀ k, 0 ≤ u k)
     ∀ ε : ℝ, 0 < ε → ∃ K : ℕ, ∀ k m : ℕ, K ≤ k → K ≤ m → |u k - u m| < ε := by
   intro ε hε
   obtain ⟨K₁, hK₁⟩ := h (ε / 3) (by positivity)
-  obtain ⟨s, hs⟩ : ∃ s, s = sInf (Set.range (fun i : ℕ => u (K₁ + i))) := ⟨_, rfl⟩
-  have hne : (Set.range (fun i : ℕ => u (K₁ + i))).Nonempty := ⟨u (K₁ + 0), 0, rfl⟩
-  have hbdd : BddBelow (Set.range (fun i : ℕ => u (K₁ + i))) := by
-    refine ⟨0, ?_⟩
-    rintro _ ⟨i, rfl⟩
-    exact hu _
-  have hlow : ∀ m, K₁ ≤ m → s ≤ u m := by
-    intro m hm
-    have hm' : u m = u (K₁ + (m - K₁)) := by
-      congr 1
-      omega
-    rw [hm', hs]
-    exact csInf_le hbdd ⟨m - K₁, rfl⟩
-  obtain ⟨_, ⟨N₀, rfl⟩, hN₀⟩ :=
-    exists_lt_of_csInf_lt hne (show sInf (Set.range (fun i : ℕ => u (K₁ + i))) < s + ε / 3 by
+  obtain ⟨s, hs⟩ : ∃ s, s = sInf (Set.range fun i : ℕ => u (K₁ + i)) := ⟨_, rfl⟩
+  have hne : (Set.range fun i : ℕ => u (K₁ + i)).Nonempty := ⟨u K₁, 0, rfl⟩
+  have hbdd : BddBelow (Set.range fun i : ℕ => u (K₁ + i)) :=
+    ⟨0, fun _ hi => by obtain ⟨i, rfl⟩ := hi; exact hu _⟩
+  have hlow : ∀ m ≥ K₁, s ≤ u m := fun m hm => by
+    rw [hs]
+    exact csInf_le hbdd ⟨m - K₁, congrArg u (by omega)⟩
+  obtain ⟨_, ⟨N₀, rfl⟩, hN⟩ :=
+    exists_lt_of_csInf_lt hne (show sInf (Set.range fun i : ℕ => u (K₁ + i)) < s + ε / 3 by
       rw [← hs]
       linarith)
-  have hN : u (K₁ + N₀) < s + ε / 3 := hN₀
   refine ⟨K₁ + N₀, fun k m hk hm => ?_⟩
   have hk' := hK₁ (K₁ + N₀) k (by omega) hk
   have hm' := hK₁ (K₁ + N₀) m (by omega) hm

@@ -25,16 +25,12 @@ theorem OMA.solution : type_of% @Erdos358.f_id := by
     simp at h0
     rw [Nat.mul_div_cancel_left _ (by omega), show (2 * j + 1) / 2 = j by omega]
     refine ⟨by omega, by omega, ?_⟩
-    rcases lt_or_ge j c with h | h
-    · have := S (c - j) (2 * j)
-      rw [show c - j + 2 * j = c + j by omega, show 2 * (c - j) + 2 * j = 2 * c by omega] at this
-      rw [show c - j + (j + 1 - c) = c - j by omega]
-      linarith
-    · have := S (j + 1 - c) (2 * c - 1)
-      rw [show j + 1 - c + (2 * c - 1) = c + j by omega, show 2 * c - 1 + 1 = 2 * c by omega,
-        show 2 * (j + 1 - c) + (2 * c - 1) = 2 * j + 1 by omega] at this
-      rw [show c - j + (j + 1 - c) = j + 1 - c by omega]
-      linarith
+    set u := c - j + (j + 1 - c)
+    obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le (show u ≤ c + j by omega)
+    have hsum := S u k
+    rw [← hk, show k + 1 = min (2 * j + 1) (2 * c) by omega,
+      show 2 * u + k = max (2 * j + 1) (2 * c) by omega, min_mul_max] at hsum
+    linarith
   · intro d d' hd hd' h
     simp [Nat.odd_iff] at hd hd' h
     omega

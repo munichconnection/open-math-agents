@@ -1,140 +1,55 @@
 import OMAStatements.S_oeis_a355372
+import Mathlib
 
-open PowerSeries Finset
-open scoped PowerSeries
 
-namespace OMA.A355372
+open Finset PowerSeries OMA.S_oeis_a355372 Nat
 
-private def geom (c : ℚ) : PowerSeries ℚ := mk fun n => c ^ n
+noncomputable def f : PowerSeries ℚ := (1 - X) * (1 - 2 * X)⁻¹
 
-private theorem geom_mul (c : ℚ) : (1 - C c * X) * geom c = 1 := by
-  ext n
-  cases n with
-  | zero => simp [geom, sub_mul]
-  | succ n =>
-    simp [geom, sub_mul, mul_assoc, coeff_C_mul, coeff_succ_X_mul, pow_succ, mul_comm c]
+lemma hf : f * (1 - 2 * X) = 1 - X := by
+  rw [f, mul_assoc, PowerSeries.inv_mul_cancel _ (by simp), mul_one]
 
-private theorem geom_eq_inv (c : ℚ) : geom c = (1 - C c * X)⁻¹ := by
-  have h : (1 - C c * X : PowerSeries ℚ) * (1 - C c * X)⁻¹ = 1 :=
-    PowerSeries.mul_inv_cancel _ (by simp)
-  linear_combination (1 - C c * X)⁻¹ * geom_mul c - geom c * h
+lemma hs : HasSubst (f - 1) := HasSubst.of_constantCoeff_zero' (by simp [f])
 
-private theorem derivLogTimes {f : PowerSeries ℚ} (hf : constantCoeff f = 1) :
-    (d⁄dX ℚ (logOf f)) * f = d⁄dX ℚ f := by
-  have hs : HasSubst (f - 1) := HasSubst.of_constantCoeff_zero' (by simp [hf])
-  have hbase : (d⁄dX ℚ (log ℚ)) * (1 + X) = 1 := by
-    rw [deriv_log]
-    change geom (-1) * (1 + X) = 1
-    simpa [mul_comm] using geom_mul (-1)
-  have hsubst := congrArg (substAlgHom hs) hbase
-  simp only [map_mul, map_add, map_one, substAlgHom_X, add_sub_cancel] at hsubst
-  rw [logOf_eq, derivative_subst hs, map_sub, (derivative ℚ).map_one_eq_zero, sub_zero]
-  rw [← coe_substAlgHom hs]
-  calc
-    _ = (substAlgHom hs (d⁄dX ℚ (log ℚ)) * f) * (d⁄dX ℚ f) := by ring
-    _ = _ := by rw [hsubst, one_mul]
+lemma hc (k : ℕ) : coeff k (logOf f) = ((2 : ℚ) ^ k - 1) / k := by
+  have h1 := congrArg (substAlgHom hs) (show derivative ℚ (log ℚ) * (1 + X) = 1 by
+    rw [deriv_log]; ext (_|n) <;> simp [mul_add, coeff_succ_mul_X, pow_succ])
+  have h2 := congrArg (derivative ℚ) hf
+  simp only [map_mul, map_add, map_one, substAlgHom_X, coe_substAlgHom] at h1
+  simp [two_mul] at h2
+  have h3 : derivative ℚ (logOf f) = mk fun n => (2:ℚ) ^ (n + 1) - 1 := by
+    rw [(eq_inv_iff_mul_eq_one (by simp)).2 (by
+      ext (_|_|n) <;> simp [mul_sub, sub_mul, two_mul, mul_add, ← mul_assoc, coeff_succ_mul_X, pow_succ] <;> ring : (mk fun n => (2:ℚ) ^ (n + 1) - 1) * ((1 - X) * (1 - 2 * X)) = 1),
+      eq_inv_iff_mul_eq_one (by simp), logOf_eq, derivative_subst hs, map_sub, derivative_one, sub_zero]
+    linear_combination (2 - subst (f - 1) (derivative ℚ (log ℚ)) * derivative ℚ f * (1 - 2 * X)) * hf + derivative ℚ f * (1 - 2 * X) ^ 2 * h1 + (1 - 2 * X) * h2
+  rcases k with _ | n
+  · simp [coeff_zero_eq_constantCoeff_apply, constantCoeff_logOf, f]
+  · have h := congrArg (coeff n) h3
+    rw [coeff_derivative, coeff_mk] at h
+    rw [eq_div_iff (by positivity)]
+    exact_mod_cast h
 
-private theorem coeffLog (n : ℕ) :
-    coeff n (logOf ((1 - X) * (1 - 2 * X)⁻¹ : PowerSeries ℚ)) =
-      ((2 : ℚ) ^ n - 1) / n := by
-  let u : PowerSeries ℚ := 1 - X
-  let v : PowerSeries ℚ := 1 - 2 * X
-  let f := u * v⁻¹
-  have hu : u * u⁻¹ = 1 := PowerSeries.mul_inv_cancel _ (by simp [u])
-  have hv : v * v⁻¹ = 1 := PowerSeries.mul_inv_cancel _ (by simp [v])
-  have hcf : constantCoeff f = 1 := by simp [f, u, v, constantCoeff_inv]
-  have hd := derivLogTimes hcf
-  have htwo : (2 : PowerSeries ℚ) = C (2 : ℚ) := by
-    rw [show (2 : ℚ) = 1 + 1 by norm_num, map_add, map_one]
-    norm_num
-  have hf' : (d⁄dX ℚ f) = -v⁻¹ + 2 * u * v⁻¹ ^ 2 := by
-    dsimp only [f]
-    rw [(derivative ℚ).leibniz, derivative_inv']
-    have h₁ : (d⁄dX ℚ u) = -1 := by simp [u, (derivative ℚ).map_one_eq_zero]
-    have h₂ : (d⁄dX ℚ v) = -2 := by
-      simp [v, htwo, (derivative ℚ).leibniz, (derivative ℚ).map_one_eq_zero]
-    simp only [h₁, h₂, smul_eq_mul]
-    ring
-  rw [hf'] at hd
-  change (d⁄dX ℚ (logOf f)) * (u * v⁻¹) = _ at hd
-  have hda : (d⁄dX ℚ (logOf f)) * u = -1 + 2 * u * v⁻¹ := by
-    linear_combination v * hd - (1 + (d⁄dX ℚ (logOf f)) * u - 2 * u * v⁻¹) * hv
-  have hd' : (d⁄dX ℚ (logOf f)) = 2 * v⁻¹ - u⁻¹ := by
-    linear_combination u⁻¹ * hda - ((d⁄dX ℚ (logOf f)) - 2 * v⁻¹) * hu
-  have hu' : u⁻¹ = geom 1 := by simpa [u, map_one] using (geom_eq_inv 1).symm
-  have hv' : v⁻¹ = geom 2 := by simpa [v, ← htwo] using (geom_eq_inv 2).symm
-  rw [hu', hv'] at hd'
-  change coeff n (logOf f) = _
-  cases n with
-  | zero =>
-    simp [coeff_zero_eq_constantCoeff_apply, constantCoeff_logOf hcf]
-  | succ n =>
-    have h := congrArg (coeff n) hd'
-    rw [coeff_derivative, map_sub] at h
-    rw [htwo, coeff_C_mul] at h
-    simp only [geom, coeff_mk, one_pow] at h
-    rw [eq_div_iff (by positivity : ((n + 1 : ℕ) : ℚ) ≠ 0)]
-    push_cast
-    rw [pow_succ]
-    linarith
-
-private theorem denInv :
-    ((1 - X : PowerSeries ℚ) ^ 3)⁻¹ = mk fun n => ((2 + n).choose 2 : ℚ) := by
-  let f : PowerSeries ℚ := (1 - X) ^ 3
-  let g : PowerSeries ℚ := mk fun n => ((2 + n).choose 2 : ℚ)
-  have hg : g * f = 1 := mk_add_choose_mul_one_sub_pow_eq_one ℚ 2
-  have hf : f * f⁻¹ = 1 := PowerSeries.mul_inv_cancel _ (by simp [f])
-  change f⁻¹ = g
-  linear_combination g * hf - f⁻¹ * hg
-
-private def term (p i : ℕ) : ℤ :=
-  (p.factorial / i : ℕ) * ((2 : ℤ) ^ i - 1) * (2 + (p - i)).choose 2
-
-private theorem coeffAsInt (p : ℕ) :
-    OMA.S_oeis_a355372.a p = ((∑ i ∈ range (p + 1), term p i : ℤ) : ℚ) := by
-  rw [OMA.S_oeis_a355372.a, OMA.S_oeis_a355372.egf, denInv, coeff_mul,
-    Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, mul_sum, Int.cast_sum]
-  apply sum_congr rfl
-  intro i hi
-  simp only [coeffLog, coeff_mk, term, Int.cast_mul, Int.cast_natCast, Int.cast_sub, Int.cast_pow,
-    Int.cast_ofNat, Int.cast_one]
-  by_cases h : i = 0
-  · simp [h]
-  · have hd := Nat.dvd_factorial (Nat.pos_of_ne_zero h)
-        (show i ≤ p from Nat.le_of_lt_succ (mem_range.mp hi))
-    rw [Nat.cast_div_charZero hd]
-    ring
-
-theorem solution : type_of% @OMA.S_oeis_a355372.main := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a355372.main := by
   intro p hp
-  let : Fact p.Prime := ⟨hp⟩
-  refine ⟨∑ i ∈ range (p + 1), term p i, coeffAsInt p, ?_⟩
-  apply (CharP.intCast_eq_zero_iff (ZMod p) p _).mp
-  rw [Int.cast_sub, Int.cast_neg, Int.cast_one, Int.cast_sum, sum_range_succ]
-  have hsmall (i : ℕ) (hi : i ∈ range p) : (term p i : ZMod p) = 0 := by
-    have hip := mem_range.mp hi
-    by_cases hz : i = 0
-    · simp [term, hz]
-    · have hd : i ∣ p.factorial := Nat.dvd_factorial (Nat.pos_of_ne_zero hz) hip.le
-      have hpd : p ∣ p.factorial / i := by
-        have hmul : p ∣ p.factorial / i * i := by
-          rw [Nat.div_mul_cancel hd]
-          exact hp.dvd_factorial.mpr le_rfl
-        exact (hp.dvd_mul.mp hmul).resolve_right (fun hpi =>
-          (not_le_of_gt hip) (Nat.le_of_dvd (Nat.pos_of_ne_zero hz) hpi))
-      have hz' : (↑(p.factorial / i) : ZMod p) = 0 :=
-        (CharP.cast_eq_zero_iff (ZMod p) p _).mpr hpd
-      simp only [term, Int.cast_mul, Int.cast_natCast, hz', zero_mul]
-  rw [sum_eq_zero hsmall, zero_add]
-  have hpdiv : p.factorial / p = (p - 1).factorial := by
-    conv_lhs => rw [← Nat.sub_one_add_one_eq_of_pos hp.pos, Nat.factorial_succ]
-    rw [Nat.sub_one_add_one_eq_of_pos hp.pos]
-    simp [hp.pos, mul_comm p]
-  simp only [term, hpdiv, Nat.sub_self, add_zero, Int.cast_mul, Int.cast_sub, Int.cast_natCast,
-    Int.cast_pow, Int.cast_ofNat, Int.cast_one]
-  rw [ZMod.wilsons_lemma, ZMod.pow_card]
-  norm_num
-
-end OMA.A355372
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a355372.main := OMA.A355372.solution
+  have := Fact.mk hp
+  refine ⟨∑ k ∈ range (p + 1), (p ! / k : ℤ) * (2 ^ k - 1) * (2 + (p - k)).choose 2, ?_, ?_⟩
+  · rw [a, egf, ← f, (PowerSeries.inv_eq_iff_mul_eq_one (by simp)).2 (mk_add_choose_mul_one_sub_pow_eq_one _ 2), coeff_mul, Nat.sum_antidiagonal_eq_sum_range_succ_mk, mul_sum]
+    push_cast
+    refine sum_congr rfl fun k hk => ?_
+    rw [hc, coeff_mk]
+    rcases k.eq_zero_or_pos with rfl | h
+    · simp
+    rw [Int.cast_div (by exact_mod_cast Nat.dvd_factorial h (by simp at hk; omega)) (by positivity)]
+    push_cast
+    ring
+  · rw [sum_range_succ, sub_neg_eq_add, add_assoc]
+    refine dvd_add (dvd_sum fun k hk => ?_) ?_
+    · rcases k.eq_zero_or_pos with rfl | h
+      · simp
+      refine (Int.dvd_div_of_mul_dvd ?_).mul_right _ |>.mul_right _
+      rw [← Nat.mul_factorial_pred hp.ne_zero, mul_comm]
+      exact_mod_cast mul_dvd_mul_left p (Nat.dvd_factorial h (by simp at hk; omega))
+    rw [← Nat.mul_factorial_pred hp.ne_zero, ← ZMod.intCast_zmod_eq_zero_iff_dvd]
+    push_cast
+    rw [Int.mul_ediv_cancel_left _ (by exact_mod_cast hp.ne_zero)]
+    simp [ZMod.wilsons_lemma, ZMod.pow_card]; ring

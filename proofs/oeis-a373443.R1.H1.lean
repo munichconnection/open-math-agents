@@ -1,41 +1,23 @@
 import OMAReductions.R_oeis_a373443_R1
 
--- Step oeis-a373443.R1.H1: hypothesis H1 of reduction oeis-a373443.R1
--- Credit: @ehsanmok
-
 open OMA.S_oeis_a373443 Finset
-
-/-- Gap witnesses: for each k < 817, a small m that is not a sum of divisors of 1332329 - k(2k-1). -/
-def omaGapList : List ℕ := [2,16,2,4,2,8,2,4,2,32,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,64,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,32,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,128,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,32,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,64,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,32,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,256,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,32,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,64,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,32,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,128,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,32,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,64,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,32,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,512,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,32,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,64,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,32,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,128,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,32,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,64,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,32,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,256,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,32,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,64,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,32,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,128,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,32,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,64,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,32,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,1024,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,32,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,64,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,32,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,128,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,32,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,64,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,32,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,256,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,32,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,64,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,32,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,128,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,32,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,64,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,32,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,512,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,32,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,64,2,4,2,8,2,4,2,16,2,4,2,8,2,4,2,32,2,4,2,8,2,4,2]
-
-theorem oma_a373443_cert : ∀ k < 817,
-    omaGapList.getD k 0 < 1332329 - k * (2 * k - 1) ∧
-    ∑ d ∈ (range (omaGapList.getD k 0 + 1)).filter (· ∣ (1332329 - k * (2 * k - 1))), d
-      < omaGapList.getD k 0 := by
-  decide +kernel
-
-theorem oma_not_practical {x m : ℕ} (hm : m < x)
-    (hs : ∑ d ∈ (range (m + 1)).filter (· ∣ x), d < m) : ¬ IsPractical x := by
-  rintro ⟨-, h⟩
-  obtain ⟨s, hsub, hsum⟩ := h m hm
-  have hsub' : s ⊆ (range (m + 1)).filter (· ∣ x) := by
-    intro d hd
-    have hle : d ≤ ∑ e ∈ s, e := Finset.single_le_sum (f := fun e => e) (fun _ _ => Nat.zero_le _) hd
-    simp only [mem_filter, mem_range]
-    exact ⟨by omega, Nat.dvd_of_mem_divisors (hsub hd)⟩
-  have := Finset.sum_le_sum_of_subset (f := fun d => d) hsub'
-  omega
 
 theorem OMA.solution : OMA.R_oeis_a373443_R1.H1 := by
   refine ⟨by norm_num, ?_⟩
-  rintro ⟨p, k, hp, hn⟩
+  rintro ⟨p, k, ⟨-, hp⟩, hn⟩
   have hk : k < 817 := by
-    by_contra hk
-    replace hk : 817 ≤ k := by omega
-    have h1 : 817 * 1633 ≤ k * (2 * k - 1) := Nat.mul_le_mul hk (by omega)
+    by_contra h
+    have := Nat.mul_le_mul (not_lt.1 h) (by omega : 1633 ≤ 2 * k - 1)
     omega
-  obtain ⟨hm, hs⟩ := oma_a373443_cert k hk
-  generalize k * (2 * k - 1) = t at hn hm hs
-  have hpe : 1332329 - t = p := by omega
-  rw [hpe] at hm hs
-  exact oma_not_practical hm hs hp
+  have c : ∀ k < 817, let x := 1332329 - k * (2 * k - 1); let m := (x ^^^ (x - 1)) + 1
+      m < x ∧ ∑ d ∈ (range (m + 1)).filter (· ∣ x), d < m := by decide +kernel
+  obtain ⟨hm, hs⟩ := c k hk
+  rw [show 1332329 - k * (2 * k - 1) = p by omega] at hm hs
+  generalize (p ^^^ (p - 1)) + 1 = m at hm hs
+  obtain ⟨s, hsub, rfl⟩ := hp _ hm
+  have h : s ⊆ (range (∑ d ∈ s, d + 1)).filter (· ∣ p) := fun d hd => by
+    have := single_le_sum (f := fun d => d) (fun _ _ => Nat.zero_le _) hd
+    simp only [mem_filter, mem_range]
+    exact ⟨by omega, Nat.dvd_of_mem_divisors (hsub hd)⟩
+  have := sum_le_sum_of_subset (f := fun d => d) h
+  omega

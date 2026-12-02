@@ -479,9 +479,24 @@ private theorem square_0_5 : below 22 (squareBlock 0 5) = true :=
   below_extend 16 6 (squareBlock 0 5)
     (square_0_5_16) (by decide +kernel)
 
-private theorem widths_0 : below 6 (squareWidth 0) = true :=
-  @below_succ 5 (squareWidth 0) (@below_succ 4 (squareWidth 0) (@below_succ 3 (squareWidth 0) (@below_succ 2 (squareWidth 0) (@below_succ 1 (squareWidth 0) (@below_succ 0 (squareWidth 0) (below_zero (squareWidth 0)) (width_of_blocks 0 0 1 (by decide +kernel) square_0_0)) (width_of_blocks 0 1 1 (by decide +kernel) square_0_1)) (width_of_blocks 0 2 8 (by decide +kernel) square_0_2)) (width_of_blocks 0 3 71 (by decide +kernel) square_0_3)) (width_of_blocks 0 4 176 (by decide +kernel) square_0_4)) (width_of_blocks 0 5 22 (by decide +kernel) square_0_5)
+private theorem widths_of (k b0 b1 b2 b3 b4 b5 : ℕ)
+    (hc0 : (squareCap k 0+1-10^0)/128+1 = b0)
+    (hc1 : (squareCap k 1+1-10^1)/128+1 = b1)
+    (hc2 : (squareCap k 2+1-10^2)/128+1 = b2)
+    (hc3 : (squareCap k 3+1-10^3)/128+1 = b3)
+    (hc4 : (squareCap k 4+1-10^4)/128+1 = b4)
+    (hc5 : (squareCap k 5+1-10^5)/128+1 = b5)
+    (h0 : below b0 (squareBlock k 0) = true)
+    (h1 : below b1 (squareBlock k 1) = true)
+    (h2 : below b2 (squareBlock k 2) = true)
+    (h3 : below b3 (squareBlock k 3) = true)
+    (h4 : below b4 (squareBlock k 4) = true)
+    (h5 : below b5 (squareBlock k 5) = true) :
+    below 6 (squareWidth k) = true :=
+  @below_succ 5 (squareWidth k) (@below_succ 4 (squareWidth k) (@below_succ 3 (squareWidth k) (@below_succ 2 (squareWidth k) (@below_succ 1 (squareWidth k) (@below_succ 0 (squareWidth k) (below_zero (squareWidth k)) (width_of_blocks k 0 b0 hc0 h0)) (width_of_blocks k 1 b1 hc1 h1)) (width_of_blocks k 2 b2 hc2 h2)) (width_of_blocks k 3 b3 hc3 h3)) (width_of_blocks k 4 b4 hc4 h4)) (width_of_blocks k 5 b5 hc5 h5)
 
+private theorem widths_0 : below 6 (squareWidth 0) = true :=
+  widths_of 0 1 1 8 71 176 22 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) square_0_0 square_0_1 square_0_2 square_0_3 square_0_4 square_0_5
 private theorem square_1_0 : below 1 (squareBlock 1 0) = true :=
   by decide +kernel
 
@@ -577,8 +592,7 @@ private theorem square_1_5 : below 1 (squareBlock 1 5) = true :=
   by decide +kernel
 
 private theorem widths_1 : below 6 (squareWidth 1) = true :=
-  @below_succ 5 (squareWidth 1) (@below_succ 4 (squareWidth 1) (@below_succ 3 (squareWidth 1) (@below_succ 2 (squareWidth 1) (@below_succ 1 (squareWidth 1) (@below_succ 0 (squareWidth 1) (below_zero (squareWidth 1)) (width_of_blocks 1 0 1 (by decide +kernel) square_1_0)) (width_of_blocks 1 1 1 (by decide +kernel) square_1_1)) (width_of_blocks 1 2 8 (by decide +kernel) square_1_2)) (width_of_blocks 1 3 51 (by decide +kernel) square_1_3)) (width_of_blocks 1 4 106 (by decide +kernel) square_1_4)) (width_of_blocks 1 5 1 (by decide +kernel) square_1_5)
-
+  widths_of 1 1 1 8 51 106 1 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) square_1_0 square_1_1 square_1_2 square_1_3 square_1_4 square_1_5
 private theorem square_2_0 : below 1 (squareBlock 2 0) = true :=
   by decide +kernel
 
@@ -638,8 +652,7 @@ private theorem square_2_5 : below 1 (squareBlock 2 5) = true :=
   by decide +kernel
 
 private theorem widths_2 : below 6 (squareWidth 2) = true :=
-  @below_succ 5 (squareWidth 2) (@below_succ 4 (squareWidth 2) (@below_succ 3 (squareWidth 2) (@below_succ 2 (squareWidth 2) (@below_succ 1 (squareWidth 2) (@below_succ 0 (squareWidth 2) (below_zero (squareWidth 2)) (width_of_blocks 2 0 1 (by decide +kernel) square_2_0)) (width_of_blocks 2 1 1 (by decide +kernel) square_2_1)) (width_of_blocks 2 2 8 (by decide +kernel) square_2_2)) (width_of_blocks 2 3 35 (by decide +kernel) square_2_3)) (width_of_blocks 2 4 55 (by decide +kernel) square_2_4)) (width_of_blocks 2 5 1 (by decide +kernel) square_2_5)
-
+  widths_of 2 1 1 8 35 55 1 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) square_2_0 square_2_1 square_2_2 square_2_3 square_2_4 square_2_5
 private theorem square_3_0 : below 1 (squareBlock 3 0) = true :=
   by decide +kernel
 
@@ -675,8 +688,7 @@ private theorem square_3_5 : below 1 (squareBlock 3 5) = true :=
   by decide +kernel
 
 private theorem widths_3 : below 6 (squareWidth 3) = true :=
-  @below_succ 5 (squareWidth 3) (@below_succ 4 (squareWidth 3) (@below_succ 3 (squareWidth 3) (@below_succ 2 (squareWidth 3) (@below_succ 1 (squareWidth 3) (@below_succ 0 (squareWidth 3) (below_zero (squareWidth 3)) (width_of_blocks 3 0 1 (by decide +kernel) square_3_0)) (width_of_blocks 3 1 1 (by decide +kernel) square_3_1)) (width_of_blocks 3 2 8 (by decide +kernel) square_3_2)) (width_of_blocks 3 3 23 (by decide +kernel) square_3_3)) (width_of_blocks 3 4 18 (by decide +kernel) square_3_4)) (width_of_blocks 3 5 1 (by decide +kernel) square_3_5)
-
+  widths_of 3 1 1 8 23 18 1 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) square_3_0 square_3_1 square_3_2 square_3_3 square_3_4 square_3_5
 private theorem square_4_0 : below 1 (squareBlock 4 0) = true :=
   by decide +kernel
 
@@ -700,8 +712,7 @@ private theorem square_4_5 : below 1 (squareBlock 4 5) = true :=
   by decide +kernel
 
 private theorem widths_4 : below 6 (squareWidth 4) = true :=
-  @below_succ 5 (squareWidth 4) (@below_succ 4 (squareWidth 4) (@below_succ 3 (squareWidth 4) (@below_succ 2 (squareWidth 4) (@below_succ 1 (squareWidth 4) (@below_succ 0 (squareWidth 4) (below_zero (squareWidth 4)) (width_of_blocks 4 0 1 (by decide +kernel) square_4_0)) (width_of_blocks 4 1 1 (by decide +kernel) square_4_1)) (width_of_blocks 4 2 7 (by decide +kernel) square_4_2)) (width_of_blocks 4 3 15 (by decide +kernel) square_4_3)) (width_of_blocks 4 4 1 (by decide +kernel) square_4_4)) (width_of_blocks 4 5 1 (by decide +kernel) square_4_5)
-
+  widths_of 4 1 1 7 15 1 1 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) square_4_0 square_4_1 square_4_2 square_4_3 square_4_4 square_4_5
 private theorem square_5_0 : below 1 (squareBlock 5 0) = true :=
   by decide +kernel
 
@@ -721,8 +732,7 @@ private theorem square_5_5 : below 1 (squareBlock 5 5) = true :=
   by decide +kernel
 
 private theorem widths_5 : below 6 (squareWidth 5) = true :=
-  @below_succ 5 (squareWidth 5) (@below_succ 4 (squareWidth 5) (@below_succ 3 (squareWidth 5) (@below_succ 2 (squareWidth 5) (@below_succ 1 (squareWidth 5) (@below_succ 0 (squareWidth 5) (below_zero (squareWidth 5)) (width_of_blocks 5 0 1 (by decide +kernel) square_5_0)) (width_of_blocks 5 1 1 (by decide +kernel) square_5_1)) (width_of_blocks 5 2 5 (by decide +kernel) square_5_2)) (width_of_blocks 5 3 8 (by decide +kernel) square_5_3)) (width_of_blocks 5 4 1 (by decide +kernel) square_5_4)) (width_of_blocks 5 5 1 (by decide +kernel) square_5_5)
-
+  widths_of 5 1 1 5 8 1 1 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) square_5_0 square_5_1 square_5_2 square_5_3 square_5_4 square_5_5
 private theorem square_6_0 : below 1 (squareBlock 6 0) = true :=
   by decide +kernel
 
@@ -742,8 +752,7 @@ private theorem square_6_5 : below 1 (squareBlock 6 5) = true :=
   by decide +kernel
 
 private theorem widths_6 : below 6 (squareWidth 6) = true :=
-  @below_succ 5 (squareWidth 6) (@below_succ 4 (squareWidth 6) (@below_succ 3 (squareWidth 6) (@below_succ 2 (squareWidth 6) (@below_succ 1 (squareWidth 6) (@below_succ 0 (squareWidth 6) (below_zero (squareWidth 6)) (width_of_blocks 6 0 1 (by decide +kernel) square_6_0)) (width_of_blocks 6 1 1 (by decide +kernel) square_6_1)) (width_of_blocks 6 2 3 (by decide +kernel) square_6_2)) (width_of_blocks 6 3 4 (by decide +kernel) square_6_3)) (width_of_blocks 6 4 1 (by decide +kernel) square_6_4)) (width_of_blocks 6 5 1 (by decide +kernel) square_6_5)
-
+  widths_of 6 1 1 3 4 1 1 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) square_6_0 square_6_1 square_6_2 square_6_3 square_6_4 square_6_5
 private theorem square_7_0 : below 1 (squareBlock 7 0) = true :=
   by decide +kernel
 
@@ -763,8 +772,7 @@ private theorem square_7_5 : below 1 (squareBlock 7 5) = true :=
   by decide +kernel
 
 private theorem widths_7 : below 6 (squareWidth 7) = true :=
-  @below_succ 5 (squareWidth 7) (@below_succ 4 (squareWidth 7) (@below_succ 3 (squareWidth 7) (@below_succ 2 (squareWidth 7) (@below_succ 1 (squareWidth 7) (@below_succ 0 (squareWidth 7) (below_zero (squareWidth 7)) (width_of_blocks 7 0 1 (by decide +kernel) square_7_0)) (width_of_blocks 7 1 1 (by decide +kernel) square_7_1)) (width_of_blocks 7 2 2 (by decide +kernel) square_7_2)) (width_of_blocks 7 3 1 (by decide +kernel) square_7_3)) (width_of_blocks 7 4 1 (by decide +kernel) square_7_4)) (width_of_blocks 7 5 1 (by decide +kernel) square_7_5)
-
+  widths_of 7 1 1 2 1 1 1 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) square_7_0 square_7_1 square_7_2 square_7_3 square_7_4 square_7_5
 private theorem square_8_0 : below 1 (squareBlock 8 0) = true :=
   by decide +kernel
 
@@ -784,8 +792,7 @@ private theorem square_8_5 : below 1 (squareBlock 8 5) = true :=
   by decide +kernel
 
 private theorem widths_8 : below 6 (squareWidth 8) = true :=
-  @below_succ 5 (squareWidth 8) (@below_succ 4 (squareWidth 8) (@below_succ 3 (squareWidth 8) (@below_succ 2 (squareWidth 8) (@below_succ 1 (squareWidth 8) (@below_succ 0 (squareWidth 8) (below_zero (squareWidth 8)) (width_of_blocks 8 0 1 (by decide +kernel) square_8_0)) (width_of_blocks 8 1 1 (by decide +kernel) square_8_1)) (width_of_blocks 8 2 2 (by decide +kernel) square_8_2)) (width_of_blocks 8 3 1 (by decide +kernel) square_8_3)) (width_of_blocks 8 4 1 (by decide +kernel) square_8_4)) (width_of_blocks 8 5 1 (by decide +kernel) square_8_5)
-
+  widths_of 8 1 1 2 1 1 1 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) square_8_0 square_8_1 square_8_2 square_8_3 square_8_4 square_8_5
 private theorem square_9_0 : below 1 (squareBlock 9 0) = true :=
   by decide +kernel
 
@@ -805,8 +812,7 @@ private theorem square_9_5 : below 1 (squareBlock 9 5) = true :=
   by decide +kernel
 
 private theorem widths_9 : below 6 (squareWidth 9) = true :=
-  @below_succ 5 (squareWidth 9) (@below_succ 4 (squareWidth 9) (@below_succ 3 (squareWidth 9) (@below_succ 2 (squareWidth 9) (@below_succ 1 (squareWidth 9) (@below_succ 0 (squareWidth 9) (below_zero (squareWidth 9)) (width_of_blocks 9 0 1 (by decide +kernel) square_9_0)) (width_of_blocks 9 1 1 (by decide +kernel) square_9_1)) (width_of_blocks 9 2 3 (by decide +kernel) square_9_2)) (width_of_blocks 9 3 4 (by decide +kernel) square_9_3)) (width_of_blocks 9 4 1 (by decide +kernel) square_9_4)) (width_of_blocks 9 5 1 (by decide +kernel) square_9_5)
-
+  widths_of 9 1 1 3 4 1 1 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) square_9_0 square_9_1 square_9_2 square_9_3 square_9_4 square_9_5
 private theorem square_10_0 : below 1 (squareBlock 10 0) = true :=
   by decide +kernel
 
@@ -826,8 +832,7 @@ private theorem square_10_5 : below 1 (squareBlock 10 5) = true :=
   by decide +kernel
 
 private theorem widths_10 : below 6 (squareWidth 10) = true :=
-  @below_succ 5 (squareWidth 10) (@below_succ 4 (squareWidth 10) (@below_succ 3 (squareWidth 10) (@below_succ 2 (squareWidth 10) (@below_succ 1 (squareWidth 10) (@below_succ 0 (squareWidth 10) (below_zero (squareWidth 10)) (width_of_blocks 10 0 1 (by decide +kernel) square_10_0)) (width_of_blocks 10 1 1 (by decide +kernel) square_10_1)) (width_of_blocks 10 2 2 (by decide +kernel) square_10_2)) (width_of_blocks 10 3 1 (by decide +kernel) square_10_3)) (width_of_blocks 10 4 1 (by decide +kernel) square_10_4)) (width_of_blocks 10 5 1 (by decide +kernel) square_10_5)
-
+  widths_of 10 1 1 2 1 1 1 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) square_10_0 square_10_1 square_10_2 square_10_3 square_10_4 square_10_5
 private theorem square_11_0 : below 1 (squareBlock 11 0) = true :=
   by decide +kernel
 
@@ -847,8 +852,7 @@ private theorem square_11_5 : below 1 (squareBlock 11 5) = true :=
   by decide +kernel
 
 private theorem widths_11 : below 6 (squareWidth 11) = true :=
-  @below_succ 5 (squareWidth 11) (@below_succ 4 (squareWidth 11) (@below_succ 3 (squareWidth 11) (@below_succ 2 (squareWidth 11) (@below_succ 1 (squareWidth 11) (@below_succ 0 (squareWidth 11) (below_zero (squareWidth 11)) (width_of_blocks 11 0 1 (by decide +kernel) square_11_0)) (width_of_blocks 11 1 1 (by decide +kernel) square_11_1)) (width_of_blocks 11 2 2 (by decide +kernel) square_11_2)) (width_of_blocks 11 3 1 (by decide +kernel) square_11_3)) (width_of_blocks 11 4 1 (by decide +kernel) square_11_4)) (width_of_blocks 11 5 1 (by decide +kernel) square_11_5)
-
+  widths_of 11 1 1 2 1 1 1 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) square_11_0 square_11_1 square_11_2 square_11_3 square_11_4 square_11_5
 private theorem square_12_0 : below 1 (squareBlock 12 0) = true :=
   by decide +kernel
 
@@ -868,8 +872,7 @@ private theorem square_12_5 : below 1 (squareBlock 12 5) = true :=
   by decide +kernel
 
 private theorem widths_12 : below 6 (squareWidth 12) = true :=
-  @below_succ 5 (squareWidth 12) (@below_succ 4 (squareWidth 12) (@below_succ 3 (squareWidth 12) (@below_succ 2 (squareWidth 12) (@below_succ 1 (squareWidth 12) (@below_succ 0 (squareWidth 12) (below_zero (squareWidth 12)) (width_of_blocks 12 0 1 (by decide +kernel) square_12_0)) (width_of_blocks 12 1 1 (by decide +kernel) square_12_1)) (width_of_blocks 12 2 1 (by decide +kernel) square_12_2)) (width_of_blocks 12 3 1 (by decide +kernel) square_12_3)) (width_of_blocks 12 4 1 (by decide +kernel) square_12_4)) (width_of_blocks 12 5 1 (by decide +kernel) square_12_5)
-
+  widths_of 12 1 1 1 1 1 1 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) square_12_0 square_12_1 square_12_2 square_12_3 square_12_4 square_12_5
 private theorem square_13_0 : below 1 (squareBlock 13 0) = true :=
   by decide +kernel
 
@@ -889,8 +892,7 @@ private theorem square_13_5 : below 1 (squareBlock 13 5) = true :=
   by decide +kernel
 
 private theorem widths_13 : below 6 (squareWidth 13) = true :=
-  @below_succ 5 (squareWidth 13) (@below_succ 4 (squareWidth 13) (@below_succ 3 (squareWidth 13) (@below_succ 2 (squareWidth 13) (@below_succ 1 (squareWidth 13) (@below_succ 0 (squareWidth 13) (below_zero (squareWidth 13)) (width_of_blocks 13 0 1 (by decide +kernel) square_13_0)) (width_of_blocks 13 1 1 (by decide +kernel) square_13_1)) (width_of_blocks 13 2 1 (by decide +kernel) square_13_2)) (width_of_blocks 13 3 1 (by decide +kernel) square_13_3)) (width_of_blocks 13 4 1 (by decide +kernel) square_13_4)) (width_of_blocks 13 5 1 (by decide +kernel) square_13_5)
-
+  widths_of 13 1 1 1 1 1 1 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) square_13_0 square_13_1 square_13_2 square_13_3 square_13_4 square_13_5
 private theorem square_14_0 : below 1 (squareBlock 14 0) = true :=
   by decide +kernel
 
@@ -910,8 +912,7 @@ private theorem square_14_5 : below 1 (squareBlock 14 5) = true :=
   by decide +kernel
 
 private theorem widths_14 : below 6 (squareWidth 14) = true :=
-  @below_succ 5 (squareWidth 14) (@below_succ 4 (squareWidth 14) (@below_succ 3 (squareWidth 14) (@below_succ 2 (squareWidth 14) (@below_succ 1 (squareWidth 14) (@below_succ 0 (squareWidth 14) (below_zero (squareWidth 14)) (width_of_blocks 14 0 1 (by decide +kernel) square_14_0)) (width_of_blocks 14 1 1 (by decide +kernel) square_14_1)) (width_of_blocks 14 2 1 (by decide +kernel) square_14_2)) (width_of_blocks 14 3 1 (by decide +kernel) square_14_3)) (width_of_blocks 14 4 1 (by decide +kernel) square_14_4)) (width_of_blocks 14 5 1 (by decide +kernel) square_14_5)
-
+  widths_of 14 1 1 1 1 1 1 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) square_14_0 square_14_1 square_14_2 square_14_3 square_14_4 square_14_5
 private theorem square_15_0 : below 1 (squareBlock 15 0) = true :=
   by decide +kernel
 
@@ -931,8 +932,7 @@ private theorem square_15_5 : below 1 (squareBlock 15 5) = true :=
   by decide +kernel
 
 private theorem widths_15 : below 6 (squareWidth 15) = true :=
-  @below_succ 5 (squareWidth 15) (@below_succ 4 (squareWidth 15) (@below_succ 3 (squareWidth 15) (@below_succ 2 (squareWidth 15) (@below_succ 1 (squareWidth 15) (@below_succ 0 (squareWidth 15) (below_zero (squareWidth 15)) (width_of_blocks 15 0 1 (by decide +kernel) square_15_0)) (width_of_blocks 15 1 1 (by decide +kernel) square_15_1)) (width_of_blocks 15 2 1 (by decide +kernel) square_15_2)) (width_of_blocks 15 3 1 (by decide +kernel) square_15_3)) (width_of_blocks 15 4 1 (by decide +kernel) square_15_4)) (width_of_blocks 15 5 1 (by decide +kernel) square_15_5)
-
+  widths_of 15 1 1 1 1 1 1 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) square_15_0 square_15_1 square_15_2 square_15_3 square_15_4 square_15_5
 private theorem square_16_0 : below 1 (squareBlock 16 0) = true :=
   by decide +kernel
 
@@ -952,8 +952,7 @@ private theorem square_16_5 : below 1 (squareBlock 16 5) = true :=
   by decide +kernel
 
 private theorem widths_16 : below 6 (squareWidth 16) = true :=
-  @below_succ 5 (squareWidth 16) (@below_succ 4 (squareWidth 16) (@below_succ 3 (squareWidth 16) (@below_succ 2 (squareWidth 16) (@below_succ 1 (squareWidth 16) (@below_succ 0 (squareWidth 16) (below_zero (squareWidth 16)) (width_of_blocks 16 0 1 (by decide +kernel) square_16_0)) (width_of_blocks 16 1 1 (by decide +kernel) square_16_1)) (width_of_blocks 16 2 1 (by decide +kernel) square_16_2)) (width_of_blocks 16 3 1 (by decide +kernel) square_16_3)) (width_of_blocks 16 4 1 (by decide +kernel) square_16_4)) (width_of_blocks 16 5 1 (by decide +kernel) square_16_5)
-
+  widths_of 16 1 1 1 1 1 1 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) square_16_0 square_16_1 square_16_2 square_16_3 square_16_4 square_16_5
 private theorem square_17_0 : below 1 (squareBlock 17 0) = true :=
   by decide +kernel
 
@@ -973,8 +972,7 @@ private theorem square_17_5 : below 1 (squareBlock 17 5) = true :=
   by decide +kernel
 
 private theorem widths_17 : below 6 (squareWidth 17) = true :=
-  @below_succ 5 (squareWidth 17) (@below_succ 4 (squareWidth 17) (@below_succ 3 (squareWidth 17) (@below_succ 2 (squareWidth 17) (@below_succ 1 (squareWidth 17) (@below_succ 0 (squareWidth 17) (below_zero (squareWidth 17)) (width_of_blocks 17 0 1 (by decide +kernel) square_17_0)) (width_of_blocks 17 1 1 (by decide +kernel) square_17_1)) (width_of_blocks 17 2 1 (by decide +kernel) square_17_2)) (width_of_blocks 17 3 1 (by decide +kernel) square_17_3)) (width_of_blocks 17 4 1 (by decide +kernel) square_17_4)) (width_of_blocks 17 5 1 (by decide +kernel) square_17_5)
-
+  widths_of 17 1 1 1 1 1 1 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) square_17_0 square_17_1 square_17_2 square_17_3 square_17_4 square_17_5
 private theorem square_18_0 : below 1 (squareBlock 18 0) = true :=
   by decide +kernel
 
@@ -994,8 +992,7 @@ private theorem square_18_5 : below 1 (squareBlock 18 5) = true :=
   by decide +kernel
 
 private theorem widths_18 : below 6 (squareWidth 18) = true :=
-  @below_succ 5 (squareWidth 18) (@below_succ 4 (squareWidth 18) (@below_succ 3 (squareWidth 18) (@below_succ 2 (squareWidth 18) (@below_succ 1 (squareWidth 18) (@below_succ 0 (squareWidth 18) (below_zero (squareWidth 18)) (width_of_blocks 18 0 1 (by decide +kernel) square_18_0)) (width_of_blocks 18 1 1 (by decide +kernel) square_18_1)) (width_of_blocks 18 2 1 (by decide +kernel) square_18_2)) (width_of_blocks 18 3 1 (by decide +kernel) square_18_3)) (width_of_blocks 18 4 1 (by decide +kernel) square_18_4)) (width_of_blocks 18 5 1 (by decide +kernel) square_18_5)
-
+  widths_of 18 1 1 1 1 1 1 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) square_18_0 square_18_1 square_18_2 square_18_3 square_18_4 square_18_5
 private theorem square_19_0 : below 1 (squareBlock 19 0) = true :=
   by decide +kernel
 
@@ -1015,8 +1012,7 @@ private theorem square_19_5 : below 1 (squareBlock 19 5) = true :=
   by decide +kernel
 
 private theorem widths_19 : below 6 (squareWidth 19) = true :=
-  @below_succ 5 (squareWidth 19) (@below_succ 4 (squareWidth 19) (@below_succ 3 (squareWidth 19) (@below_succ 2 (squareWidth 19) (@below_succ 1 (squareWidth 19) (@below_succ 0 (squareWidth 19) (below_zero (squareWidth 19)) (width_of_blocks 19 0 1 (by decide +kernel) square_19_0)) (width_of_blocks 19 1 1 (by decide +kernel) square_19_1)) (width_of_blocks 19 2 1 (by decide +kernel) square_19_2)) (width_of_blocks 19 3 1 (by decide +kernel) square_19_3)) (width_of_blocks 19 4 1 (by decide +kernel) square_19_4)) (width_of_blocks 19 5 1 (by decide +kernel) square_19_5)
-
+  widths_of 19 1 1 1 1 1 1 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) square_19_0 square_19_1 square_19_2 square_19_3 square_19_4 square_19_5
 private theorem square_20_0 : below 1 (squareBlock 20 0) = true :=
   by decide +kernel
 
@@ -1036,8 +1032,7 @@ private theorem square_20_5 : below 1 (squareBlock 20 5) = true :=
   by decide +kernel
 
 private theorem widths_20 : below 6 (squareWidth 20) = true :=
-  @below_succ 5 (squareWidth 20) (@below_succ 4 (squareWidth 20) (@below_succ 3 (squareWidth 20) (@below_succ 2 (squareWidth 20) (@below_succ 1 (squareWidth 20) (@below_succ 0 (squareWidth 20) (below_zero (squareWidth 20)) (width_of_blocks 20 0 1 (by decide +kernel) square_20_0)) (width_of_blocks 20 1 1 (by decide +kernel) square_20_1)) (width_of_blocks 20 2 1 (by decide +kernel) square_20_2)) (width_of_blocks 20 3 1 (by decide +kernel) square_20_3)) (width_of_blocks 20 4 1 (by decide +kernel) square_20_4)) (width_of_blocks 20 5 1 (by decide +kernel) square_20_5)
-
+  widths_of 20 1 1 1 1 1 1 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) square_20_0 square_20_1 square_20_2 square_20_3 square_20_4 square_20_5
 private theorem square_21_0 : below 1 (squareBlock 21 0) = true :=
   by decide +kernel
 
@@ -1057,8 +1052,7 @@ private theorem square_21_5 : below 1 (squareBlock 21 5) = true :=
   by decide +kernel
 
 private theorem widths_21 : below 6 (squareWidth 21) = true :=
-  @below_succ 5 (squareWidth 21) (@below_succ 4 (squareWidth 21) (@below_succ 3 (squareWidth 21) (@below_succ 2 (squareWidth 21) (@below_succ 1 (squareWidth 21) (@below_succ 0 (squareWidth 21) (below_zero (squareWidth 21)) (width_of_blocks 21 0 1 (by decide +kernel) square_21_0)) (width_of_blocks 21 1 1 (by decide +kernel) square_21_1)) (width_of_blocks 21 2 1 (by decide +kernel) square_21_2)) (width_of_blocks 21 3 1 (by decide +kernel) square_21_3)) (width_of_blocks 21 4 1 (by decide +kernel) square_21_4)) (width_of_blocks 21 5 1 (by decide +kernel) square_21_5)
-
+  widths_of 21 1 1 1 1 1 1 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) square_21_0 square_21_1 square_21_2 square_21_3 square_21_4 square_21_5
 private theorem all_widths_8 : below 8 (squareRow) = true :=
   @below_succ 7 (squareRow) (@below_succ 6 (squareRow) (@below_succ 5 (squareRow) (@below_succ 4 (squareRow) (@below_succ 3 (squareRow) (@below_succ 2 (squareRow) (@below_succ 1 (squareRow) (@below_succ 0 (squareRow) (below_zero (squareRow)) (row_of_widths 0 widths_0)) (row_of_widths 1 widths_1)) (row_of_widths 2 widths_2)) (row_of_widths 3 widths_3)) (row_of_widths 4 widths_4)) (row_of_widths 5 widths_5)) (row_of_widths 6 widths_6)) (row_of_widths 7 widths_7)
 

@@ -1,18 +1,4 @@
 import OMAStatements.S_oeis_a124571
-import Mathlib.Algebra.Polynomial.Eval.Degree
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Algebra.Ring.GeomSum
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Algebra.Polynomial.Coeff
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Data.Nat.Log
-import Mathlib.Tactic.NormNum
-import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.NumberTheory.Real.GoldenRatio
 
 namespace OMA.S_oeis_a124571
 lemma subcritical_bound (x : ℝ) (hx : 0 < x) (hq : x * (1 + x) < 1) :

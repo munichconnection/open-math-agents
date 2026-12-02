@@ -3,39 +3,7 @@ import Mathlib
 
 namespace A299807Proof
 
-open Polynomial Finset
-
-/-- The only rational relations among 1, ζ, ..., ζ^(p-1) have all coefficients equal. -/
-theorem key (p : ℕ) [hp : Fact p.Prime] (ζ : ℂ) (hζ : IsPrimitiveRoot ζ p) (a : ℕ → ℚ)
-    (h : ∑ i ∈ range p, (a i : ℂ) * ζ ^ i = 0) : ∃ c : ℚ, ∀ i < p, a i = c := by
-  set f : ℚ[X] := ∑ i ∈ range p, C (a i) * X ^ i with hf
-  have hf0 : aeval ζ f = 0 := by
-    rw [hf, map_sum, ← h]
-    exact sum_congr rfl fun i _ => by simp
-  have hdvd : cyclotomic p ℚ ∣ f := by
-    rw [cyclotomic_eq_minpoly_rat hζ hp.out.pos]
-    exact minpoly.dvd ℚ ζ hf0
-  obtain ⟨g, hg⟩ := hdvd
-  have hcoef : ∀ i < p, f.coeff i = a i := fun i hi => by
-    rw [hf, finsetSum_coeff]
-    simp [coeff_X_pow, hi]
-  have hcyc : ∀ i < p, (cyclotomic p ℚ).coeff i = 1 := fun i hi => by
-    rw [cyclotomic_prime, finsetSum_coeff]
-    simp [coeff_X_pow, hi]
-  have hgc : ∃ c : ℚ, g = C c := by
-    by_cases hg0 : g = 0
-    · exact ⟨0, by simp [hg0]⟩
-    · have h1 : f.natDegree ≤ p - 1 := by
-        refine natDegree_sum_le_of_forall_le _ _ fun i hi => (natDegree_C_mul_X_pow_le _ _).trans ?_
-        have := mem_range.mp hi
-        omega
-      have h2 : f.natDegree = (cyclotomic p ℚ).natDegree + g.natDegree := by
-        rw [hg]; exact natDegree_mul (cyclotomic_ne_zero p ℚ) hg0
-      rw [natDegree_cyclotomic, Nat.totient_prime hp.out] at h2
-      exact ⟨g.coeff 0, eq_C_of_natDegree_eq_zero (by omega)⟩
-  obtain ⟨c, rfl⟩ := hgc
-  refine ⟨c, fun i hi => ?_⟩
-  rw [← hcoef i hi, hg, coeff_mul_C, hcyc i hi, one_mul]
+open Finset
 
 theorem sum_eq (p : ℕ) (ζ : ℂ) (m : Multiset (Fin p)) :
     (m.map (fun i : Fin p => ζ ^ (i : ℕ))).sum = ∑ i : Fin p, (m.count i : ℂ) * ζ ^ (i : ℕ) := by
@@ -49,30 +17,23 @@ theorem inj (p k : ℕ) [hp : Fact p.Prime] (ζ : ℂ) (hζ : IsPrimitiveRoot ζ
       ((m : Multiset (Fin p)).map (fun i : Fin p => ζ ^ (i : ℕ))).sum) := by
   intro m m' hmm
   simp only [sum_eq] at hmm
-  set a : ℕ → ℚ := fun j => if hj : j < p then
-    ((m : Multiset (Fin p)).count ⟨j, hj⟩ : ℚ) - ((m' : Multiset (Fin p)).count ⟨j, hj⟩ : ℚ)
-    else 0 with ha
-  have hval : ∀ i : Fin p, a i =
-      ((m : Multiset (Fin p)).count i : ℚ) - ((m' : Multiset (Fin p)).count i : ℚ) := fun i => by
-    simp [ha, i.2]
-  have h0 : ∑ i ∈ range p, (a i : ℂ) * ζ ^ i = 0 := by
-    rw [← Fin.sum_univ_eq_sum_range (fun i => (a i : ℂ) * ζ ^ i)]
-    simp only [hval, Rat.cast_sub, Rat.cast_natCast, sub_mul, sum_sub_distrib, hmm, sub_self]
-  obtain ⟨c, hc⟩ := key p ζ hζ a h0
-  have hsum : ∑ i ∈ range p, a i = 0 := by
-    rw [← Fin.sum_univ_eq_sum_range a]
-    simp only [hval, sum_sub_distrib]
+  let a : Fin p → ℤ := fun i =>
+    ((m : Multiset (Fin p)).count i : ℤ) - ((m' : Multiset (Fin p)).count i : ℤ)
+  have h0 : ∑ i, (a i : ℂ) * ζ ^ (i : ℕ) = 0 := by
+    simp only [a, Int.cast_sub, Int.cast_natCast, sub_mul, sum_sub_distrib, hmm, sub_self]
+  have heq := (IsPrimitiveRoot.sum_eq_zero_iff_forall_eq_int hp.out hζ a).mp h0
+  have hsum : ∑ i, a i = 0 := by
+    simp only [a, sum_sub_distrib]
     rw [← Nat.cast_sum, ← Nat.cast_sum, Multiset.sum_count_eq_card (by simp),
       Multiset.sum_count_eq_card (by simp)]
     simp
-  have hc0 : c = 0 := by
-    rw [sum_congr rfl (fun i hi => hc i (mem_range.mp hi))] at hsum
-    simpa [hp.out.ne_zero] using hsum
+  have hz (i : Fin p) : a i = 0 := by
+    have h : (p : ℤ) * a i = 0 := by simpa only [fun j => heq j i,
+      sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] using hsum
+    exact (mul_eq_zero.mp h).resolve_left (by exact_mod_cast hp.out.ne_zero)
   apply Sym.coe_injective
   ext i
-  have := hc i i.2
-  rw [hval, hc0, sub_eq_zero] at this
-  exact_mod_cast this
+  exact_mod_cast sub_eq_zero.mp (hz i)
 
 theorem T_eq (p k : ℕ) (hp : p.Prime) :
     OMA.S_oeis_a299807.T p k = Nat.choose (k + p - 1) (p - 1) := by

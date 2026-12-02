@@ -25,6 +25,10 @@ namespace OMA.A112994Proof
 
 open OMA.S_oeis_a112994
 
+/-- Membership helpers for the chunk lists. -/
+theorem ml {a b : List ℕ} {x : ℕ} (h : x ∈ a) : x ∈ a ++ b := List.mem_append_left b h
+theorem mr {a b : List ℕ} {x : ℕ} (h : x ∈ b) : x ∈ a ++ b := List.mem_append_right a h
+
 /-- The last j decimal digits of t, least significant first. -/
 def dl (j t : ℕ) : List ℕ := (List.range j).map (fun i => t / 10 ^ i % 10)
 
@@ -211,7 +215,6 @@ def L0 : List ℕ := C0_0
 
 theorem inL0_0 : ∀ x ∈ C0_0, x ∈ L0 := by
   intro x h
-  show x ∈ C0_0
   exact h
 
 def C1_0 : List ℕ := [2, 3, 7, 8]
@@ -220,7 +223,6 @@ def L1 : List ℕ := C1_0
 
 theorem inL1_0 : ∀ x ∈ C1_0, x ∈ L1 := by
   intro x h
-  show x ∈ C1_0
   exact h
 
 def C2_0 : List ℕ := [32, 42, 52, 72, 92, 3, 13, 23, 43, 53, 63, 93, 7, 27, 47, 57, 87, 8, 18, 38]
@@ -231,13 +233,11 @@ def L2 : List ℕ := C2_0 ++ C2_1
 
 theorem inL2_0 : ∀ x ∈ C2_0, x ∈ L2 := by
   intro x h
-  show x ∈ C2_0 ++ C2_1
-  exact (List.mem_append_left _ h)
+  exact ml (h)
 
 theorem inL2_1 : ∀ x ∈ C2_1, x ∈ L2 := by
   intro x h
-  show x ∈ C2_0 ++ C2_1
-  exact (List.mem_append_right _ h)
+  exact mr h
 
 def C3_0 : List ℕ := [32, 132, 432, 532, 732, 932, 342, 542, 942, 152, 652, 752, 952, 172, 372, 672, 972, 92, 192, 592]
 
@@ -255,33 +255,27 @@ def L3 : List ℕ := C3_0 ++ C3_1 ++ C3_2 ++ C3_3 ++ C3_4 ++ C3_5
 
 theorem inL3_0 : ∀ x ∈ C3_0, x ∈ L3 := by
   intro x h
-  show x ∈ C3_0 ++ C3_1 ++ C3_2 ++ C3_3 ++ C3_4 ++ C3_5
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ h)))))
+  exact ml (ml (ml (ml (ml (h)))))
 
 theorem inL3_1 : ∀ x ∈ C3_1, x ∈ L3 := by
   intro x h
-  show x ∈ C3_0 ++ C3_1 ++ C3_2 ++ C3_3 ++ C3_4 ++ C3_5
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))
+  exact ml (ml (ml (ml (mr h))))
 
 theorem inL3_2 : ∀ x ∈ C3_2, x ∈ L3 := by
   intro x h
-  show x ∈ C3_0 ++ C3_1 ++ C3_2 ++ C3_3 ++ C3_4 ++ C3_5
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))
+  exact ml (ml (ml (mr h)))
 
 theorem inL3_3 : ∀ x ∈ C3_3, x ∈ L3 := by
   intro x h
-  show x ∈ C3_0 ++ C3_1 ++ C3_2 ++ C3_3 ++ C3_4 ++ C3_5
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))
+  exact ml (ml (mr h))
 
 theorem inL3_4 : ∀ x ∈ C3_4, x ∈ L3 := by
   intro x h
-  show x ∈ C3_0 ++ C3_1 ++ C3_2 ++ C3_3 ++ C3_4 ++ C3_5
-  exact (List.mem_append_left _ (List.mem_append_right _ h))
+  exact ml (mr h)
 
 theorem inL3_5 : ∀ x ∈ C3_5, x ∈ L3 := by
   intro x h
-  show x ∈ C3_0 ++ C3_1 ++ C3_2 ++ C3_3 ++ C3_4 ++ C3_5
-  exact (List.mem_append_right _ h)
+  exact mr h
 
 def C4_0 : List ℕ := [1032, 132, 4132, 5132, 432, 7432, 532, 1532, 4532, 9532, 4732, 9732, 932, 4932, 7932, 342, 5342, 7342, 3542, 9542]
 
@@ -321,88 +315,71 @@ def L4 : List ℕ := C4_0 ++ C4_1 ++ C4_2 ++ C4_3 ++ C4_4 ++ C4_5 ++ C4_6 ++ C4_
 
 theorem inL4_0 : ∀ x ∈ C4_0, x ∈ L4 := by
   intro x h
-  show x ∈ C4_0 ++ C4_1 ++ C4_2 ++ C4_3 ++ C4_4 ++ C4_5 ++ C4_6 ++ C4_7 ++ C4_8 ++ C4_9 ++ C4_10 ++ C4_11 ++ C4_12 ++ C4_13 ++ C4_14 ++ C4_15 ++ C4_16
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ h))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (h))))))))))))))))
 
 theorem inL4_1 : ∀ x ∈ C4_1, x ∈ L4 := by
   intro x h
-  show x ∈ C4_0 ++ C4_1 ++ C4_2 ++ C4_3 ++ C4_4 ++ C4_5 ++ C4_6 ++ C4_7 ++ C4_8 ++ C4_9 ++ C4_10 ++ C4_11 ++ C4_12 ++ C4_13 ++ C4_14 ++ C4_15 ++ C4_16
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))))))))
 
 theorem inL4_2 : ∀ x ∈ C4_2, x ∈ L4 := by
   intro x h
-  show x ∈ C4_0 ++ C4_1 ++ C4_2 ++ C4_3 ++ C4_4 ++ C4_5 ++ C4_6 ++ C4_7 ++ C4_8 ++ C4_9 ++ C4_10 ++ C4_11 ++ C4_12 ++ C4_13 ++ C4_14 ++ C4_15 ++ C4_16
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))))))
 
 theorem inL4_3 : ∀ x ∈ C4_3, x ∈ L4 := by
   intro x h
-  show x ∈ C4_0 ++ C4_1 ++ C4_2 ++ C4_3 ++ C4_4 ++ C4_5 ++ C4_6 ++ C4_7 ++ C4_8 ++ C4_9 ++ C4_10 ++ C4_11 ++ C4_12 ++ C4_13 ++ C4_14 ++ C4_15 ++ C4_16
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))))))
 
 theorem inL4_4 : ∀ x ∈ C4_4, x ∈ L4 := by
   intro x h
-  show x ∈ C4_0 ++ C4_1 ++ C4_2 ++ C4_3 ++ C4_4 ++ C4_5 ++ C4_6 ++ C4_7 ++ C4_8 ++ C4_9 ++ C4_10 ++ C4_11 ++ C4_12 ++ C4_13 ++ C4_14 ++ C4_15 ++ C4_16
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))))
 
 theorem inL4_5 : ∀ x ∈ C4_5, x ∈ L4 := by
   intro x h
-  show x ∈ C4_0 ++ C4_1 ++ C4_2 ++ C4_3 ++ C4_4 ++ C4_5 ++ C4_6 ++ C4_7 ++ C4_8 ++ C4_9 ++ C4_10 ++ C4_11 ++ C4_12 ++ C4_13 ++ C4_14 ++ C4_15 ++ C4_16
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))))
 
 theorem inL4_6 : ∀ x ∈ C4_6, x ∈ L4 := by
   intro x h
-  show x ∈ C4_0 ++ C4_1 ++ C4_2 ++ C4_3 ++ C4_4 ++ C4_5 ++ C4_6 ++ C4_7 ++ C4_8 ++ C4_9 ++ C4_10 ++ C4_11 ++ C4_12 ++ C4_13 ++ C4_14 ++ C4_15 ++ C4_16
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))
 
 theorem inL4_7 : ∀ x ∈ C4_7, x ∈ L4 := by
   intro x h
-  show x ∈ C4_0 ++ C4_1 ++ C4_2 ++ C4_3 ++ C4_4 ++ C4_5 ++ C4_6 ++ C4_7 ++ C4_8 ++ C4_9 ++ C4_10 ++ C4_11 ++ C4_12 ++ C4_13 ++ C4_14 ++ C4_15 ++ C4_16
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))
 
 theorem inL4_8 : ∀ x ∈ C4_8, x ∈ L4 := by
   intro x h
-  show x ∈ C4_0 ++ C4_1 ++ C4_2 ++ C4_3 ++ C4_4 ++ C4_5 ++ C4_6 ++ C4_7 ++ C4_8 ++ C4_9 ++ C4_10 ++ C4_11 ++ C4_12 ++ C4_13 ++ C4_14 ++ C4_15 ++ C4_16
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))
 
 theorem inL4_9 : ∀ x ∈ C4_9, x ∈ L4 := by
   intro x h
-  show x ∈ C4_0 ++ C4_1 ++ C4_2 ++ C4_3 ++ C4_4 ++ C4_5 ++ C4_6 ++ C4_7 ++ C4_8 ++ C4_9 ++ C4_10 ++ C4_11 ++ C4_12 ++ C4_13 ++ C4_14 ++ C4_15 ++ C4_16
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (mr h)))))))
 
 theorem inL4_10 : ∀ x ∈ C4_10, x ∈ L4 := by
   intro x h
-  show x ∈ C4_0 ++ C4_1 ++ C4_2 ++ C4_3 ++ C4_4 ++ C4_5 ++ C4_6 ++ C4_7 ++ C4_8 ++ C4_9 ++ C4_10 ++ C4_11 ++ C4_12 ++ C4_13 ++ C4_14 ++ C4_15 ++ C4_16
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))
+  exact ml (ml (ml (ml (ml (ml (mr h))))))
 
 theorem inL4_11 : ∀ x ∈ C4_11, x ∈ L4 := by
   intro x h
-  show x ∈ C4_0 ++ C4_1 ++ C4_2 ++ C4_3 ++ C4_4 ++ C4_5 ++ C4_6 ++ C4_7 ++ C4_8 ++ C4_9 ++ C4_10 ++ C4_11 ++ C4_12 ++ C4_13 ++ C4_14 ++ C4_15 ++ C4_16
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))
+  exact ml (ml (ml (ml (ml (mr h)))))
 
 theorem inL4_12 : ∀ x ∈ C4_12, x ∈ L4 := by
   intro x h
-  show x ∈ C4_0 ++ C4_1 ++ C4_2 ++ C4_3 ++ C4_4 ++ C4_5 ++ C4_6 ++ C4_7 ++ C4_8 ++ C4_9 ++ C4_10 ++ C4_11 ++ C4_12 ++ C4_13 ++ C4_14 ++ C4_15 ++ C4_16
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))
+  exact ml (ml (ml (ml (mr h))))
 
 theorem inL4_13 : ∀ x ∈ C4_13, x ∈ L4 := by
   intro x h
-  show x ∈ C4_0 ++ C4_1 ++ C4_2 ++ C4_3 ++ C4_4 ++ C4_5 ++ C4_6 ++ C4_7 ++ C4_8 ++ C4_9 ++ C4_10 ++ C4_11 ++ C4_12 ++ C4_13 ++ C4_14 ++ C4_15 ++ C4_16
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))
+  exact ml (ml (ml (mr h)))
 
 theorem inL4_14 : ∀ x ∈ C4_14, x ∈ L4 := by
   intro x h
-  show x ∈ C4_0 ++ C4_1 ++ C4_2 ++ C4_3 ++ C4_4 ++ C4_5 ++ C4_6 ++ C4_7 ++ C4_8 ++ C4_9 ++ C4_10 ++ C4_11 ++ C4_12 ++ C4_13 ++ C4_14 ++ C4_15 ++ C4_16
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))
+  exact ml (ml (mr h))
 
 theorem inL4_15 : ∀ x ∈ C4_15, x ∈ L4 := by
   intro x h
-  show x ∈ C4_0 ++ C4_1 ++ C4_2 ++ C4_3 ++ C4_4 ++ C4_5 ++ C4_6 ++ C4_7 ++ C4_8 ++ C4_9 ++ C4_10 ++ C4_11 ++ C4_12 ++ C4_13 ++ C4_14 ++ C4_15 ++ C4_16
-  exact (List.mem_append_left _ (List.mem_append_right _ h))
+  exact ml (mr h)
 
 theorem inL4_16 : ∀ x ∈ C4_16, x ∈ L4 := by
   intro x h
-  show x ∈ C4_0 ++ C4_1 ++ C4_2 ++ C4_3 ++ C4_4 ++ C4_5 ++ C4_6 ++ C4_7 ++ C4_8 ++ C4_9 ++ C4_10 ++ C4_11 ++ C4_12 ++ C4_13 ++ C4_14 ++ C4_15 ++ C4_16
-  exact (List.mem_append_right _ h)
+  exact mr h
 
 def C5_0 : List ℕ := [91032, 40132, 50132, 4132, 54132, 75132, 70432, 97432, 10532, 90532, 14532, 9532, 4732, 54732, 49732, 10932, 14932, 74932, 7932, 90342]
 
@@ -468,153 +445,123 @@ def L5 : List ℕ := C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_
 
 theorem inL5_0 : ∀ x ∈ C5_0, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ h)))))))))))))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (h)))))))))))))))))))))))))))))
 
 theorem inL5_1 : ∀ x ∈ C5_1, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))))))))))))))))))))
 
 theorem inL5_2 : ∀ x ∈ C5_2, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))))))))))))))))))))
 
 theorem inL5_3 : ∀ x ∈ C5_3, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))))))))))))))))))
 
 theorem inL5_4 : ∀ x ∈ C5_4, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))))))))))))))))))
 
 theorem inL5_5 : ∀ x ∈ C5_5, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))))))))))))))))
 
 theorem inL5_6 : ∀ x ∈ C5_6, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))))))))))))))))
 
 theorem inL5_7 : ∀ x ∈ C5_7, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))))))))))))))
 
 theorem inL5_8 : ∀ x ∈ C5_8, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))))))))))))))
 
 theorem inL5_9 : ∀ x ∈ C5_9, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))))))))))))
 
 theorem inL5_10 : ∀ x ∈ C5_10, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))))))))))))
 
 theorem inL5_11 : ∀ x ∈ C5_11, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))))))))))
 
 theorem inL5_12 : ∀ x ∈ C5_12, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))))))))))
 
 theorem inL5_13 : ∀ x ∈ C5_13, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))))))))
 
 theorem inL5_14 : ∀ x ∈ C5_14, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))))))))
 
 theorem inL5_15 : ∀ x ∈ C5_15, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))))))
 
 theorem inL5_16 : ∀ x ∈ C5_16, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))))))
 
 theorem inL5_17 : ∀ x ∈ C5_17, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))))
 
 theorem inL5_18 : ∀ x ∈ C5_18, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))))
 
 theorem inL5_19 : ∀ x ∈ C5_19, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))
 
 theorem inL5_20 : ∀ x ∈ C5_20, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))
 
 theorem inL5_21 : ∀ x ∈ C5_21, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))
 
 theorem inL5_22 : ∀ x ∈ C5_22, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (mr h)))))))
 
 theorem inL5_23 : ∀ x ∈ C5_23, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))
+  exact ml (ml (ml (ml (ml (ml (mr h))))))
 
 theorem inL5_24 : ∀ x ∈ C5_24, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))
+  exact ml (ml (ml (ml (ml (mr h)))))
 
 theorem inL5_25 : ∀ x ∈ C5_25, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))
+  exact ml (ml (ml (ml (mr h))))
 
 theorem inL5_26 : ∀ x ∈ C5_26, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))
+  exact ml (ml (ml (mr h)))
 
 theorem inL5_27 : ∀ x ∈ C5_27, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))
+  exact ml (ml (mr h))
 
 theorem inL5_28 : ∀ x ∈ C5_28, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_left _ (List.mem_append_right _ h))
+  exact ml (mr h)
 
 theorem inL5_29 : ∀ x ∈ C5_29, x ∈ L5 := by
   intro x h
-  show x ∈ C5_0 ++ C5_1 ++ C5_2 ++ C5_3 ++ C5_4 ++ C5_5 ++ C5_6 ++ C5_7 ++ C5_8 ++ C5_9 ++ C5_10 ++ C5_11 ++ C5_12 ++ C5_13 ++ C5_14 ++ C5_15 ++ C5_16 ++ C5_17 ++ C5_18 ++ C5_19 ++ C5_20 ++ C5_21 ++ C5_22 ++ C5_23 ++ C5_24 ++ C5_25 ++ C5_26 ++ C5_27 ++ C5_28 ++ C5_29
-  exact (List.mem_append_right _ h)
+  exact mr h
 
 def C6_0 : List ℕ := [450132, 54132, 75132, 504732, 14932, 790342]
 
@@ -678,148 +625,119 @@ def L6 : List ℕ := C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_
 
 theorem inL6_0 : ∀ x ∈ C6_0, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ h))))))))))))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (h))))))))))))))))))))))))))))
 
 theorem inL6_1 : ∀ x ∈ C6_1, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))))))))))))))))))))
 
 theorem inL6_2 : ∀ x ∈ C6_2, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))))))))))))))))))
 
 theorem inL6_3 : ∀ x ∈ C6_3, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))))))))))))))))))
 
 theorem inL6_4 : ∀ x ∈ C6_4, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))))))))))))))))
 
 theorem inL6_5 : ∀ x ∈ C6_5, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))))))))))))))))
 
 theorem inL6_6 : ∀ x ∈ C6_6, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))))))))))))))
 
 theorem inL6_7 : ∀ x ∈ C6_7, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))))))))))))))
 
 theorem inL6_8 : ∀ x ∈ C6_8, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))))))))))))
 
 theorem inL6_9 : ∀ x ∈ C6_9, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))))))))))))
 
 theorem inL6_10 : ∀ x ∈ C6_10, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))))))))))
 
 theorem inL6_11 : ∀ x ∈ C6_11, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))))))))))
 
 theorem inL6_12 : ∀ x ∈ C6_12, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))))))))
 
 theorem inL6_13 : ∀ x ∈ C6_13, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))))))))
 
 theorem inL6_14 : ∀ x ∈ C6_14, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))))))
 
 theorem inL6_15 : ∀ x ∈ C6_15, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))))))
 
 theorem inL6_16 : ∀ x ∈ C6_16, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))))
 
 theorem inL6_17 : ∀ x ∈ C6_17, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))))
 
 theorem inL6_18 : ∀ x ∈ C6_18, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))
 
 theorem inL6_19 : ∀ x ∈ C6_19, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))
 
 theorem inL6_20 : ∀ x ∈ C6_20, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))
 
 theorem inL6_21 : ∀ x ∈ C6_21, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (mr h)))))))
 
 theorem inL6_22 : ∀ x ∈ C6_22, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))
+  exact ml (ml (ml (ml (ml (ml (mr h))))))
 
 theorem inL6_23 : ∀ x ∈ C6_23, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))
+  exact ml (ml (ml (ml (ml (mr h)))))
 
 theorem inL6_24 : ∀ x ∈ C6_24, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))
+  exact ml (ml (ml (ml (mr h))))
 
 theorem inL6_25 : ∀ x ∈ C6_25, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))
+  exact ml (ml (ml (mr h)))
 
 theorem inL6_26 : ∀ x ∈ C6_26, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))
+  exact ml (ml (mr h))
 
 theorem inL6_27 : ∀ x ∈ C6_27, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_left _ (List.mem_append_right _ h))
+  exact ml (mr h)
 
 theorem inL6_28 : ∀ x ∈ C6_28, x ∈ L6 := by
   intro x h
-  show x ∈ C6_0 ++ C6_1 ++ C6_2 ++ C6_3 ++ C6_4 ++ C6_5 ++ C6_6 ++ C6_7 ++ C6_8 ++ C6_9 ++ C6_10 ++ C6_11 ++ C6_12 ++ C6_13 ++ C6_14 ++ C6_15 ++ C6_16 ++ C6_17 ++ C6_18 ++ C6_19 ++ C6_20 ++ C6_21 ++ C6_22 ++ C6_23 ++ C6_24 ++ C6_25 ++ C6_26 ++ C6_27 ++ C6_28
-  exact (List.mem_append_right _ h)
+  exact mr h
 
 def C7_0 : List ℕ := [7450132]
 
@@ -873,123 +791,99 @@ def L7 : List ℕ := C7_0 ++ C7_1 ++ C7_2 ++ C7_3 ++ C7_4 ++ C7_5 ++ C7_6 ++ C7_
 
 theorem inL7_0 : ∀ x ∈ C7_0, x ∈ L7 := by
   intro x h
-  show x ∈ C7_0 ++ C7_1 ++ C7_2 ++ C7_3 ++ C7_4 ++ C7_5 ++ C7_6 ++ C7_7 ++ C7_8 ++ C7_9 ++ C7_10 ++ C7_11 ++ C7_12 ++ C7_13 ++ C7_14 ++ C7_15 ++ C7_16 ++ C7_17 ++ C7_18 ++ C7_19 ++ C7_20 ++ C7_21 ++ C7_22 ++ C7_23
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ h)))))))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (h)))))))))))))))))))))))
 
 theorem inL7_1 : ∀ x ∈ C7_1, x ∈ L7 := by
   intro x h
-  show x ∈ C7_0 ++ C7_1 ++ C7_2 ++ C7_3 ++ C7_4 ++ C7_5 ++ C7_6 ++ C7_7 ++ C7_8 ++ C7_9 ++ C7_10 ++ C7_11 ++ C7_12 ++ C7_13 ++ C7_14 ++ C7_15 ++ C7_16 ++ C7_17 ++ C7_18 ++ C7_19 ++ C7_20 ++ C7_21 ++ C7_22 ++ C7_23
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))))))))))))))
 
 theorem inL7_2 : ∀ x ∈ C7_2, x ∈ L7 := by
   intro x h
-  show x ∈ C7_0 ++ C7_1 ++ C7_2 ++ C7_3 ++ C7_4 ++ C7_5 ++ C7_6 ++ C7_7 ++ C7_8 ++ C7_9 ++ C7_10 ++ C7_11 ++ C7_12 ++ C7_13 ++ C7_14 ++ C7_15 ++ C7_16 ++ C7_17 ++ C7_18 ++ C7_19 ++ C7_20 ++ C7_21 ++ C7_22 ++ C7_23
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))))))))))))))
 
 theorem inL7_3 : ∀ x ∈ C7_3, x ∈ L7 := by
   intro x h
-  show x ∈ C7_0 ++ C7_1 ++ C7_2 ++ C7_3 ++ C7_4 ++ C7_5 ++ C7_6 ++ C7_7 ++ C7_8 ++ C7_9 ++ C7_10 ++ C7_11 ++ C7_12 ++ C7_13 ++ C7_14 ++ C7_15 ++ C7_16 ++ C7_17 ++ C7_18 ++ C7_19 ++ C7_20 ++ C7_21 ++ C7_22 ++ C7_23
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))))))))))))
 
 theorem inL7_4 : ∀ x ∈ C7_4, x ∈ L7 := by
   intro x h
-  show x ∈ C7_0 ++ C7_1 ++ C7_2 ++ C7_3 ++ C7_4 ++ C7_5 ++ C7_6 ++ C7_7 ++ C7_8 ++ C7_9 ++ C7_10 ++ C7_11 ++ C7_12 ++ C7_13 ++ C7_14 ++ C7_15 ++ C7_16 ++ C7_17 ++ C7_18 ++ C7_19 ++ C7_20 ++ C7_21 ++ C7_22 ++ C7_23
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))))))))))))
 
 theorem inL7_5 : ∀ x ∈ C7_5, x ∈ L7 := by
   intro x h
-  show x ∈ C7_0 ++ C7_1 ++ C7_2 ++ C7_3 ++ C7_4 ++ C7_5 ++ C7_6 ++ C7_7 ++ C7_8 ++ C7_9 ++ C7_10 ++ C7_11 ++ C7_12 ++ C7_13 ++ C7_14 ++ C7_15 ++ C7_16 ++ C7_17 ++ C7_18 ++ C7_19 ++ C7_20 ++ C7_21 ++ C7_22 ++ C7_23
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))))))))))
 
 theorem inL7_6 : ∀ x ∈ C7_6, x ∈ L7 := by
   intro x h
-  show x ∈ C7_0 ++ C7_1 ++ C7_2 ++ C7_3 ++ C7_4 ++ C7_5 ++ C7_6 ++ C7_7 ++ C7_8 ++ C7_9 ++ C7_10 ++ C7_11 ++ C7_12 ++ C7_13 ++ C7_14 ++ C7_15 ++ C7_16 ++ C7_17 ++ C7_18 ++ C7_19 ++ C7_20 ++ C7_21 ++ C7_22 ++ C7_23
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))))))))))
 
 theorem inL7_7 : ∀ x ∈ C7_7, x ∈ L7 := by
   intro x h
-  show x ∈ C7_0 ++ C7_1 ++ C7_2 ++ C7_3 ++ C7_4 ++ C7_5 ++ C7_6 ++ C7_7 ++ C7_8 ++ C7_9 ++ C7_10 ++ C7_11 ++ C7_12 ++ C7_13 ++ C7_14 ++ C7_15 ++ C7_16 ++ C7_17 ++ C7_18 ++ C7_19 ++ C7_20 ++ C7_21 ++ C7_22 ++ C7_23
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))))))))
 
 theorem inL7_8 : ∀ x ∈ C7_8, x ∈ L7 := by
   intro x h
-  show x ∈ C7_0 ++ C7_1 ++ C7_2 ++ C7_3 ++ C7_4 ++ C7_5 ++ C7_6 ++ C7_7 ++ C7_8 ++ C7_9 ++ C7_10 ++ C7_11 ++ C7_12 ++ C7_13 ++ C7_14 ++ C7_15 ++ C7_16 ++ C7_17 ++ C7_18 ++ C7_19 ++ C7_20 ++ C7_21 ++ C7_22 ++ C7_23
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))))))))
 
 theorem inL7_9 : ∀ x ∈ C7_9, x ∈ L7 := by
   intro x h
-  show x ∈ C7_0 ++ C7_1 ++ C7_2 ++ C7_3 ++ C7_4 ++ C7_5 ++ C7_6 ++ C7_7 ++ C7_8 ++ C7_9 ++ C7_10 ++ C7_11 ++ C7_12 ++ C7_13 ++ C7_14 ++ C7_15 ++ C7_16 ++ C7_17 ++ C7_18 ++ C7_19 ++ C7_20 ++ C7_21 ++ C7_22 ++ C7_23
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))))))
 
 theorem inL7_10 : ∀ x ∈ C7_10, x ∈ L7 := by
   intro x h
-  show x ∈ C7_0 ++ C7_1 ++ C7_2 ++ C7_3 ++ C7_4 ++ C7_5 ++ C7_6 ++ C7_7 ++ C7_8 ++ C7_9 ++ C7_10 ++ C7_11 ++ C7_12 ++ C7_13 ++ C7_14 ++ C7_15 ++ C7_16 ++ C7_17 ++ C7_18 ++ C7_19 ++ C7_20 ++ C7_21 ++ C7_22 ++ C7_23
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))))))
 
 theorem inL7_11 : ∀ x ∈ C7_11, x ∈ L7 := by
   intro x h
-  show x ∈ C7_0 ++ C7_1 ++ C7_2 ++ C7_3 ++ C7_4 ++ C7_5 ++ C7_6 ++ C7_7 ++ C7_8 ++ C7_9 ++ C7_10 ++ C7_11 ++ C7_12 ++ C7_13 ++ C7_14 ++ C7_15 ++ C7_16 ++ C7_17 ++ C7_18 ++ C7_19 ++ C7_20 ++ C7_21 ++ C7_22 ++ C7_23
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))))
 
 theorem inL7_12 : ∀ x ∈ C7_12, x ∈ L7 := by
   intro x h
-  show x ∈ C7_0 ++ C7_1 ++ C7_2 ++ C7_3 ++ C7_4 ++ C7_5 ++ C7_6 ++ C7_7 ++ C7_8 ++ C7_9 ++ C7_10 ++ C7_11 ++ C7_12 ++ C7_13 ++ C7_14 ++ C7_15 ++ C7_16 ++ C7_17 ++ C7_18 ++ C7_19 ++ C7_20 ++ C7_21 ++ C7_22 ++ C7_23
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))))
 
 theorem inL7_13 : ∀ x ∈ C7_13, x ∈ L7 := by
   intro x h
-  show x ∈ C7_0 ++ C7_1 ++ C7_2 ++ C7_3 ++ C7_4 ++ C7_5 ++ C7_6 ++ C7_7 ++ C7_8 ++ C7_9 ++ C7_10 ++ C7_11 ++ C7_12 ++ C7_13 ++ C7_14 ++ C7_15 ++ C7_16 ++ C7_17 ++ C7_18 ++ C7_19 ++ C7_20 ++ C7_21 ++ C7_22 ++ C7_23
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))))
 
 theorem inL7_14 : ∀ x ∈ C7_14, x ∈ L7 := by
   intro x h
-  show x ∈ C7_0 ++ C7_1 ++ C7_2 ++ C7_3 ++ C7_4 ++ C7_5 ++ C7_6 ++ C7_7 ++ C7_8 ++ C7_9 ++ C7_10 ++ C7_11 ++ C7_12 ++ C7_13 ++ C7_14 ++ C7_15 ++ C7_16 ++ C7_17 ++ C7_18 ++ C7_19 ++ C7_20 ++ C7_21 ++ C7_22 ++ C7_23
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (ml (mr h)))))))))
 
 theorem inL7_15 : ∀ x ∈ C7_15, x ∈ L7 := by
   intro x h
-  show x ∈ C7_0 ++ C7_1 ++ C7_2 ++ C7_3 ++ C7_4 ++ C7_5 ++ C7_6 ++ C7_7 ++ C7_8 ++ C7_9 ++ C7_10 ++ C7_11 ++ C7_12 ++ C7_13 ++ C7_14 ++ C7_15 ++ C7_16 ++ C7_17 ++ C7_18 ++ C7_19 ++ C7_20 ++ C7_21 ++ C7_22 ++ C7_23
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (ml (mr h))))))))
 
 theorem inL7_16 : ∀ x ∈ C7_16, x ∈ L7 := by
   intro x h
-  show x ∈ C7_0 ++ C7_1 ++ C7_2 ++ C7_3 ++ C7_4 ++ C7_5 ++ C7_6 ++ C7_7 ++ C7_8 ++ C7_9 ++ C7_10 ++ C7_11 ++ C7_12 ++ C7_13 ++ C7_14 ++ C7_15 ++ C7_16 ++ C7_17 ++ C7_18 ++ C7_19 ++ C7_20 ++ C7_21 ++ C7_22 ++ C7_23
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))))
+  exact ml (ml (ml (ml (ml (ml (ml (mr h)))))))
 
 theorem inL7_17 : ∀ x ∈ C7_17, x ∈ L7 := by
   intro x h
-  show x ∈ C7_0 ++ C7_1 ++ C7_2 ++ C7_3 ++ C7_4 ++ C7_5 ++ C7_6 ++ C7_7 ++ C7_8 ++ C7_9 ++ C7_10 ++ C7_11 ++ C7_12 ++ C7_13 ++ C7_14 ++ C7_15 ++ C7_16 ++ C7_17 ++ C7_18 ++ C7_19 ++ C7_20 ++ C7_21 ++ C7_22 ++ C7_23
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))))
+  exact ml (ml (ml (ml (ml (ml (mr h))))))
 
 theorem inL7_18 : ∀ x ∈ C7_18, x ∈ L7 := by
   intro x h
-  show x ∈ C7_0 ++ C7_1 ++ C7_2 ++ C7_3 ++ C7_4 ++ C7_5 ++ C7_6 ++ C7_7 ++ C7_8 ++ C7_9 ++ C7_10 ++ C7_11 ++ C7_12 ++ C7_13 ++ C7_14 ++ C7_15 ++ C7_16 ++ C7_17 ++ C7_18 ++ C7_19 ++ C7_20 ++ C7_21 ++ C7_22 ++ C7_23
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))))
+  exact ml (ml (ml (ml (ml (mr h)))))
 
 theorem inL7_19 : ∀ x ∈ C7_19, x ∈ L7 := by
   intro x h
-  show x ∈ C7_0 ++ C7_1 ++ C7_2 ++ C7_3 ++ C7_4 ++ C7_5 ++ C7_6 ++ C7_7 ++ C7_8 ++ C7_9 ++ C7_10 ++ C7_11 ++ C7_12 ++ C7_13 ++ C7_14 ++ C7_15 ++ C7_16 ++ C7_17 ++ C7_18 ++ C7_19 ++ C7_20 ++ C7_21 ++ C7_22 ++ C7_23
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))))
+  exact ml (ml (ml (ml (mr h))))
 
 theorem inL7_20 : ∀ x ∈ C7_20, x ∈ L7 := by
   intro x h
-  show x ∈ C7_0 ++ C7_1 ++ C7_2 ++ C7_3 ++ C7_4 ++ C7_5 ++ C7_6 ++ C7_7 ++ C7_8 ++ C7_9 ++ C7_10 ++ C7_11 ++ C7_12 ++ C7_13 ++ C7_14 ++ C7_15 ++ C7_16 ++ C7_17 ++ C7_18 ++ C7_19 ++ C7_20 ++ C7_21 ++ C7_22 ++ C7_23
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h))))
+  exact ml (ml (ml (mr h)))
 
 theorem inL7_21 : ∀ x ∈ C7_21, x ∈ L7 := by
   intro x h
-  show x ∈ C7_0 ++ C7_1 ++ C7_2 ++ C7_3 ++ C7_4 ++ C7_5 ++ C7_6 ++ C7_7 ++ C7_8 ++ C7_9 ++ C7_10 ++ C7_11 ++ C7_12 ++ C7_13 ++ C7_14 ++ C7_15 ++ C7_16 ++ C7_17 ++ C7_18 ++ C7_19 ++ C7_20 ++ C7_21 ++ C7_22 ++ C7_23
-  exact (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ h)))
+  exact ml (ml (mr h))
 
 theorem inL7_22 : ∀ x ∈ C7_22, x ∈ L7 := by
   intro x h
-  show x ∈ C7_0 ++ C7_1 ++ C7_2 ++ C7_3 ++ C7_4 ++ C7_5 ++ C7_6 ++ C7_7 ++ C7_8 ++ C7_9 ++ C7_10 ++ C7_11 ++ C7_12 ++ C7_13 ++ C7_14 ++ C7_15 ++ C7_16 ++ C7_17 ++ C7_18 ++ C7_19 ++ C7_20 ++ C7_21 ++ C7_22 ++ C7_23
-  exact (List.mem_append_left _ (List.mem_append_right _ h))
+  exact ml (mr h)
 
 theorem inL7_23 : ∀ x ∈ C7_23, x ∈ L7 := by
   intro x h
-  show x ∈ C7_0 ++ C7_1 ++ C7_2 ++ C7_3 ++ C7_4 ++ C7_5 ++ C7_6 ++ C7_7 ++ C7_8 ++ C7_9 ++ C7_10 ++ C7_11 ++ C7_12 ++ C7_13 ++ C7_14 ++ C7_15 ++ C7_16 ++ C7_17 ++ C7_18 ++ C7_19 ++ C7_20 ++ C7_21 ++ C7_22 ++ C7_23
-  exact (List.mem_append_right _ h)
+  exact mr h
 
 def C8_0 : List ℕ := [20168457]
 
@@ -997,7 +891,6 @@ def L8 : List ℕ := C8_0
 
 theorem inL8_0 : ∀ x ∈ C8_0, x ∈ L8 := by
   intro x h
-  show x ∈ C8_0
   exact h
 
 def L9 : List ℕ := ([] : List ℕ)

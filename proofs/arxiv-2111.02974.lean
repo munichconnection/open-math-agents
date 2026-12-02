@@ -52,23 +52,9 @@ lemma step (v t d : ℝ) (hd : d ≤ |v|) (ht : 0 ≤ v * t) (ht1 : |t| = 1) :
   have h0 : (0 : ℝ) < √2 := by positivity
   rw [← add_div, abs_div, abs_of_pos h0]
   apply div_le_div_of_nonneg_right _ h0.le
-  have : |v + t| = |v| + |t| := by
-    rw [abs_add_eq_add_abs_iff]
-    rcases le_total 0 v with hv | hv
-    · rcases le_total 0 t with htt | htt
-      · exact Or.inl ⟨hv, htt⟩
-      · rcases eq_or_lt_of_le hv with h | h
-        · subst h; exact Or.inr ⟨le_refl _, htt⟩
-        · have : t = 0 := by nlinarith
-          rw [this] at ht1; simp at ht1
-    · rcases le_total 0 t with htt | htt
-      · rcases eq_or_lt_of_le hv with h | h
-        · rw [h]; exact Or.inl ⟨le_refl _, htt⟩
-        · have : t = 0 := by nlinarith
-          rw [this] at ht1; simp at ht1
-      · exact Or.inr ⟨hv, htt⟩
-  rw [this, ht1]
-  linarith
+  rcases abs_cases v with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
+    rcases abs_cases (v + t) with ⟨h3, h4⟩ | ⟨h3, h4⟩ <;>
+    rcases (abs_eq (by norm_num)).1 ht1 with rfl | rfl <;> linarith
 
 /-- The recursive Haar construction: normalized `2^k × 2^k` matrices with discrepancy at least
 `δ k`, on general index types. -/
@@ -95,11 +81,8 @@ theorem haar (k : ℕ) : ∃ (ι κ : Type) (_ : Fintype ι) (_ : Fintype κ),
     · intro j
       cases j with
       | inl c =>
-        simp only [A', Sum.elim_inl, Fintype.sum_prod_type, Fintype.sum_bool, div_pow, hs2]
-        have := hcol c
-        have e : ∀ s, A s c ^ 2 / 2 + A s c ^ 2 / 2 = A s c ^ 2 := fun s => by ring
-        simp only [e]
-        exact this
+        simpa only [A', Sum.elim_inl, Fintype.sum_prod_type, Fintype.sum_bool, div_pow, hs2,
+          add_halves] using hcol c
       | inr s =>
         simp only [A', Sum.elim_inr, Fintype.sum_prod_type, Fintype.sum_bool, ite_pow,
           Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, if_true]
@@ -155,22 +138,11 @@ theorem part1 (k : ℕ) : ∃ A : Matrix (Fin (2 ^ k)) (Fin (2 ^ k)) ℝ, (∀ j
     rw [this]
     exact hi
 
-theorem main_proof :
-    (∀ k : ℕ, ∃ A : Matrix (Fin (2 ^ k)) (Fin (2 ^ k)) ℝ, (∀ j, ∑ i, A i j ^ 2 ≤ 1) ∧
-      ∀ x : Fin (2 ^ k) → ℝ, (∀ j, x j = 1 ∨ x j = -1) →
-        ∃ i, (1 / √2) ^ k + ∑ a ∈ Finset.Icc 1 k, (1 / √2) ^ a ≤ |(A *ᵥ x) i|) ∧
-    (∀ c : ℝ, c < 1 + √2 → ∃ n : ℕ, ∃ A : Matrix (Fin n) (Fin n) ℝ,
-      (∀ j, ∑ i, A i j ^ 2 ≤ 1) ∧
-      ∀ x : Fin n → ℝ, (∀ j, x j = 1 ∨ x j = -1) → ∃ i, c ≤ |(A *ᵥ x) i|) := by
+theorem main_proof : type_of% @OMA.S_arxiv_2111_02974.main := by
   refine ⟨fun k => part1 k, ?_⟩
   intro c hc
   have h0 : (0 : ℝ) < √2 := by positivity
-  have hr1 : 1 / √2 < 1 := by
-    rw [div_lt_one h0]
-    have : (1 : ℝ) < √2 := by
-      rw [show (1 : ℝ) = √1 by simp]
-      exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
-    exact this
+  have hr1 : 1 / √2 < 1 := (div_lt_one h0).2 ((Real.lt_sqrt (by norm_num)).2 (by norm_num))
   obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one (show 0 < (1 + √2 - c) / √2 by
     apply div_pos _ h0; linarith) hr1
   obtain ⟨A, hA, hd⟩ := part1 k
@@ -185,3 +157,4 @@ end OMA.P_arxiv_2111_02974
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2111_02974.main :=
   OMA.P_arxiv_2111_02974.main_proof
+

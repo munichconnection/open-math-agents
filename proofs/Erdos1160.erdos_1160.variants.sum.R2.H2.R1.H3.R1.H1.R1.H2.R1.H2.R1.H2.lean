@@ -1,39 +1,4 @@
 import OMAReductions.R_Erdos1160_erdos_1160_variants_sum_R2_H2_R1_H3_R1_H1_R1_H2_R1_H2_R1
-import Mathlib.Algebra.Group.Fin.Basic
-import Mathlib.Algebra.Group.TransferInstance
-import Mathlib.Data.Set.Finite.Range
-import Mathlib.Data.Setoid.Basic
-import Mathlib.Algebra.Group.Subgroup.Ker
-import Mathlib.Algebra.Group.Subgroup.Map
-import Mathlib.Algebra.Group.Commute.Hom
-import Mathlib.Tactic.Linarith
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Data.Set.Card.Arithmetic
-import Mathlib.SetTheory.Cardinal.Finite
-import Mathlib.GroupTheory.Nilpotent
-import Mathlib.Data.Nat.Factorization.Defs
-import Mathlib.Data.Fintype.BigOperators
-import Mathlib.GroupTheory.PresentedGroup
-import Mathlib.GroupTheory.Commutator.Basic
-import Mathlib.GroupTheory.Subgroup.Centralizer
-import Mathlib.GroupTheory.OrderOfElement
-import Mathlib.GroupTheory.Index
-import Mathlib.GroupTheory.Sylow
-import Mathlib.Data.Fintype.Card
-import Mathlib.Tactic.Ring
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Tactic.Positivity
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Data.Nat.Factorization.Basic
-import Mathlib.Algebra.Group.Hom.Instances
-import Mathlib.Tactic.Abel
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Algebra.BigOperators.Pi
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.Group.Prod
-import Mathlib.Algebra.Group.TypeTags.Finite
-import Mathlib.Data.Fin.Basic
 
 /- Erdos1160Tables -/
 section

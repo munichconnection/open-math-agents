@@ -117,15 +117,10 @@ lemma y_eq (j : ℕ) : y (j + 1)
     rcases hgR with h | h <;> rw [h] <;> linarith
   generalize (F : ℝ) * ((E : ℝ) ^ 2 - 9 * g * (E : ℝ) + 19) = Y at hY ⊢
   generalize 27 * (2 * g * (E : ℝ) - 11) / 125 = D at hD1 hD2 ⊢
-  have h1 : (Y - 1 / 2) ^ 2 ≤ Y ^ 2 + D := by nlinarith
-  have h2 : Y ^ 2 + D < (Y + 1 / 2) ^ 2 := by nlinarith
-  have h3 : Real.sqrt ((Y - 1 / 2) ^ 2) = Y - 1 / 2 := Real.sqrt_sq (by linarith)
-  have h4 : Real.sqrt ((Y + 1 / 2) ^ 2) = Y + 1 / 2 := Real.sqrt_sq (by linarith)
-  have h5 : Real.sqrt ((Y - 1 / 2) ^ 2) ≤ Real.sqrt (Y ^ 2 + D) := Real.sqrt_le_sqrt h1
-  have h6 : Real.sqrt (Y ^ 2 + D) < Real.sqrt ((Y + 1 / 2) ^ 2) :=
-    Real.sqrt_lt_sqrt (le_trans (sq_nonneg _) h1) h2
-  rw [h3] at h5
-  rw [h4] at h6
+  have h5 : Y - 1 / 2 ≤ Real.sqrt (Y ^ 2 + D) :=
+    Real.le_sqrt_of_sq_le (by nlinarith)
+  have h6 : Real.sqrt (Y ^ 2 + D) < Y + 1 / 2 :=
+    (Real.sqrt_lt' (by linarith)).2 (by nlinarith)
   constructor <;> linarith
 
 lemma a_eq (j : ℕ) : a (j + 1) = 27 * (2 * (sg j : ℚ) * ((P j).1 : ℚ) - 11) / 125 := by

@@ -36,9 +36,6 @@ theorem b_mod (n : ℕ) (hn : 1 ≤ n) : b n % 4 = e n := by
   | 3, _ => decide
   | (n + 4), _ => show (4 * b (n + 1) + e (n + 4)) % 4 = e (n + 4); have := e_lt (n + 4); omega
 
-theorem b_div (n : ℕ) : b (n + 4) / 4 = b (n + 1) := by
-  show (4 * b (n + 1) + e (n + 4)) / 4 = b (n + 1); have := e_lt (n + 4); omega
-
 theorem tv_step (y d : ℕ) (hy : 0 < y) (hd : d < 4) :
     tv (4 * y + d) = ((d - y % 4) + (y % 4 - d)) + tv y := by
   unfold tv
@@ -53,9 +50,6 @@ theorem tv_step (y d : ℕ) (hy : 0 < y) (hd : d < 4) :
 theorem tv_small (x : ℕ) (h0 : 0 < x) (h4 : x < 4) : tv x = 0 := by
   unfold tv
   rw [Nat.digits_def' (by norm_num) h0, show x / 4 = 0 by omega, Nat.digits_zero, tvList]
-
-theorem tv_le (y d : ℕ) (hy : 0 < y) (hd : d < 4) : tv (4 * y + d) ≤ 3 + tv y := by
-  rw [tv_step y d hy hd]; have := Nat.mod_lt y (show 4 > 0 by norm_num); omega
 
 theorem tv_b (n : ℕ) : tv (b n) = n := by
   induction n using Nat.strong_induction_on with

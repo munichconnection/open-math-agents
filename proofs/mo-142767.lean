@@ -1,6 +1,5 @@
 import OMAStatements.S_mo_142767
 import Mathlib
-
 open MeasureTheory Filter Set
 open scoped Topology ENNReal
 
@@ -27,9 +26,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_142767.main) := by
     intro f hf
     simpa only [integral_dirac, Function.comp_def] using ((hf.continuous.continuousAt (x := z)).tendsto.comp hx)
   have hs := h 1 _ _ hint {z} (measurableSet_singleton z)
-  have hz (n : ℕ) : Measure.dirac (x n) {z} = 0 := by
-    simp [hne]
-  have ho : Measure.dirac z {z} = 1 := Measure.dirac_apply_of_mem (mem_singleton z)
-  simp only [hz, ho] at hs
-  have hc : Tendsto (fun _ : ℕ => (0 : ℝ≥0∞)) atTop (𝓝 0) := tendsto_const_nhds
-  exact zero_ne_one (tendsto_nhds_unique hc hs)
+  aesop

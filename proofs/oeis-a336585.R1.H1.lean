@@ -1,19 +1,27 @@
 import OMAReductions.R_oeis_a336585_R1
 
--- Step oeis-a336585.R1.H1: hypothesis H1 of reduction oeis-a336585.R1
--- Credit: @ehsanmok
+private def cover : List ℕ :=
+  [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 41, 43, 47, 59, 61, 71, 73, 83, 101, 103, 109,
+   113, 127, 137, 139, 157, 173, 179, 223, 239, 251, 257, 271, 311, 317, 337, 353, 367,
+   421, 431, 467, 571, 601, 641, 701, 739, 811, 919, 941, 1039, 1049]
 
-/-- Every d < 1722 has a proper divisor witness (a prime up to 1049) of 1353559 - d or 1353559 + d. -/
-theorem oma_a336585_cert : ∀ d < 1722, ∃ p ∈ [2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97,101,103,107,109,113,127,131,137,139,149,151,157,163,167,173,179,181,191,193,197,199,211,223,227,229,233,239,241,251,257,263,269,271,277,281,283,293,307,311,313,317,331,337,347,349,353,359,367,373,379,383,389,397,401,409,419,421,431,433,439,443,449,457,461,463,467,479,487,491,499,503,509,521,523,541,547,557,563,569,571,577,587,593,599,601,607,613,617,619,631,641,643,647,653,659,661,673,677,683,691,701,709,719,727,733,739,743,751,757,761,769,773,787,797,809,811,821,823,827,829,839,853,857,859,863,877,881,883,887,907,911,919,929,937,941,947,953,967,971,977,983,991,997,1009,1013,1019,1021,1031,1033,1039,1049],
-    (1 < p ∧ p < 1353559 - d ∧ (1353559 - d) % p = 0) ∨
-      (1 < p ∧ p < 1353559 + d ∧ (1353559 + d) % p = 0) := by
+private theorem primeCoprime {p : ℕ} (hp : p.Prime) (hl : 1049 < p) : p.Coprime cover.prod := by
+  apply Nat.coprime_list_prod_right_iff.mpr
+  intro q hq
+  have bounds : ∀ q ∈ cover, 0 < q ∧ q ≤ 1049 := by decide
+  apply hp.coprime_iff_not_dvd.mpr
+  intro hd
+  have := Nat.le_of_dvd (bounds q hq).1 hd
+  have := (bounds q hq).2
+  omega
+
+set_option maxRecDepth 10000 in
+private theorem checked : ∀ d : Fin 1722,
+    ¬ Nat.Coprime ((1353559 - d.val) * (1353559 + d.val)) cover.prod := by
   decide +kernel
 
 theorem OMA.solution : OMA.R_oeis_a336585_R1.H1 := by
   refine ⟨1722, ⟨⟨by norm_num, by norm_num⟩, ?_⟩, by norm_num⟩
-  rintro d ⟨h1, h2⟩
-  by_contra hlt
-  obtain ⟨p, -, hp⟩ := oma_a336585_cert d (by omega)
-  rcases hp with ⟨hp1, hp2, hp3⟩ | ⟨hp1, hp2, hp3⟩
-  · rcases h1.eq_one_or_self_of_dvd p (Nat.dvd_of_mod_eq_zero hp3) with h | h <;> omega
-  · rcases h2.eq_one_or_self_of_dvd p (Nat.dvd_of_mod_eq_zero hp3) with h | h <;> omega
+  rintro d ⟨hm, hp⟩
+  by_contra hl
+  exact checked ⟨d, by omega⟩ ((primeCoprime hm (by omega)).mul_left (primeCoprime hp (by omega)))

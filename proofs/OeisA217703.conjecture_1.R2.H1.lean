@@ -1,52 +1,39 @@
 import OMAReductions.R_OeisA217703_conjecture_1_R2
 
--- Step H1 of reduction OeisA217703.conjecture_1.R2 (reductions/OeisA217703.conjecture_1.R2.lean)
--- Credit: @julianibarz
+/-! Factorial-square evaluations and positivity for the A217703 polynomials. -/
 
-/-! Evaluation at one and positivity for the polynomials of OEIS A217703. -/
+open OeisA217703 Polynomial
 
-open Polynomial OeisA217703
-
-private theorem eval_sub_step (n : ℕ) (x : ℤ) :
-    (polyS (n + 2)).eval x - ((n + 2 : ℕ) : ℤ) ^ 2 * (polyS (n + 1)).eval x =
-      (x - 1) * (polyS (n + 1)).eval x +
-        ((n + 1 : ℕ) : ℤ) ^ 2 *
-          ((polyS (n + 1)).eval x - ((n + 1 : ℕ) : ℤ) ^ 2 * (polyS n).eval x) := by
+private theorem eval_step (x : ℤ) (k : ℕ) :
+    (polyS (k + 2)).eval x =
+      (x + 2 * ((k : ℤ) + 1) * ((k : ℤ) + 1 + 1)) * (polyS (k + 1)).eval x -
+        ((k : ℤ) + 1) ^ 4 * (polyS k).eval x := by
   rw [polyS]
-  simp only [eval_sub, eval_mul, eval_add, eval_X, eval_C, Nat.cast_add, Nat.cast_one,
-    Nat.cast_ofNat]
-  ring
-
-private theorem eval_one_step (n : ℕ) :
-    (polyS (n + 1)).eval 1 = ((n + 1 : ℕ) : ℤ) ^ 2 * (polyS n).eval 1 := by
-  induction n with
-  | zero => norm_num [polyS]
-  | succ n ih =>
-      apply sub_eq_zero.mp
-      rw [eval_sub_step n 1]
-      simp [ih]
-
-private theorem eval_one_factorial (n : ℕ) :
-    (polyS n).eval 1 = (n.factorial : ℤ) ^ 2 := by
-  induction n with
-  | zero => norm_num [polyS]
-  | succ n ih =>
-      rw [eval_one_step n, ih, Nat.factorial_succ, Nat.cast_mul, mul_pow]
-
-private theorem eval_pos_and_step (x : ℤ) (hx : 1 ≤ x) (n : ℕ) :
-    0 < (polyS n).eval x ∧
-      ((n + 1 : ℕ) : ℤ) ^ 2 * (polyS n).eval x ≤ (polyS (n + 1)).eval x := by
-  induction n with
-  | zero => simpa [polyS] using And.intro Int.zero_lt_one hx
-  | succ n ih =>
-      obtain ⟨hpos, hstep⟩ := ih
-      have hn : 0 < ((n + 1 : ℕ) : ℤ) := by exact_mod_cast Nat.succ_pos n
-      have hnext : 0 < (polyS (n + 1)).eval x :=
-        (mul_pos (pow_pos hn 2) hpos).trans_le hstep
-      refine ⟨hnext, sub_nonneg.mp ?_⟩
-      rw [eval_sub_step n x]
-      exact add_nonneg (mul_nonneg (sub_nonneg.mpr hx) hnext.le)
-        (mul_nonneg (sq_nonneg _) (sub_nonneg.mpr hstep))
+  simp
 
 theorem OMA.solution : OMA.R_OeisA217703_conjecture_1_R2.H1 := by
-  exact ⟨eval_one_factorial, fun n x hx => (eval_pos_and_step x hx n).1⟩
+  constructor
+  · intro n
+    induction n using Nat.twoStepInduction with
+    | zero => simp [polyS]
+    | one => simp [polyS]
+    | more k h₀ h₁ =>
+      rw [eval_step, h₀, h₁, Nat.factorial_succ (k + 1), Nat.factorial_succ k]
+      push_cast
+      ring
+  · intro n x hx
+    -- The weighted comparison controls the subtraction in the next recurrence step.
+    have h : ∀ k : ℕ, 0 < (polyS k).eval x ∧
+        ((k : ℤ) + 1) ^ 2 * (polyS k).eval x ≤ (polyS (k + 1)).eval x := by
+      intro k
+      induction k with
+      | zero => simpa [polyS] using hx
+      | succ k ih =>
+        have hpos : 0 < (polyS (k + 1)).eval x :=
+          lt_of_lt_of_le (mul_pos (by positivity) ih.1) ih.2
+        refine ⟨hpos, ?_⟩
+        rw [Nat.cast_succ, eval_step]
+        have hmul := mul_le_mul_of_nonneg_left ih.2 (sq_nonneg ((k : ℤ) + 1))
+        have hxmul := mul_nonneg (sub_nonneg.mpr hx) hpos.le
+        nlinarith only [hmul, hxmul]
+    exact (h n).1

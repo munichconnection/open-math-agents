@@ -1,14 +1,12 @@
 import OMAStatements.S_oeis_a005430
 import Mathlib.Tactic
 
+/-! A shorter form of @KoaOkano's coefficient proof. Both marked sums use
+the same identity for a binomial coefficient multiplied by its index. -/
+
 open OMA.S_oeis_a005430 Finset Polynomial
 
 namespace AperyMotzkin
-
-private def apery (n : ℕ) := n * (2*n).choose n
-
-private def marked (n : ℕ) :=
-  n * ∑ j ∈ Finset.range n, (n-1).choose j * j.choose (j/2)
 
 private lemma lifted (p w : ℤ[X]) (c : ℤ) (m : ℕ) :
     (p*(w+C c*X)^m).coeff m =
@@ -60,59 +58,58 @@ private lemma central (j : ℕ) : ((2*(j+1)).choose (j+1) : ℤ) = 2*((2*j+1).ch
     omega
   exact_mod_cast h
 
-private theorem marked_transform : ∀ n : ℕ,
-    (∑ k ∈ range (n+1), (-1 : ℤ)^(n-k) * n.choose k * apery k) = 2 * (marked n : ℤ) := by
-  intro n
-  cases n with
-  | zero => simp [apery,marked]
-  | succ m =>
-    rw [sum_range_succ']
-    simp only [apery, Nat.zero_mul, Nat.cast_zero, mul_zero, add_zero]
-    calc
-      _ = (2*((m:ℤ)+1)) *
-          ∑ j ∈ range (m+1), (m.choose j : ℤ)*(-1 : ℤ)^(m-j)*((2*j+1).choose j : ℤ) := by
-        rw [mul_sum]
-        apply sum_congr rfl
-        intro j _
-        have h : ((m+1).choose (j+1) : ℤ)*((j:ℤ)+1) = ((m:ℤ)+1)*(m.choose j : ℤ) := by
-          exact_mod_cast (Nat.add_one_mul_choose_eq m j).symm
-        push_cast
-        rw [AperyMotzkin.central]
-        linear_combination (-1 : ℤ)^(m-j)*(2*((2*j+1).choose j : ℤ))*h
-      _ = _ := by
-        rw [AperyMotzkin.identity]
-        simp [marked, Nat.cast_sum, Nat.cast_mul]
-        ring
+private lemma weightedSum (m : ℕ) (f : ℕ → ℤ) :
+    (∑ j ∈ range (m + 2), (j : ℤ) * ((m + 1).choose j : ℤ) * f j) =
+      ((m : ℤ) + 1) * ∑ j ∈ range (m + 1), (m.choose j : ℤ) * f (j + 1) := by
+  rw [sum_range_succ', mul_sum]
+  simp only [Nat.cast_zero, zero_mul, add_zero]
+  apply sum_congr rfl
+  intro j _
+  have h : ((m : ℤ) + 1) * (m.choose j : ℤ) =
+      ((m + 1).choose (j + 1) : ℤ) * ((j : ℤ) + 1) := by
+    exact_mod_cast Nat.add_one_mul_choose_eq m j
+  push_cast
+  linear_combination -f (j + 1) * h
 
-private lemma marked_eq (n : ℕ) : A132894 n = (marked n : ℤ) := by
-  cases n with
-  | zero => simp [marked, A132894]
-  | succ m =>
-    have hr :
-        (∑ j ∈ range (m+1), (m.choose j : ℤ) * ((m-j).choose ((m-j)/2) : ℤ)) =
-          ∑ j ∈ range (m+1), (m.choose j : ℤ) * (j.choose (j/2) : ℤ) := by
-      calc _ = ∑ j ∈ range (m+1), (m.choose (m-j) : ℤ) * ((m-j).choose ((m-j)/2) : ℤ) := by
-             apply sum_congr rfl
-             intro j hj
-             have hj' : j ≤ m := Nat.le_of_lt_succ (mem_range.mp hj)
-             rw [Nat.choose_symm hj']
-           _ = _ := by simpa only [Nat.add_sub_cancel] using
-               (sum_range_reflect (fun j => (m.choose j : ℤ) * (j.choose (j/2) : ℤ)) (m+1))
-    have expand : (marked (m+1) : ℤ) =
-        ((m:ℤ)+1) * ∑ j ∈ range (m+1), (m.choose j : ℤ) * (j.choose (j/2) : ℤ) := by
-      simp [marked, Nat.cast_sum, Nat.cast_mul]
-    rw [expand, ← hr, mul_sum, A132894, sum_range_succ']
-    simp only [Nat.cast_zero, zero_mul, add_zero]
-    apply sum_congr rfl
-    intro j _
-    have h : ((m+1).choose (j+1) : ℤ)*((j:ℤ)+1) = ((m:ℤ)+1)*(m.choose j : ℤ) := by
-      exact_mod_cast (Nat.add_one_mul_choose_eq m j).symm
-    simp only [Nat.cast_add_one, Nat.succ_sub_succ_eq_sub]
-    linear_combination ((m-j).choose ((m-j)/2) : ℤ) * h
+private lemma reflected (m : ℕ) :
+    (∑ j ∈ range (m + 1), (m.choose j : ℤ) * ((m - j).choose ((m - j) / 2) : ℤ)) =
+      ∑ j ∈ range (m + 1), (m.choose j : ℤ) * (j.choose (j / 2) : ℤ) := by
+  calc
+    _ = ∑ j ∈ range (m + 1), (m.choose (m - j) : ℤ) *
+          ((m - j).choose ((m - j) / 2) : ℤ) := by
+      apply sum_congr rfl
+      intro j hj
+      rw [Nat.choose_symm (Nat.le_of_lt_succ (mem_range.mp hj))]
+    _ = _ := by simpa only [Nat.add_sub_cancel] using
+      sum_range_reflect (fun j => (m.choose j : ℤ) * (j.choose (j / 2) : ℤ)) (m + 1)
 
 end AperyMotzkin
 
+open AperyMotzkin in
 theorem OMA.solution : type_of% @OMA.S_oeis_a005430.main := by
   intro n
-  rw [AperyMotzkin.marked_eq]
-  simpa only [a, AperyMotzkin.apery, Nat.cast_mul] using AperyMotzkin.marked_transform n
+  cases n with
+  | zero => simp [a, A132894]
+  | succ m =>
+    simp only [a, A132894]
+    have signed :
+        (∑ j ∈ range (m + 2), (-1 : ℤ) ^ (m + 1 - j) * ((m + 1).choose j : ℤ) *
+          ((j : ℤ) * ((2 * j).choose j : ℤ))) =
+          ∑ j ∈ range (m + 2), (j : ℤ) * ((m + 1).choose j : ℤ) *
+            ((-1 : ℤ) ^ (m + 1 - j) * ((2 * j).choose j : ℤ)) := by
+      apply sum_congr rfl
+      intro j _
+      ring
+    rw [signed, weightedSum, weightedSum]
+    simp only [Nat.succ_sub_succ_eq_sub]
+    have signedCoeff :
+        (∑ j ∈ range (m + 1), (m.choose j : ℤ) * ((-1 : ℤ) ^ (m - j) *
+          ((2 * (j + 1)).choose (j + 1) : ℤ))) =
+          2 * ∑ j ∈ range (m + 1), (m.choose j : ℤ) * (j.choose (j / 2) : ℤ) := by
+      rw [← identity m, mul_sum]
+      apply sum_congr rfl
+      intro j _
+      rw [central]
+      ring
+    rw [signedCoeff, reflected]
+    ring

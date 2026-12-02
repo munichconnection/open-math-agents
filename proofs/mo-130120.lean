@@ -1,6 +1,5 @@
 import OMAStatements.S_mo_130120
 import Mathlib
-
 -- Problem: mo-130120, is there f(N) such that in every bipartite graph (V1, V2) in which each
 -- vertex of V1 has between 2 and N neighbours, V2 can be coloured with f(N) colours so that
 -- every vertex of V1 sees two colours?
@@ -30,10 +29,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_130120.main) := by
     (fun v w => w = v.1.1 ∨ w = v.1.2) h1 h2
   obtain ⟨a, b, hab, hcab⟩ := Fintype.exists_ne_map_eq_of_card_lt c (by simp)
   obtain ⟨w, w', hw, hw', hne⟩ := hc ⟨(a, b), hab⟩
-  have hw1 : w = a ∨ w = b := hw
-  have hw2 : w' = a ∨ w' = b := hw'
-  rcases hw1 with rfl | rfl <;> rcases hw2 with rfl | rfl
-  · exact hne rfl
-  · exact hne hcab
-  · exact hne hcab.symm
-  · exact hne rfl
+  grind

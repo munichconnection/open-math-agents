@@ -8,7 +8,7 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R4_H1_R7_H2_R1_H2
   have hlog1 : 1 < Real.log (p : ℝ) := (Real.lt_log_iff_exp_lt hp_pos).mpr hexp1
   have hx_le : x ≤ (p : ℝ) / Real.log (p : ℝ) ^ (3 : ℝ) := by
     have h1 := (div_le_iff₀ hp_pos).mp hx
-    linarith [show (1 / Real.log (p : ℝ) ^ (3 : ℝ)) * (p : ℝ) = (p : ℝ) / Real.log (p : ℝ) ^ (3 : ℝ) by ring]
+    grind
   have hpow : Real.log (p : ℝ) ^ (1 + (1 : ℝ)) ≤ Real.log (p : ℝ) ^ (3 : ℝ) :=
     Real.rpow_le_rpow_of_exponent_le hlog1.le (by norm_num)
   have hden_pos : 0 < Real.log (p : ℝ) ^ (1 + (1 : ℝ)) := Real.rpow_pos_of_pos (by linarith) _

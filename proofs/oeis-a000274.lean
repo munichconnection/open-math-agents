@@ -1,70 +1,58 @@
 import OMAStatements.S_oeis_a000274
-import Mathlib.Combinatorics.Derangements.Exponential
+import Mathlib.Analysis.Calculus.Taylor
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Tactic
 
-open Filter
-open scoped Topology
-
-private noncomputable def r (n : ℕ) : ℝ := (numDerangements n : ℝ) / n.factorial
-
-private lemma r_step (n : ℕ) : r (n + 1) = r n - (-1 : ℝ) ^ n / (n + 1).factorial := by
-  have hD : (numDerangements (n + 1) : ℝ) = ((n : ℝ) + 1) * numDerangements n - (-1 : ℝ) ^ n := by
-    exact_mod_cast numDerangements_succ n
-  have h1 : (n.factorial : ℝ) ≠ 0 := by positivity
-  have h2 : (n : ℝ) + 1 ≠ 0 := by positivity
-  dsimp [r]; rw [hD, sub_div, Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ]; congr 1; field_simp
-
-private lemma s_step (n : ℕ) : (-1 : ℝ) ^ n * r (n + 2) < (-1 : ℝ) ^ n * r n := by
-  have h2 : r (n + 2) = r n - (-1 : ℝ) ^ n * (1 / ((n + 1).factorial : ℝ) - 1 / ((n + 2).factorial : ℝ)) := by
-    rw [r_step (n + 1), r_step n, pow_succ]; ring
-  have hg : 0 < 1 / ((n + 1).factorial : ℝ) - 1 / ((n + 2).factorial : ℝ) :=
-    sub_pos.2 (one_div_lt_one_div_of_lt (by positivity) (by exact_mod_cast Nat.factorial_lt_of_lt (by omega) (by omega)))
-  have hs : ((-1 : ℝ) ^ n) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
-  rw [h2]; nlinarith [congrArg (· * (1 / ((n + 1).factorial : ℝ) - 1 / ((n + 2).factorial : ℝ))) hs]
-
-private lemma s_lt (n : ℕ) : (-1 : ℝ) ^ n * Real.exp (-1) < (-1 : ℝ) ^ n * r n := by
-  have hle (m : ℕ) : (-1 : ℝ) ^ m * Real.exp (-1) ≤ (-1 : ℝ) ^ m * r m := by
-    let f k := (-1 : ℝ) ^ m * r (m + 2 * k)
-    have hl : Tendsto f atTop (𝓝 ((-1 : ℝ) ^ m * Real.exp (-1))) :=
-      (numDerangements_tendsto_inv_e.comp (tendsto_atTop_atTop.2 fun a => ⟨a, by omega⟩)).const_mul _
-    have hf : Antitone f := antitone_nat_of_succ_le fun k => by
-      have h := (s_step (m + 2 * k)).le
-      have hp : (-1 : ℝ) ^ (m + 2 * k) = (-1 : ℝ) ^ m := by rw [pow_add, pow_mul]; norm_num
-      rw [hp] at h
-      simpa [f, show m + 2 * (k + 1) = m + 2 * k + 2 by omega] using h
-    simpa [f] using le_of_tendsto' hl fun k => hf (Nat.zero_le k)
-  have h := hle (n + 2)
-  have hp : (-1 : ℝ) ^ (n + 2) = (-1 : ℝ) ^ n := by rw [pow_add]; norm_num
-  rw [hp] at h
-  exact h.trans_lt (s_step n)
-
-private lemma fl (n : ℕ) : ⌊(n.factorial : ℝ) / Real.exp 1⌋ = (numDerangements n : ℤ) - if Even n then 1 else 0 := by
-  have hp : 0 < (n.factorial : ℝ) := by positivity
-  have hfac : (n.factorial : ℝ) / (n + 1).factorial ≤ 1 :=
-    (div_le_one (by positivity)).2 (by exact_mod_cast Nat.factorial_le (Nat.le_succ n))
-  have h1 := s_lt n; have h2 := s_lt (n + 1)
-  have hr : r n * n.factorial = numDerangements n := div_mul_cancel₀ _ hp.ne'
-  have hr' : r (n + 1) * n.factorial = numDerangements n - (-1 : ℝ) ^ n * ((n.factorial : ℝ) / (n + 1).factorial) := by
-    rw [r_step, sub_mul, hr]; ring
-  apply Int.floor_eq_iff.2
+/-! The normalized derangement number is the exponential Taylor polynomial at −1.
+The Lagrange remainder has alternating sign and magnitude less than one after scaling by n!. -/
+private lemma floor_derangements (n : ℕ) :
+    ⌊(n.factorial : ℝ) / Real.exp 1⌋ = (numDerangements n : ℤ) - if Even n then 1 else 0 := by
+  have hne : (0 : ℝ) ≠ -1 := by norm_num
+  obtain ⟨t, ht, remainder⟩ := taylor_mean_remainder_lagrange_iteratedDeriv
+    (n := n) hne Real.contDiff_exp.contDiffOn
+  rw [Set.uIoo_of_ge (by norm_num : (-1 : ℝ) ≤ 0)] at ht
+  have derivative (k : ℕ) : iteratedDerivWithin k Real.exp (Set.uIcc 0 (-1)) 0 = 1 := by
+    rw [iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_uIcc hne)
+      Real.contDiff_exp.contDiffAt Set.left_mem_uIcc, iteratedDeriv_eq_iterate,
+      Real.iter_deriv_exp, Real.exp_zero]
+  have polynomial : taylorWithinEval Real.exp n (Set.uIcc 0 (-1)) 0 (-1) =
+      (numDerangements n : ℝ) / n.factorial := by
+    rw [taylor_within_apply, ← Int.cast_natCast, numDerangements_sum]
+    push_cast
+    rw [Finset.sum_div]
+    refine Finset.sum_congr rfl fun k hk => ?_
+    have h := Finset.mem_range_succ_iff.mp hk
+    simp only [derivative, smul_eq_mul, mul_one, sub_zero]
+    rw [Nat.ascFactorial_eq_div, add_tsub_cancel_of_le h]
+    push_cast [Nat.factorial_dvd_factorial h]
+    field
+  rw [polynomial, iteratedDeriv_eq_iterate, Real.iter_deriv_exp, sub_zero] at remainder
+  have hp : (n.factorial : ℝ) ≠ 0 := by positivity
+  let error : ℝ := Real.exp t * ((n.factorial : ℝ) / (n+1).factorial)
+  have positive : 0 < error := by dsimp [error]; positivity
+  have small : error < 1 := by
+    have bound : (n.factorial : ℝ) / (n+1).factorial ≤ 1 := (div_le_one (by positivity)).2
+      (by exact_mod_cast Nat.factorial_le (Nat.le_succ n))
+    exact (mul_lt_mul_of_pos_right (Real.exp_lt_one_iff.2 ht.2) (by positivity)).trans_le
+      (by simpa using bound)
+  have scaled : Real.exp (-1) * n.factorial - numDerangements n = (-1 : ℝ) ^ (n+1) * error := by
+    rw [← div_mul_cancel₀ (numDerangements n : ℝ) hp, ← sub_mul, remainder]
+    dsimp [error]
+    ring
   rw [div_eq_mul_inv, ← Real.exp_neg]
+  apply Int.floor_eq_iff.2
   by_cases he : Even n
-  · rw [he.neg_one_pow, one_mul] at h1 hr'
-    rw [pow_succ, he.neg_one_pow] at h2
-    have ha := mul_lt_mul_of_pos_right h1 hp
-    have hb := mul_lt_mul_of_pos_right (show r (n + 1) < Real.exp (-1) by linarith) hp
-    rw [if_pos he]; push_cast; constructor <;> linarith
+  · simp [he, pow_succ, he.neg_one_pow] at scaled ⊢
+    constructor <;> linarith
   · have ho := Nat.not_even_iff_odd.1 he
-    rw [ho.neg_one_pow] at h1 hr'
-    rw [pow_succ, ho.neg_one_pow] at h2
-    have ha := mul_lt_mul_of_pos_right (show r n < Real.exp (-1) by linarith) hp
-    have hb := mul_lt_mul_of_pos_right (show Real.exp (-1) < r (n + 1) by linarith) hp
-    rw [if_neg he]; push_cast; constructor <;> linarith
+    simp [he, pow_succ, ho.neg_one_pow] at scaled ⊢
+    constructor <;> linarith
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a000274.main := by
   intro n hn
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
   unfold OMA.S_oeis_a000274.a
-  rw [Nat.add_sub_cancel, fl, fl, numDerangements_succ]
+  rw [Nat.add_sub_cancel, floor_derangements, floor_derangements, numDerangements_succ]
   by_cases he : Even k
   · rw [if_neg (by simpa [Nat.even_add_one] using he), if_pos he, he.neg_one_pow]; push_cast; ring
   · rw [if_pos (Nat.even_add_one.2 he), if_neg he, (Nat.not_even_iff_odd.1 he).neg_one_pow]; push_cast; ring

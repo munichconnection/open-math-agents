@@ -1,232 +1,137 @@
 import OMAStatements.S_oeis_a091351
 
-/-!
-Let u₀=X and uᵢ₊₁=uᵢ(1+uᵢ). A matrix entry at offset n in power p
-and column q-1 is the nth coefficient, in the basis defined below, of
-the product of (1+uᵢ₊ⱼ) over a p by q rectangle. Transposition preserves
-this product. The coefficient rule is derived directly from multiplication
-of the lower triangular matrices.
--/
+/-! With u₀=X, uᵢ₊₁=uᵢ(1+uᵢ), entries of powers of the triangle are coefficients (in a suitable basis) of the product of 1+uᵢ₊ⱼ over a p×q rectangle, which is invariant under transposition. -/
 
-namespace HannaRectangle
+open Polynomial OMA.S_oeis_a091351
+open Finset hiding prod_comp
 
-open Polynomial Finset OMA.S_oeis_a091351
+noncomputable section
 
-private noncomputable def u : ℕ → ℕ[X]
+variable (a b p q j c n d : ℕ) (P Q : ℕ[X])
+
+def u : ℕ → ℕ[X]
   | 0 => X
   | n+1 => u n * (1 + u n)
 
-private noncomputable def v (n : ℕ) : ℕ[X] := 1 + u n
-private noncomputable def strip (p j : ℕ) : ℕ[X] := ∏ i ∈ range p, v (j+i)
-private noncomputable def rect (p q : ℕ) : ℕ[X] := ∏ j ∈ range q, strip p j
+def s : ℕ[X] := ∏ i ∈ range p, (1 + u (j+i))
+def R : ℕ[X] := ∏ j ∈ range q, s p j
 
-private theorem u_comp (a b : ℕ) : (u a).comp (u b) = u (a+b) := by
-  induction a with
-  | zero => simp [u]
-  | succ a ih => simp only [u, mul_comp, add_comp, one_comp, ih, Nat.succ_add]
+@[simp] theorem uc : (u a).comp (u b) = u (a+b) := by
+  induction a <;> simp_all [u, add_right_comm]
 
-private theorem v_comp (a b : ℕ) : (v a).comp (u b) = v (a+b) := by
-  simp [v, add_comp, u_comp]
+theorem sc : (s p j).comp (u b) = s p (j+b) := by
+  simp [s, prod_comp, add_right_comm]
 
-private theorem strip_comp (p j b : ℕ) : (strip p j).comp (u b) = strip p (j+b) := by
-  simp only [strip, Polynomial.prod_comp, v_comp]
-  apply prod_congr rfl
-  intro i _
-  rw [show j+i+b=j+b+i by omega]
+theorem uf : u p = X * s p 0 := by
+  induction p <;> simp_all [u, s, prod_range_succ, mul_assoc]
 
-private theorem u_factor (p : ℕ) : u p = X * strip p 0 := by
-  induction p with
-  | zero => simp [u, strip]
-  | succ p ih =>
-    change u p * v p = _
-    rw [show strip (p+1) 0 = strip p 0 * v p by simp [strip, prod_range_succ]]
-    rw [← mul_assoc, ← ih]
-
-private theorem strip_shift (p : ℕ) :
-    (1+X) * (strip p 0).comp (u 1) = strip p 0 * v p := by
-  rw [strip_comp]
+theorem ss : (1+X) * (s p 0).comp (u 1) = s p 0 * (1 + u p) := by
+  rw [sc]
   calc
-    _ = strip (p+1) 0 := by
-      unfold strip
+    _ = s (p+1) 0 := by
+      unfold s
       rw [prod_range_succ']
-      simp [v, u, Nat.add_comm, mul_comm]
-    _ = strip p 0 * v p := by simp [strip, prod_range_succ]
+      simp [u, Nat.add_comm, mul_comm]
+    _ = _ := by simp [s, prod_range_succ]
 
-private theorem rect_symmetric (p q : ℕ) : rect p q = rect q p := by
-  unfold rect strip
+theorem rs : R p q = R q p := by
+  unfold R s
   rw [prod_comm]
   simp only [Nat.add_comm]
 
-private theorem rect_col (p q : ℕ) : rect p (q+1) = strip p 0 * (rect p q).comp (u 1) := by
-  unfold rect
-  rw [prod_range_succ']
-  simp only [Polynomial.prod_comp, strip_comp, mul_comm]
+theorem rc : R p (q+1) = s p 0 * (R p q).comp (u 1) := by
+  simp [R, prod_range_succ', prod_comp, sc, mul_comm]
 
-private theorem rect_row (p q : ℕ) :
-    rect (p+1) q = rect p q * (rect 1 q).comp (u p) := by
-  unfold rect strip
-  simp only [prod_range_succ, range_one, prod_singleton, Nat.add_zero, prod_mul_distrib,
-    Polynomial.prod_comp, v_comp]
+theorem rr : R (p+1) q = R p q * (R 1 q).comp (u p) := by
+  simp [R, s, prod_range_succ, prod_mul_distrib, prod_comp]
 
-private noncomputable def drop (P : ℕ[X]) : ℕ[X] := (1+X) * P.divX.comp (u 1)
+def D : ℕ[X] := (1+X) * P.divX.comp (u 1)
 
-private noncomputable def entry : ℕ → ℕ[X] → ℕ
+def E : ℕ → ℕ[X] → ℕ
   | 0, P => P.coeff 0
-  | n+1, P => entry n (drop P)
+  | n+1, P => E n (D P)
 
-private theorem entry_add (n : ℕ) (P Q : ℕ[X]) : entry n (P+Q) = entry n P + entry n Q := by
-  induction n generalizing P Q with
-  | zero => simp [entry]
-  | succ n ih => simp [entry, drop, divX_add, add_comp, mul_add, ih]
+theorem ea : E n (P+Q) = E n P + E n Q := by
+  induction n generalizing P Q <;> simp [E, D, divX_add, mul_add, *]
 
-private theorem entry_scale (n d : ℕ) (P : ℕ[X]) : entry n (C d * P) = d * entry n P := by
-  induction n generalizing P with
-  | zero => simp [entry]
-  | succ n ih =>
-    change entry n (drop (C d*P)) = _
-    rw [show drop (C d*P) = C d * drop P by simp only [drop, divX_C_mul, mul_comp, C_comp]; ring]
-    exact ih _
+theorem ez : E n 0 = 0 := by
+  induction n <;> simp_all [E, D]
 
-private theorem drop_X (P : ℕ[X]) : drop (X*P) = (1+X) * P.comp (u 1) := by
+theorem es : E n (C d * P) = d * E n P := by
+  induction d <;> simp_all [add_mul, ea, ez]
+
+theorem dX : D (X*P) = (1+X) * P.comp (u 1) := by
   have h : (X*P).divX = P := by ext k; simp [coeff_divX]
-  rw [drop, h]
+  rw [D, h]
 
-private theorem decompose (p q : ℕ) (Q : ℕ[X]) :
-    rect p q * Q.comp (u p) = C (Q.coeff 0) * rect p q +
-      X * (rect p q * strip p 0 * Q.divX.comp (u p)) := by
-  calc
-    _ = rect p q * ((X * Q.divX + C (Q.coeff 0)).comp (u p)) := by rw [X_mul_divX_add]
-    _ = _ := by
-      simp only [add_comp, mul_comp, X_comp, C_comp]
-      rw [u_factor p]
-      ring
+theorem dc : R p q * Q.comp (u p) = C (Q.coeff 0) * R p q +
+      X * (R p q * s p 0 * Q.divX.comp (u p)) := by
+  conv_lhs => rw [← X_mul_divX_add Q]
+  simp only [add_comp, mul_comp, X_comp, C_comp, uf p]
+  ring
 
-private theorem remainder (p q : ℕ) (Q : ℕ[X]) :
-    drop (X * (rect p q * strip p 0 * Q.divX.comp (u p))) = rect p (q+1) * (drop Q).comp (u p) := by
+theorem rm : D (X * (R p q * s p 0 * Q.divX.comp (u p))) = R p (q+1) * (D Q).comp (u p) := by
   calc
-    _ = ((1+X)*(strip p 0).comp (u 1)) * (rect p q).comp (u 1) *
+    _ = ((1+X)*(s p 0).comp (u 1)) * (R p q).comp (u 1) *
         Q.divX.comp (u (p+1)) := by
-      simp only [drop_X, mul_comp, comp_assoc, u_comp]
+      simp only [dX, mul_comp, comp_assoc, uc]
       ring
     _ = _ := by
-      rw [strip_shift, rect_col]
-      simp only [drop, mul_comp, add_comp, one_comp, X_comp, comp_assoc, u_comp, v,
+      rw [ss, rc]
+      simp only [D, mul_comp, add_comp, one_comp, X_comp, comp_assoc, uc,
         show 1+p=p+1 by omega]
       ring
 
-private theorem convolution (p q n : ℕ) (Q : ℕ[X]) :
-    entry n (rect p q * Q.comp (u p)) =
-      ∑ i ∈ range (n+1), entry i Q * entry (n-i) (rect p (q+i)) := by
+theorem cv : E n (R p q * Q.comp (u p)) =
+      ∑ i ∈ range (n+1), E i Q * E (n-i) (R p (q+i)) := by
   induction n generalizing q Q with
   | zero =>
-    rw [decompose]
-    simp [entry, mul_coeff_zero]
+    rw [dc]
+    simp [E]
   | succ n ih =>
-    rw [decompose, entry_add, entry_scale]
-    change Q.coeff 0 * entry (n+1) (rect p q) +
-      entry n (drop (X * (rect p q * strip p 0 * Q.divX.comp (u p)))) = _
-    rw [remainder, ih]
-    rw [sum_range_succ' (fun i => entry i Q * entry (n+1-i) (rect p (q+i))) (n+1)]
-    simp only [entry, Nat.add_zero, Nat.sub_zero, Nat.succ_sub_succ_eq_sub]
-    rw [add_comm]
-    congr 1
-    apply sum_congr rfl
-    intro i _
-    rw [show q+1+i=q+(i+1) by omega]
+    rw [dc, ea, es, sum_range_succ']
+    simp [E, rm, ih, add_comm, add_left_comm]
 
-private theorem entry_zero (n : ℕ) : entry n 0 = 0 := by
-  induction n with
-  | zero => simp [entry]
-  | succ n ih => simpa [entry, drop] using ih
+theorem eo : E n 1 = if n=0 then 1 else 0 := by
+  cases n <;> simp [E, D, ez]
 
-private theorem entry_one (n : ℕ) : entry n 1 = if n=0 then 1 else 0 := by
-  cases n <;> simp [entry, drop, entry_zero]
-
-private theorem first_column (n : ℕ) : entry n (rect 1 1) = 1 := by
-  have v₀ : rect 1 1 = 1+X := by simp [rect, strip, v, u]
+theorem fc : E n (R 1 1) = 1 := by
   have d : (1+X : ℕ[X]).divX = 1 := by
     ext k
     cases k <;> simp [coeff_divX, coeff_one, coeff_X]
-  rw [v₀]
-  induction n with
-  | zero => simp [entry]
-  | succ n ih => simpa [entry, drop, d] using ih
+  rw [show R 1 1 = 1+X by simp [R, s, u]]
+  induction n <;> simp_all [E, D]
 
-private noncomputable def triangle (r c : ℕ) : ℕ :=
-  if c ≤ r then entry (r-c) (rect 1 (c+1)) else 0
+def t (r c : ℕ) : ℕ :=
+  if c ≤ r then E (r-c) (R 1 (c+1)) else 0
 
-private theorem triangle_at (c n : ℕ) : triangle (c+n) c = entry n (rect 1 (c+1)) := by
-  simp [triangle]
-
-private theorem triangle_zero (j : ℕ) : triangle j 0 = 1 := by simp [triangle, first_column]
-
-private theorem power_entry (p c n : ℕ) :
-    matPow triangle p (c+n) c = entry n (rect p (c+1)) := by
+theorem pe : matPow t p (n+c) c = E n (R p (c+1)) := by
   induction p generalizing c n with
-  | zero =>
-    have e : rect 0 (c+1) = 1 := by simp [rect, strip]
-    rw [e, entry_one, matPow]
-    simp
+  | zero => simp [R, s, eo, matPow]
   | succ p ih =>
-    rw [matPow, show c+n+1 = c+(n+1) by omega, sum_range_add]
-    have zero : (∑ j ∈ range c, matPow triangle p (c+n) j * triangle j c) = 0 := by
-      apply sum_eq_zero
-      intro j hj
-      simp [triangle, Nat.not_le.mpr (mem_range.mp hj)]
-    rw [zero, zero_add, rect_row, convolution]
-    apply sum_congr rfl
-    intro i hi
-    have bound : i ≤ n := by simpa using mem_range.mp hi
-    have e : matPow triangle p (c+n) (c+i) = entry (n-i) (rect p ((c+i)+1)) := by
-      rw [show c+n = (c+i)+(n-i) by omega]
-      exact ih _ _
-    rw [e, triangle_at, show c+i+1=c+1+i by omega, Nat.mul_comm]
+    rw [matPow, show n+c+1 = c+(n+1) by omega, sum_range_add,
+      sum_eq_zero fun j hj => by simp [t, mem_range.1 hj], zero_add, rr, cv]
+    refine sum_congr rfl fun i hi => ?_
+    simp [← ih (c+i) (n-i), show n-i+(c+i) = n+c by grind, t, mul_comm, add_right_comm]
 
-private theorem triangle_rule : IsA091351 triangle := by
-  refine ⟨fun n k h => by simp [triangle, Nat.not_le.mpr h], ?_⟩
-  intro r c h
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le h
-  rw [triangle_at, rect_symmetric]
-  have v := power_entry (c+1) 0 n
-  simpa [matPow, triangle_zero] using v.symm
+theorem tr : IsA091351 t := by
+  refine ⟨fun _ _ h => if_neg h.not_ge, fun r c h => ?_⟩
+  obtain ⟨n, rfl⟩ := le_iff_exists_add.1 h
+  simpa [matPow, t, fc, rs] using (pe (c+1) 0 n).symm
 
-private theorem agree_power {T U : ℕ → ℕ → ℕ} (r : ℕ)
-    (h : ∀ i ≤ r, ∀ c, T i c = U i c) (p c : ℕ) :
+theorem ap {T U : ℕ → ℕ → ℕ} (p r c) (h : ∀ i < r + p, T i = U i) :
     matPow T p r c = matPow U p r c := by
   induction p generalizing c with
   | zero => rfl
   | succ p ih =>
-    simp only [matPow]
-    apply sum_congr rfl
-    intro j hj
-    rw [ih, h j (by simpa using mem_range.mp hj)]
+    exact sum_congr rfl fun j hj => by rw [ih _ fun i hi => h i (by omega), h j (by grind)]
 
-private theorem unique_triangle (T : ℕ → ℕ → ℕ) (hT : IsA091351 T) : T = triangle := by
-  funext r
-  induction r using Nat.strong_induction_on with
-  | h r ih =>
-    funext c
-    by_cases hc : c ≤ r
-    · rw [hT.2 r c hc, triangle_rule.2 r c hc]
-      cases c with
-      | zero => rfl
-      | succ c =>
-        apply sum_congr rfl
-        intro j _
-        apply agree_power
-        intro i hi k
-        exact congrFun (ih i (by omega)) k
-    · rw [hT.1 r c (by omega), triangle_rule.1 r c (by omega)]
-
-end HannaRectangle
-
-open HannaRectangle OMA.S_oeis_a091351
+theorem ut {T} (hT : IsA091351 T) : T = t := by
+  refine funext fun r => r.strong_induction_on fun r ih => funext fun c => ?_
+  by_cases hc : c ≤ r
+  · rw [hT.2 r c hc, tr.2 r c hc]
+    exact sum_congr rfl fun j _ => ap _ _ _ fun i hi => ih i (by omega)
+  · rw [hT.1 r c (by omega), tr.1 r c (by omega)]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a091351.main := by
-  intro T hT p q n hp hq
-  rw [unique_triangle T hT]
-  obtain ⟨p, rfl⟩ : ∃ d, p = d+1 := ⟨p-1, by omega⟩
-  obtain ⟨q, rfl⟩ : ∃ d, q = d+1 := ⟨q-1, by omega⟩
-  rw [show n+(q+1)-1=q+n by omega, show n+(p+1)-1=p+n by omega]
-  change matPow triangle (p+1) (q+n) q = matPow triangle (q+1) (p+n) p
-  rw [power_entry, power_entry, rect_symmetric]
+  rintro T hT (_|p) (_|q) n hp hq <;> simp_all [ut hT, pe, rs]

@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import fcntl
+from functools import lru_cache
 import json
 import os
 from pathlib import Path
@@ -56,6 +57,56 @@ def owner_commit(repo, previous):
                '-m', f'Merger writer {uuid.uuid4()}')
 
 
+def library_module(path):
+    # check.sh stages each flat filename under its library and replaces punctuation with underscores.
+    match = re.fullmatch(rb"(statements|reductions)/([A-Za-z0-9_'-][A-Za-z0-9_.'-]*)\.lean", path)
+    if match:
+        return match[1], re.sub(rb'[^A-Za-z0-9]', b'_', match[2])
+    return None
+
+
+def library_records(repo, *args):
+    raw = subprocess.check_output(['git', '-C', repo, *args, '--', 'statements', 'reductions'], timeout=25)
+    return raw.split(b'\0')[:-1]
+
+
+@lru_cache(maxsize=1)
+def unique_library_modules(repo, main):
+    seen, ambiguous = set(), set()
+    for entry in library_records(repo, 'ls-tree', '-rz', main):
+        meta, path = entry.split(b'\t', 1)
+        if meta.split()[0] not in (b'100644', b'100755'):
+            return set()  # A symlink could change meaning when its target appears.
+        if not path.endswith(b'.lean'):
+            continue
+        key = library_module(path)
+        if key is None:
+            return set()
+        if key in seen:
+            ambiguous.add(key)
+        seen.add(key)
+    return seen - ambiguous
+
+
+@lru_cache(maxsize=128)
+def independent_library_additions(repo, checked_base, main):
+    """New unambiguous source paths, or None when a checked import may have changed."""
+    if checked_base == main:
+        return frozenset()
+    changes = library_records(repo, 'diff', '--no-renames', '--name-status', '-z', checked_base, main)
+    if not changes:
+        return frozenset()
+    if any(status != b'A' for status in changes[::2]):
+        return None
+    # A previously compiled import closure cannot depend on a then-absent module.
+    # Require every added name to resolve to exactly one source on the new tip.
+    unique = unique_library_modules(repo, main)
+    additions = frozenset(changes[1::2])
+    if all(library_module(path) in unique for path in additions):
+        return additions
+    return None
+
+
 def inputs_match(repo, main, row):
     """Retain the same lint policy and recheck the exact file at current main."""
     if git(repo, 'rev-parse', f'{main}:tools') != row['policy_tree']:
@@ -93,10 +144,10 @@ def inputs_match(repo, main, row):
         if result.returncode or lint.get('ok') is not True or lint.get('file') != row['path']:
             return False
         prerequisite = lint.get('prerequisite')
-        if prerequisite and git(repo, 'diff', '--name-only', row['checked_base'], main, '--', 'statements', 'reductions'):
-            # Distinct paths can map to the same Lean module. Re-lint through
-            # the ordinary path when any statement or reduction has changed.
-            return False
+        if prerequisite:
+            additions = independent_library_additions(repo, row['checked_base'], main)
+            if additions is None or os.fsencode(prerequisite) in additions:
+                return False
         return True
     finally:
         if original is None:

@@ -1,29 +1,24 @@
 import OMAStatements.S_oeis_a065091
 
-open Finset OMA.S_oeis_a065091
+open Finset OMA.S_oeis_a065091 Fin.NatCast
 
 namespace OMA.A065091
 
 private lemma reducePower (p u t : ℕ) [Fact p.Prime] (ht : 0 < t)
     (x : ZMod p) : x ^ ((p - 1) * u + t) = x ^ t := by
   by_cases hx : x = 0
-  · rw [hx, zero_pow (by omega : (p - 1) * u + t ≠ 0), zero_pow ht.ne']
+  · simp [hx, ht.ne', show (p - 1) * u + t ≠ 0 by omega]
   · rw [pow_add, pow_mul, ZMod.pow_card_sub_one_eq_one hx, one_pow, one_mul]
 
 private lemma sumResidues (p t : ℕ) [Fact p.Prime] (ht : t < p - 1) :
     (∑ j ∈ range p, (j : ZMod p) ^ t) = 0 := by
-  let : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
-  calc
-    _ = ∑ x : ZMod p, x ^ t := by
-      refine sum_bij (fun j _ => (j : ZMod p)) (fun _ _ => mem_univ _) ?_ ?_ ?_
-      · intro i hi j hj h
-        simpa [ZMod.val_natCast_of_lt (mem_range.mp hi),
-          ZMod.val_natCast_of_lt (mem_range.mp hj)] using congrArg ZMod.val h
-      · intro x _
-        exact ⟨x.val, mem_range.mpr x.val_lt, ZMod.natCast_zmod_val x⟩
-      · intro j _
-        rfl
-    _ = 0 := FiniteField.sum_pow_lt_card_sub_one (ZMod p) t (by simpa using ht)
+  cases p with
+  | zero => exact absurd rfl (Fact.out : Nat.Prime 0).ne_zero
+  | succ p =>
+    have h := FiniteField.sum_pow_lt_card_sub_one (ZMod (p + 1)) t (by simpa using ht)
+    change (∑ x : Fin (p + 1), x ^ t) = 0 at h
+    change (∑ j ∈ range (p + 1), (j : Fin (p + 1)) ^ t) = 0
+    simpa only [← Fin.sum_univ_eq_sum_range, Fin.cast_val_eq_self] using h
 
 private lemma sumBlocks (p t : ℕ) [Fact p.Prime] (ht : t < p - 1) (b : ℕ) :
     (∑ j ∈ range (b * p), (j : ZMod p) ^ t) = 0 := by
@@ -52,10 +47,7 @@ private lemma shortSum (p b u t : ℕ) [Fact p.Prime]
   simp_rw [reducePower p u t ht]
   have hcut := sum_range_add_sum_Ico (fun j : ℕ => (j : ZMod p) ^ t)
     (show 1 ≤ 198139 by decide)
-  rw [show Ico 1 198139 = (Icc 1 198138 : Finset ℕ) by
-        ext j
-        simp only [mem_Ico, mem_Icc]
-        omega,
+  rw [show Ico 1 198139 = (Icc 1 198138 : Finset ℕ) from Ico_add_one_right_eq_Icc (1 : ℕ) 198138,
       sum_range_one, Nat.cast_zero, zero_pow ht.ne', zero_add] at hcut
   exact hcut.trans hprefix
 
@@ -90,7 +82,6 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a065091.main) := by
   have hp : Nat.Prime 198139 := by norm_num
   let i := Nat.count Nat.Prime 198139
   have hi : Nat.nth Nat.Prime i = 198139 := Nat.nth_count hp
-  have hprev : Nat.nth Nat.Prime (i + 1 - 1) = 198139 := by simpa using hi
   have hlarger : 198139 < Nat.nth Nat.Prime (i + 1) := by
     rw [← hi]
     exact Nat.nth_strictMono Nat.infinite_setOfPred_prime (Nat.lt_succ_self i)
@@ -100,6 +91,5 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a065091.main) := by
     generalize Nat.nth Nat.Prime (i + 1) = q at hle hlarger hprime
     interval_cases q <;> norm_num at hprime
   have hall := h (i + 1) (Nat.succ_pos i)
-  dsimp only at hall
-  rw [hprev] at hall
+  rw [Nat.add_sub_cancel, hi] at hall
   exact hall.2 198151 (by decide) (by decide) hnext OMA.A065091.witnessCongruence

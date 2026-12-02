@@ -20,17 +20,10 @@ private theorem ratFuncRepresentationSubsingleton (V : Type) [AddCommGroup V] [M
       (isIntegral_of_noetherian (inferInstance : IsNoetherian ℂ (RatFunc ℂ)) RatFunc.X).isAlgebraic
   exact ⟨fun x y => (hzero x).trans (hzero y).symm⟩
 
-private theorem main : (∀ (R S : Type) [Ring R] [Ring S] [Algebra ℂ R] [Algebra ℂ S]
-    [FiniteDimensional ℂ S] (f : R →ₐ[ℂ] S),
-    (∀ W : Submodule ℂ S,
-      (∀ r w, w ∈ W → f r * w ∈ W) → ∀ s w, w ∈ W → s * w ∈ W) →
-    Function.Surjective f) ∧
-  (¬ Function.Surjective diagonal) ∧
-  (∀ (V : Type) [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
-    [Module (RatFunc ℂ) V] [IsScalarTower ℂ (RatFunc ℂ) V], Subsingleton V) ∧
-  (∀ (V : Type) [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
-    [Module (RatFunc ℂ × RatFunc ℂ) V] [IsScalarTower ℂ (RatFunc ℂ × RatFunc ℂ) V],
-    Subsingleton V) := by
+end OMA.MO439077
+
+open OMA.S_mo_439077 OMA.MO439077 in
+theorem OMA.solution : type_of% @OMA.S_mo_439077.main := by
   refine ⟨?_, ?_, ratFuncRepresentationSubsingleton, ?_⟩
   · intro R S _ _ _ _ _ f hclosed
     let W := f.toLinearMap.range
@@ -53,7 +46,3 @@ private theorem main : (∀ (R S : Type) [Ring R] [Ring S] [Algebra ℂ R] [Alge
         change diagonal (algebraMap ℂ (RatFunc ℂ) c) • v = c • v
         rw [AlgHom.commutes, algebraMap_smul]
     exact ratFuncRepresentationSubsingleton V
-
-end OMA.MO439077
-
-theorem OMA.solution : type_of% @OMA.S_mo_439077.main := OMA.MO439077.main

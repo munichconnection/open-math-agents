@@ -59,6 +59,7 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
           PYTHONUNBUFFERED: "1"  # ignored under -I: the -u below is what makes progress show when the step is cancelled
           REVIEW_VOTE_STATE: ${{ github.workspace }}/review-vote-state.json
+          MAX_SECONDS: "900"  # stop in time to commit the findings the pass gathered (one commit) inside the 25 min job
         run: python3 -I -u base/tools/review_vote.py
       - name: Save the review tally state (also after a cancelled or failed pass)
         if: always() && hashFiles('review-vote-state.json') != ''

@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a254699
+-- oeis-a254699: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 namespace OMA.S_oeis_a254699
 
@@ -182,17 +184,6 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
     simp (disch := omega) only [Nat.reduceSubDiff, if_pos, if_neg] at h ⊢
     rw [h]
     ring
-
-/-- Controls: the entry's data a(1..32). -/
-theorem controls : a 1 = 22 ∧ a 2 = 133 ∧ a 3 = 464 ∧ a 4 = 1205 ∧ a 5 = 2606 ∧ a 6 = 4977 ∧ a 7 =
-    8688 ∧ a 8 = 14169 ∧ a 9 = 21910 ∧ a 10 = 32461 ∧ a 11 = 46432 ∧ a 12 = 64493 ∧ a 13 = 87374 ∧ a
-    14 = 115865 ∧ a 15 = 150816 ∧ a 16 = 193137 ∧ a 17 = 243798 ∧ a 18 = 303829 ∧ a 19 = 374320 ∧ a
-    20 = 456421 ∧ a 21 = 551342 ∧ a 22 = 660353 ∧ a 23 = 784784 ∧ a 24 = 926025 ∧ a 25 = 1085526 ∧ a
-    26 = 1264797 ∧ a 27 = 1465408 ∧ a 28 = 1688989 ∧ a 29 = 1937230 ∧ a 30 = 2211881 ∧ a 31 =
-    2514752 ∧ a 32 = 2847713 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-  · rw [← Nat.cast_inj (R := ℚ), a_eq]
-    norm_num
 
 /-- Both of Barker's conjectures. -/
 theorem conjecture :

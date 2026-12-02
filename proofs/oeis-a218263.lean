@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a218263
-
 lemma B (k : ℕ) :
     (k + 3) * (k + 2).choose ((k + 2) / 2) = 2 * (k + 1).choose ((k + 1) / 2) + 4 * (k + 1) * k.choose (k / 2) := by
   obtain ⟨t, rfl | rfl⟩ := Nat.even_or_odd' k <;>
@@ -19,6 +18,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a218263.main := by
   have b2 := B (m + 2)
   qify at b0 b1 b2
   push_cast [ha, add_assoc] at *
-  linear_combination (24 - 4 * m - 16 * m ^ 2 - 4 * m ^ 3) * i0 + (30 + 4 * m - 2 * m ^ 2) * i1 +
-    (-10 - 7 * m + 4 * m ^ 2 + m ^ 3) * i2 - (6 - m - 4 * m ^ 2 - m ^ 3) * b0 -
-    (9 - m ^ 2) * b1 - (-2 - m + m ^ 2) * b2
+  grind

@@ -5,12 +5,10 @@ open OMA.S_mo_334424
 
 namespace Proof_mo_334424
 
-theorem main : (∀ (d m X : ℕ) (Q R : Fin m → MvPolynomial (Fin d) ℤ),
-    (2*X+1)^d ≤ (hits (rationalValue Q R) X).card) ∧
-    ∀ d : ℕ, (∀ c : ℤ, exampleDen d ≠ MvPolynomial.C c) ∧
-      (∀ x : Fin (d+1) → ℝ, 0 < MvPolynomial.eval₂ (Int.castRingHom ℝ) x (exampleDen d)) ∧
-      ∀ X : ℕ, (hits (rationalValue (fun _ : Fin 1 => exampleDen d)
-        (fun _ : Fin 1 => exampleDen d)) X).card = (2*X+1)^(d+2) := by
+end Proof_mo_334424
+
+open Proof_mo_334424 in
+theorem OMA.solution : type_of% @OMA.S_mo_334424.main := by
   classical
   have ci (X : ℕ) : (interval X).card = 2*X+1 := by rw [interval,Int.card_Icc]; omega
   have cb (d X : ℕ) : (base d X).card = (2*X+1)^d := by
@@ -47,7 +45,3 @@ theorem main : (∀ (d m X : ℕ) (Q R : Fin m → MvPolynomial (Fin d) ℤ),
         simp [rationalValue,Fin.sum_univ_one,hn]
       rw [all,Finset.card_product,cb,ci]
       ring
-
-end Proof_mo_334424
-
-theorem OMA.solution : type_of% @OMA.S_mo_334424.main := Proof_mo_334424.main

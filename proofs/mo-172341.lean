@@ -1,178 +1,126 @@
 import OMAStatements.S_mo_172341
 
-namespace SeparatedExample
+namespace M172341
+open Ideal Submodule Nat
 
-def gen (q : Nat.Primes) : ℚ := 1 / (q.val : ℚ)
+lemma fac_dvd {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0) (h : a ∣ b) (p : ℕ) :
+    a.factorization p ≤ b.factorization p := (factorization_le_iff_dvd ha hb).mpr h p
 
-def group : Submodule ℤ ℚ := Submodule.span ℤ (Set.range gen)
+def sub (B : ℕ → ℕ) : Submodule ℤ ℚ where
+  carrier := {x | ∀ p, x.den.factorization p ≤ B p}
+  zero_mem' p := by simp
+  add_mem' {a b} ha hb p := by
+    have h := fac_dvd (a + b).den_nz (lcm_ne_zero a.den_nz b.den_nz) (Rat.add_den_dvd_lcm a b) p
+    rw [factorization_lcm a.den_nz b.den_nz, Finsupp.sup_apply] at h
+    exact h.trans (sup_le (ha p) (hb p))
+  smul_mem' z x hx p :=
+    (fac_dvd (z • x).den_nz x.den_nz (by simpa [zsmul_eq_mul] using Rat.mul_den_dvd (z : ℚ) x) p).trans (hx p)
 
-lemma gen_mem (q : Nat.Primes) : gen q ∈ group := Submodule.subset_span ⟨q, rfl⟩
+abbrev M : Submodule ℤ ℚ := sub (fun _ => 1)
 
-lemma int_jacobson : IsJacobsonRing ℤ := by
-  apply isJacobsonRing_iff_prime_eq.mpr
-  intro I hi
-  by_cases e : I = ⊥
-  · subst I
-    apply le_antisymm _ bot_le
-    intro x hx
-    have hu := Int.isUnit_iff.mp (Ideal.mem_jacobson_bot.mp hx (2*x))
-    change x = 0
-    rcases hu with h | h <;> nlinarith [sq_nonneg x]
-  · let := hi.isMaximal_of_ne_bot e
-    exact Ideal.jacobson_eq_self_of_isMaximal
+lemma inv_den {p : ℕ} (hp : p.Prime) : ((p : ℚ)⁻¹).den = p := by
+  simp [Rat.den_inv_of_ne_zero (cast_ne_zero.mpr hp.ne_zero)]
 
-lemma prime_presentation (I : Ideal ℤ) (h : I.IsMaximal) :
-    ∃ p : Nat.Primes, I = Ideal.span {(p.val : ℤ)} := by
-  let := h
-  refine ⟨⟨I.absNorm, (Int.prime_absNorm _).mpr ?_⟩, (Int.ideal_span_absNorm_eq_self _).symm⟩
-  exact (Ideal.prime_iff_isPrime (Ideal.IsMaximal.ne_bot_of_isIntegral_int I)).mpr h.isPrime
+lemma inv_mem {p : ℕ} (hp : p.Prime) : (p : ℚ)⁻¹ ∈ M := fun q => by
+  change ((p : ℚ)⁻¹).den.factorization q ≤ 1
+  rw [inv_den hp, hp.factorization, Finsupp.single_apply]; split_ifs <;> omega
 
-def ball (p : ℕ) [Fact p.Prime] (r : ℚ) (hr : 0 ≤ r) : Submodule ℤ ℚ where
-  carrier := {x | padicNorm p x ≤ r}
-  zero_mem' := by simpa only [Set.mem_ofPred_eq, padicNorm.zero] using hr
-  add_mem' ha hb := padicNorm.nonarchimedean.trans (max_le ha hb)
-  smul_mem' z x hx := by
-    change padicNorm p (z • x) ≤ r
-    rw [zsmul_eq_mul, padicNorm.mul]
-    exact (mul_le_of_le_one_left (padicNorm.nonneg _) (padicNorm.of_int z)).trans hx
-
-lemma norm_same (p : Nat.Primes) : padicNorm p.val (gen p) = p.val := by
-  let : Fact p.val.Prime := ⟨p.property⟩
-  simp only [gen, padicNorm.div, padicNorm.one, padicNorm.padicNorm_p_of_prime, div_inv_eq_mul,
-    one_mul]
-
-lemma norm_other {p q : Nat.Primes} (h : p ≠ q) : padicNorm p.val (gen q) = 1 := by
-  let : Fact p.val.Prime := ⟨p.property⟩
-  let : Fact q.val.Prime := ⟨q.property⟩
-  simp only [gen, padicNorm.div, padicNorm.one,
-    padicNorm.padicNorm_of_prime_of_ne (Subtype.coe_ne_coe.mpr h), div_one]
-
-lemma norm_bound (p : Nat.Primes) {x : ℚ} (hx : x ∈ group) : padicNorm p.val x ≤ p.val := by
-  let : Fact p.val.Prime := ⟨p.property⟩
-  apply (show group ≤ ball p.val p.val (by positivity) from ?_) hx
-  apply Submodule.span_le.mpr
-  rintro _ ⟨q, rfl⟩
-  change padicNorm p.val (gen q) ≤ p.val
-  rcases eq_or_ne p q with rfl | h
-  · exact (norm_same _).le
-  · rw [norm_other h]
-    exact_mod_cast p.property.one_le
-
-lemma nonfinite : ¬ Module.Finite ℤ group := by
-  classical
+lemma nonfinite : ¬ Module.Finite ℤ M := by
   intro hf
-  obtain ⟨s, hs, he⟩ := (Submodule.fg_span_iff_fg_span_finset_subset _).mp
-    (Module.Finite.iff_fg.mp hf)
-  have hinj : Function.Injective gen := by
-    intro a b hab
-    apply Subtype.ext
-    have heq : (a.val : ℚ) = b.val := by simpa [gen, one_div] using hab
-    exact_mod_cast heq
-  have hfin := s.finite_toSet.preimage hinj.injOn
-  obtain ⟨p, hp⟩ := Infinite.exists_notMem_finset hfin.toFinset
-  have hps : gen p ∉ s := fun h => hp (hfin.mem_toFinset.mpr h)
-  let : Fact p.val.Prime := ⟨p.property⟩
-  have hle : Submodule.span ℤ (s : Set ℚ) ≤ ball p.val 1 (by norm_num) := by
-    apply Submodule.span_le.mpr
-    intro x hx
-    obtain ⟨q, rfl⟩ := hs hx
-    exact (norm_other (p := p) (q := q) (fun e => hps (e ▸ hx))).le
-  have hg : gen p ∈ Submodule.span ℤ (s : Set ℚ) := he ▸ gen_mem p
-  have hbad : padicNorm p.val (gen p) ≤ 1 := hle hg
-  rw [norm_same] at hbad
-  exact (not_le.mpr p.property.one_lt) (by exact_mod_cast hbad)
+  obtain ⟨s, hs⟩ := Module.finite_def.mp hf
+  obtain ⟨p, hgt, hp⟩ := exists_infinite_primes (s.sup (fun x => x.1.den) + 1)
+  have hle : Submodule.span ℤ (M.subtype '' (s : Set M)) ≤ sub (fun q => if q = p then 0 else 1) := by
+    rw [Submodule.span_le]; rintro _ ⟨x, hx, rfl⟩ q
+    change x.1.den.factorization q ≤ if q = p then 0 else 1; split_ifs with e
+    · subst e
+      exact (factorization_eq_zero_of_not_dvd (not_dvd_of_pos_of_lt x.1.den_pos
+        (lt_of_le_of_lt (Finset.le_sup (f := fun y : M => y.1.den) hx) hgt))).le
+    · exact x.2 q
+  have hmem : (p : ℚ)⁻¹ ∈ Submodule.span ℤ (M.subtype '' (s : Set M)) := by
+    rw [← Submodule.map_span, hs]; exact ⟨⟨(p : ℚ)⁻¹, inv_mem hp⟩, trivial, rfl⟩
+  have h0 := hle hmem p
+  simp [inv_den hp, hp.factorization_self] at h0
 
-lemma separated (p : Nat.Primes) : IsHausdorff (Ideal.span {(p.val : ℤ)}) group := by
-  let : Fact p.val.Prime := ⟨p.property⟩
-  constructor
-  intro x hx
-  apply Subtype.ext
-  change (x : ℚ) = 0
-  by_contra hn
-  have hnorm := lt_of_le_of_ne (padicNorm.nonneg (p := p.val) (x : ℚ))
-    (Ne.symm (padicNorm.nonzero hn))
-  have hpos : 0 < (p.val : ℚ) := by exact_mod_cast p.property.pos
-  obtain ⟨n, hlt⟩ := exists_pow_lt_of_lt_one (div_pos hnorm hpos)
-    (padicNorm.padicNorm_p_lt_one p.property.one_lt)
+lemma separated {p : ℕ} (hp : p.Prime) : IsHausdorff (Ideal.span {(p : ℤ)}) M := by
+  constructor; intro x hx; apply Subtype.ext; change x.1 = 0; by_contra hn
+  set n := x.1.num.natAbs.factorization p + 2
   have hmem := SModEq.zero.mp (hx n)
-  rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul,
-    Submodule.mem_smul_pointwise_iff_exists] at hmem
+  rw [span_singleton_pow, ideal_span_singleton_smul, mem_smul_pointwise_iff_exists] at hmem
   obtain ⟨y, _, hy⟩ := hmem
-  have hev := congrArg (fun a : group => (a : ℚ)) hy
-  change (((p.val : ℤ) ^ n) • (y : ℚ)) = (x : ℚ) at hev
-  rw [zsmul_eq_mul, Int.cast_pow, Int.cast_natCast] at hev
-  have hpow (k : ℕ) : padicNorm p.val ((p.val : ℚ)^k) = (padicNorm p.val p.val)^k := by
-    induction k with
-    | zero => simp only [pow_zero, padicNorm.one]
-    | succ k ih => rw [pow_succ, padicNorm.mul, ih, pow_succ]
-  have hb : padicNorm p.val (x : ℚ) ≤ (padicNorm p.val p.val)^n * (p.val : ℚ) := by
-    rw [← hev, padicNorm.mul, hpow]
-    exact mul_le_mul_of_nonneg_left (norm_bound p y.property)
-      (pow_nonneg (padicNorm.nonneg _) n)
-  exact (not_lt.mpr hb) ((lt_div_iff₀ hpos).mp hlt)
+  have heq : (p : ℚ) ^ n * y.1 = x.1 := by simpa [zsmul_eq_mul] using congrArg Subtype.val hy
+  have hint : x.1.num * y.1.den = (p : ℤ) ^ n * y.1.num * x.1.den := by
+    exact_mod_cast (show (x.1.num : ℚ) * y.1.den = (p : ℚ) ^ n * y.1.num * x.1.den by
+      linear_combination -y.1.den * x.1.mul_den_eq_num +
+        (p : ℚ) ^ n * x.1.den * y.1.mul_den_eq_num - y.1.den * x.1.den * heq)
+  have hdvd : p ^ n ∣ x.1.num.natAbs * y.1.den := ⟨y.1.num.natAbs * x.1.den, by
+    have h := congrArg Int.natAbs hint
+    simp only [Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_natCast] at h; linarith⟩
+  have hnum : x.1.num.natAbs ≠ 0 := Int.natAbs_ne_zero.mpr (Rat.num_ne_zero.mpr hn)
+  have hle := fac_dvd (pow_ne_zero n hp.ne_zero) (mul_ne_zero hnum y.1.den_nz) hdvd p
+  rw [factorization_pow_self hp, Nat.factorization_mul hnum y.1.den_nz, Finsupp.add_apply] at hle
+  have : y.1.den.factorization p ≤ 1 := y.2 p; omega
 
-lemma residue_rep (p : Nat.Primes) {x : ℚ} (hx : x ∈ group) :
-    ∃ k : ℤ, ∃ y ∈ group, x = k • gen p + (p.val : ℤ) • y := by
-  induction hx using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨q, rfl⟩ := hx
-    rcases eq_or_ne p q with rfl | h
-    · exact ⟨1, 0, group.zero_mem, by simp⟩
-    · have hc : IsCoprime (p.val : ℤ) (q.val : ℤ) :=
-        Int.isCoprime_iff_nat_coprime.mpr ((Nat.coprime_primes p.property q.property).mpr
-          (Subtype.coe_ne_coe.mpr h))
-      obtain ⟨a,b,hab⟩ := hc
-      refine ⟨0, a • gen q + b • gen p, group.add_mem (group.smul_mem _ (gen_mem q))
-        (group.smul_mem _ (gen_mem p)), ?_⟩
-      have hq : (q.val : ℚ) ≠ 0 := by exact_mod_cast q.property.ne_zero
-      have hp : (p.val : ℚ) ≠ 0 := by exact_mod_cast p.property.ne_zero
-      have eqr : (a : ℚ) * p.val + b * q.val = 1 := by exact_mod_cast hab
-      simp only [zero_smul, zero_add, zsmul_eq_mul, Int.cast_natCast, gen]
-      field_simp
-      linear_combination -eqr
-  | zero => exact ⟨0, 0, group.zero_mem, by simp⟩
-  | add a b ha hb ia ib =>
-    obtain ⟨k,y,hy,ey⟩ := ia
-    obtain ⟨l,z,hz,ez⟩ := ib
-    exact ⟨k+l,y+z,group.add_mem hy hz, by rw [ey, ez, add_smul, smul_add]; abel⟩
-  | smul z x hx ih =>
-    obtain ⟨k,y,hy,ey⟩ := ih
-    exact ⟨z*k,z • y,group.smul_mem _ hy, by rw [ey,smul_add, mul_smul, smul_comm z (p.val : ℤ)]⟩
-
-lemma finite_residue (p : Nat.Primes) :
-    Module.Finite (ℤ ⧸ Ideal.span {(p.val : ℤ)})
-      (group ⧸ Ideal.span {(p.val : ℤ)} • (⊤ : Submodule ℤ group)) := by
+lemma finite_residue {p : ℕ} (hp : p.Prime) :
+    Module.Finite (ℤ ⧸ Ideal.span {(p : ℤ)}) (M ⧸ Ideal.span {(p : ℤ)} • (⊤ : Submodule ℤ M)) := by
   classical
-  let N := Ideal.span {(p.val : ℤ)} • (⊤ : Submodule ℤ group)
-  let g : group := ⟨gen p, gen_mem p⟩
-  have : Module.Finite ℤ (group ⧸ N) := by
-    apply Module.finite_def.mpr
-    refine ⟨{N.mkQ g}, ?_⟩
-    rw [Finset.coe_singleton, Submodule.eq_top_iff']
-    intro t
-    obtain ⟨x,rfl⟩ := N.mkQ_surjective t
-    obtain ⟨k,y,hy,e⟩ := residue_rep p x.property
-    let z : group := ⟨y,hy⟩
-    have ex : x = k • g + (p.val : ℤ) • z := Subtype.ext e
-    have hn : (p.val : ℤ) • z ∈ N := by
-      dsimp [N]
-      rw [Submodule.ideal_span_singleton_smul]
-      exact Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top
-    have hz : N.mkQ ((p.val : ℤ) • z) = 0 := (Submodule.Quotient.mk_eq_zero _).mpr hn
-    apply Submodule.mem_span_singleton.mpr
-    exact ⟨k, by rw [ex, map_add, hz, add_zero, map_smul]⟩
+  let N := Ideal.span {(p : ℤ)} • (⊤ : Submodule ℤ M)
+  let g : M := ⟨(p : ℚ)⁻¹, inv_mem hp⟩
+  have : Module.Finite ℤ (M ⧸ N) := by
+    refine Module.finite_def.mpr ⟨{N.mkQ g}, ?_⟩
+    rw [Finset.coe_singleton, eq_top_iff']; intro t
+    obtain ⟨x, rfl⟩ := N.mkQ_surjective t
+    suffices ∃ k : ℤ, ∃ y : M, x = k • g + (p : ℤ) • y by
+      obtain ⟨k, y, ex⟩ := this
+      have hn : (p : ℤ) • y ∈ N := by
+        rw [show N = Ideal.span {(p : ℤ)} • ⊤ from rfl, ideal_span_singleton_smul]
+        exact smul_mem_pointwise_smul _ _ _ mem_top
+      have hz : N.mkQ ((p : ℤ) • y) = 0 := (Quotient.mk_eq_zero N).mpr hn
+      exact mem_span_singleton.mpr ⟨k, by rw [ex, map_add, hz, add_zero, map_smul]⟩
+    have hpq : (p : ℚ) ≠ 0 := cast_ne_zero.mpr hp.ne_zero
+    by_cases hd : p ∣ x.1.den
+    · obtain ⟨d, hden⟩ := hd
+      have hnd : ¬ p ∣ d := by
+        rintro ⟨c, rfl⟩
+        have hf := fac_dvd (pow_ne_zero 2 hp.ne_zero) x.1.den_nz ⟨c, by rw [hden]; ring⟩ p
+        rw [factorization_pow_self hp] at hf; have : x.1.den.factorization p ≤ 1 := x.2 p; omega
+      obtain ⟨a, b, hab⟩ := (Int.isCoprime_iff_nat_coprime (a := (p : ℤ)) (b := (d : ℤ))).mpr
+        (by simpa using hp.coprime_iff_not_dvd.mpr hnd)
+      refine ⟨x.1.num * b, a • x, Subtype.ext ?_⟩
+      change x.1 = (x.1.num * b : ℤ) • (p : ℚ)⁻¹ + (p : ℤ) • ((a : ℤ) • x.1)
+      have hdenq : (x.1.den : ℚ) = p * d := by exact_mod_cast hden
+      have habq : (a : ℚ) * p + b * d = 1 := by exact_mod_cast hab
+      have hmul : x.1 * (p * d) = x.1.num := by rw [← hdenq]; exact x.1.mul_den_eq_num
+      simp only [zsmul_eq_mul, Int.cast_mul, Int.cast_natCast]; field_simp
+      linear_combination -x.1 * p * habq + b * hmul
+    · have hy : x.1 * (p : ℚ)⁻¹ ∈ M := fun q => by
+        change (x.1 * (p : ℚ)⁻¹).den.factorization q ≤ 1
+        have h2 := fac_dvd (x.1 * (p : ℚ)⁻¹).den_nz (mul_ne_zero x.1.den_nz hp.ne_zero)
+          (by simpa [inv_den hp] using Rat.mul_den_dvd x.1 (p : ℚ)⁻¹) q
+        rw [Nat.factorization_mul x.1.den_nz hp.ne_zero, Finsupp.add_apply,
+          hp.factorization, Finsupp.single_apply] at h2
+        split_ifs at h2 with e
+        · subst e; rw [factorization_eq_zero_of_not_dvd hd] at h2; omega
+        · have : x.1.den.factorization q ≤ 1 := x.2 q; omega
+      refine ⟨0, ⟨x.1 * (p : ℚ)⁻¹, hy⟩, Subtype.ext ?_⟩
+      change x.1 = (0 : ℤ) • (p : ℚ)⁻¹ + (p : ℤ) • (x.1 * (p : ℚ)⁻¹)
+      simp only [zero_smul, zero_add, zsmul_eq_mul, Int.cast_natCast]; field_simp
   exact Module.Finite.of_restrictScalars_finite ℤ _ _
 
-end SeparatedExample
+end M172341
 
 theorem OMA.solution : type_of% @OMA.S_mo_172341.main := by
   intro H
-  let : IsJacobsonRing ℤ := SeparatedExample.int_jacobson
-  apply SeparatedExample.nonfinite
-  apply H ℤ SeparatedExample.group
-  · intro m hm
-    obtain ⟨p,rfl⟩ := SeparatedExample.prime_presentation m hm
-    exact SeparatedExample.separated p
-  · intro m hm
-    obtain ⟨p,rfl⟩ := SeparatedExample.prime_presentation m hm
-    exact SeparatedExample.finite_residue p
+  let : IsJacobsonRing ℤ := isJacobsonRing_iff_prime_eq.mpr fun I hi => by
+    by_cases e : I = ⊥
+    · subst e; refine le_antisymm (fun x hx => ?_) bot_le
+      have hu := Int.isUnit_iff.mp (Ideal.mem_jacobson_bot.mp hx (2 * x))
+      change x = 0; rcases hu with h | h <;> nlinarith [sq_nonneg x]
+    · have := hi.isMaximal_of_ne_bot e; exact Ideal.jacobson_eq_self_of_isMaximal
+  have prime_id : ∀ m : Ideal ℤ, m.IsMaximal → ∃ p : ℕ, p.Prime ∧ m = Ideal.span {(p : ℤ)} := by
+    intro I h; have := h
+    exact ⟨I.absNorm, (Int.prime_absNorm _).mpr
+      ((Ideal.prime_iff_isPrime (Ideal.IsMaximal.ne_bot_of_isIntegral_int I)).mpr h.isPrime),
+      (Int.ideal_span_absNorm_eq_self _).symm⟩
+  refine M172341.nonfinite (H ℤ M172341.M ?_ ?_)
+  · intro m hm; obtain ⟨p, hp, rfl⟩ := prime_id m hm; exact M172341.separated hp
+  · intro m hm; obtain ⟨p, hp, rfl⟩ := prime_id m hm; exact M172341.finite_residue hp

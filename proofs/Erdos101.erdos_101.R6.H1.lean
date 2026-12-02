@@ -30,36 +30,26 @@ private theorem pair_bound (B U : Finset ℝ²)
     (rich : ∀ q ∈ U, (B.filter (fun a => onLine a q)).card = 4) :
     U.card ≤ B.card * B.card := by
   classical
-  have hex (q : ℝ²) (hq : q ∈ U) : ∃ w ∈ B ×ˢ B, w.1 ≠ w.2 ∧ onLine w.1 q ∧ onLine w.2 q := by
-    have htwo : 1 < (B.filter (fun a => onLine a q)).card := by rw [rich q hq]; decide
-    obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.mp htwo
+  have witnesses (q : U) : ∃ w : ↥(B ×ˢ B),
+      w.val.1 ≠ w.val.2 ∧ onLine w.val.1 q ∧ onLine w.val.2 q := by
+    have two : 1 < (B.filter (fun a => onLine a q)).card := by rw [rich q q.property]; decide
+    obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.mp two
     obtain ⟨haB, haq⟩ := Finset.mem_filter.mp ha
     obtain ⟨hbB, hbq⟩ := Finset.mem_filter.mp hb
-    exact ⟨(a,b), Finset.mem_product.mpr ⟨haB,hbB⟩, hab, haq, hbq⟩
-  choose f hf hne h1 h2 using hex
+    exact ⟨⟨(a,b), Finset.mem_product.mpr ⟨haB,hbB⟩⟩, hab, haq, hbq⟩
+  choose pair spec using witnesses
   rw [← Finset.card_product]
-  apply Finset.card_le_card_of_injOn (fun q => if h : q ∈ U then f q h else (0,0))
-  · intro q hq
-    change q ∈ U at hq
-    change (if h : q ∈ U then f q h else (0,0)) ∈ B ×ˢ B
-    simpa only [dif_pos hq] using hf q hq
-  · intro q hq r hr he
-    change q ∈ U at hq
-    change r ∈ U at hr
-    simp only [dif_pos hq, dif_pos hr] at he
-    have e1 := h1 r hr
-    have e2 := h2 r hr
-    rw [← he] at e1 e2
-    exact unique_crossing (hne q hq) (h1 q hq) (h2 q hq) e1 e2
+  apply Finset.card_le_card_of_injective (f := pair)
+  intro q r he
+  have hr := spec r
+  rw [← he] at hr
+  exact Subtype.ext (unique_crossing (spec q).1 (spec q).2.1 (spec q).2.2 hr.2.1 hr.2.2)
 
-private theorem extract (δ : ℝ) (hd : 0 < δ) (A Q : Finset ℝ²) (hne : 0 < A.card)
-    (four : ∀ q ∈ Q, (A.filter (fun a => onLine a q)).card = 4)
-    (dense : δ * (A.card : ℝ)^2 ≤ Q.card) :
-    ∃ B U : Finset ℝ², B ⊆ A ∧ U ⊆ Q ∧ (δ/2) * (A.card : ℝ) ≤ B.card ∧
-      (δ/2) * (B.card : ℝ)^2 ≤ U.card ∧
-      (∀ q ∈ U, (B.filter (fun a => onLine a q)).card = 4) ∧
-      ∀ a ∈ B, (δ/2) * (B.card : ℝ) ≤ (U.filter (fun q => onLine a q)).card := by
+theorem extraction : OMA.R_Erdos101_erdos_101_R6.H1 := by
   classical
+  intro δ hd
+  refine ⟨δ/2, by positivity, 1, ?_⟩
+  intro A Q hne _ four dense
   let keep (B : Finset ℝ²) := Q.filter (fun q => ∀ a ∈ A, onLine a q → a ∈ B)
   let t : ℝ := δ/2 * A.card
   let score (B : Finset ℝ²) : ℝ := (keep B).card - t * B.card
@@ -108,13 +98,6 @@ private theorem extract (δ : ℝ) (hd : 0 < δ) (A Q : Finset ℝ²) (hne : 0 <
     dsimp only [score] at hopt
     have ht' : t ≤ (((keep B).filter (fun q => onLine a q)).card : ℝ) := by nlinarith [congrArg (fun x : ℝ => t*x) hcard]
     exact (mul_le_mul_of_nonneg_left hba (by positivity : 0 ≤ δ/2)).trans ht'
-
-theorem extraction : OMA.R_Erdos101_erdos_101_R6.H1 := by
-  classical
-  intro δ hd
-  refine ⟨δ/2, by positivity, 1, ?_⟩
-  intro A Q hA _ four dense
-  exact extract δ hd A Q hA four dense
 
 end OMA.DualCore
 

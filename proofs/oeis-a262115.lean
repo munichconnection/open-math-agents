@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a262115
+-- Credit: @LordMike. Shortened from the proof by @MasonEAX1337.
 import Mathlib
 
 /-!
@@ -38,37 +39,6 @@ private theorem digit_affine (K d : ℕ) (hb : 0 < 7 * K + d) (k : ℕ) :
     show (d ^ k % 7) * (7 * K + d) = (d ^ k % 7) * d + ((d ^ k % 7) * K) * 7 by ring,
     Nat.add_mul_div_right _ _ (by decide), Nat.add_comm]
 
-theorem ord2 : orderOf (2 : ZMod 7) = 3 := by
-  rw [orderOf_eq_iff (by norm_num)]
-  refine ⟨by decide, fun m hm h0 => ?_⟩
-  interval_cases m
-  all_goals decide
-
-theorem ord3 : orderOf (3 : ZMod 7) = 6 := by
-  rw [orderOf_eq_iff (by norm_num)]
-  refine ⟨by decide, fun m hm h0 => ?_⟩
-  interval_cases m
-  all_goals decide
-
-theorem ord4 : orderOf (4 : ZMod 7) = 3 := by
-  rw [orderOf_eq_iff (by norm_num)]
-  refine ⟨by decide, fun m hm h0 => ?_⟩
-  interval_cases m
-  all_goals decide
-
-theorem ord5 : orderOf (5 : ZMod 7) = 6 := by
-  rw [orderOf_eq_iff (by norm_num)]
-  refine ⟨by decide, fun m hm h0 => ?_⟩
-  interval_cases m
-  all_goals decide
-
-theorem ord6 : orderOf (6 : ZMod 7) = 2 := by
-  rw [orderOf_eq_iff (by norm_num)]
-  refine ⟨by decide, fun m hm h0 => ?_⟩
-  interval_cases m
-  all_goals decide
-
-
 theorem len0 (b : ℕ) (h : b % 7 = 0) : len b = 1 := by
   unfold len; rw [if_pos h]
 
@@ -76,31 +46,21 @@ theorem len1 (b : ℕ) (h : b % 7 = 1) : len b = 1 := by
   unfold len
   rw [if_neg (by omega), ← ZMod.natCast_mod, h, Nat.cast_one, orderOf_one]
 
-theorem len2 (b : ℕ) (h : b % 7 = 2) : len b = 3 := by
+theorem lenk (b d c : ℕ) (hb : b % 7 = d) (hd : d ≠ 0) (hc : 0 < c) (h1 : (d : ZMod 7) ^ c = 1)
+    (h2 : ∀ m < c, 0 < m → (d : ZMod 7) ^ m ≠ 1) : len b = c := by
   unfold len
-  rw [if_neg (by omega), ← ZMod.natCast_mod, h]
-  exact ord2
+  rw [if_neg (by omega), ← ZMod.natCast_mod, hb, orderOf_eq_iff hc]
+  exact ⟨h1, h2⟩
 
-theorem len3 (b : ℕ) (h : b % 7 = 3) : len b = 6 := by
-  unfold len
-  rw [if_neg (by omega), ← ZMod.natCast_mod, h]
-  exact ord3
+theorem len2 (b : ℕ) (h : b % 7 = 2) : len b = 3 := lenk b 2 3 h (by norm_num) (by norm_num) (by decide) (by decide)
 
-theorem len4 (b : ℕ) (h : b % 7 = 4) : len b = 3 := by
-  unfold len
-  rw [if_neg (by omega), ← ZMod.natCast_mod, h]
-  exact ord4
+theorem len3 (b : ℕ) (h : b % 7 = 3) : len b = 6 := lenk b 3 6 h (by norm_num) (by norm_num) (by decide) (by decide)
 
-theorem len5 (b : ℕ) (h : b % 7 = 5) : len b = 6 := by
-  unfold len
-  rw [if_neg (by omega), ← ZMod.natCast_mod, h]
-  exact ord5
+theorem len4 (b : ℕ) (h : b % 7 = 4) : len b = 3 := lenk b 4 3 h (by norm_num) (by norm_num) (by decide) (by decide)
 
-theorem len6 (b : ℕ) (h : b % 7 = 6) : len b = 2 := by
-  unfold len
-  rw [if_neg (by omega), ← ZMod.natCast_mod, h]
-  exact ord6
+theorem len5 (b : ℕ) (h : b % 7 = 5) : len b = 6 := lenk b 5 6 h (by norm_num) (by norm_num) (by decide) (by decide)
 
+theorem len6 (b : ℕ) (h : b % 7 = 6) : len b = 2 := lenk b 6 2 h (by norm_num) (by norm_num) (by decide) (by decide)
 
 theorem row_2 (Q : ℕ) : row (7 * Q + 2) = [1 * Q + 0, 2 * Q + 0, 4 * Q + 1] := by
   unfold row

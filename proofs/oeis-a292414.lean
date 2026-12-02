@@ -1,18 +1,4 @@
 import OMAStatements.S_oeis_a292414
-import Mathlib.RingTheory.PowerSeries.Basic
-import Mathlib.Data.Finset.Max
-import Mathlib.Data.Nat.Sqrt
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
-import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Positivity
-import Mathlib.RingTheory.PowerSeries.PiTopology
-import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 
 /-! # Weighted distinct-part partitions in OEIS A292414 -/
 

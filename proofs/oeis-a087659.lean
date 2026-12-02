@@ -200,22 +200,19 @@ private lemma prove_main :
   have h1 : n - i + i = n := by omega
   have h2 : n - i + 3 * i + 3 = n + 2 * i + 3 := by omega
   rw [h1, h2] at haux
-  have hch : Nat.choose n i * (i.factorial * (n - i).factorial) = n.factorial := by
-    have := Nat.choose_mul_factorial_mul_factorial hin
-    linarith
-  have hmul_dvd :
-      ((n - i).factorial * i.factorial) * ((i + 1).factorial * (i + 2).factorial * (n + 3).factorial) ∣
-        ((n - i).factorial * i.factorial) * (2 * Nat.choose n i * (n + 2 * i + 3).factorial) := by
-    have hL : ((n - i).factorial * i.factorial) * ((i + 1).factorial * (i + 2).factorial * (n + 3).factorial) =
-        (n - i).factorial * i.factorial * (i + 1).factorial * (i + 2).factorial * (n + 3).factorial := by ring
-    have hR : ((n - i).factorial * i.factorial) * (2 * Nat.choose n i * (n + 2 * i + 3).factorial) =
-        2 * n.factorial * (n + 2 * i + 3).factorial := by
-      calc ((n - i).factorial * i.factorial) * (2 * Nat.choose n i * (n + 2 * i + 3).factorial)
-          = 2 * (Nat.choose n i * (i.factorial * (n - i).factorial)) * (n + 2 * i + 3).factorial := by ring
-        _ = 2 * n.factorial * (n + 2 * i + 3).factorial := by rw [hch]
-    rw [hL, hR]
-    exact haux
-  exact (mul_dvd_mul_iff_left (by positivity : (n - i).factorial * i.factorial ≠ 0)).mp hmul_dvd
+  apply (mul_dvd_mul_iff_left
+    (by positivity : i.factorial * (n - i).factorial ≠ 0)).mp
+  have hR : (i.factorial * (n - i).factorial) *
+      (2 * n.choose i * (n + 2 * i + 3).factorial) =
+      2 * n.factorial * (n + 2 * i + 3).factorial := by
+    calc
+      (i.factorial * (n - i).factorial) *
+          (2 * n.choose i * (n + 2 * i + 3).factorial) =
+        2 * (n.choose i * i.factorial * (n - i).factorial) *
+          (n + 2 * i + 3).factorial := by ring
+      _ = _ := by rw [Nat.choose_mul_factorial_mul_factorial hin]
+  rw [hR]
+  simpa only [mul_assoc, mul_left_comm, mul_comm] using haux
 
 end OMA.P_oeis_a087659
 

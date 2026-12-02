@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a352117
+-- oeis-a352117: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 /-!
 OEIS A352117: Expansion of e.g.f. 1/sqrt(2 - exp(2*x)).
@@ -286,61 +288,6 @@ lemma a_eq_R (n : ℕ) : a n = R n := by
         rw [ih (i + 1) (by omega)]
       · refine sum_congr rfl (fun i hi => ?_)
         rw [ih (n - i) (by omega)]
-
-/-- Controls: the entry's listed terms, a(0) to a(18), from the recurrence. -/
-theorem controls :
-    a 0 = 1 ∧ a 1 = 1 ∧ a 2 = 5 ∧ a 3 = 37 ∧ a 4 = 377 ∧ a 5 = 4921 ∧ a 6 = 78365 ∧
-    a 7 = 1473277 ∧ a 8 = 31938737 ∧ a 9 = 784384561 ∧ a 10 = 21523937525 ∧
-    a 11 = 652667322517 ∧ a 12 = 21672312694697 ∧ a 13 = 782133969325801 ∧
-    a 14 = 30481907097849485 ∧ a 15 = 1275870745561131757 ∧ a 16 = 57083444567425884257 ∧
-    a 17 = 2718602143583362124641 ∧ a 18 = 137315150097164841942245 := by
-  have v0 := a_zero
-  have v1 : a 1 = 1 := by rw [rec_a 0]; norm_num [v0]
-  have v2 : a 2 = 5 := by rw [rec_a 1]; norm_num [sum_range_succ, Nat.choose, v0, v1]
-  have v3 : a 3 = 37 := by rw [rec_a 2]; norm_num [sum_range_succ, Nat.choose, v0, v1, v2]
-  have v4 : a 4 = 377 := by rw [rec_a 3]; norm_num [sum_range_succ, Nat.choose, v0, v1, v2, v3]
-  have v5 : a 5 = 4921 := by
-    rw [rec_a 4]; norm_num [sum_range_succ, Nat.choose, v0, v1, v2, v3, v4]
-  have v6 : a 6 = 78365 := by
-    rw [rec_a 5]; norm_num [sum_range_succ, Nat.choose, v0, v1, v2, v3, v4, v5]
-  have v7 : a 7 = 1473277 := by
-    rw [rec_a 6]; norm_num [sum_range_succ, Nat.choose, v0, v1, v2, v3, v4, v5, v6]
-  have v8 : a 8 = 31938737 := by
-    rw [rec_a 7]; norm_num [sum_range_succ, Nat.choose, v0, v1, v2, v3, v4, v5, v6, v7]
-  have v9 : a 9 = 784384561 := by
-    rw [rec_a 8]; norm_num [sum_range_succ, Nat.choose, v0, v1, v2, v3, v4, v5, v6, v7, v8]
-  have v10 : a 10 = 21523937525 := by
-    rw [rec_a 9]; norm_num [sum_range_succ, Nat.choose, v0, v1, v2, v3, v4, v5, v6, v7, v8, v9]
-  have v11 : a 11 = 652667322517 := by
-    rw [rec_a 10]
-    norm_num [sum_range_succ, Nat.choose, v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10]
-  have v12 : a 12 = 21672312694697 := by
-    rw [rec_a 11]
-    norm_num [sum_range_succ, Nat.choose, v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11]
-  have v13 : a 13 = 782133969325801 := by
-    rw [rec_a 12]
-    norm_num [sum_range_succ, Nat.choose, v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12]
-  have v14 : a 14 = 30481907097849485 := by
-    rw [rec_a 13]
-    norm_num [sum_range_succ, Nat.choose, v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12,
-      v13]
-  have v15 : a 15 = 1275870745561131757 := by
-    rw [rec_a 14]
-    norm_num [sum_range_succ, Nat.choose, v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12,
-      v13, v14]
-  have v16 : a 16 = 57083444567425884257 := by
-    rw [rec_a 15]
-    norm_num [sum_range_succ, Nat.choose, v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12,
-      v13, v14, v15]
-  have v17 : a 17 = 2718602143583362124641 := by
-    rw [rec_a 16]
-    norm_num [sum_range_succ, Nat.choose, v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12,
-      v13, v14, v15, v16]
-  have v18 : a 18 = 137315150097164841942245 := by
-    rw [rec_a 17]
-    norm_num [sum_range_succ, Nat.choose, v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12,
-      v13, v14, v15, v16, v17]
-  exact ⟨v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18⟩
 
 /-- Yanev and Kotesovec's conjecture. -/
 theorem conjecture : ∀ n : ℕ, 0 < n →

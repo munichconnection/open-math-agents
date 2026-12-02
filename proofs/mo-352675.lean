@@ -8,8 +8,7 @@ private def good {n : ℕ} (A : Finset (Pt n)) (p : Pt n) (w : List (Pt n)) : Pr
 
 private lemma goodCons {n : ℕ} (A : Finset (Pt n)) (p q : Pt n) (w : List (Pt n)) :
     good A p (q::w) ↔ q ∈ A ∧ adj p q ∧ good (A.erase q) q w := by
-  simp only [good, List.nodup_cons, List.forall_mem_cons, List.isChain_cons_cons,
-    Finset.mem_erase]
+  simp [good]
   grind
 
 private lemma count {n : ℕ} (l : ℕ) (p : Pt n) (A : Finset (Pt n)) : by
@@ -39,5 +38,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_352675.main := by
   unfold pathCount
   apply Finset.sum_congr rfl
   intro w _
-  simp only [List.nodup_cons, good, Finset.mem_erase, Finset.mem_univ, and_true]
+  simp [good, and_true]
   grind

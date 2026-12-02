@@ -1,14 +1,9 @@
 import OMAStatements.S_mo_497537
 import Mathlib
 
-namespace OMA.P497537
-
 open OMA.S_mo_497537
 
-theorem main : ∀ (G : Type) [Group G] [Nontrivial G]
-    (s : Setoid (intersections G ⊥ ⊥)),
-    ¬ Nonempty (Quotient s ≃
-      MulAction.orbitRel.Quotient (⊥ : Subgroup G) (G ⧸ (⊥ : Subgroup G))) := by
+theorem OMA.solution : type_of% @OMA.S_mo_497537.main := by
   intro G _ _ s ⟨e⟩
   have : Subsingleton (intersections G ⊥ ⊥) := by
     constructor
@@ -26,6 +21,3 @@ theorem main : ∀ (G : Type) [Group G] [Nontrivial G]
   have : Subsingleton G := (QuotientGroup.quotientBot (G := G)).toEquiv.subsingleton_congr.mp inferInstance
   exact not_nontrivial_iff_subsingleton.mpr ‹Subsingleton G› ‹Nontrivial G›
 
-end OMA.P497537
-
-theorem OMA.solution : type_of% @OMA.S_mo_497537.main := OMA.P497537.main

@@ -1,13 +1,13 @@
 import FormalConjectures.ErdosProblems.«359»
 
 /-!
-Shorter proof by Riccardo Trezzi with OpenAI Codex, preserving the original
-proof credit to carl2sheriff. Strong induction removes the second quantified
-induction invariant from the prefix uniqueness argument.
+Shorter version of the proof by Riccardo Trezzi with OpenAI Codex (original proof
+credit to carl2sheriff), also using the compact prefix certificate of MMexicann's
+pull request 94853. The final image computation rewrites with the prefix values directly.
 -/
 
 open Finset
-namespace OMA359
+namespace O
 
 def B (i : ℕ) : ℕ := [1,2,4,5,8,10,14,15].getD i 0
 
@@ -17,9 +17,9 @@ lemma P : ∀ j < 7, B j < B (j+1) ∧
     (∀ a ≤ j, ∀ b ≤ j, B (j+1) ≠ ∑ i ∈ Icc a b, B i) ∧
     ∀ m < B (j+1), B j < m → ∃ a ≤ j, ∃ b ≤ j, m = ∑ i ∈ Icc a b, B i := by
   decide
-end OMA359
+end O
 
-open OMA359 in
+open O in
 theorem OMA.solution : type_of% @Erdos359.erdos_359.variants.isGoodFor_1_low_values := by
   intro A hA
   have H (i) : i ≤ 7 → A i = B i := by
@@ -36,9 +36,9 @@ theorem OMA.solution : type_of% @Erdos359.erdos_359.variants.isGoodFor_1_low_val
         rcases le_or_gt a b with e | e
         · have hb := mem_Iic.mp (s (right_mem_Icc.mpr e))
           exact q a (e.trans hb) b hb
-        · simpa [Icc_eq_empty_of_lt e] using ((Nat.zero_le _).trans_lt p).ne'
+        · simp [Icc_eq_empty_of_lt e]; omega
       · obtain ⟨a,_,b,hb,e⟩ := r m l (h j le_rfl ▸ hm)
         have s : Icc a b ⊆ Iic j := Icc_subset_Iic_self.trans (Iic_subset_Iic.mpr hb)
-        exact t a b s (e.trans (k a b s).symm)
-  rw [Set.image_congr (s := Set.Iic 7) (fun i hi => H i hi), show Set.Iic 7 = {0, 1, 2, 3, 4, 5, 6, 7} by ext; simp; omega]
-  simp [Set.image_insert_eq, B]
+        exact t a b s (k a b s ▸ e)
+  rw [show Set.Iic 7 = {0, 1, 2, 3, 4, 5, 6, 7} by ext; simp; omega]
+  simp [Set.image_insert_eq, H, B]

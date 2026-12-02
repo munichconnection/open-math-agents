@@ -1,4 +1,5 @@
 name: writer-database-preflight
+# Re-run on push (1 Dec 2026, 22:3x UTC): check the re-saved secret before the publisher canary.
 on:
   push:
     branches: [main]

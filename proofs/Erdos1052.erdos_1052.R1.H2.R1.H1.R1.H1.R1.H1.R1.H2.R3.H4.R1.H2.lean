@@ -486,1984 +486,1148 @@ private abbrev s296 : State := (29,2,16384,{13,29})
 private abbrev s297 : State := (31,2,524288,{13,29,31})
 private abbrev s298 : State := (31,3,262144,{5,13,31})
 private abbrev s299 : State := (47,2,4194304,{5,13,31,47})
-
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n103 : Good 22 s103 := by
-  apply replay (s := s103) 2147477504 17572118290 31 [3,5,17,19,23,29,41,193] (prices [(63926143,1/4091273151)] (2/17572118289)) (2/17572118289) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n102 : Good 23 s102 := by
-  apply replay (s := s102) 2147477504 14868474918 31 [3,5,7,11,17,19,41,61,181,193,233,1171,1483] (prices [(63926143,1/4091273151)] (2/14868474917)) (2/14868474917) [s103]
-  · decide +kernel
-  · exact addChild n103 emptyChildren
-
-private theorem n112 : Good 23 s112 := by
-  exact enough (by decide +kernel)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n113 : Good 23 s113 := by
-  apply replay (s := s113) 2147483648 135387099120 56 [3,5,7,13,17,23,29,31,41,59,127,223,359,431,1129,2351,6361,9241,13367,33773] (prices [(47,7778411101/12559584047877733407),(63926143,1/4091273151)] (2/135387099119)) (2/135387099119) []
-  · decide +kernel
-  · exact emptyChildren
-
-private theorem n123 : Good 23 s123 := by
-  exact enough (by decide +kernel)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n101 : Good 24 s101 := by
-  apply replay (s := s101) 306151424 7150921569 31 [3,5,7,17,61,181,233,1129,1171,1483] (prices [(1048573,1/1073738751)] (1/3575460784)) (1/3575460784) [s102]
-  · decide +kernel
-  · exact addChild n102 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n111 : Good 24 s111 := by
-  apply replay (s := s111) 2147483648 28596929655 56 [3,5,7,11,17,19,23,29,31,59,127,149,223,233,359,397,431,1051,1129,1171,1483,2351,6361,13367] (prices [(47,12721409626/22549468321735915227),(63926143,1/4091273151)] (1/14298464827)) (1/14298464827) [s112,s113]
-  · decide +kernel
-  · exact addChild n112 (addChild n113 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n122 : Good 24 s122 := by
-  apply replay (s := s122) 63926144 5100505261 31 [3,5,7,11,13,17,19,31,59,67,233,397,467,1051,1483,3389] (prices [(26788351,1/1714454463)] (1/2550252630)) (1/2550252630) [s123]
-  · decide +kernel
-  · exact addChild n123 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n124 : Good 24 s124 := by
-  apply replay (s := s124) 63926144 1817596165 31 [3,5,7,11,19,67,233,1051,1381] (fun _ => (1/908798082)) (1/908798082) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n100 : Good 25 s100 := by
-  apply replay (s := s100) 214306784 12318526402 31 [3,5,7,11,13,17,31,61,83,193,233,397,1171,1483] (prices [(9343,1/153075711),(1048573,1/1073738751),(63926143,1/4091273151)] (2/12318526401)) (2/12318526401) [s101]
-  · decide +kernel
-  · exact addChild n101 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n110 : Good 25 s110 := by
-  apply replay (s := s110) 63926144 2613749270 31 [3,5,7,11,13,17,19,29,31,71,149,233,397,1051,1171,1483,3659] (prices [(9343,1/153075711)] (2/2613749269)) (2/2613749269) [s111]
-  · decide +kernel
-  · exact addChild n111 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n114 : Good 25 s114 := by
-  apply replay (s := s114) 63926144 1433971547 31 [3,5,7,11,17,19,233,1051,1381] (prices [(47,618437678/70657582071252435),(9343,1/153075711)] (1/716985773)) (1/716985773) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n121 : Good 25 s121 := by
-  apply replay (s := s121) 63926144 1062413037 31 [3,5,7,11,13,19,31,67,233,1051,1381,3389] (fun _ => (1/531206518)) (1/531206518) [s122,s124]
-  · decide +kernel
-  · exact addChild n122 (addChild n124 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n125 : Good 25 s125 := by
-  apply replay (s := s125) 33548288 2656511866 31 [3,5,7,17,19,31,41,67,233,397,827,1051,1483] (prices [(499423,1/31963071)] (2/2656511865)) (2/2656511865) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n127 : Good 25 s127 := by
-  apply replay (s := s127) 33548288 593057213 31 [3,5,7,11,31,67,233,397,1051,3389] (prices [(499423,1/31963071)] (1/296528606)) (1/296528606) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n99 : Good 26 s99 := by
-  apply replay (s := s99) 63926144 1691592283 31 [3,5,7,11,13,31,61,83,233,397,1171,1483,3659,5821] (prices [(9343,1/153075711),(6697087,1/107153391)] (1/845796141)) (1/845796141) [s100]
-  · decide +kernel
-  · exact addChild n100 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n104 : Good 26 s104 := by
-  apply replay (s := s104) 63926144 1103837150 31 [3,5,7,11,13,233,1381] (prices [(47,906740959/108781048224181155),(9343,1/153075711),(6697087,1/107153391)] (2/1103837149)) (2/1103837149) []
-  · decide +kernel
-  · exact emptyChildren
-
-private theorem n108 : Good 26 s108 := by
-  exact enough (by decide +kernel)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n109 : Good 26 s109 := by
-  apply replay (s := s109) 63926144 956949452 31 [3,5,7,11,17,19,31,37,71,233,1051,1381,2111,3659] (prices [(47,759853261/94305545407345845),(9343,1/153075711)] (2/956949451)) (2/956949451) [s110,s114]
-  · decide +kernel
-  · exact addChild n110 (addChild n114 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n115 : Good 26 s115 := by
-  apply replay (s := s115) 33548288 585774239 31 [3,5,7,11,31,71,233,397,1051,3659] (prices [(9343,1/153075711),(499423,1/31963071)] (1/292887119)) (1/292887119) []
-  · decide +kernel
-  · exact emptyChildren
-
-private theorem n119 : Good 26 s119 := by
-  exact enough (by decide +kernel)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n120 : Good 26 s120 := by
-  apply replay (s := s120) 33548288 533477043 31 [3,5,7,19,31,41,67,233,1051,1381] (prices [(499423,1/31963071)] (1/266738521)) (1/266738521) [s121,s125]
-  · decide +kernel
-  · exact addChild n121 (addChild n125 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n126 : Good 26 s126 := by
-  apply replay (s := s126) 33548288 411290346 31 [3,5,7,11,31,67,233,1051,1381,3389] (prices [(499423,1/31963071)] (2/411290345)) (2/411290345) [s127]
-  · decide +kernel
-  · exact addChild n127 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n131 : Good 26 s131 := by
-  apply replay (s := s131) 6697088 174010928 31 [3,5,7,13,19,31,47,127,233] (prices [(499423,1/31963071),(524287,1/8388591)] (2/174010927)) (2/174010927) []
-  · decide +kernel
-  · exact emptyChildren
-
-private theorem n140 : Good 26 s140 := by
-  exact enough (by decide +kernel)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n146 : Good 26 s146 := by
-  apply replay (s := s146) 2195384 68266170 31 [3,5,7,31,41,47,59,71,233] (prices [(16381,1/16774143)] (2/68266169)) (2/68266169) []
-  · decide +kernel
-  · exact emptyChildren
-
-private theorem n33 : Good 27 s33 := by
-  exact enough (by decide +kernel)
-
-private theorem n34 : Good 27 s34 := by
-  exact enough (by decide +kernel)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n36 : Good 27 s36 := by
-  apply replay (s := s36) 63926144 2073076452 31 [3,5,7,67,71,149,233,397,1483] (fun _ => (2/2073076451)) (2/2073076451) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n52 : Good 27 s52 := by
-  apply replay (s := s52) 306151424 6724265494 31 [3,5,7,13,41,71,89,233,367,577,1483,20047] (prices [(1048573,1/1073738751),(2178271,1/2230549503)] (2/6724265493)) (2/6724265493) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n86 : Good 27 s86 := by
-  apply replay (s := s86) 33548288 413320240 31 [3,5,7,31,67,233,397,2609] (prices [(4194271,1/16777083),(6697087,1/107153391)] (2/413320239)) (2/413320239) []
-  · decide +kernel
-  · exact emptyChildren
-
-private theorem n94 : Good 27 s94 := by
-  exact enough (by decide +kernel)
-
-private theorem n95 : Good 27 s95 := by
-  exact enough (by decide +kernel)
-
-private theorem n96 : Good 27 s96 := by
-  exact enough (by decide +kernel)
-
-private theorem n97 : Good 27 s97 := by
-  exact enough (by decide +kernel)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n98 : Good 27 s98 := by
-  apply replay (s := s98) 63926144 797731826 31 [3,5,7,11,13,17,19,31,37,43,47,233,1381,2111,3659,5821] (prices [(47,120127127/15722990334924675),(9343,1/153075711),(6697087,1/107153391)] (2/797731825)) (2/797731825) [s99,s104]
-  · decide +kernel
-  · exact addChild n99 (addChild n104 emptyChildren)
-
-private theorem n106 : Good 27 s106 := by
-  exact enough (by decide +kernel)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n107 : Good 27 s107 := by
-  apply replay (s := s107) 33548288 422023303 31 [3,5,7,11,17,19,31,37,41,43,47,71,233,1051,1381,2111,3659] (prices [(47,37487852/6931598742951615),(9343,1/153075711),(499423,1/31963071)] (1/211011651)) (1/211011651) [s108,s109,s115]
-  · decide +kernel
-  · exact addChild n108 (addChild n109 (addChild n115 emptyChildren))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n116 : Good 27 s116 := by
-  apply replay (s := s116) 3079628 505442251 31 [3,5,7,13,17,19,31,41,47,71,127,233] (prices [(9343,1/153075711),(499423,1/31963071),(524287,1/8388591)] (1/252721125)) (1/252721125) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n118 : Good 27 s118 := by
-  apply replay (s := s118) 26788352 297210935 31 [3,5,7,19,31,47,67,233,1051] (prices [(16381,1/16774143),(499423,1/31963071)] (1/148605467)) (1/148605467) [s119,s120,s126]
-  · decide +kernel
-  · exact addChild n119 (addChild n120 (addChild n126 emptyChildren))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n128 : Good 27 s128 := by
-  apply replay (s := s128) 6697088 90750875 31 [3,5,7,13,31,47,233] (prices [(16381,1/16774143),(499423,1/31963071),(524287,1/8388591)] (1/45375437)) (1/45375437) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n130 : Good 27 s130 := by
-  apply replay (s := s130) 6697088 105488233 31 [3,5,7,17,19,31,47,127,233] (prices [(52321,1/13394175),(499423,1/31963071),(524287,1/8388591)] (1/52744116)) (1/52744116) [s131]
-  · decide +kernel
-  · exact addChild n131 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n139 : Good 27 s139 := by
-  apply replay (s := s139) 2195384 144165477 31 [3,5,7,13,19,29,31,41,47,59,71,233] (prices [(16381,1/16774143)] (1/72082738)) (1/72082738) [s140]
-  · decide +kernel
-  · exact addChild n140 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n141 : Good 27 s141 := by
-  apply replay (s := s141) 2195384 793100618 31 [3,5,7,13,19,29,31,47,59,233,367,1051] (prices [(9343,1/153075711),(16381,1/16774143),(52321,1/3348543)] (2/793100617)) (2/793100617) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n145 : Good 27 s145 := by
-  apply replay (s := s145) 2195384 38408259 31 [3,5,7,13,31,41,47,59,233] (prices [(16381,1/16774143)] (1/19204129)) (1/19204129) [s146]
-  · decide +kernel
-  · exact addChild n146 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n147 : Good 27 s147 := by
-  apply replay (s := s147) 2195384 38952251 31 [3,5,7,19,31,41,47,59,233] (prices [(47,5078110/8609681151753),(16381,1/16774143)] (1/19476125)) (1/19476125) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n163 : Good 27 s163 := by
-  apply replay (s := s163) 1048574 14787644 31 [3,5,7,31,47,233,269,331] (prices [(52321,1/837135),(131071,1/2097135)] (2/14787643)) (2/14787643) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n32 : Good 28 s32 := by
-  apply replay (s := s32) 63926144 23341453326 31 [3,5,7,11,13,17,19,31,67,71,149,233,457,467,1381,7247,25097] (fun _ => (2/23341453325)) (2/23341453325) [s33,s34]
-  · decide +kernel
-  · exact addChild n33 (addChild n34 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n35 : Good 28 s35 := by
-  apply replay (s := s35) 63926144 1144883689 31 [3,5,7,13,31,67,71,149,233,397,1483] (fun _ => (1/572441844)) (1/572441844) [s36]
-  · decide +kernel
-  · exact addChild n36 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n43 : Good 28 s43 := by
-  apply replay (s := s43) 16777184 233952568 31 [3,5,7,13,17,19,31,233] (prices [(16381,1/16774143),(499423,1/31963071)] (2/233952567)) (2/233952567) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n51 : Good 28 s51 := by
-  apply replay (s := s51) 306151424 4518735485 31 [3,5,7,13,31,71,89,223,233,367,397,593,1483,3917,6529,20047] (prices [(9343,1676102939/1317809680942184826),(1048573,1/1073738751),(2178271,1/2230549503)] (1/2259367742)) (1/2259367742) [s52]
-  · decide +kernel
-  · exact addChild n52 emptyChildren
-
-private theorem n81 : Good 28 s81 := by
-  exact enough (by decide +kernel)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n85 : Good 28 s85 := by
-  apply replay (s := s85) 33548288 315993115 31 [3,5,7,13,31,47,59,67,233,1381,2609] (prices [(4194271,1/16777083),(6697087,1/107153391)] (1/157996557)) (1/157996557) [s86]
-  · decide +kernel
-  · exact addChild n86 emptyChildren
-
-private theorem n92 : Good 28 s92 := by
-  exact enough (by decide +kernel)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n93 : Good 28 s93 := by
-  apply replay (s := s93) 6697088 1749878618 31 [3,5,7,11,13,17,19,31,43,47,61,83,233,331,1171,1303,2111,3659,5821] (prices [(9343,1/153075711),(16381,1/16774143),(52321,1/13394175),(499423,1/31963071)] (2/1749878617)) (2/1749878617) [s94,s95,s96,s97,s98]
-  · decide +kernel
-  · exact addChild n94 (addChild n95 (addChild n96 (addChild n97 (addChild n98 emptyChildren))))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n105 : Good 28 s105 := by
-  apply replay (s := s105) 3079628 80052613 31 [3,5,7,13,17,19,31,41,43,47,71,233,2111,3659] (prices [(16381,1/16774143),(499423,1/31963071),(524287,1/8388591)] (1/40026306)) (1/40026306) [s106,s107,s116]
-  · decide +kernel
-  · exact addChild n106 (addChild n107 (addChild n116 emptyChildren))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n117 : Good 28 s117 := by
-  apply replay (s := s117) 6697088 67786768 31 [3,5,7,13,31,47,233] (prices [(16381,1/16774143),(52321,1/13394175),(499423,1/31963071),(524287,1/8388591)] (2/67786767)) (2/67786767) [s118,s128]
-  · decide +kernel
-  · exact addChild n118 (addChild n128 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n129 : Good 28 s129 := by
-  apply replay (s := s129) 3079628 63929206 31 [3,5,7,17,19,31,43,47,233,2111,3659] (prices [(16381,1/16774143),(52321,1/3348543),(499423,1/31963071),(524287,1/8388591)] (2/63929205)) (2/63929205) [s130]
-  · decide +kernel
-  · exact addChild n130 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n132 : Good 28 s132 := by
-  apply replay (s := s132) 3079628 47921971 31 [3,5,7,13,17,19,31,47,233] (prices [(52321,1/3348543),(524287,1/8388591)] (1/23960985)) (1/23960985) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n134 : Good 28 s134 := by
-  apply replay (s := s134) 1674272 102488853 31 [3,5,7,19,29,31,41,47,71,233] (prices [(16381,1/16774143),(274423,1/1097691),(499423,1/31963071)] (1/51244426)) (1/51244426) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n138 : Good 28 s138 := by
-  apply replay (s := s138) 2195384 49482325 31 [3,5,7,13,19,29,31,47,59,233,271,331] (prices [(16381,1/16774143),(52321,1/3348543)] (1/24741162)) (1/24741162) [s139,s141]
-  · decide +kernel
-  · exact addChild n139 (addChild n141 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n142 : Good 28 s142 := by
-  apply replay (s := s142) 1674272 106650476 31 [3,5,7,19,29,31,41,47,59,71,233] (prices [(16381,1/16774143),(274423,1/1097691),(524287,1/8388591)] (2/106650475)) (2/106650475) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n144 : Good 28 s144 := by
-  apply replay (s := s144) 2195384 27937102 31 [3,5,7,19,31,41,47,59,233] (prices [(47,8285825/14339303767371)] (2/27937101)) (2/27937101) [s145,s147]
-  · decide +kernel
-  · exact addChild n145 (addChild n147 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n148 : Good 28 s148 := by
-  apply replay (s := s148) 1756484 24409347 31 [3,5,7,31,47,59,233] (prices [(52321,1/3348543),(274423,1/1097691)] (1/12204673)) (1/12204673) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n162 : Good 28 s162 := by
-  apply replay (s := s162) 1048574 11259136 31 [3,5,7,13,31,47,233,269,331] (prices [(52321,1/837135),(131071,1/2097135)] (2/11259135)) (2/11259135) [s163]
-  · decide +kernel
-  · exact addChild n163 emptyChildren
-
-private theorem n30 : Good 29 s30 := by
-  exact enough (by decide +kernel)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n31 : Good 29 s31 := by
-  apply replay (s := s31) 33548288 617800442 31 [3,5,7,17,31,67,71,149,233,1381] (prices [(499423,1/31963071)] (2/617800441)) (2/617800441) [s32,s35]
-  · decide +kernel
-  · exact addChild n32 (addChild n35 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n37 : Good 29 s37 := by
-  apply replay (s := s37) 16777184 2668647246 31 [3,5,7,17,19,31,67,71,79,233] (prices [(16381,1/16774143),(68071,1/69704703),(499423,1/31963071)] (2/2668647245)) (2/2668647245) []
-  · decide +kernel
-  · exact emptyChildren
-
-private theorem n39 : Good 29 s39 := by
-  exact enough (by decide +kernel)
-
-private theorem n40 : Good 29 s40 := by
-  exact enough (by decide +kernel)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n42 : Good 29 s42 := by
-  apply replay (s := s42) 16777184 173475903 31 [3,5,7,13,17,19,31,233] (prices [(16381,1/16774143),(499423,1/31963071)] (1/86737951)) (1/86737951) [s43]
-  · decide +kernel
-  · exact addChild n43 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n45 : Good 29 s45 := by
-  apply replay (s := s45) 8713088 129303166 31 [3,5,7,17,19,31,127,233] (prices [(499423,1/31963071),(524287,1/8388591)] (2/129303165)) (2/129303165) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n50 : Good 29 s50 := by
-  apply replay (s := s50) 33548288 1131610920 31 [3,5,7,11,13,19,29,31,47,59,71,223,233,367,1381,20047] (prices [(9343,1/153075711)] (2/1131610919)) (2/1131610919) [s51]
-  · decide +kernel
-  · exact addChild n51 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n60 : Good 29 s60 := by
-  apply replay (s := s60) 770048 140912885 31 [3,5,7,13,19,29,31,47,179,233,271,331] (prices [(16381,1/16774143),(131071,1/2097135),(499423,1/31963071),(524287,1/524286)] (1/70456442)) (1/70456442) []
-  · decide +kernel
-  · exact emptyChildren
-
-private theorem n79 : Good 29 s79 := by
-  exact enough (by decide +kernel)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n80 : Good 29 s80 := by
-  apply replay (s := s80) 4194272 247441866 31 [3,5,7,17,19,31,41,47,59,71,83,127,233,2609] (prices [(131071,1/33554175)] (2/247441865)) (2/247441865) [s81]
-  · decide +kernel
-  · exact addChild n81 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n82 : Good 29 s82 := by
-  apply replay (s := s82) 4194272 181489460 31 [3,5,7,17,19,23,31,41,43,47,59,71,83,233,503,2111,2609,3659] (prices [(16381,1/16774143),(4194271,1/16777083)] (2/181489459)) (2/181489459) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n84 : Good 29 s84 := by
-  apply replay (s := s84) 6697088 144978149 31 [3,5,7,31,47,59,83,233,2609] (prices [(16381,1/16774143),(52321,1/13394175),(4194271,1/16777083)] (1/72489074)) (1/72489074) [s85]
-  · decide +kernel
-  · exact addChild n85 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n88 : Good 29 s88 := by
-  apply replay (s := s88) 4194272 76847962 31 [3,5,7,17,19,31,47,59,83,233,2609] (prices [(52321,1/3348543),(4194271,1/16777083)] (2/76847961)) (2/76847961) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n91 : Good 29 s91 := by
-  apply replay (s := s91) 3079628 38813029 31 [3,5,7,13,17,19,31,43,47,233,331] (prices [(16381,1/16774143),(52321,1/3348543),(524287,1/8388591)] (1/19406514)) (1/19406514) [s92,s93,s105,s117,s129,s132]
-  · decide +kernel
-  · exact addChild n92 (addChild n93 (addChild n105 (addChild n117 (addChild n129 (addChild n132 emptyChildren)))))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n133 : Good 29 s133 := by
-  apply replay (s := s133) 1674272 22622735 31 [3,5,7,19,31,47,233,271,331] (prices [(52321,1/3348543),(274423,1/1097691)] (1/11311367)) (1/11311367) [s134]
-  · decide +kernel
-  · exact addChild n134 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n135 : Good 29 s135 := by
-  apply replay (s := s135) 1674272 48593268 31 [3,5,7,19,31,41,47,233] (prices [(47,46836785/42676599403347),(16381,1/16774143),(274423,1/1097691)] (2/48593267)) (2/48593267) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n137 : Good 29 s137 := by
-  apply replay (s := s137) 1674272 24153411 31 [3,5,7,19,31,47,59,233,271,331] (prices [(52321,1/3348543),(274423,1/1097691),(524287,1/8388591)] (1/12076705)) (1/12076705) [s138,s142]
-  · decide +kernel
-  · exact addChild n138 (addChild n142 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n143 : Good 29 s143 := by
-  apply replay (s := s143) 1756484 61140341 31 [3,5,7,19,31,47,59,233,331] (prices [(47,5078110/8609681151753),(16381,1/16774143),(52321,1/3348543),(274423,1/1097691)] (1/30570170)) (1/30570170) [s144,s148]
-  · decide +kernel
-  · exact addChild n144 (addChild n148 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n149 : Good 29 s149 := by
-  apply replay (s := s149) 1674272 52643158 31 [3,5,7,19,31,41,47,59,233] (prices [(47,807725/733863156299),(16381,1/16774143),(274423,1/1097691),(524287,1/8388591)] (2/52643157)) (2/52643157) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n153 : Good 29 s153 := by
-  apply replay (s := s153) 770048 102716843 31 [3,5,7,19,29,31,47,83,233,271,331,2609] (prices [(16381,1/16774143),(52321,1/837135),(499423,1/31963071),(524287,1/524286)] (1/51358421)) (1/51358421) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n161 : Good 29 s161 := by
-  apply replay (s := s161) 524288 6774959 31 [3,5,7,13,19,31,47,233,269,331] (prices [(52321,1/837135),(131071,1/2097135)] (1/3387479)) (1/3387479) [s162]
-  · decide +kernel
-  · exact addChild n162 emptyChildren
-
-private theorem n27 : Good 30 s27 := by
-  exact enough (by decide +kernel)
-
-private theorem n28 : Good 30 s28 := by
-  exact enough (by decide +kernel)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n29 : Good 30 s29 := by
-  apply replay (s := s29) 16777184 222821748 31 [3,5,7,31,47,79,233] (prices [(16381,1/16774143),(68071,1/69704703),(499423,1/31963071)] (2/222821747)) (2/222821747) [s30,s31,s37]
-  · decide +kernel
-  · exact addChild n30 (addChild n31 (addChild n37 emptyChildren))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n38 : Good 30 s38 := by
-  apply replay (s := s38) 3079628 465910222 31 [3,5,7,11,17,19,31,43,47,71,223,233,2111,3659] (prices [(9343,1/153075711),(16381,1/16774143),(499423,1/31963071),(524287,1/8388591)] (2/465910221)) (2/465910221) [s39,s40]
-  · decide +kernel
-  · exact addChild n39 (addChild n40 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n41 : Good 30 s41 := by
-  apply replay (s := s41) 8713088 115824720 31 [3,5,7,13,19,31,47,79,233] (prices [(16381,1/16774143),(499423,1/31963071),(524287,1/8388591)] (2/115824719)) (2/115824719) [s42]
-  · decide +kernel
-  · exact addChild n42 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n44 : Good 30 s44 := by
-  apply replay (s := s44) 8713088 94312854 31 [3,5,7,17,19,31,47,79,233] (prices [(499423,1/31963071),(524287,1/8388591)] (2/94312853)) (2/94312853) [s45]
-  · decide +kernel
-  · exact addChild n45 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n49 : Good 30 s49 := by
-  apply replay (s := s49) 2178272 90208239 31 [3,5,7,19,29,31,47,59,233,271,331] (prices [(16381,1/16774143),(68071,1/4356543)] (1/45104119)) (1/45104119) [s50]
-  · decide +kernel
-  · exact addChild n50 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n54 : Good 30 s54 := by
-  apply replay (s := s54) 1756484 97708172 31 [3,5,7,31,47,59,233] (prices [(16381,1/16774143),(68071,1/1089135)] (2/97708171)) (2/97708171) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n55 : Good 30 s55 := by
-  apply replay (s := s55) 2178272 33622572 31 [3,5,7,11,19,31,47,59,233] (prices [(47,31144169/41665123605771),(16381,1/16774143)] (2/33622571)) (2/33622571) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n59 : Good 30 s59 := by
-  apply replay (s := s59) 770048 36255968 31 [3,5,7,13,19,29,31,47,179,227,233,331] (prices [(47,34499485/31841476714047),(16381,1/16774143),(131071,1/2097135),(524287,1/524286)] (2/36255967)) (2/36255967) [s60]
-  · decide +kernel
-  · exact addChild n60 emptyChildren
-
-private theorem n74 : Good 30 s74 := by
-  exact enough (by decide +kernel)
-
-private theorem n75 : Good 30 s75 := by
-  exact enough (by decide +kernel)
-
-private theorem n76 : Good 30 s76 := by
-  exact enough (by decide +kernel)
-
-private theorem n77 : Good 30 s77 := by
-  exact enough (by decide +kernel)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n78 : Good 30 s78 := by
-  apply replay (s := s78) 4194272 92522416 31 [3,5,7,17,19,23,31,41,43,47,59,71,83,233,503,2111,2609,3659] (prices [(16381,1/16774143),(131071,1/33554175)] (2/92522415)) (2/92522415) [s79,s80,s82]
-  · decide +kernel
-  · exact addChild n79 (addChild n80 (addChild n82 emptyChildren))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n83 : Good 30 s83 := by
-  apply replay (s := s83) 4194272 77771992 31 [3,5,7,31,47,59,71,83,233,2609] (prices [(16381,1/16774143),(52321,1/3348543),(131071,1/33554175)] (2/77771991)) (2/77771991) [s84]
-  · decide +kernel
-  · exact addChild n84 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n87 : Good 30 s87 := by
-  apply replay (s := s87) 4194272 52705884 31 [3,5,7,17,19,31,47,59,71,83,233] (prices [(52321,1/3348543)] (2/52705883)) (2/52705883) [s88]
-  · decide +kernel
-  · exact addChild n88 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n90 : Good 30 s90 := by
-  apply replay (s := s90) 1674272 13043120 31 [3,5,7,19,31,47,233,331] (prices [(47,11286637/11455001873679),(52321,1/3348543),(274423,1/1097691)] (2/13043119)) (2/13043119) [s91,s133,s135]
-  · decide +kernel
-  · exact addChild n91 (addChild n133 (addChild n135 emptyChildren))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n136 : Good 30 s136 := by
-  apply replay (s := s136) 1674272 14232810 31 [3,5,7,31,47,59,233,331] (prices [(47,12476327/12499836408969),(52321,1/3348543),(274423,1/1097691)] (2/14232809)) (2/14232809) [s137,s143,s149]
-  · decide +kernel
-  · exact addChild n137 (addChild n143 (addChild n149 emptyChildren))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n150 : Good 30 s150 := by
-  apply replay (s := s150) 770048 10608853 31 [3,5,7,31,47,59,233,271,331] (prices [(52321,1/837135),(274423,1/1097691)] (1/5304426)) (1/5304426) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n152 : Good 30 s152 := by
-  apply replay (s := s152) 770048 28105114 31 [3,5,7,19,31,47,83,233,331] (prices [(47,8782877/8227687515411),(52321,1/837135),(524287,1/524286)] (2/28105113)) (2/28105113) [s153]
-  · decide +kernel
-  · exact addChild n153 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n160 : Good 30 s160 := by
-  apply replay (s := s160) 499424 15177597 19 [3,5,7,13,19,59,89,233,269,331] (prices [(52321,1/837135),(131071,1/2097135)] (1/7588798)) (1/7588798) [s161]
-  · decide +kernel
-  · exact addChild n161 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n164 : Good 30 s164 := by
-  apply replay (s := s164) 499424 14311140 19 [3,5,7,13,19,233,331] (prices [(52321,1/837135),(131071,1/2097135)] (2/14311139)) (2/14311139) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n26 : Good 31 s26 := by
-  apply replay (s := s26) 3079628 60093365 31 [3,5,7,17,19,29,31,43,47,131,233,331,2111,3659] (prices [(16381,1/16774143),(68071,1/4356543),(524287,1/8388591)] (1/30046682)) (1/30046682) [s27,s28,s29,s38,s41,s44]
-  · decide +kernel
-  · exact addChild n27 (addChild n28 (addChild n29 (addChild n38 (addChild n41 (addChild n44 emptyChildren)))))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n46 : Good 31 s46 := by
-  apply replay (s := s46) 770048 88393664 31 [3,5,7,19,29,31,47,233,271,331] (prices [(16381,1/16774143),(68071,1/1089135),(499423,1/31963071)] (2/88393663)) (2/88393663) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n48 : Good 31 s48 := by
-  apply replay (s := s48) 1048574 92941829 31 [3,5,7,19,29,31,47,59,233,271,331] (prices [(16381,1/16774143),(68071,1/1089135),(524287,1/8388591)] (1/46470914)) (1/46470914) [s49]
-  · decide +kernel
-  · exact addChild n49 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n53 : Good 31 s53 := by
-  apply replay (s := s53) 2178272 25035252 31 [3,5,7,19,29,31,47,59,233,331] (prices [(47,22556849/31023708074451),(68071,1/4356543)] (2/25035251)) (2/25035251) [s54,s55]
-  · decide +kernel
-  · exact addChild n54 (addChild n55 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n58 : Good 31 s58 := by
-  apply replay (s := s58) 524288 7444673 31 [3,5,7,13,19,29,31,47,227,233,331] (prices [(47,1/385023),(131071,1/2097135)] (1/3722336)) (1/3722336) [s59]
-  · decide +kernel
-  · exact addChild n59 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n61 : Good 31 s61 := by
-  apply replay (s := s61) 524288 24431765 31 [3,5,7,13,19,29,31,47,59,179,227,233,331] (prices [(47,1/385023),(131071,1/2097135),(524287,1/524286)] (1/12215882)) (1/12215882) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n63 : Good 31 s63 := by
-  apply replay (s := s63) 524288 21127257 31 [3,5,7,13,17,19,29,31,41,47,233,331] (prices [(47,1/385023),(67,621103/413288740965),(127,2222347/4421512135680),(131071,1/2097135),(524287,1/524286)] (1/10563628)) (1/10563628) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n73 : Good 31 s73 := by
-  apply replay (s := s73) 3079628 41526598 31 [3,5,7,11,13,17,19,23,31,43,47,59,83,89,233,331,503] (prices [(16381,1/16774143),(52321,1/3348543),(131071,1/2097135)] (2/41526597)) (2/41526597) [s74,s75,s76,s77,s78,s83,s87]
-  · decide +kernel
-  · exact addChild n74 (addChild n75 (addChild n76 (addChild n77 (addChild n78 (addChild n83 (addChild n87 emptyChildren))))))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n89 : Good 31 s89 := by
-  apply replay (s := s89) 770048 7891023 31 [3,5,7,19,31,47,89,233,331] (prices [(47,3067270/3465109526151),(52321,1/837135),(274423,1/1097691)] (1/3945511)) (1/3945511) [s90,s136,s150]
-  · decide +kernel
-  · exact addChild n90 (addChild n136 (addChild n150 emptyChildren))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n151 : Good 31 s151 := by
-  apply replay (s := s151) 524288 5960599 31 [3,5,7,19,31,47,83,233,331] (prices [(47,1/385023),(52321,1/837135)] (1/2980299)) (1/2980299) [s152]
-  · decide +kernel
-  · exact addChild n152 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n154 : Good 31 s154 := by
-  apply replay (s := s154) 524288 19836333 31 [3,5,7,19,31,47,59,83,233,331] (prices [(47,1/385023),(52321,1/837135),(524287,1/524286)] (1/9918166)) (1/9918166) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n156 : Good 31 s156 := by
-  apply replay (s := s156) 274424 2718688 19 [3,5,7,13,19,233,331] (prices [(47,1/385023),(15607,1/249711),(274423,1/1097691)] (2/2718687)) (2/2718687) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n159 : Good 31 s159 := by
-  apply replay (s := s159) 499424 3850832 19 [3,5,11,13,19,89,233,331] (prices [(52321,1/837135)] (2/3850831)) (2/3850831) [s160,s164]
-  · decide +kernel
-  · exact addChild n160 (addChild n164 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n189 : Good 31 s189 := by
-  apply replay (s := s189) 274424 10319176 19 [3,5,7,13,17,19,29,139,233] (prices [(127,464713/1151785036800),(15607,1/249711),(131071,1/2097135),(274423,1/1097691)] (2/10319175)) (2/10319175) []
-  · decide +kernel
-  · exact emptyChildren
-
-private theorem n24 : Good 32 s24 := by
-  exact enough (by decide +kernel)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n25 : Good 32 s25 := by
-  apply replay (s := s25) 770048 45177628 31 [3,5,7,19,29,31,47,131,233,331] (prices [(47,14473715/13225614771369),(16381,1/16774143),(68071,1/1089135)] (2/45177627)) (2/45177627) [s26,s46]
-  · decide +kernel
-  · exact addChild n26 (addChild n46 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n47 : Good 32 s47 := by
-  apply replay (s := s47) 1048574 16356857 31 [3,5,7,29,31,47,59,131,233,331] (prices [(47,7300187/7182630785148),(68071,1/1089135)] (1/8178428)) (1/8178428) [s48,s53]
-  · decide +kernel
-  · exact addChild n48 (addChild n53 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n57 : Good 32 s57 := by
-  apply replay (s := s57) 524288 5592226 31 [3,5,7,13,19,29,31,47,227,233,331] (prices [(47,1/385023),(131071,1/2097135)] (2/5592225)) (2/5592225) [s58,s61]
-  · decide +kernel
-  · exact addChild n58 (addChild n61 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n62 : Good 32 s62 := by
-  apply replay (s := s62) 524288 5145542 31 [3,5,7,13,17,19,29,31,41,47,233,331] (prices [(47,1/385023),(67,3893581/3221005755180),(131071,1/2097135)] (2/5145541)) (2/5145541) [s63]
-  · decide +kernel
-  · exact addChild n63 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n72 : Good 32 s72 := by
-  apply replay (s := s72) 524288 4590826 31 [3,5,7,11,19,31,41,47,83,89,233,269,331] (prices [(47,1/385023),(52321,1/837135)] (2/4590825)) (2/4590825) [s73,s89,s151,s154]
-  · decide +kernel
-  · exact addChild n73 (addChild n89 (addChild n151 (addChild n154 emptyChildren)))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n155 : Good 32 s155 := by
-  apply replay (s := s155) 274424 2228160 19 [3,5,7,11,13,19,233,331] (prices [(47,1/385023),(15607,1/249711)] (2/2228159)) (2/2228159) [s156]
-  · decide +kernel
-  · exact addChild n156 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n158 : Good 32 s158 := by
-  apply replay (s := s158) 131072 1942645 19 [3,5,7,19,41,89,269,331] (prices [(15607,1/249711),(50383,1/201531),(52321,1/837135)] (1/971322)) (1/971322) [s159]
-  · decide +kernel
-  · exact addChild n159 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n188 : Good 32 s188 := by
-  apply replay (s := s188) 274424 2690360 19 [3,5,11,13,17,19,29,139,233] (prices [(15607,1/249711)] (2/2690359)) (2/2690359) [s189]
-  · decide +kernel
-  · exact addChild n189 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n204 : Good 32 s204 := by
-  apply replay (s := s204) 52322 816409 17 [3,5,7,19,89,269,311] (prices [(15607,1/249711),(34303,1/137211)] (1/408204)) (1/408204) []
-  · decide +kernel
-  · exact emptyChildren
-
-private theorem n21 : Good 33 s21 := by
-  exact enough (by decide +kernel)
-
-private theorem n22 : Good 33 s22 := by
-  exact enough (by decide +kernel)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n23 : Good 33 s23 := by
-  apply replay (s := s23) 524288 25759457 31 [3,5,7,11,19,29,31,41,47,59,109,131,233,263,331] (prices [(47,1/385023),(68071,1/1089135)] (1/12879728)) (1/12879728) [s24,s25,s47]
-  · decide +kernel
-  · exact addChild n24 (addChild n25 (addChild n47 emptyChildren))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n56 : Good 33 s56 := by
-  apply replay (s := s56) 499424 12799249 19 [3,5,7,11,13,17,19,29,41,59,233,331] (prices [(47,1/385023),(67,160379/111278795320),(127,196891/446437770240),(131071,1/2097135)] (1/6399624)) (1/6399624) [s57,s62]
-  · decide +kernel
-  · exact addChild n57 (addChild n62 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n64 : Good 33 s64 := by
-  apply replay (s := s64) 272288 2551636 19 [3,5,19,29,227,233,331] (prices [(47,1/385023),(15607,1/249711)] (2/2551635)) (2/2551635) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n71 : Good 33 s71 := by
-  apply replay (s := s71) 131072 1437542 19 [3,5,7,11,13,17,19,41,331] (prices [(47,1/385023),(15607,1/249711),(34303,1/137211)] (2/1437541)) (2/1437541) [s72,s155]
-  · decide +kernel
-  · exact addChild n72 (addChild n155 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n157 : Good 33 s157 := by
-  apply replay (s := s157) 52322 942666 17 [3,5,7,13,19,41] (prices [(15607,1/249711),(50383,1/201531)] (2/942665)) (2/942665) [s158]
-  · decide +kernel
-  · exact addChild n158 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n165 : Good 33 s165 := by
-  apply replay (s := s165) 52322 1056416 17 [3,5,7,11,19,41,89,269] (prices [(47,1/385023),(15607,1/249711)] (2/1056415)) (2/1056415) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n176 : Good 33 s176 := by
-  apply replay (s := s176) 131072 2725318 19 [3,5,7,11,13,17,19,29,233] (prices [(47,1/385023),(15607,1/249711)] (2/2725317)) (2/2725317) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n181 : Good 33 s181 := by
-  apply replay (s := s181) 52322 820515 17 [3,5,7,11,13,19,89,269] (prices [(47,1/385023),(15607,1/249711)] (1/410257)) (1/410257) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n187 : Good 33 s187 := by
-  apply replay (s := s187) 131072 1642330 19 [3,5,7,17,19,263,311] (prices [(15607,1/249711),(34303,1/137211)] (2/1642329)) (2/1642329) [s188]
-  · decide +kernel
-  · exact addChild n188 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n190 : Good 33 s190 := by
-  apply replay (s := s190) 68072 901683 17 [3,5,7,19,109,131,263,311] (prices [(15607,1/249711)] (1/450841)) (1/450841) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n195 : Good 33 s195 := by
-  apply replay (s := s195) 34304 924009 17 [3,5,7,11,17,19,23,29,263] (prices [(47,1/385023),(15607,1/249711),(34303,1/137211)] (1/462004)) (1/462004) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n203 : Good 33 s203 := by
-  apply replay (s := s203) 52322 564678 17 [3,5,7,13,19,311] (prices [(15607,1/249711),(34303,1/137211)] (2/564677)) (2/564677) [s204]
-  · decide +kernel
-  · exact addChild n204 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n20 : Good 34 s20 := by
-  apply replay (s := s20) 272288 2325733 19 [3,5,7,11,17,19,29,41,43,181,233,263,331] (prices [(47,1/385023),(15607,1/249711)] (1/1162866)) (1/1162866) [s21,s22,s23,s56,s64]
-  · decide +kernel
-  · exact addChild n21 (addChild n22 (addChild n23 (addChild n56 (addChild n64 emptyChildren))))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n65 : Good 34 s65 := by
-  apply replay (s := s65) 34304 878211 17 [3,5,7,11,17,41,43,263] (prices [(47,1/385023),(8191,1/131055),(15607,1/249711),(34303,1/137211)] (1/439105)) (1/439105) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n67 : Good 34 s67 := by
-  apply replay (s := s67) 34304 829223 17 [3,5,7,11,17,19,41,43,149,263] (prices [(47,1/385023),(1951,1/124863),(34303,1/137211)] (1/414611)) (1/414611) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n70 : Good 34 s70 := by
-  apply replay (s := s70) 52322 702056 17 [3,5,7,11,13,17,19,41,181] (prices [(15607,1/249711)] (2/702055)) (2/702055) [s71,s157,s165]
-  · decide +kernel
-  · exact addChild n71 (addChild n157 (addChild n165 emptyChildren))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n166 : Good 34 s166 := by
-  apply replay (s := s166) 34304 681327 17 [3,5,7,11,17,19,41,43,227] (prices [(103,1/105471),(15607,1/249711),(34303,1/137211)] (1/340663)) (1/340663) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n168 : Good 34 s168 := by
-  apply replay (s := s168) 34304 450115 17 [3,5,7,11,17,41] (prices [(8191,1/131055),(26161,1/26160),(34303,1/137211)] (1/225057)) (1/225057) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n171 : Good 34 s171 := by
-  apply replay (s := s171) 34304 435288 17 [3,5,7,11,17,41,149] (prices [(1951,1/124863),(26161,1/26160),(34303,1/137211)] (2/435287)) (2/435287) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n175 : Good 34 s175 := by
-  apply replay (s := s175) 131072 1656925 19 [3,5,7,11,13,17,19,31,43,181,263] (prices [(47,1/385023),(15607,1/249711)] (1/828462)) (1/828462) [s176]
-  · decide +kernel
-  · exact addChild n176 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n180 : Good 34 s180 := by
-  apply replay (s := s180) 52322 566639 17 [3,5,7,11,13,17,19,181] (prices [(15607,1/249711)] (1/283319)) (1/283319) [s181]
-  · decide +kernel
-  · exact addChild n181 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n186 : Good 34 s186 := by
-  apply replay (s := s186) 68072 747579 17 [3,5,7,19,181,263,311] (prices [(67,237646/50888755827),(15607,1/249711)] (1/373789)) (1/373789) [s187,s190]
-  · decide +kernel
-  · exact addChild n187 (addChild n190 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n194 : Good 34 s194 := by
-  apply replay (s := s194) 34304 1656555 17 [3,5,7,11,17,19,23,29,181,263] (prices [(47,803086/20865125907),(15607,1/249711)] (1/828277)) (1/828277) [s195]
-  · decide +kernel
-  · exact addChild n195 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n202 : Good 34 s202 := by
-  apply replay (s := s202) 34304 384060 17 [3,5,7,181,311] (prices [(26161,1/26160)] (2/384059)) (2/384059) [s203]
-  · decide +kernel
-  · exact addChild n203 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n219 : Good 34 s219 := by
-  apply replay (s := s219) 16382 949748 17 [3,5,7,17,19,41,83,181,263] (fun _ => (2/949747)) (2/949747) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n223 : Good 34 s223 := by
-  apply replay (s := s223) 16382 617522 17 [3,5,7,11,17,19,41,181,263] (fun _ => (2/617521)) (2/617521) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n19 : Good 35 s19 := by
-  apply replay (s := s19) 34304 1679310 17 [3,5,7,17,41,43,263,331] (prices [(47,5522186722/479932901400555),(67,1611239/57155281815),(8191,1/131055),(15607,1/249711)] (2/1679309)) (2/1679309) [s20,s65]
-  · decide +kernel
-  · exact addChild n20 (addChild n65 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n66 : Good 35 s66 := by
-  apply replay (s := s66) 34304 539458 17 [3,5,7,17,19,41,43,149,181,263] (prices [(47,720634342/51390812767005),(67,157129/6120139665),(1951,1/124863)] (2/539457)) (2/539457) [s67]
-  · decide +kernel
-  · exact addChild n67 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n69 : Good 35 s69 := by
-  apply replay (s := s69) 34304 472706 17 [3,5,7,17,41,43,181,227] (prices [(47,11725225/905419280043),(67,2884/107826519),(103,1/105471)] (2/472705)) (2/472705) [s70,s166]
-  · decide +kernel
-  · exact addChild n70 (addChild n166 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n167 : Good 35 s167 := by
-  apply replay (s := s167) 34304 1016823 17 [3,5,7,17,41] (prices [(47,483220/12807381501),(8191,1/131055),(15607,1/249711),(26161,1/26160)] (1/508411)) (1/508411) [s168]
-  · decide +kernel
-  · exact addChild n168 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n170 : Good 35 s170 := by
-  apply replay (s := s170) 34304 330465 17 [3,5,7,17,41,149,181] (prices [(47,140041/4162359312),(1951,1/124863),(26161,1/26160)] (1/165232)) (1/165232) [s171]
-  · decide +kernel
-  · exact addChild n171 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n174 : Good 35 s174 := by
-  apply replay (s := s174) 16382 469582 17 [3,5,7,11,13,17,31,43,263] (prices [(8191,1/131055)] (2/469581)) (2/469581) [s175]
-  · decide +kernel
-  · exact addChild n175 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n177 : Good 35 s177 := by
-  apply replay (s := s177) 16382 453468 17 [3,5,7,11,13,17,31,43,149,181,263] (prices [(1951,1/124863)] (2/453467)) (2/453467) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n179 : Good 35 s179 := by
-  apply replay (s := s179) 26162 400045 17 [3,5,7,11,13,17,31,43,181,227] (prices [(103,1/105471)] (1/200022)) (1/200022) [s180]
-  · decide +kernel
-  · exact addChild n180 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n185 : Good 35 s185 := by
-  apply replay (s := s185) 16382 349207 17 [3,5,7,263,311] (prices [(67,1/17151),(8191,1/131055)] (1/174603)) (1/174603) [s186]
-  · decide +kernel
-  · exact addChild n186 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n191 : Good 35 s191 := by
-  apply replay (s := s191) 16382 340217 17 [3,5,7,149,181,263,311] (prices [(67,1/17151),(1951,1/124863)] (1/170108)) (1/170108) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n193 : Good 35 s193 := by
-  apply replay (s := s193) 18542 1068316 17 [3,5,7,11,17,19,43,181,263] (prices [(47,1/385023),(67,1/17151),(73,110461/4401813905),(15607,1/249711)] (2/1068315)) (2/1068315) [s194]
-  · decide +kernel
-  · exact addChild n194 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n196 : Good 35 s196 := by
-  apply replay (s := s196) 18542 299676 17 [3,5,7,11,17,23,263] (prices [(67,1/17151),(8191,1/131055)] (2/299675)) (2/299675) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n198 : Good 35 s198 := by
-  apply replay (s := s198) 18542 293031 17 [3,5,7,11,17,23,149,181,263] (prices [(67,1/17151),(1951,1/124863)] (1/146515)) (1/146515) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n201 : Good 35 s201 := by
-  apply replay (s := s201) 26162 309235 17 [3,5,7,181,227,311] (prices [(67,1/17151),(103,1/105471)] (1/154617)) (1/154617) [s202]
-  · decide +kernel
-  · exact addChild n202 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n208 : Good 35 s208 := by
-  apply replay (s := s208) 18542 269754 17 [3,5,7,11,17,23,181] (prices [(67,1/17151),(103,1/105471)] (2/269753)) (2/269753) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n218 : Good 35 s218 := by
-  apply replay (s := s218) 16382 387761 17 [3,5,7,17,19,41,83,263] (prices [(8191,1/131055)] (1/193880)) (1/193880) [s219]
-  · decide +kernel
-  · exact addChild n219 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n220 : Good 35 s220 := by
-  apply replay (s := s220) 16382 1017270 17 [3,5,7,17,19,41,83,181] (prices [(103,991109/13305878520)] (2/1017269)) (2/1017269) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n222 : Good 35 s222 := by
-  apply replay (s := s222) 16382 317931 17 [3,5,7,11,17,19,41,263] (prices [(8191,1/131055)] (1/158965)) (1/158965) [s223]
-  · decide +kernel
-  · exact addChild n223 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n224 : Good 35 s224 := by
-  apply replay (s := s224) 16382 347996 17 [3,5,7,11,17,19,41,43,181,263] (prices [(61,1/15615)] (2/347995)) (2/347995) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n229 : Good 35 s229 := by
-  apply replay (s := s229) 16382 804654 17 [3,5,7,17,19,83,181,263] (prices [(73,786113/7459133310)] (2/804653)) (2/804653) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n232 : Good 35 s232 := by
-  apply replay (s := s232) 15494 656384 17 [3,5,7,19,41,263,311] (prices [(8191,1/8190)] (2/656383)) (2/656383) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n18 : Good 36 s18 := by
-  apply replay (s := s18) 16382 311517 17 [3,5,7,11,17,41,43,149,263] (prices [(67,1/17151),(1951,1/124863),(8191,1/131055)] (1/155758)) (1/155758) [s19,s66]
-  · decide +kernel
-  · exact addChild n19 (addChild n66 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n68 : Good 36 s68 := by
-  apply replay (s := s68) 26162 288031 17 [3,5,7,11,17,41,43,227] (prices [(67,1/17151),(103,1/105471),(8191,1/131055)] (1/144015)) (1/144015) [s69,s167]
-  · decide +kernel
-  · exact addChild n69 (addChild n167 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n169 : Good 36 s169 := by
-  apply replay (s := s169) 26162 282557 17 [3,5,7,11,17,41,43,149,181,227] (prices [(67,1/17151),(103,1/105471),(1951,1/124863)] (1/141278)) (1/141278) [s170]
-  · decide +kernel
-  · exact addChild n170 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n173 : Good 36 s173 := by
-  apply replay (s := s173) 16382 268014 17 [3,5,7,11,13,17,31,43,149,263] (prices [(1951,1/124863),(8191,1/131055)] (2/268013)) (2/268013) [s174,s177]
-  · decide +kernel
-  · exact addChild n174 (addChild n177 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n178 : Good 36 s178 := by
-  apply replay (s := s178) 16382 248409 17 [3,5,7,11,13,17,31,43] (prices [(103,27781/406147080)] (1/124204)) (1/124204) [s179]
-  · decide +kernel
-  · exact addChild n179 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n182 : Good 36 s182 := by
-  apply replay (s := s182) 16382 243825 17 [3,5,7,11,13,17,31,43,149,181] (prices [(103,3401/49831530)] (1/121912)) (1/121912) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n184 : Good 36 s184 := by
-  apply replay (s := s184) 16382 223955 17 [3,5,7,149,263,311] (prices [(67,1/17151)] (1/111977)) (1/111977) [s185,s191]
-  · decide +kernel
-  · exact addChild n185 (addChild n191 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n192 : Good 36 s192 := by
-  apply replay (s := s192) 18542 240126 17 [3,5,7,11,17,43,263] (prices [(67,1/17151),(73,165959/8904555375)] (2/240125)) (2/240125) [s193,s196]
-  · decide +kernel
-  · exact addChild n193 (addChild n196 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n197 : Good 36 s197 := by
-  apply replay (s := s197) 18542 236309 17 [3,5,7,11,17,43,149,181,263] (prices [(67,1/17151),(73,81071/4381504782)] (1/118154)) (1/118154) [s198]
-  · decide +kernel
-  · exact addChild n198 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n200 : Good 36 s200 := by
-  apply replay (s := s200) 16382 210100 17 [3,5,7,311] (prices [(67,1/17151),(103,61313/916031640)] (2/210099)) (2/210099) [s201]
-  · decide +kernel
-  · exact addChild n201 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n205 : Good 36 s205 := by
-  apply replay (s := s205) 16382 206812 17 [3,5,7,149,181,311] (prices [(67,1/17151),(103,60217/901695960)] (2/206811)) (2/206811) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n207 : Good 36 s207 := by
-  apply replay (s := s207) 18542 222545 17 [3,5,7,11,17,181] (prices [(67,1/17151),(73,1/74751),(103,253254877/4028627403960),(127,12556/923997111)] (1/111272)) (1/111272) [s208]
-  · decide +kernel
-  · exact addChild n208 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n217 : Good 36 s217 := by
-  apply replay (s := s217) 16382 223466 17 [3,5,7,17,41] (prices [(103,39461/584584440)] (2/223465)) (2/223465) [s218,s220]
-  · decide +kernel
-  · exact addChild n218 (addChild n220 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n221 : Good 36 s221 := by
-  apply replay (s := s221) 16382 236411 17 [3,5,7,11,17,41,43,263] (prices [(61,1/15615)] (1/118205)) (1/118205) [s222,s224]
-  · decide +kernel
-  · exact addChild n222 (addChild n224 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n225 : Good 36 s225 := by
-  apply replay (s := s225) 15494 198360 17 [3,5,7,11,17,41] (prices [(8191,1/8190)] (2/198359)) (2/198359) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n226 : Good 36 s226 := by
-  apply replay (s := s226) 16382 219350 17 [3,5,7,11,17,41,43,181] (prices [(61,1/15615),(103,193189/2869084920)] (2/219349)) (2/219349) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n228 : Good 36 s228 := by
-  apply replay (s := s228) 16382 190326 17 [3,5,7,17,263] (prices [(73,34357/352862550)] (2/190325)) (2/190325) [s229]
-  · decide +kernel
-  · exact addChild n229 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n231 : Good 36 s231 := by
-  apply replay (s := s231) 15494 534526 17 [3,5,7,19,263,311] (prices [(61,1/15615),(8191,1/8190)] (2/534525)) (2/534525) [s232]
-  · decide +kernel
-  · exact addChild n232 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n233 : Good 36 s233 := by
-  apply replay (s := s233) 15494 171806 17 [3,5,7,17,41,263] (prices [(73,1/74751),(8191,1/8190)] (2/171805)) (2/171805) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n234 : Good 36 s234 := by
-  apply replay (s := s234) 16382 190421 17 [3,5,7,17,181,263] (prices [(61,1/15615),(73,4297/44129835)] (1/95210)) (1/95210) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n17 : Good 37 s17 := by
-  apply replay (s := s17) 16382 204274 17 [3,5,7,11,17,37,41,43,53,149] (prices [(67,1/17151),(103,59371/890630280)] (2/204273)) (2/204273) [s18,s68,s169]
-  · decide +kernel
-  · exact addChild n18 (addChild n68 (addChild n169 emptyChildren))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n172 : Good 37 s172 := by
-  apply replay (s := s172) 16382 177711 17 [3,5,7,13,17,31,53,149] (prices [(103,3031/46488936)] (1/88855)) (1/88855) [s173,s178,s182]
-  · decide +kernel
-  · exact addChild n173 (addChild n178 (addChild n182 emptyChildren))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n183 : Good 37 s183 := by
-  apply replay (s := s183) 16382 178956 17 [3,5,7,17,149,263] (prices [(67,1/17151),(73,32083/331782570)] (2/178955)) (2/178955) [s184,s192,s197]
-  · decide +kernel
-  · exact addChild n184 (addChild n192 (addChild n197 emptyChildren))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n199 : Good 37 s199 := by
-  apply replay (s := s199) 16382 157206 17 [3,5,7,37,149,311] (prices [(67,1/17151),(103,26209/411248280)] (2/157205)) (2/157205) [s200,s205]
-  · decide +kernel
-  · exact addChild n200 (addChild n205 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n206 : Good 37 s206 := by
-  apply replay (s := s206) 16382 170949 17 [3,5,7,17] (prices [(67,1/17151),(73,7448459/172730987640),(127,36197/558999960)] (1/85474)) (1/85474) [s207]
-  · decide +kernel
-  · exact addChild n207 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n209 : Good 37 s209 := by
-  apply replay (s := s209) 16382 169006 17 [3,5,7,17,149,181] (prices [(67,1/17151),(73,393961/9107611848),(127,9523/147372360)] (2/169005)) (2/169005) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n211 : Good 37 s211 := by
-  apply replay (s := s211) 13184 150090 17 [3,5,7,17,41,263] (prices [(67,1/17151),(1951,1/7803)] (2/150089)) (2/150089) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n216 : Good 37 s216 := by
-  apply replay (s := s216) 16382 169058 17 [3,5,7,17,41,53] (prices [(61,1/15615),(103,142897/2211265560)] (2/169057)) (2/169057) [s217,s221,s225,s226]
-  · decide +kernel
-  · exact addChild n217 (addChild n221 (addChild n225 (addChild n226 emptyChildren)))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n227 : Good 37 s227 := by
-  apply replay (s := s227) 13184 419582 17 [3,5,7,11,17,19,83] (prices [(73,1937393/47364916680),(103,1/105471),(127,30797/459853560),(8191,1/8190)] (2/419581)) (2/419581) [s228]
-  · decide +kernel
-  · exact addChild n228 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n230 : Good 37 s230 := by
-  apply replay (s := s230) 16382 151339 17 [3,5,7,17,263] (prices [(61,1/15615),(73,22133/233817210)] (1/75669)) (1/75669) [s231,s233,s234]
-  · decide +kernel
-  · exact addChild n231 (addChild n233 (addChild n234 emptyChildren))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n235 : Good 37 s235 := by
-  apply replay (s := s235) 13724 399560 17 [3,5,7,19,311] (prices [(61,1/15615),(103,1/105471),(127,30797/459853560),(8191,1/8190)] (2/399559)) (2/399559) []
-  · decide +kernel
-  · exact emptyChildren
-
-private theorem n15 : Good 38 s15 := by
-  exact enough (by decide +kernel)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n16 : Good 38 s16 := by
-  apply replay (s := s16) 16382 137493 17 [3,5,7,11,17,37,53,149] (prices [(67,1/17151),(73,6386231/138926041560),(127,27833/449598840)] (1/68746)) (1/68746) [s17,s172,s183,s199,s206,s209]
-  · decide +kernel
-  · exact addChild n17 (addChild n172 (addChild n183 (addChild n199 (addChild n206 (addChild n209 emptyChildren)))))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n210 : Good 38 s210 := by
-  apply replay (s := s210) 13184 116845 17 [3,5,7,17,37,41,53] (prices [(67,1/17151),(103,2519/42453320),(1951,1/7803)] (1/58422)) (1/58422) [s211]
-  · decide +kernel
-  · exact addChild n211 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n212 : Good 38 s212 := by
-  apply replay (s := s212) 9782 302483 17 [3,5,7,11,13,17,31,43,53] (prices [(103,1/6591),(1951,1/7803)] (1/151241)) (1/151241) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n213 : Good 38 s213 := by
-  apply replay (s := s213) 13184 321286 17 [3,5,7,263] (prices [(47,20026189/454093295310),(67,1/17151),(73,20183/198554130),(1951,1/7803)] (2/321285)) (2/321285) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n215 : Good 38 s215 := by
-  apply replay (s := s215) 13724 120588 17 [3,5,7,11,17,53] (prices [(61,1/15615),(127,102047/1117841490),(8191,1/8190)] (2/120587)) (2/120587) [s216,s227,s230,s235]
-  · decide +kernel
-  · exact addChild n216 (addChild n227 (addChild n230 (addChild n235 emptyChildren)))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n236 : Good 38 s236 := by
-  apply replay (s := s236) 9344 309104 17 [3,5,7,19,41,53] (prices [(47,237013325/4575529922418),(61,293611/2394311838),(103,1/6591)] (2/309103)) (2/309103) []
-  · decide +kernel
-  · exact emptyChildren
-
-private theorem n11 : Good 39 s11 := by
-  exact enough (by decide +kernel)
-
-private theorem n12 : Good 39 s12 := by
-  exact enough (by decide +kernel)
-
-private theorem n13 : Good 39 s13 := by
-  exact enough (by decide +kernel)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n14 : Good 39 s14 := by
-  apply replay (s := s14) 13184 89024 17 [3,5,7,17,23,31,37,47,53] (prices [(67,1/17151),(73,70483/825243210),(103,62863/1164420840),(127,2/89023),(1951,1/7803)] (113886449/1887331221270)) (2/89023) [s15,s16,s210,s212,s213]
-  · decide +kernel
-  · exact addChild n15 (addChild n16 (addChild n210 (addChild n212 (addChild n213 emptyChildren))))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n214 : Good 39 s214 := by
-  apply replay (s := s214) 9344 80776 17 [3,5,7,17,31,37,53] (prices [(47,9311693/132853388850),(61,21761/208561050),(73,461/5546550),(103,1/6591)] (2/80775)) (2/80775) [s215,s236]
-  · decide +kernel
-  · exact addChild n215 (addChild n236 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n245 : Good 39 s245 := by
-  apply replay (s := s245) 488 12010 13 [3,5,7,11,17,23] (prices [(47,1/375),(73,1/4671),(103,1/411),(271,1/270)] (2/12009)) (2/12009) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n10 : Good 40 s10 := by
-  apply replay (s := s10) 2144 124820 13 [3,5,7,11,17,23,31,37,53] (prices [(61,109327/966847974),(67,1/17151),(73,1/4671),(103,1/6591),(127,2/124819)] (113358761/1847646478314)) (2/124819) [s11,s12,s13,s14,s214]
-  · decide +kernel
-  · exact addChild n11 (addChild n12 (addChild n13 (addChild n14 (addChild n214 emptyChildren))))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n237 : Good 40 s237 := by
-  apply replay (s := s237) 488 15600 13 [3,5,7,11,23] (prices [(67,1/1071),(73,1/4671),(103,1/411),(487,1/7791)] (1/375)) (2/15599) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n244 : Good 40 s244 := by
-  apply replay (s := s244) 488 3328 13 [3,5,7,11,23] (prices [(47,1/375),(61,1/975),(103,1/411),(271,1/270)] (2/3327)) (2/3327) [s245]
-  · decide +kernel
-  · exact addChild n245 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n9 : Good 41 s9 := by
-  apply replay (s := s9) 488 3993 13 [3,5,7,11,23] (prices [(61,1/975),(67,1/1071),(73,1/1996),(103,1/411)] (1/375)) (1/1996) [s10,s237]
-  · decide +kernel
-  · exact addChild n10 (addChild n237 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n238 : Good 41 s238 := by
-  apply replay (s := s238) 128 3786 13 [3,5,7,11,23] (prices [(13,1/831),(47,1/375),(61,1/243),(67,1/1071)] (2/3785)) (2/3785) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n240 : Good 41 s240 := by
-  apply replay (s := s240) 128 2766 13 [3,5,7,11,23] (prices [(47,1/375),(61,1/243),(67,1/1071),(103,1/411)] (2/2765)) (2/2765) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n243 : Good 41 s243 := by
-  apply replay (s := s243) 272 2556 13 [3,5,7,11,23] (prices [(17,1/543),(47,1/375),(61,1/243),(103,1/411)] (2/2555)) (2/2555) [s244]
-  · decide +kernel
-  · exact addChild n244 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n252 : Good 41 s252 := by
-  apply replay (s := s252) 128 2343 13 [3,5,7,11,13,23] (prices [(31,1/495),(47,1/375),(67,1/1071),(103,1/411)] (1/1171)) (1/1171) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n259 : Good 41 s259 := by
-  apply replay (s := s259) 128 1837 13 [3,5,7,11,23] (prices [(61,1/243),(103,1/411)] (1/918)) (1/95) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n8 : Good 42 s8 := by
-  apply replay (s := s8) 128 1913 13 [3,5,7,11,23] (prices [(13,1/831),(47,1/375),(61,1/243)] (1/956)) (1/956) [s9,s238]
-  · decide +kernel
-  · exact addChild n9 (addChild n238 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n239 : Good 42 s239 := by
-  apply replay (s := s239) 128 1580 13 [3,5,7,11,23] (prices [(47,1/375),(61,1/243),(103,1/411)] (2/1579)) (2/1579) [s240]
-  · decide +kernel
-  · exact addChild n240 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n242 : Good 42 s242 := by
-  apply replay (s := s242) 128 1500 13 [3,5,7,11,23] (prices [(47,1/375),(61,1/243),(73,2/1499),(103,1/411)] (1/135)) (2/1499) [s243]
-  · decide +kernel
-  · exact addChild n243 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n246 : Good 42 s246 := by
-  apply replay (s := s246) 128 1593 13 [3,5,7,11,23] (prices [(17,1/135),(47,1/375),(61,1/243)] (1/796)) (1/796) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n248 : Good 42 s248 := by
-  apply replay (s := s248) 128 1382 13 [3,5,7,11,23] (prices [(17,1/135),(47,1/375),(61,1/243),(103,1/411)] (2/1381)) (2/1381) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n251 : Good 42 s251 := by
-  apply replay (s := s251) 128 1414 13 [3,5,7,11,13,23] (prices [(31,1/495),(47,1/375),(103,1/411)] (2/1413)) (2/1413) [s252]
-  · decide +kernel
-  · exact addChild n252 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n258 : Good 42 s258 := by
-  apply replay (s := s258) 128 1190 13 [3,5,7,11,23] (prices [(61,1/243),(103,1/411)] (2/1189)) (1/95) [s259]
-  · decide +kernel
-  · exact addChild n259 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n263 : Good 42 s263 := by
-  apply replay (s := s263) 104 877 7 [3,5,11,13] (prices [(61,1/243),(103,1/411)] (1/438)) (1/438) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n265 : Good 42 s265 := by
-  apply replay (s := s265) 128 1107 13 [3,5,7,11,23] (prices [(17,1/135),(61,1/243),(103,1/411)] (1/553)) (1/95) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n7 : Good 43 s7 := by
-  apply replay (s := s7) 104 3327 7 [3,5,7,11,31] (prices [(37,1/1663),(47,1/375),(61,1/243),(67,1/1071)] (1/831)) (1/1663) [s8,s239]
-  · decide +kernel
-  · exact addChild n8 (addChild n239 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n241 : Good 43 s241 := by
-  apply replay (s := s241) 128 1070 13 [3,5,7,11,23] (prices [(17,1/135),(47,1/375),(61,1/243)] (2/1069)) (2/1069) [s242,s246]
-  · decide +kernel
-  · exact addChild n242 (addChild n246 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n247 : Good 43 s247 := by
-  apply replay (s := s247) 128 958 13 [3,5,7,11,23] (prices [(37,2/957),(47,1/375),(61,1/243),(103,1/411)] (1/135)) (2/957) [s248]
-  · decide +kernel
-  · exact addChild n248 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n250 : Good 43 s250 := by
-  apply replay (s := s250) 104 1026 7 [3,5,7,11,13] (prices [(31,1/495),(47,1/375)] (2/1025)) (2/1025) [s251]
-  · decide +kernel
-  · exact addChild n251 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n254 : Good 43 s254 := by
-  apply replay (s := s254) 104 896 7 [3,5,11,13] (prices [(17,1/135),(47,1/375),(103,1/411)] (2/895)) (2/895) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n257 : Good 43 s257 := by
-  apply replay (s := s257) 104 2710 7 [3,5,7,11] (prices [(61,1/243),(67,1/1071),(73,2/2709)] (1/831)) (1/95) [s258]
-  · decide +kernel
-  · exact addChild n258 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n260 : Good 43 s260 := by
-  apply replay (s := s260) 104 2469 7 [3,5,7,11] (prices [(61,1/243),(67,1/1071),(103,1/411)] (1/1234)) (1/95) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n262 : Good 43 s262 := by
-  apply replay (s := s262) 104 690 7 [3,5,11,13] (prices [(61,1/243)] (2/689)) (2/689) [s263]
-  · decide +kernel
-  · exact addChild n263 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n264 : Good 43 s264 := by
-  apply replay (s := s264) 128 802 13 [3,5,7,11,23] (prices [(17,1/135),(61,1/243)] (2/801)) (1/95) [s265]
-  · decide +kernel
-  · exact addChild n265 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n268 : Good 43 s268 := by
-  apply replay (s := s268) 104 777 7 [3,5,7,11,13] (fun _ => (1/388)) (1/95) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n273 : Good 43 s273 := by
-  apply replay (s := s273) 104 731 7 [3,5,7,11] (prices [(19,1/75),(61,1/243)] (1/365)) (1/365) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n6 : Good 44 s6 := by
-  apply replay (s := s6) 104 765 7 [3,5,11] (prices [(17,1/135),(47,1/375),(61,1/243)] (1/382)) (1/382) [s7,s241,s247]
-  · decide +kernel
-  · exact addChild n7 (addChild n241 (addChild n247 emptyChildren))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n249 : Good 44 s249 := by
-  apply replay (s := s249) 74 5935 7 [3,5,7,11,13] (prices [(31,1/495),(37,1/2967),(47,1/375),(67,1/1071)] (1/51)) (1/2967) [s250]
-  · decide +kernel
-  · exact addChild n250 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n253 : Good 44 s253 := by
-  apply replay (s := s253) 104 725 7 [3,5,11,13] (prices [(17,1/135)] (1/362)) (1/362) [s254]
-  · decide +kernel
-  · exact addChild n254 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n256 : Good 44 s256 := by
-  apply replay (s := s256) 104 677 7 [3,5,7,11] (prices [(61,1/243)] (1/338)) (1/95) [s257,s260]
-  · decide +kernel
-  · exact addChild n257 (addChild n260 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n261 : Good 44 s261 := by
-  apply replay (s := s261) 104 662 7 [3,5,7,11] (prices [(17,1/135),(61,1/243)] (2/661)) (1/95) [s262,s264]
-  · decide +kernel
-  · exact addChild n262 (addChild n264 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n267 : Good 44 s267 := by
-  apply replay (s := s267) 104 646 7 [3,5,7,11,13] (fun _ => (2/645)) (1/95) [s268]
-  · decide +kernel
-  · exact addChild n268 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n272 : Good 44 s272 := by
-  apply replay (s := s272) 104 614 7 [3,5,7,11] (prices [(19,1/75),(61,1/243)] (2/613)) (2/613) [s273]
-  · decide +kernel
-  · exact addChild n273 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n289 : Good 44 s289 := by
-  apply replay (s := s289) 72 407 7 [3,11] (prices [(13,1/51),(37,1/36),(71,1/141)] (1/203)) (1/203) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n5 : Good 45 s5 := by
-  apply replay (s := s5) 74 572 7 [3,5,11,13] (prices [(13,1/51),(17,1/135)] (2/571)) (2/571) [s6,s249,s253]
-  · decide +kernel
-  · exact addChild n6 (addChild n249 (addChild n253 emptyChildren))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n255 : Good 45 s255 := by
-  apply replay (s := s255) 74 4263 7 [3,5,7,11] (prices [(17,1/135),(37,1/2131),(61,1/243)] (1/51)) (17/1350) [s256,s261]
-  · decide +kernel
-  · exact addChild n256 (addChild n261 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n266 : Good 45 s266 := by
-  apply replay (s := s266) 74 523 7 [3,5,7,13] (prices [(13,1/51)] (1/261)) (1/95) [s267]
-  · decide +kernel
-  · exact addChild n267 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n269 : Good 45 s269 := by
-  apply replay (s := s269) 74 1541 7 [3,5,11,13] (prices [(17,1/135),(31,1/495),(73,1/770)] (1/51)) (17/1350) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n271 : Good 45 s271 := by
-  apply replay (s := s271) 68 494 7 [3,11] (prices [(17,1/135),(19,1/75),(47,2/493),(61,1/243)] (1/51)) (2/493) [s272]
-  · decide +kernel
-  · exact addChild n272 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n274 : Good 45 s274 := by
-  apply replay (s := s274) 68 485 7 [3,7,11,13] (prices [(13,1/51),(19,1/75)] (1/242)) (1/242) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n276 : Good 45 s276 := by
-  apply replay (s := s276) 68 457 7 [3,5,7,11] (prices [(13,1/51),(19,1/75)] (1/228)) (1/95) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n279 : Good 45 s279 := by
-  apply replay (s := s279) 68 1170 7 [3,5,7,11] (prices [(37,1/36),(47,1/375),(67,2/1169)] (1/51)) (2/1169) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n288 : Good 45 s288 := by
-  apply replay (s := s288) 72 1215 7 [3,5,11] (prices [(37,1/36),(47,1/375),(61,1/243)] (1/51)) (1/95) [s289]
-  · decide +kernel
-  · exact addChild n289 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n4 : Good 46 s4 := by
-  apply replay (s := s4) 74 434 7 [3,5,13] (prices [(13,1/51),(17,1/135)] (2/433)) (17/1350) [s5,s255,s266,s269]
-  · decide +kernel
-  · exact addChild n5 (addChild n255 (addChild n266 (addChild n269 emptyChildren)))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n270 : Good 46 s270 := by
-  apply replay (s := s270) 68 408 7 [3,11,13] (prices [(13,1/51),(17,1/135),(19,1/75)] (2/407)) (2/407) [s271,s274]
-  · decide +kernel
-  · exact addChild n271 (addChild n274 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n275 : Good 46 s275 := by
-  apply replay (s := s275) 68 388 7 [3,5,11] (prices [(17,1/135),(19,1/75),(61,2/387)] (1/51)) (17/1350) [s276]
-  · decide +kernel
-  · exact addChild n276 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n278 : Good 46 s278 := by
-  apply replay (s := s278) 68 332 7 [3,11] (prices [(17,1/135),(37,1/36),(47,2/331)] (1/51)) (2/331) [s279]
-  · decide +kernel
-  · exact addChild n279 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n283 : Good 46 s283 := by
-  apply replay (s := s283) 62 299 7 [3,11] (prices [(5,1/39),(13,1/51),(17,1/33)] (1/149)) (1/149) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n287 : Good 46 s287 := by
-  apply replay (s := s287) 62 353 7 [3,5,11,13] (prices [(13,1/51),(37,1/36)] (1/176)) (1/70) [s288]
-  · decide +kernel
-  · exact addChild n288 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n290 : Good 46 s290 := by
-  apply replay (s := s290) 54 260 7 [3] (prices [(31,1/30),(37,1/36),(53,1/105)] (1/51)) (2/259) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n291 : Good 46 s291 := by
-  apply replay (s := s291) 62 341 7 [3,5,11] (prices [(37,1/36),(61,1/170)] (1/51)) (1/70) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n3 : Good 47 s3 := by
-  apply replay (s := s3) 62 334 7 [3,5,13] (prices [(17,1/33),(19,1/75),(31,2/333)] (1/51)) (1/95) [s4,s270,s275]
-  · decide +kernel
-  · exact addChild n4 (addChild n270 (addChild n275 emptyChildren))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n277 : Good 47 s277 := by
-  apply replay (s := s277) 48 275 7 [3,5] (prices [(17,1/33),(37,1/36)] (1/51)) (1/95) [s278]
-  · decide +kernel
-  · exact addChild n278 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n282 : Good 47 s282 := by
-  apply replay (s := s282) 62 266 7 [3,11,13] (prices [(5,1/39),(13,1/51),(17,1/33)] (2/265)) (2/265) [s283]
-  · decide +kernel
-  · exact addChild n283 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n286 : Good 47 s286 := by
-  apply replay (s := s286) 62 304 7 [3,5,13] (prices [(31,2/303),(37,1/36)] (1/51)) (1/70) [s287,s290,s291]
-  · decide +kernel
-  · exact addChild n287 (addChild n290 (addChild n291 emptyChildren))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n292 : Good 47 s292 := by
-  apply replay (s := s292) 48 293 7 [3,5,11] (prices [(19,1/75),(31,1/30),(47,1/146)] (1/51)) (1/70) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n294 : Good 47 s294 := by
-  apply replay (s := s294) 48 249 7 [3,5,11] (prices [(37,1/36),(47,1/124)] (1/51)) (1/70) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n2 : Good 48 s2 := by
-  apply replay (s := s2) 38 226 7 [3,5] (prices [(17,1/33),(19,1/75)] (1/51)) (1/23) [s3,s277]
-  · decide +kernel
-  · exact addChild n3 (addChild n277 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n280 : Good 48 s280 := by
-  apply replay (s := s280) 30 508 5 [3,5] (prices [(17,1/33),(29,1/231)] (1/51)) (2/507) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n281 : Good 48 s281 := by
-  apply replay (s := s281) 48 234 7 [3,5] (prices [(13,1/51),(17,1/33),(31,1/30)] (1/39)) (1/95) [s282]
-  · decide +kernel
-  · exact addChild n282 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n285 : Good 48 s285 := by
-  apply replay (s := s285) 48 259 7 [3,5] (prices [(19,1/75),(31,1/30)] (1/51)) (1/70) [s286,s292]
-  · decide +kernel
-  · exact addChild n286 (addChild n292 emptyChildren)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n293 : Good 48 s293 := by
-  apply replay (s := s293) 48 221 7 [3,5] (prices [(37,1/36)] (1/51)) (1/70) [s294]
-  · decide +kernel
-  · exact addChild n294 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n295 : Good 48 s295 := by
-  apply replay (s := s295) 48 214 7 [3,5,11] (prices [(19,1/75),(47,2/213)] (1/51)) (1/70) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n297 : Good 48 s297 := by
-  apply replay (s := s297) 32 621 7 [3,5] (prices [(29,1/231),(31,1/30)] (1/51)) (1/23) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n299 : Good 48 s299 := by
-  apply replay (s := s299) 48 223 7 [3,5,11] (prices [(13,1/51),(31,1/30),(47,1/111)] (1/39)) (1/70) []
-  · decide +kernel
-  · exact emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n1 : Good 49 s1 := by
-  apply replay (s := s1) 32 171 7 [3,5] (prices [(13,1/51),(17,1/33)] (1/39)) (1/23) [s2,s280,s281]
-  · decide +kernel
-  · exact addChild n2 (addChild n280 (addChild n281 emptyChildren))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n284 : Good 49 s284 := by
-  apply replay (s := s284) 48 194 7 [3,5] (prices [(19,1/75)] (1/51)) (1/70) [s285,s293,s295]
-  · decide +kernel
-  · exact addChild n285 (addChild n293 (addChild n295 emptyChildren))
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n296 : Good 49 s296 := by
-  apply replay (s := s296) 32 154 7 [3,5] (prices [(29,2/153)] (1/51)) (1/23) [s297]
-  · decide +kernel
-  · exact addChild n297 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n298 : Good 49 s298 := by
-  apply replay (s := s298) 48 204 7 [3,5] (prices [(13,1/51),(31,1/30)] (1/39)) (1/70) [s299]
-  · decide +kernel
-  · exact addChild n299 emptyChildren
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem n0 : Good 50 s0 := by
-  apply replay (s := s0) 32 158 7 [3,5] (prices [(13,1/51)] (1/39)) (1/23) [s1,s284,s296,s298]
-  · decide +kernel
-  · exact addChild n1 (addChild n284 (addChild n296 (addChild n298 emptyChildren)))
-
-theorem evaluated : Forest 50 13 3 8192 {5,13} := n0
+set_option maxHeartbeats 0 in
+theorem evaluated : Forest 50 13 3 8192 {5,13} := by
+  have n103 : Good 22 s103 := by
+    apply replay (s := s103) 2147477504 17572118290 31 [3,5,17,19,23,29,41,193] (prices [(63926143,1/4091273151)] (2/17572118289)) (2/17572118289) []
+    · decide +kernel
+    · exact emptyChildren
+  have n102 : Good 23 s102 := by
+    apply replay (s := s102) 2147477504 14868474918 31 [3,5,7,11,17,19,41,61,181,193,233,1171,1483] (prices [(63926143,1/4091273151)] (2/14868474917)) (2/14868474917) [s103]
+    · decide +kernel
+    · exact addChild n103 emptyChildren
+  have n112 : Good 23 s112 := by
+    exact enough (by decide +kernel)
+  have n113 : Good 23 s113 := by
+    apply replay (s := s113) 2147483648 135387099120 56 [3,5,7,13,17,23,29,31,41,59,127,223,359,431,1129,2351,6361,9241,13367,33773] (prices [(47,7778411101/12559584047877733407),(63926143,1/4091273151)] (2/135387099119)) (2/135387099119) []
+    · decide +kernel
+    · exact emptyChildren
+  have n123 : Good 23 s123 := by
+    exact enough (by decide +kernel)
+  have n101 : Good 24 s101 := by
+    apply replay (s := s101) 306151424 7150921569 31 [3,5,7,17,61,181,233,1129,1171,1483] (prices [(1048573,1/1073738751)] (1/3575460784)) (1/3575460784) [s102]
+    · decide +kernel
+    · exact addChild n102 emptyChildren
+  have n111 : Good 24 s111 := by
+    apply replay (s := s111) 2147483648 28596929655 56 [3,5,7,11,17,19,23,29,31,59,127,149,223,233,359,397,431,1051,1129,1171,1483,2351,6361,13367] (prices [(47,12721409626/22549468321735915227),(63926143,1/4091273151)] (1/14298464827)) (1/14298464827) [s112,s113]
+    · decide +kernel
+    · exact addChild n112 (addChild n113 emptyChildren)
+  have n122 : Good 24 s122 := by
+    apply replay (s := s122) 63926144 5100505261 31 [3,5,7,11,13,17,19,31,59,67,233,397,467,1051,1483,3389] (prices [(26788351,1/1714454463)] (1/2550252630)) (1/2550252630) [s123]
+    · decide +kernel
+    · exact addChild n123 emptyChildren
+  have n124 : Good 24 s124 := by
+    apply replay (s := s124) 63926144 1817596165 31 [3,5,7,11,19,67,233,1051,1381] (fun _ => (1/908798082)) (1/908798082) []
+    · decide +kernel
+    · exact emptyChildren
+  have n100 : Good 25 s100 := by
+    apply replay (s := s100) 214306784 12318526402 31 [3,5,7,11,13,17,31,61,83,193,233,397,1171,1483] (prices [(9343,1/153075711),(1048573,1/1073738751),(63926143,1/4091273151)] (2/12318526401)) (2/12318526401) [s101]
+    · decide +kernel
+    · exact addChild n101 emptyChildren
+  have n110 : Good 25 s110 := by
+    apply replay (s := s110) 63926144 2613749270 31 [3,5,7,11,13,17,19,29,31,71,149,233,397,1051,1171,1483,3659] (prices [(9343,1/153075711)] (2/2613749269)) (2/2613749269) [s111]
+    · decide +kernel
+    · exact addChild n111 emptyChildren
+  have n114 : Good 25 s114 := by
+    apply replay (s := s114) 63926144 1433971547 31 [3,5,7,11,17,19,233,1051,1381] (prices [(47,618437678/70657582071252435),(9343,1/153075711)] (1/716985773)) (1/716985773) []
+    · decide +kernel
+    · exact emptyChildren
+  have n121 : Good 25 s121 := by
+    apply replay (s := s121) 63926144 1062413037 31 [3,5,7,11,13,19,31,67,233,1051,1381,3389] (fun _ => (1/531206518)) (1/531206518) [s122,s124]
+    · decide +kernel
+    · exact addChild n122 (addChild n124 emptyChildren)
+  have n125 : Good 25 s125 := by
+    apply replay (s := s125) 33548288 2656511866 31 [3,5,7,17,19,31,41,67,233,397,827,1051,1483] (prices [(499423,1/31963071)] (2/2656511865)) (2/2656511865) []
+    · decide +kernel
+    · exact emptyChildren
+  have n127 : Good 25 s127 := by
+    apply replay (s := s127) 33548288 593057213 31 [3,5,7,11,31,67,233,397,1051,3389] (prices [(499423,1/31963071)] (1/296528606)) (1/296528606) []
+    · decide +kernel
+    · exact emptyChildren
+  have n99 : Good 26 s99 := by
+    apply replay (s := s99) 63926144 1691592283 31 [3,5,7,11,13,31,61,83,233,397,1171,1483,3659,5821] (prices [(9343,1/153075711),(6697087,1/107153391)] (1/845796141)) (1/845796141) [s100]
+    · decide +kernel
+    · exact addChild n100 emptyChildren
+  have n104 : Good 26 s104 := by
+    apply replay (s := s104) 63926144 1103837150 31 [3,5,7,11,13,233,1381] (prices [(47,906740959/108781048224181155),(9343,1/153075711),(6697087,1/107153391)] (2/1103837149)) (2/1103837149) []
+    · decide +kernel
+    · exact emptyChildren
+  have n108 : Good 26 s108 := by
+    exact enough (by decide +kernel)
+  have n109 : Good 26 s109 := by
+    apply replay (s := s109) 63926144 956949452 31 [3,5,7,11,17,19,31,37,71,233,1051,1381,2111,3659] (prices [(47,759853261/94305545407345845),(9343,1/153075711)] (2/956949451)) (2/956949451) [s110,s114]
+    · decide +kernel
+    · exact addChild n110 (addChild n114 emptyChildren)
+  have n115 : Good 26 s115 := by
+    apply replay (s := s115) 33548288 585774239 31 [3,5,7,11,31,71,233,397,1051,3659] (prices [(9343,1/153075711),(499423,1/31963071)] (1/292887119)) (1/292887119) []
+    · decide +kernel
+    · exact emptyChildren
+  have n119 : Good 26 s119 := by
+    exact enough (by decide +kernel)
+  have n120 : Good 26 s120 := by
+    apply replay (s := s120) 33548288 533477043 31 [3,5,7,19,31,41,67,233,1051,1381] (prices [(499423,1/31963071)] (1/266738521)) (1/266738521) [s121,s125]
+    · decide +kernel
+    · exact addChild n121 (addChild n125 emptyChildren)
+  have n126 : Good 26 s126 := by
+    apply replay (s := s126) 33548288 411290346 31 [3,5,7,11,31,67,233,1051,1381,3389] (prices [(499423,1/31963071)] (2/411290345)) (2/411290345) [s127]
+    · decide +kernel
+    · exact addChild n127 emptyChildren
+  have n131 : Good 26 s131 := by
+    apply replay (s := s131) 6697088 174010928 31 [3,5,7,13,19,31,47,127,233] (prices [(499423,1/31963071),(524287,1/8388591)] (2/174010927)) (2/174010927) []
+    · decide +kernel
+    · exact emptyChildren
+  have n140 : Good 26 s140 := by
+    exact enough (by decide +kernel)
+  have n146 : Good 26 s146 := by
+    apply replay (s := s146) 2195384 68266170 31 [3,5,7,31,41,47,59,71,233] (prices [(16381,1/16774143)] (2/68266169)) (2/68266169) []
+    · decide +kernel
+    · exact emptyChildren
+  have n33 : Good 27 s33 := by
+    exact enough (by decide +kernel)
+  have n34 : Good 27 s34 := by
+    exact enough (by decide +kernel)
+  have n36 : Good 27 s36 := by
+    apply replay (s := s36) 63926144 2073076452 31 [3,5,7,67,71,149,233,397,1483] (fun _ => (2/2073076451)) (2/2073076451) []
+    · decide +kernel
+    · exact emptyChildren
+  have n52 : Good 27 s52 := by
+    apply replay (s := s52) 306151424 6724265494 31 [3,5,7,13,41,71,89,233,367,577,1483,20047] (prices [(1048573,1/1073738751),(2178271,1/2230549503)] (2/6724265493)) (2/6724265493) []
+    · decide +kernel
+    · exact emptyChildren
+  have n86 : Good 27 s86 := by
+    apply replay (s := s86) 33548288 413320240 31 [3,5,7,31,67,233,397,2609] (prices [(4194271,1/16777083),(6697087,1/107153391)] (2/413320239)) (2/413320239) []
+    · decide +kernel
+    · exact emptyChildren
+  have n94 : Good 27 s94 := by
+    exact enough (by decide +kernel)
+  have n95 : Good 27 s95 := by
+    exact enough (by decide +kernel)
+  have n96 : Good 27 s96 := by
+    exact enough (by decide +kernel)
+  have n97 : Good 27 s97 := by
+    exact enough (by decide +kernel)
+  have n98 : Good 27 s98 := by
+    apply replay (s := s98) 63926144 797731826 31 [3,5,7,11,13,17,19,31,37,43,47,233,1381,2111,3659,5821] (prices [(47,120127127/15722990334924675),(9343,1/153075711),(6697087,1/107153391)] (2/797731825)) (2/797731825) [s99,s104]
+    · decide +kernel
+    · exact addChild n99 (addChild n104 emptyChildren)
+  have n106 : Good 27 s106 := by
+    exact enough (by decide +kernel)
+  have n107 : Good 27 s107 := by
+    apply replay (s := s107) 33548288 422023303 31 [3,5,7,11,17,19,31,37,41,43,47,71,233,1051,1381,2111,3659] (prices [(47,37487852/6931598742951615),(9343,1/153075711),(499423,1/31963071)] (1/211011651)) (1/211011651) [s108,s109,s115]
+    · decide +kernel
+    · exact addChild n108 (addChild n109 (addChild n115 emptyChildren))
+  have n116 : Good 27 s116 := by
+    apply replay (s := s116) 3079628 505442251 31 [3,5,7,13,17,19,31,41,47,71,127,233] (prices [(9343,1/153075711),(499423,1/31963071),(524287,1/8388591)] (1/252721125)) (1/252721125) []
+    · decide +kernel
+    · exact emptyChildren
+  have n118 : Good 27 s118 := by
+    apply replay (s := s118) 26788352 297210935 31 [3,5,7,19,31,47,67,233,1051] (prices [(16381,1/16774143),(499423,1/31963071)] (1/148605467)) (1/148605467) [s119,s120,s126]
+    · decide +kernel
+    · exact addChild n119 (addChild n120 (addChild n126 emptyChildren))
+  have n128 : Good 27 s128 := by
+    apply replay (s := s128) 6697088 90750875 31 [3,5,7,13,31,47,233] (prices [(16381,1/16774143),(499423,1/31963071),(524287,1/8388591)] (1/45375437)) (1/45375437) []
+    · decide +kernel
+    · exact emptyChildren
+  have n130 : Good 27 s130 := by
+    apply replay (s := s130) 6697088 105488233 31 [3,5,7,17,19,31,47,127,233] (prices [(52321,1/13394175),(499423,1/31963071),(524287,1/8388591)] (1/52744116)) (1/52744116) [s131]
+    · decide +kernel
+    · exact addChild n131 emptyChildren
+  have n139 : Good 27 s139 := by
+    apply replay (s := s139) 2195384 144165477 31 [3,5,7,13,19,29,31,41,47,59,71,233] (prices [(16381,1/16774143)] (1/72082738)) (1/72082738) [s140]
+    · decide +kernel
+    · exact addChild n140 emptyChildren
+  have n141 : Good 27 s141 := by
+    apply replay (s := s141) 2195384 793100618 31 [3,5,7,13,19,29,31,47,59,233,367,1051] (prices [(9343,1/153075711),(16381,1/16774143),(52321,1/3348543)] (2/793100617)) (2/793100617) []
+    · decide +kernel
+    · exact emptyChildren
+  have n145 : Good 27 s145 := by
+    apply replay (s := s145) 2195384 38408259 31 [3,5,7,13,31,41,47,59,233] (prices [(16381,1/16774143)] (1/19204129)) (1/19204129) [s146]
+    · decide +kernel
+    · exact addChild n146 emptyChildren
+  have n147 : Good 27 s147 := by
+    apply replay (s := s147) 2195384 38952251 31 [3,5,7,19,31,41,47,59,233] (prices [(47,5078110/8609681151753),(16381,1/16774143)] (1/19476125)) (1/19476125) []
+    · decide +kernel
+    · exact emptyChildren
+  have n163 : Good 27 s163 := by
+    apply replay (s := s163) 1048574 14787644 31 [3,5,7,31,47,233,269,331] (prices [(52321,1/837135),(131071,1/2097135)] (2/14787643)) (2/14787643) []
+    · decide +kernel
+    · exact emptyChildren
+  have n32 : Good 28 s32 := by
+    apply replay (s := s32) 63926144 23341453326 31 [3,5,7,11,13,17,19,31,67,71,149,233,457,467,1381,7247,25097] (fun _ => (2/23341453325)) (2/23341453325) [s33,s34]
+    · decide +kernel
+    · exact addChild n33 (addChild n34 emptyChildren)
+  have n35 : Good 28 s35 := by
+    apply replay (s := s35) 63926144 1144883689 31 [3,5,7,13,31,67,71,149,233,397,1483] (fun _ => (1/572441844)) (1/572441844) [s36]
+    · decide +kernel
+    · exact addChild n36 emptyChildren
+  have n43 : Good 28 s43 := by
+    apply replay (s := s43) 16777184 233952568 31 [3,5,7,13,17,19,31,233] (prices [(16381,1/16774143),(499423,1/31963071)] (2/233952567)) (2/233952567) []
+    · decide +kernel
+    · exact emptyChildren
+  have n51 : Good 28 s51 := by
+    apply replay (s := s51) 306151424 4518735485 31 [3,5,7,13,31,71,89,223,233,367,397,593,1483,3917,6529,20047] (prices [(9343,1676102939/1317809680942184826),(1048573,1/1073738751),(2178271,1/2230549503)] (1/2259367742)) (1/2259367742) [s52]
+    · decide +kernel
+    · exact addChild n52 emptyChildren
+  have n81 : Good 28 s81 := by
+    exact enough (by decide +kernel)
+  have n85 : Good 28 s85 := by
+    apply replay (s := s85) 33548288 315993115 31 [3,5,7,13,31,47,59,67,233,1381,2609] (prices [(4194271,1/16777083),(6697087,1/107153391)] (1/157996557)) (1/157996557) [s86]
+    · decide +kernel
+    · exact addChild n86 emptyChildren
+  have n92 : Good 28 s92 := by
+    exact enough (by decide +kernel)
+  have n93 : Good 28 s93 := by
+    apply replay (s := s93) 6697088 1749878618 31 [3,5,7,11,13,17,19,31,43,47,61,83,233,331,1171,1303,2111,3659,5821] (prices [(9343,1/153075711),(16381,1/16774143),(52321,1/13394175),(499423,1/31963071)] (2/1749878617)) (2/1749878617) [s94,s95,s96,s97,s98]
+    · decide +kernel
+    · exact addChild n94 (addChild n95 (addChild n96 (addChild n97 (addChild n98 emptyChildren))))
+  have n105 : Good 28 s105 := by
+    apply replay (s := s105) 3079628 80052613 31 [3,5,7,13,17,19,31,41,43,47,71,233,2111,3659] (prices [(16381,1/16774143),(499423,1/31963071),(524287,1/8388591)] (1/40026306)) (1/40026306) [s106,s107,s116]
+    · decide +kernel
+    · exact addChild n106 (addChild n107 (addChild n116 emptyChildren))
+  have n117 : Good 28 s117 := by
+    apply replay (s := s117) 6697088 67786768 31 [3,5,7,13,31,47,233] (prices [(16381,1/16774143),(52321,1/13394175),(499423,1/31963071),(524287,1/8388591)] (2/67786767)) (2/67786767) [s118,s128]
+    · decide +kernel
+    · exact addChild n118 (addChild n128 emptyChildren)
+  have n129 : Good 28 s129 := by
+    apply replay (s := s129) 3079628 63929206 31 [3,5,7,17,19,31,43,47,233,2111,3659] (prices [(16381,1/16774143),(52321,1/3348543),(499423,1/31963071),(524287,1/8388591)] (2/63929205)) (2/63929205) [s130]
+    · decide +kernel
+    · exact addChild n130 emptyChildren
+  have n132 : Good 28 s132 := by
+    apply replay (s := s132) 3079628 47921971 31 [3,5,7,13,17,19,31,47,233] (prices [(52321,1/3348543),(524287,1/8388591)] (1/23960985)) (1/23960985) []
+    · decide +kernel
+    · exact emptyChildren
+  have n134 : Good 28 s134 := by
+    apply replay (s := s134) 1674272 102488853 31 [3,5,7,19,29,31,41,47,71,233] (prices [(16381,1/16774143),(274423,1/1097691),(499423,1/31963071)] (1/51244426)) (1/51244426) []
+    · decide +kernel
+    · exact emptyChildren
+  have n138 : Good 28 s138 := by
+    apply replay (s := s138) 2195384 49482325 31 [3,5,7,13,19,29,31,47,59,233,271,331] (prices [(16381,1/16774143),(52321,1/3348543)] (1/24741162)) (1/24741162) [s139,s141]
+    · decide +kernel
+    · exact addChild n139 (addChild n141 emptyChildren)
+  have n142 : Good 28 s142 := by
+    apply replay (s := s142) 1674272 106650476 31 [3,5,7,19,29,31,41,47,59,71,233] (prices [(16381,1/16774143),(274423,1/1097691),(524287,1/8388591)] (2/106650475)) (2/106650475) []
+    · decide +kernel
+    · exact emptyChildren
+  have n144 : Good 28 s144 := by
+    apply replay (s := s144) 2195384 27937102 31 [3,5,7,19,31,41,47,59,233] (prices [(47,8285825/14339303767371)] (2/27937101)) (2/27937101) [s145,s147]
+    · decide +kernel
+    · exact addChild n145 (addChild n147 emptyChildren)
+  have n148 : Good 28 s148 := by
+    apply replay (s := s148) 1756484 24409347 31 [3,5,7,31,47,59,233] (prices [(52321,1/3348543),(274423,1/1097691)] (1/12204673)) (1/12204673) []
+    · decide +kernel
+    · exact emptyChildren
+  have n162 : Good 28 s162 := by
+    apply replay (s := s162) 1048574 11259136 31 [3,5,7,13,31,47,233,269,331] (prices [(52321,1/837135),(131071,1/2097135)] (2/11259135)) (2/11259135) [s163]
+    · decide +kernel
+    · exact addChild n163 emptyChildren
+  have n30 : Good 29 s30 := by
+    exact enough (by decide +kernel)
+  have n31 : Good 29 s31 := by
+    apply replay (s := s31) 33548288 617800442 31 [3,5,7,17,31,67,71,149,233,1381] (prices [(499423,1/31963071)] (2/617800441)) (2/617800441) [s32,s35]
+    · decide +kernel
+    · exact addChild n32 (addChild n35 emptyChildren)
+  have n37 : Good 29 s37 := by
+    apply replay (s := s37) 16777184 2668647246 31 [3,5,7,17,19,31,67,71,79,233] (prices [(16381,1/16774143),(68071,1/69704703),(499423,1/31963071)] (2/2668647245)) (2/2668647245) []
+    · decide +kernel
+    · exact emptyChildren
+  have n39 : Good 29 s39 := by
+    exact enough (by decide +kernel)
+  have n40 : Good 29 s40 := by
+    exact enough (by decide +kernel)
+  have n42 : Good 29 s42 := by
+    apply replay (s := s42) 16777184 173475903 31 [3,5,7,13,17,19,31,233] (prices [(16381,1/16774143),(499423,1/31963071)] (1/86737951)) (1/86737951) [s43]
+    · decide +kernel
+    · exact addChild n43 emptyChildren
+  have n45 : Good 29 s45 := by
+    apply replay (s := s45) 8713088 129303166 31 [3,5,7,17,19,31,127,233] (prices [(499423,1/31963071),(524287,1/8388591)] (2/129303165)) (2/129303165) []
+    · decide +kernel
+    · exact emptyChildren
+  have n50 : Good 29 s50 := by
+    apply replay (s := s50) 33548288 1131610920 31 [3,5,7,11,13,19,29,31,47,59,71,223,233,367,1381,20047] (prices [(9343,1/153075711)] (2/1131610919)) (2/1131610919) [s51]
+    · decide +kernel
+    · exact addChild n51 emptyChildren
+  have n60 : Good 29 s60 := by
+    apply replay (s := s60) 770048 140912885 31 [3,5,7,13,19,29,31,47,179,233,271,331] (prices [(16381,1/16774143),(131071,1/2097135),(499423,1/31963071),(524287,1/524286)] (1/70456442)) (1/70456442) []
+    · decide +kernel
+    · exact emptyChildren
+  have n79 : Good 29 s79 := by
+    exact enough (by decide +kernel)
+  have n80 : Good 29 s80 := by
+    apply replay (s := s80) 4194272 247441866 31 [3,5,7,17,19,31,41,47,59,71,83,127,233,2609] (prices [(131071,1/33554175)] (2/247441865)) (2/247441865) [s81]
+    · decide +kernel
+    · exact addChild n81 emptyChildren
+  have n82 : Good 29 s82 := by
+    apply replay (s := s82) 4194272 181489460 31 [3,5,7,17,19,23,31,41,43,47,59,71,83,233,503,2111,2609,3659] (prices [(16381,1/16774143),(4194271,1/16777083)] (2/181489459)) (2/181489459) []
+    · decide +kernel
+    · exact emptyChildren
+  have n84 : Good 29 s84 := by
+    apply replay (s := s84) 6697088 144978149 31 [3,5,7,31,47,59,83,233,2609] (prices [(16381,1/16774143),(52321,1/13394175),(4194271,1/16777083)] (1/72489074)) (1/72489074) [s85]
+    · decide +kernel
+    · exact addChild n85 emptyChildren
+  have n88 : Good 29 s88 := by
+    apply replay (s := s88) 4194272 76847962 31 [3,5,7,17,19,31,47,59,83,233,2609] (prices [(52321,1/3348543),(4194271,1/16777083)] (2/76847961)) (2/76847961) []
+    · decide +kernel
+    · exact emptyChildren
+  have n91 : Good 29 s91 := by
+    apply replay (s := s91) 3079628 38813029 31 [3,5,7,13,17,19,31,43,47,233,331] (prices [(16381,1/16774143),(52321,1/3348543),(524287,1/8388591)] (1/19406514)) (1/19406514) [s92,s93,s105,s117,s129,s132]
+    · decide +kernel
+    · exact addChild n92 (addChild n93 (addChild n105 (addChild n117 (addChild n129 (addChild n132 emptyChildren)))))
+  have n133 : Good 29 s133 := by
+    apply replay (s := s133) 1674272 22622735 31 [3,5,7,19,31,47,233,271,331] (prices [(52321,1/3348543),(274423,1/1097691)] (1/11311367)) (1/11311367) [s134]
+    · decide +kernel
+    · exact addChild n134 emptyChildren
+  have n135 : Good 29 s135 := by
+    apply replay (s := s135) 1674272 48593268 31 [3,5,7,19,31,41,47,233] (prices [(47,46836785/42676599403347),(16381,1/16774143),(274423,1/1097691)] (2/48593267)) (2/48593267) []
+    · decide +kernel
+    · exact emptyChildren
+  have n137 : Good 29 s137 := by
+    apply replay (s := s137) 1674272 24153411 31 [3,5,7,19,31,47,59,233,271,331] (prices [(52321,1/3348543),(274423,1/1097691),(524287,1/8388591)] (1/12076705)) (1/12076705) [s138,s142]
+    · decide +kernel
+    · exact addChild n138 (addChild n142 emptyChildren)
+  have n143 : Good 29 s143 := by
+    apply replay (s := s143) 1756484 61140341 31 [3,5,7,19,31,47,59,233,331] (prices [(47,5078110/8609681151753),(16381,1/16774143),(52321,1/3348543),(274423,1/1097691)] (1/30570170)) (1/30570170) [s144,s148]
+    · decide +kernel
+    · exact addChild n144 (addChild n148 emptyChildren)
+  have n149 : Good 29 s149 := by
+    apply replay (s := s149) 1674272 52643158 31 [3,5,7,19,31,41,47,59,233] (prices [(47,807725/733863156299),(16381,1/16774143),(274423,1/1097691),(524287,1/8388591)] (2/52643157)) (2/52643157) []
+    · decide +kernel
+    · exact emptyChildren
+  have n153 : Good 29 s153 := by
+    apply replay (s := s153) 770048 102716843 31 [3,5,7,19,29,31,47,83,233,271,331,2609] (prices [(16381,1/16774143),(52321,1/837135),(499423,1/31963071),(524287,1/524286)] (1/51358421)) (1/51358421) []
+    · decide +kernel
+    · exact emptyChildren
+  have n161 : Good 29 s161 := by
+    apply replay (s := s161) 524288 6774959 31 [3,5,7,13,19,31,47,233,269,331] (prices [(52321,1/837135),(131071,1/2097135)] (1/3387479)) (1/3387479) [s162]
+    · decide +kernel
+    · exact addChild n162 emptyChildren
+  have n27 : Good 30 s27 := by
+    exact enough (by decide +kernel)
+  have n28 : Good 30 s28 := by
+    exact enough (by decide +kernel)
+  have n29 : Good 30 s29 := by
+    apply replay (s := s29) 16777184 222821748 31 [3,5,7,31,47,79,233] (prices [(16381,1/16774143),(68071,1/69704703),(499423,1/31963071)] (2/222821747)) (2/222821747) [s30,s31,s37]
+    · decide +kernel
+    · exact addChild n30 (addChild n31 (addChild n37 emptyChildren))
+  have n38 : Good 30 s38 := by
+    apply replay (s := s38) 3079628 465910222 31 [3,5,7,11,17,19,31,43,47,71,223,233,2111,3659] (prices [(9343,1/153075711),(16381,1/16774143),(499423,1/31963071),(524287,1/8388591)] (2/465910221)) (2/465910221) [s39,s40]
+    · decide +kernel
+    · exact addChild n39 (addChild n40 emptyChildren)
+  have n41 : Good 30 s41 := by
+    apply replay (s := s41) 8713088 115824720 31 [3,5,7,13,19,31,47,79,233] (prices [(16381,1/16774143),(499423,1/31963071),(524287,1/8388591)] (2/115824719)) (2/115824719) [s42]
+    · decide +kernel
+    · exact addChild n42 emptyChildren
+  have n44 : Good 30 s44 := by
+    apply replay (s := s44) 8713088 94312854 31 [3,5,7,17,19,31,47,79,233] (prices [(499423,1/31963071),(524287,1/8388591)] (2/94312853)) (2/94312853) [s45]
+    · decide +kernel
+    · exact addChild n45 emptyChildren
+  have n49 : Good 30 s49 := by
+    apply replay (s := s49) 2178272 90208239 31 [3,5,7,19,29,31,47,59,233,271,331] (prices [(16381,1/16774143),(68071,1/4356543)] (1/45104119)) (1/45104119) [s50]
+    · decide +kernel
+    · exact addChild n50 emptyChildren
+  have n54 : Good 30 s54 := by
+    apply replay (s := s54) 1756484 97708172 31 [3,5,7,31,47,59,233] (prices [(16381,1/16774143),(68071,1/1089135)] (2/97708171)) (2/97708171) []
+    · decide +kernel
+    · exact emptyChildren
+  have n55 : Good 30 s55 := by
+    apply replay (s := s55) 2178272 33622572 31 [3,5,7,11,19,31,47,59,233] (prices [(47,31144169/41665123605771),(16381,1/16774143)] (2/33622571)) (2/33622571) []
+    · decide +kernel
+    · exact emptyChildren
+  have n59 : Good 30 s59 := by
+    apply replay (s := s59) 770048 36255968 31 [3,5,7,13,19,29,31,47,179,227,233,331] (prices [(47,34499485/31841476714047),(16381,1/16774143),(131071,1/2097135),(524287,1/524286)] (2/36255967)) (2/36255967) [s60]
+    · decide +kernel
+    · exact addChild n60 emptyChildren
+  have n74 : Good 30 s74 := by
+    exact enough (by decide +kernel)
+  have n75 : Good 30 s75 := by
+    exact enough (by decide +kernel)
+  have n76 : Good 30 s76 := by
+    exact enough (by decide +kernel)
+  have n77 : Good 30 s77 := by
+    exact enough (by decide +kernel)
+  have n78 : Good 30 s78 := by
+    apply replay (s := s78) 4194272 92522416 31 [3,5,7,17,19,23,31,41,43,47,59,71,83,233,503,2111,2609,3659] (prices [(16381,1/16774143),(131071,1/33554175)] (2/92522415)) (2/92522415) [s79,s80,s82]
+    · decide +kernel
+    · exact addChild n79 (addChild n80 (addChild n82 emptyChildren))
+  have n83 : Good 30 s83 := by
+    apply replay (s := s83) 4194272 77771992 31 [3,5,7,31,47,59,71,83,233,2609] (prices [(16381,1/16774143),(52321,1/3348543),(131071,1/33554175)] (2/77771991)) (2/77771991) [s84]
+    · decide +kernel
+    · exact addChild n84 emptyChildren
+  have n87 : Good 30 s87 := by
+    apply replay (s := s87) 4194272 52705884 31 [3,5,7,17,19,31,47,59,71,83,233] (prices [(52321,1/3348543)] (2/52705883)) (2/52705883) [s88]
+    · decide +kernel
+    · exact addChild n88 emptyChildren
+  have n90 : Good 30 s90 := by
+    apply replay (s := s90) 1674272 13043120 31 [3,5,7,19,31,47,233,331] (prices [(47,11286637/11455001873679),(52321,1/3348543),(274423,1/1097691)] (2/13043119)) (2/13043119) [s91,s133,s135]
+    · decide +kernel
+    · exact addChild n91 (addChild n133 (addChild n135 emptyChildren))
+  have n136 : Good 30 s136 := by
+    apply replay (s := s136) 1674272 14232810 31 [3,5,7,31,47,59,233,331] (prices [(47,12476327/12499836408969),(52321,1/3348543),(274423,1/1097691)] (2/14232809)) (2/14232809) [s137,s143,s149]
+    · decide +kernel
+    · exact addChild n137 (addChild n143 (addChild n149 emptyChildren))
+  have n150 : Good 30 s150 := by
+    apply replay (s := s150) 770048 10608853 31 [3,5,7,31,47,59,233,271,331] (prices [(52321,1/837135),(274423,1/1097691)] (1/5304426)) (1/5304426) []
+    · decide +kernel
+    · exact emptyChildren
+  have n152 : Good 30 s152 := by
+    apply replay (s := s152) 770048 28105114 31 [3,5,7,19,31,47,83,233,331] (prices [(47,8782877/8227687515411),(52321,1/837135),(524287,1/524286)] (2/28105113)) (2/28105113) [s153]
+    · decide +kernel
+    · exact addChild n153 emptyChildren
+  have n160 : Good 30 s160 := by
+    apply replay (s := s160) 499424 15177597 19 [3,5,7,13,19,59,89,233,269,331] (prices [(52321,1/837135),(131071,1/2097135)] (1/7588798)) (1/7588798) [s161]
+    · decide +kernel
+    · exact addChild n161 emptyChildren
+  have n164 : Good 30 s164 := by
+    apply replay (s := s164) 499424 14311140 19 [3,5,7,13,19,233,331] (prices [(52321,1/837135),(131071,1/2097135)] (2/14311139)) (2/14311139) []
+    · decide +kernel
+    · exact emptyChildren
+  have n26 : Good 31 s26 := by
+    apply replay (s := s26) 3079628 60093365 31 [3,5,7,17,19,29,31,43,47,131,233,331,2111,3659] (prices [(16381,1/16774143),(68071,1/4356543),(524287,1/8388591)] (1/30046682)) (1/30046682) [s27,s28,s29,s38,s41,s44]
+    · decide +kernel
+    · exact addChild n27 (addChild n28 (addChild n29 (addChild n38 (addChild n41 (addChild n44 emptyChildren)))))
+  have n46 : Good 31 s46 := by
+    apply replay (s := s46) 770048 88393664 31 [3,5,7,19,29,31,47,233,271,331] (prices [(16381,1/16774143),(68071,1/1089135),(499423,1/31963071)] (2/88393663)) (2/88393663) []
+    · decide +kernel
+    · exact emptyChildren
+  have n48 : Good 31 s48 := by
+    apply replay (s := s48) 1048574 92941829 31 [3,5,7,19,29,31,47,59,233,271,331] (prices [(16381,1/16774143),(68071,1/1089135),(524287,1/8388591)] (1/46470914)) (1/46470914) [s49]
+    · decide +kernel
+    · exact addChild n49 emptyChildren
+  have n53 : Good 31 s53 := by
+    apply replay (s := s53) 2178272 25035252 31 [3,5,7,19,29,31,47,59,233,331] (prices [(47,22556849/31023708074451),(68071,1/4356543)] (2/25035251)) (2/25035251) [s54,s55]
+    · decide +kernel
+    · exact addChild n54 (addChild n55 emptyChildren)
+  have n58 : Good 31 s58 := by
+    apply replay (s := s58) 524288 7444673 31 [3,5,7,13,19,29,31,47,227,233,331] (prices [(47,1/385023),(131071,1/2097135)] (1/3722336)) (1/3722336) [s59]
+    · decide +kernel
+    · exact addChild n59 emptyChildren
+  have n61 : Good 31 s61 := by
+    apply replay (s := s61) 524288 24431765 31 [3,5,7,13,19,29,31,47,59,179,227,233,331] (prices [(47,1/385023),(131071,1/2097135),(524287,1/524286)] (1/12215882)) (1/12215882) []
+    · decide +kernel
+    · exact emptyChildren
+  have n63 : Good 31 s63 := by
+    apply replay (s := s63) 524288 21127257 31 [3,5,7,13,17,19,29,31,41,47,233,331] (prices [(47,1/385023),(67,621103/413288740965),(127,2222347/4421512135680),(131071,1/2097135),(524287,1/524286)] (1/10563628)) (1/10563628) []
+    · decide +kernel
+    · exact emptyChildren
+  have n73 : Good 31 s73 := by
+    apply replay (s := s73) 3079628 41526598 31 [3,5,7,11,13,17,19,23,31,43,47,59,83,89,233,331,503] (prices [(16381,1/16774143),(52321,1/3348543),(131071,1/2097135)] (2/41526597)) (2/41526597) [s74,s75,s76,s77,s78,s83,s87]
+    · decide +kernel
+    · exact addChild n74 (addChild n75 (addChild n76 (addChild n77 (addChild n78 (addChild n83 (addChild n87 emptyChildren))))))
+  have n89 : Good 31 s89 := by
+    apply replay (s := s89) 770048 7891023 31 [3,5,7,19,31,47,89,233,331] (prices [(47,3067270/3465109526151),(52321,1/837135),(274423,1/1097691)] (1/3945511)) (1/3945511) [s90,s136,s150]
+    · decide +kernel
+    · exact addChild n90 (addChild n136 (addChild n150 emptyChildren))
+  have n151 : Good 31 s151 := by
+    apply replay (s := s151) 524288 5960599 31 [3,5,7,19,31,47,83,233,331] (prices [(47,1/385023),(52321,1/837135)] (1/2980299)) (1/2980299) [s152]
+    · decide +kernel
+    · exact addChild n152 emptyChildren
+  have n154 : Good 31 s154 := by
+    apply replay (s := s154) 524288 19836333 31 [3,5,7,19,31,47,59,83,233,331] (prices [(47,1/385023),(52321,1/837135),(524287,1/524286)] (1/9918166)) (1/9918166) []
+    · decide +kernel
+    · exact emptyChildren
+  have n156 : Good 31 s156 := by
+    apply replay (s := s156) 274424 2718688 19 [3,5,7,13,19,233,331] (prices [(47,1/385023),(15607,1/249711),(274423,1/1097691)] (2/2718687)) (2/2718687) []
+    · decide +kernel
+    · exact emptyChildren
+  have n159 : Good 31 s159 := by
+    apply replay (s := s159) 499424 3850832 19 [3,5,11,13,19,89,233,331] (prices [(52321,1/837135)] (2/3850831)) (2/3850831) [s160,s164]
+    · decide +kernel
+    · exact addChild n160 (addChild n164 emptyChildren)
+  have n189 : Good 31 s189 := by
+    apply replay (s := s189) 274424 10319176 19 [3,5,7,13,17,19,29,139,233] (prices [(127,464713/1151785036800),(15607,1/249711),(131071,1/2097135),(274423,1/1097691)] (2/10319175)) (2/10319175) []
+    · decide +kernel
+    · exact emptyChildren
+  have n24 : Good 32 s24 := by
+    exact enough (by decide +kernel)
+  have n25 : Good 32 s25 := by
+    apply replay (s := s25) 770048 45177628 31 [3,5,7,19,29,31,47,131,233,331] (prices [(47,14473715/13225614771369),(16381,1/16774143),(68071,1/1089135)] (2/45177627)) (2/45177627) [s26,s46]
+    · decide +kernel
+    · exact addChild n26 (addChild n46 emptyChildren)
+  have n47 : Good 32 s47 := by
+    apply replay (s := s47) 1048574 16356857 31 [3,5,7,29,31,47,59,131,233,331] (prices [(47,7300187/7182630785148),(68071,1/1089135)] (1/8178428)) (1/8178428) [s48,s53]
+    · decide +kernel
+    · exact addChild n48 (addChild n53 emptyChildren)
+  have n57 : Good 32 s57 := by
+    apply replay (s := s57) 524288 5592226 31 [3,5,7,13,19,29,31,47,227,233,331] (prices [(47,1/385023),(131071,1/2097135)] (2/5592225)) (2/5592225) [s58,s61]
+    · decide +kernel
+    · exact addChild n58 (addChild n61 emptyChildren)
+  have n62 : Good 32 s62 := by
+    apply replay (s := s62) 524288 5145542 31 [3,5,7,13,17,19,29,31,41,47,233,331] (prices [(47,1/385023),(67,3893581/3221005755180),(131071,1/2097135)] (2/5145541)) (2/5145541) [s63]
+    · decide +kernel
+    · exact addChild n63 emptyChildren
+  have n72 : Good 32 s72 := by
+    apply replay (s := s72) 524288 4590826 31 [3,5,7,11,19,31,41,47,83,89,233,269,331] (prices [(47,1/385023),(52321,1/837135)] (2/4590825)) (2/4590825) [s73,s89,s151,s154]
+    · decide +kernel
+    · exact addChild n73 (addChild n89 (addChild n151 (addChild n154 emptyChildren)))
+  have n155 : Good 32 s155 := by
+    apply replay (s := s155) 274424 2228160 19 [3,5,7,11,13,19,233,331] (prices [(47,1/385023),(15607,1/249711)] (2/2228159)) (2/2228159) [s156]
+    · decide +kernel
+    · exact addChild n156 emptyChildren
+  have n158 : Good 32 s158 := by
+    apply replay (s := s158) 131072 1942645 19 [3,5,7,19,41,89,269,331] (prices [(15607,1/249711),(50383,1/201531),(52321,1/837135)] (1/971322)) (1/971322) [s159]
+    · decide +kernel
+    · exact addChild n159 emptyChildren
+  have n188 : Good 32 s188 := by
+    apply replay (s := s188) 274424 2690360 19 [3,5,11,13,17,19,29,139,233] (prices [(15607,1/249711)] (2/2690359)) (2/2690359) [s189]
+    · decide +kernel
+    · exact addChild n189 emptyChildren
+  have n204 : Good 32 s204 := by
+    apply replay (s := s204) 52322 816409 17 [3,5,7,19,89,269,311] (prices [(15607,1/249711),(34303,1/137211)] (1/408204)) (1/408204) []
+    · decide +kernel
+    · exact emptyChildren
+  have n21 : Good 33 s21 := by
+    exact enough (by decide +kernel)
+  have n22 : Good 33 s22 := by
+    exact enough (by decide +kernel)
+  have n23 : Good 33 s23 := by
+    apply replay (s := s23) 524288 25759457 31 [3,5,7,11,19,29,31,41,47,59,109,131,233,263,331] (prices [(47,1/385023),(68071,1/1089135)] (1/12879728)) (1/12879728) [s24,s25,s47]
+    · decide +kernel
+    · exact addChild n24 (addChild n25 (addChild n47 emptyChildren))
+  have n56 : Good 33 s56 := by
+    apply replay (s := s56) 499424 12799249 19 [3,5,7,11,13,17,19,29,41,59,233,331] (prices [(47,1/385023),(67,160379/111278795320),(127,196891/446437770240),(131071,1/2097135)] (1/6399624)) (1/6399624) [s57,s62]
+    · decide +kernel
+    · exact addChild n57 (addChild n62 emptyChildren)
+  have n64 : Good 33 s64 := by
+    apply replay (s := s64) 272288 2551636 19 [3,5,19,29,227,233,331] (prices [(47,1/385023),(15607,1/249711)] (2/2551635)) (2/2551635) []
+    · decide +kernel
+    · exact emptyChildren
+  have n71 : Good 33 s71 := by
+    apply replay (s := s71) 131072 1437542 19 [3,5,7,11,13,17,19,41,331] (prices [(47,1/385023),(15607,1/249711),(34303,1/137211)] (2/1437541)) (2/1437541) [s72,s155]
+    · decide +kernel
+    · exact addChild n72 (addChild n155 emptyChildren)
+  have n157 : Good 33 s157 := by
+    apply replay (s := s157) 52322 942666 17 [3,5,7,13,19,41] (prices [(15607,1/249711),(50383,1/201531)] (2/942665)) (2/942665) [s158]
+    · decide +kernel
+    · exact addChild n158 emptyChildren
+  have n165 : Good 33 s165 := by
+    apply replay (s := s165) 52322 1056416 17 [3,5,7,11,19,41,89,269] (prices [(47,1/385023),(15607,1/249711)] (2/1056415)) (2/1056415) []
+    · decide +kernel
+    · exact emptyChildren
+  have n176 : Good 33 s176 := by
+    apply replay (s := s176) 131072 2725318 19 [3,5,7,11,13,17,19,29,233] (prices [(47,1/385023),(15607,1/249711)] (2/2725317)) (2/2725317) []
+    · decide +kernel
+    · exact emptyChildren
+  have n181 : Good 33 s181 := by
+    apply replay (s := s181) 52322 820515 17 [3,5,7,11,13,19,89,269] (prices [(47,1/385023),(15607,1/249711)] (1/410257)) (1/410257) []
+    · decide +kernel
+    · exact emptyChildren
+  have n187 : Good 33 s187 := by
+    apply replay (s := s187) 131072 1642330 19 [3,5,7,17,19,263,311] (prices [(15607,1/249711),(34303,1/137211)] (2/1642329)) (2/1642329) [s188]
+    · decide +kernel
+    · exact addChild n188 emptyChildren
+  have n190 : Good 33 s190 := by
+    apply replay (s := s190) 68072 901683 17 [3,5,7,19,109,131,263,311] (prices [(15607,1/249711)] (1/450841)) (1/450841) []
+    · decide +kernel
+    · exact emptyChildren
+  have n195 : Good 33 s195 := by
+    apply replay (s := s195) 34304 924009 17 [3,5,7,11,17,19,23,29,263] (prices [(47,1/385023),(15607,1/249711),(34303,1/137211)] (1/462004)) (1/462004) []
+    · decide +kernel
+    · exact emptyChildren
+  have n203 : Good 33 s203 := by
+    apply replay (s := s203) 52322 564678 17 [3,5,7,13,19,311] (prices [(15607,1/249711),(34303,1/137211)] (2/564677)) (2/564677) [s204]
+    · decide +kernel
+    · exact addChild n204 emptyChildren
+  have n20 : Good 34 s20 := by
+    apply replay (s := s20) 272288 2325733 19 [3,5,7,11,17,19,29,41,43,181,233,263,331] (prices [(47,1/385023),(15607,1/249711)] (1/1162866)) (1/1162866) [s21,s22,s23,s56,s64]
+    · decide +kernel
+    · exact addChild n21 (addChild n22 (addChild n23 (addChild n56 (addChild n64 emptyChildren))))
+  have n65 : Good 34 s65 := by
+    apply replay (s := s65) 34304 878211 17 [3,5,7,11,17,41,43,263] (prices [(47,1/385023),(8191,1/131055),(15607,1/249711),(34303,1/137211)] (1/439105)) (1/439105) []
+    · decide +kernel
+    · exact emptyChildren
+  have n67 : Good 34 s67 := by
+    apply replay (s := s67) 34304 829223 17 [3,5,7,11,17,19,41,43,149,263] (prices [(47,1/385023),(1951,1/124863),(34303,1/137211)] (1/414611)) (1/414611) []
+    · decide +kernel
+    · exact emptyChildren
+  have n70 : Good 34 s70 := by
+    apply replay (s := s70) 52322 702056 17 [3,5,7,11,13,17,19,41,181] (prices [(15607,1/249711)] (2/702055)) (2/702055) [s71,s157,s165]
+    · decide +kernel
+    · exact addChild n71 (addChild n157 (addChild n165 emptyChildren))
+  have n166 : Good 34 s166 := by
+    apply replay (s := s166) 34304 681327 17 [3,5,7,11,17,19,41,43,227] (prices [(103,1/105471),(15607,1/249711),(34303,1/137211)] (1/340663)) (1/340663) []
+    · decide +kernel
+    · exact emptyChildren
+  have n168 : Good 34 s168 := by
+    apply replay (s := s168) 34304 450115 17 [3,5,7,11,17,41] (prices [(8191,1/131055),(26161,1/26160),(34303,1/137211)] (1/225057)) (1/225057) []
+    · decide +kernel
+    · exact emptyChildren
+  have n171 : Good 34 s171 := by
+    apply replay (s := s171) 34304 435288 17 [3,5,7,11,17,41,149] (prices [(1951,1/124863),(26161,1/26160),(34303,1/137211)] (2/435287)) (2/435287) []
+    · decide +kernel
+    · exact emptyChildren
+  have n175 : Good 34 s175 := by
+    apply replay (s := s175) 131072 1656925 19 [3,5,7,11,13,17,19,31,43,181,263] (prices [(47,1/385023),(15607,1/249711)] (1/828462)) (1/828462) [s176]
+    · decide +kernel
+    · exact addChild n176 emptyChildren
+  have n180 : Good 34 s180 := by
+    apply replay (s := s180) 52322 566639 17 [3,5,7,11,13,17,19,181] (prices [(15607,1/249711)] (1/283319)) (1/283319) [s181]
+    · decide +kernel
+    · exact addChild n181 emptyChildren
+  have n186 : Good 34 s186 := by
+    apply replay (s := s186) 68072 747579 17 [3,5,7,19,181,263,311] (prices [(67,237646/50888755827),(15607,1/249711)] (1/373789)) (1/373789) [s187,s190]
+    · decide +kernel
+    · exact addChild n187 (addChild n190 emptyChildren)
+  have n194 : Good 34 s194 := by
+    apply replay (s := s194) 34304 1656555 17 [3,5,7,11,17,19,23,29,181,263] (prices [(47,803086/20865125907),(15607,1/249711)] (1/828277)) (1/828277) [s195]
+    · decide +kernel
+    · exact addChild n195 emptyChildren
+  have n202 : Good 34 s202 := by
+    apply replay (s := s202) 34304 384060 17 [3,5,7,181,311] (prices [(26161,1/26160)] (2/384059)) (2/384059) [s203]
+    · decide +kernel
+    · exact addChild n203 emptyChildren
+  have n219 : Good 34 s219 := by
+    apply replay (s := s219) 16382 949748 17 [3,5,7,17,19,41,83,181,263] (fun _ => (2/949747)) (2/949747) []
+    · decide +kernel
+    · exact emptyChildren
+  have n223 : Good 34 s223 := by
+    apply replay (s := s223) 16382 617522 17 [3,5,7,11,17,19,41,181,263] (fun _ => (2/617521)) (2/617521) []
+    · decide +kernel
+    · exact emptyChildren
+  have n19 : Good 35 s19 := by
+    apply replay (s := s19) 34304 1679310 17 [3,5,7,17,41,43,263,331] (prices [(47,5522186722/479932901400555),(67,1611239/57155281815),(8191,1/131055),(15607,1/249711)] (2/1679309)) (2/1679309) [s20,s65]
+    · decide +kernel
+    · exact addChild n20 (addChild n65 emptyChildren)
+  have n66 : Good 35 s66 := by
+    apply replay (s := s66) 34304 539458 17 [3,5,7,17,19,41,43,149,181,263] (prices [(47,720634342/51390812767005),(67,157129/6120139665),(1951,1/124863)] (2/539457)) (2/539457) [s67]
+    · decide +kernel
+    · exact addChild n67 emptyChildren
+  have n69 : Good 35 s69 := by
+    apply replay (s := s69) 34304 472706 17 [3,5,7,17,41,43,181,227] (prices [(47,11725225/905419280043),(67,2884/107826519),(103,1/105471)] (2/472705)) (2/472705) [s70,s166]
+    · decide +kernel
+    · exact addChild n70 (addChild n166 emptyChildren)
+  have n167 : Good 35 s167 := by
+    apply replay (s := s167) 34304 1016823 17 [3,5,7,17,41] (prices [(47,483220/12807381501),(8191,1/131055),(15607,1/249711),(26161,1/26160)] (1/508411)) (1/508411) [s168]
+    · decide +kernel
+    · exact addChild n168 emptyChildren
+  have n170 : Good 35 s170 := by
+    apply replay (s := s170) 34304 330465 17 [3,5,7,17,41,149,181] (prices [(47,140041/4162359312),(1951,1/124863),(26161,1/26160)] (1/165232)) (1/165232) [s171]
+    · decide +kernel
+    · exact addChild n171 emptyChildren
+  have n174 : Good 35 s174 := by
+    apply replay (s := s174) 16382 469582 17 [3,5,7,11,13,17,31,43,263] (prices [(8191,1/131055)] (2/469581)) (2/469581) [s175]
+    · decide +kernel
+    · exact addChild n175 emptyChildren
+  have n177 : Good 35 s177 := by
+    apply replay (s := s177) 16382 453468 17 [3,5,7,11,13,17,31,43,149,181,263] (prices [(1951,1/124863)] (2/453467)) (2/453467) []
+    · decide +kernel
+    · exact emptyChildren
+  have n179 : Good 35 s179 := by
+    apply replay (s := s179) 26162 400045 17 [3,5,7,11,13,17,31,43,181,227] (prices [(103,1/105471)] (1/200022)) (1/200022) [s180]
+    · decide +kernel
+    · exact addChild n180 emptyChildren
+  have n185 : Good 35 s185 := by
+    apply replay (s := s185) 16382 349207 17 [3,5,7,263,311] (prices [(67,1/17151),(8191,1/131055)] (1/174603)) (1/174603) [s186]
+    · decide +kernel
+    · exact addChild n186 emptyChildren
+  have n191 : Good 35 s191 := by
+    apply replay (s := s191) 16382 340217 17 [3,5,7,149,181,263,311] (prices [(67,1/17151),(1951,1/124863)] (1/170108)) (1/170108) []
+    · decide +kernel
+    · exact emptyChildren
+  have n193 : Good 35 s193 := by
+    apply replay (s := s193) 18542 1068316 17 [3,5,7,11,17,19,43,181,263] (prices [(47,1/385023),(67,1/17151),(73,110461/4401813905),(15607,1/249711)] (2/1068315)) (2/1068315) [s194]
+    · decide +kernel
+    · exact addChild n194 emptyChildren
+  have n196 : Good 35 s196 := by
+    apply replay (s := s196) 18542 299676 17 [3,5,7,11,17,23,263] (prices [(67,1/17151),(8191,1/131055)] (2/299675)) (2/299675) []
+    · decide +kernel
+    · exact emptyChildren
+  have n198 : Good 35 s198 := by
+    apply replay (s := s198) 18542 293031 17 [3,5,7,11,17,23,149,181,263] (prices [(67,1/17151),(1951,1/124863)] (1/146515)) (1/146515) []
+    · decide +kernel
+    · exact emptyChildren
+  have n201 : Good 35 s201 := by
+    apply replay (s := s201) 26162 309235 17 [3,5,7,181,227,311] (prices [(67,1/17151),(103,1/105471)] (1/154617)) (1/154617) [s202]
+    · decide +kernel
+    · exact addChild n202 emptyChildren
+  have n208 : Good 35 s208 := by
+    apply replay (s := s208) 18542 269754 17 [3,5,7,11,17,23,181] (prices [(67,1/17151),(103,1/105471)] (2/269753)) (2/269753) []
+    · decide +kernel
+    · exact emptyChildren
+  have n218 : Good 35 s218 := by
+    apply replay (s := s218) 16382 387761 17 [3,5,7,17,19,41,83,263] (prices [(8191,1/131055)] (1/193880)) (1/193880) [s219]
+    · decide +kernel
+    · exact addChild n219 emptyChildren
+  have n220 : Good 35 s220 := by
+    apply replay (s := s220) 16382 1017270 17 [3,5,7,17,19,41,83,181] (prices [(103,991109/13305878520)] (2/1017269)) (2/1017269) []
+    · decide +kernel
+    · exact emptyChildren
+  have n222 : Good 35 s222 := by
+    apply replay (s := s222) 16382 317931 17 [3,5,7,11,17,19,41,263] (prices [(8191,1/131055)] (1/158965)) (1/158965) [s223]
+    · decide +kernel
+    · exact addChild n223 emptyChildren
+  have n224 : Good 35 s224 := by
+    apply replay (s := s224) 16382 347996 17 [3,5,7,11,17,19,41,43,181,263] (prices [(61,1/15615)] (2/347995)) (2/347995) []
+    · decide +kernel
+    · exact emptyChildren
+  have n229 : Good 35 s229 := by
+    apply replay (s := s229) 16382 804654 17 [3,5,7,17,19,83,181,263] (prices [(73,786113/7459133310)] (2/804653)) (2/804653) []
+    · decide +kernel
+    · exact emptyChildren
+  have n232 : Good 35 s232 := by
+    apply replay (s := s232) 15494 656384 17 [3,5,7,19,41,263,311] (prices [(8191,1/8190)] (2/656383)) (2/656383) []
+    · decide +kernel
+    · exact emptyChildren
+  have n18 : Good 36 s18 := by
+    apply replay (s := s18) 16382 311517 17 [3,5,7,11,17,41,43,149,263] (prices [(67,1/17151),(1951,1/124863),(8191,1/131055)] (1/155758)) (1/155758) [s19,s66]
+    · decide +kernel
+    · exact addChild n19 (addChild n66 emptyChildren)
+  have n68 : Good 36 s68 := by
+    apply replay (s := s68) 26162 288031 17 [3,5,7,11,17,41,43,227] (prices [(67,1/17151),(103,1/105471),(8191,1/131055)] (1/144015)) (1/144015) [s69,s167]
+    · decide +kernel
+    · exact addChild n69 (addChild n167 emptyChildren)
+  have n169 : Good 36 s169 := by
+    apply replay (s := s169) 26162 282557 17 [3,5,7,11,17,41,43,149,181,227] (prices [(67,1/17151),(103,1/105471),(1951,1/124863)] (1/141278)) (1/141278) [s170]
+    · decide +kernel
+    · exact addChild n170 emptyChildren
+  have n173 : Good 36 s173 := by
+    apply replay (s := s173) 16382 268014 17 [3,5,7,11,13,17,31,43,149,263] (prices [(1951,1/124863),(8191,1/131055)] (2/268013)) (2/268013) [s174,s177]
+    · decide +kernel
+    · exact addChild n174 (addChild n177 emptyChildren)
+  have n178 : Good 36 s178 := by
+    apply replay (s := s178) 16382 248409 17 [3,5,7,11,13,17,31,43] (prices [(103,27781/406147080)] (1/124204)) (1/124204) [s179]
+    · decide +kernel
+    · exact addChild n179 emptyChildren
+  have n182 : Good 36 s182 := by
+    apply replay (s := s182) 16382 243825 17 [3,5,7,11,13,17,31,43,149,181] (prices [(103,3401/49831530)] (1/121912)) (1/121912) []
+    · decide +kernel
+    · exact emptyChildren
+  have n184 : Good 36 s184 := by
+    apply replay (s := s184) 16382 223955 17 [3,5,7,149,263,311] (prices [(67,1/17151)] (1/111977)) (1/111977) [s185,s191]
+    · decide +kernel
+    · exact addChild n185 (addChild n191 emptyChildren)
+  have n192 : Good 36 s192 := by
+    apply replay (s := s192) 18542 240126 17 [3,5,7,11,17,43,263] (prices [(67,1/17151),(73,165959/8904555375)] (2/240125)) (2/240125) [s193,s196]
+    · decide +kernel
+    · exact addChild n193 (addChild n196 emptyChildren)
+  have n197 : Good 36 s197 := by
+    apply replay (s := s197) 18542 236309 17 [3,5,7,11,17,43,149,181,263] (prices [(67,1/17151),(73,81071/4381504782)] (1/118154)) (1/118154) [s198]
+    · decide +kernel
+    · exact addChild n198 emptyChildren
+  have n200 : Good 36 s200 := by
+    apply replay (s := s200) 16382 210100 17 [3,5,7,311] (prices [(67,1/17151),(103,61313/916031640)] (2/210099)) (2/210099) [s201]
+    · decide +kernel
+    · exact addChild n201 emptyChildren
+  have n205 : Good 36 s205 := by
+    apply replay (s := s205) 16382 206812 17 [3,5,7,149,181,311] (prices [(67,1/17151),(103,60217/901695960)] (2/206811)) (2/206811) []
+    · decide +kernel
+    · exact emptyChildren
+  have n207 : Good 36 s207 := by
+    apply replay (s := s207) 18542 222545 17 [3,5,7,11,17,181] (prices [(67,1/17151),(73,1/74751),(103,253254877/4028627403960),(127,12556/923997111)] (1/111272)) (1/111272) [s208]
+    · decide +kernel
+    · exact addChild n208 emptyChildren
+  have n217 : Good 36 s217 := by
+    apply replay (s := s217) 16382 223466 17 [3,5,7,17,41] (prices [(103,39461/584584440)] (2/223465)) (2/223465) [s218,s220]
+    · decide +kernel
+    · exact addChild n218 (addChild n220 emptyChildren)
+  have n221 : Good 36 s221 := by
+    apply replay (s := s221) 16382 236411 17 [3,5,7,11,17,41,43,263] (prices [(61,1/15615)] (1/118205)) (1/118205) [s222,s224]
+    · decide +kernel
+    · exact addChild n222 (addChild n224 emptyChildren)
+  have n225 : Good 36 s225 := by
+    apply replay (s := s225) 15494 198360 17 [3,5,7,11,17,41] (prices [(8191,1/8190)] (2/198359)) (2/198359) []
+    · decide +kernel
+    · exact emptyChildren
+  have n226 : Good 36 s226 := by
+    apply replay (s := s226) 16382 219350 17 [3,5,7,11,17,41,43,181] (prices [(61,1/15615),(103,193189/2869084920)] (2/219349)) (2/219349) []
+    · decide +kernel
+    · exact emptyChildren
+  have n228 : Good 36 s228 := by
+    apply replay (s := s228) 16382 190326 17 [3,5,7,17,263] (prices [(73,34357/352862550)] (2/190325)) (2/190325) [s229]
+    · decide +kernel
+    · exact addChild n229 emptyChildren
+  have n231 : Good 36 s231 := by
+    apply replay (s := s231) 15494 534526 17 [3,5,7,19,263,311] (prices [(61,1/15615),(8191,1/8190)] (2/534525)) (2/534525) [s232]
+    · decide +kernel
+    · exact addChild n232 emptyChildren
+  have n233 : Good 36 s233 := by
+    apply replay (s := s233) 15494 171806 17 [3,5,7,17,41,263] (prices [(73,1/74751),(8191,1/8190)] (2/171805)) (2/171805) []
+    · decide +kernel
+    · exact emptyChildren
+  have n234 : Good 36 s234 := by
+    apply replay (s := s234) 16382 190421 17 [3,5,7,17,181,263] (prices [(61,1/15615),(73,4297/44129835)] (1/95210)) (1/95210) []
+    · decide +kernel
+    · exact emptyChildren
+  have n17 : Good 37 s17 := by
+    apply replay (s := s17) 16382 204274 17 [3,5,7,11,17,37,41,43,53,149] (prices [(67,1/17151),(103,59371/890630280)] (2/204273)) (2/204273) [s18,s68,s169]
+    · decide +kernel
+    · exact addChild n18 (addChild n68 (addChild n169 emptyChildren))
+  have n172 : Good 37 s172 := by
+    apply replay (s := s172) 16382 177711 17 [3,5,7,13,17,31,53,149] (prices [(103,3031/46488936)] (1/88855)) (1/88855) [s173,s178,s182]
+    · decide +kernel
+    · exact addChild n173 (addChild n178 (addChild n182 emptyChildren))
+  have n183 : Good 37 s183 := by
+    apply replay (s := s183) 16382 178956 17 [3,5,7,17,149,263] (prices [(67,1/17151),(73,32083/331782570)] (2/178955)) (2/178955) [s184,s192,s197]
+    · decide +kernel
+    · exact addChild n184 (addChild n192 (addChild n197 emptyChildren))
+  have n199 : Good 37 s199 := by
+    apply replay (s := s199) 16382 157206 17 [3,5,7,37,149,311] (prices [(67,1/17151),(103,26209/411248280)] (2/157205)) (2/157205) [s200,s205]
+    · decide +kernel
+    · exact addChild n200 (addChild n205 emptyChildren)
+  have n206 : Good 37 s206 := by
+    apply replay (s := s206) 16382 170949 17 [3,5,7,17] (prices [(67,1/17151),(73,7448459/172730987640),(127,36197/558999960)] (1/85474)) (1/85474) [s207]
+    · decide +kernel
+    · exact addChild n207 emptyChildren
+  have n209 : Good 37 s209 := by
+    apply replay (s := s209) 16382 169006 17 [3,5,7,17,149,181] (prices [(67,1/17151),(73,393961/9107611848),(127,9523/147372360)] (2/169005)) (2/169005) []
+    · decide +kernel
+    · exact emptyChildren
+  have n211 : Good 37 s211 := by
+    apply replay (s := s211) 13184 150090 17 [3,5,7,17,41,263] (prices [(67,1/17151),(1951,1/7803)] (2/150089)) (2/150089) []
+    · decide +kernel
+    · exact emptyChildren
+  have n216 : Good 37 s216 := by
+    apply replay (s := s216) 16382 169058 17 [3,5,7,17,41,53] (prices [(61,1/15615),(103,142897/2211265560)] (2/169057)) (2/169057) [s217,s221,s225,s226]
+    · decide +kernel
+    · exact addChild n217 (addChild n221 (addChild n225 (addChild n226 emptyChildren)))
+  have n227 : Good 37 s227 := by
+    apply replay (s := s227) 13184 419582 17 [3,5,7,11,17,19,83] (prices [(73,1937393/47364916680),(103,1/105471),(127,30797/459853560),(8191,1/8190)] (2/419581)) (2/419581) [s228]
+    · decide +kernel
+    · exact addChild n228 emptyChildren
+  have n230 : Good 37 s230 := by
+    apply replay (s := s230) 16382 151339 17 [3,5,7,17,263] (prices [(61,1/15615),(73,22133/233817210)] (1/75669)) (1/75669) [s231,s233,s234]
+    · decide +kernel
+    · exact addChild n231 (addChild n233 (addChild n234 emptyChildren))
+  have n235 : Good 37 s235 := by
+    apply replay (s := s235) 13724 399560 17 [3,5,7,19,311] (prices [(61,1/15615),(103,1/105471),(127,30797/459853560),(8191,1/8190)] (2/399559)) (2/399559) []
+    · decide +kernel
+    · exact emptyChildren
+  have n15 : Good 38 s15 := by
+    exact enough (by decide +kernel)
+  have n16 : Good 38 s16 := by
+    apply replay (s := s16) 16382 137493 17 [3,5,7,11,17,37,53,149] (prices [(67,1/17151),(73,6386231/138926041560),(127,27833/449598840)] (1/68746)) (1/68746) [s17,s172,s183,s199,s206,s209]
+    · decide +kernel
+    · exact addChild n17 (addChild n172 (addChild n183 (addChild n199 (addChild n206 (addChild n209 emptyChildren)))))
+  have n210 : Good 38 s210 := by
+    apply replay (s := s210) 13184 116845 17 [3,5,7,17,37,41,53] (prices [(67,1/17151),(103,2519/42453320),(1951,1/7803)] (1/58422)) (1/58422) [s211]
+    · decide +kernel
+    · exact addChild n211 emptyChildren
+  have n212 : Good 38 s212 := by
+    apply replay (s := s212) 9782 302483 17 [3,5,7,11,13,17,31,43,53] (prices [(103,1/6591),(1951,1/7803)] (1/151241)) (1/151241) []
+    · decide +kernel
+    · exact emptyChildren
+  have n213 : Good 38 s213 := by
+    apply replay (s := s213) 13184 321286 17 [3,5,7,263] (prices [(47,20026189/454093295310),(67,1/17151),(73,20183/198554130),(1951,1/7803)] (2/321285)) (2/321285) []
+    · decide +kernel
+    · exact emptyChildren
+  have n215 : Good 38 s215 := by
+    apply replay (s := s215) 13724 120588 17 [3,5,7,11,17,53] (prices [(61,1/15615),(127,102047/1117841490),(8191,1/8190)] (2/120587)) (2/120587) [s216,s227,s230,s235]
+    · decide +kernel
+    · exact addChild n216 (addChild n227 (addChild n230 (addChild n235 emptyChildren)))
+  have n236 : Good 38 s236 := by
+    apply replay (s := s236) 9344 309104 17 [3,5,7,19,41,53] (prices [(47,237013325/4575529922418),(61,293611/2394311838),(103,1/6591)] (2/309103)) (2/309103) []
+    · decide +kernel
+    · exact emptyChildren
+  have n11 : Good 39 s11 := by
+    exact enough (by decide +kernel)
+  have n12 : Good 39 s12 := by
+    exact enough (by decide +kernel)
+  have n13 : Good 39 s13 := by
+    exact enough (by decide +kernel)
+  have n14 : Good 39 s14 := by
+    apply replay (s := s14) 13184 89024 17 [3,5,7,17,23,31,37,47,53] (prices [(67,1/17151),(73,70483/825243210),(103,62863/1164420840),(127,2/89023),(1951,1/7803)] (113886449/1887331221270)) (2/89023) [s15,s16,s210,s212,s213]
+    · decide +kernel
+    · exact addChild n15 (addChild n16 (addChild n210 (addChild n212 (addChild n213 emptyChildren))))
+  have n214 : Good 39 s214 := by
+    apply replay (s := s214) 9344 80776 17 [3,5,7,17,31,37,53] (prices [(47,9311693/132853388850),(61,21761/208561050),(73,461/5546550),(103,1/6591)] (2/80775)) (2/80775) [s215,s236]
+    · decide +kernel
+    · exact addChild n215 (addChild n236 emptyChildren)
+  have n245 : Good 39 s245 := by
+    apply replay (s := s245) 488 12010 13 [3,5,7,11,17,23] (prices [(47,1/375),(73,1/4671),(103,1/411),(271,1/270)] (2/12009)) (2/12009) []
+    · decide +kernel
+    · exact emptyChildren
+  have n10 : Good 40 s10 := by
+    apply replay (s := s10) 2144 124820 13 [3,5,7,11,17,23,31,37,53] (prices [(61,109327/966847974),(67,1/17151),(73,1/4671),(103,1/6591),(127,2/124819)] (113358761/1847646478314)) (2/124819) [s11,s12,s13,s14,s214]
+    · decide +kernel
+    · exact addChild n11 (addChild n12 (addChild n13 (addChild n14 (addChild n214 emptyChildren))))
+  have n237 : Good 40 s237 := by
+    apply replay (s := s237) 488 15600 13 [3,5,7,11,23] (prices [(67,1/1071),(73,1/4671),(103,1/411),(487,1/7791)] (1/375)) (2/15599) []
+    · decide +kernel
+    · exact emptyChildren
+  have n244 : Good 40 s244 := by
+    apply replay (s := s244) 488 3328 13 [3,5,7,11,23] (prices [(47,1/375),(61,1/975),(103,1/411),(271,1/270)] (2/3327)) (2/3327) [s245]
+    · decide +kernel
+    · exact addChild n245 emptyChildren
+  have n9 : Good 41 s9 := by
+    apply replay (s := s9) 488 3993 13 [3,5,7,11,23] (prices [(61,1/975),(67,1/1071),(73,1/1996),(103,1/411)] (1/375)) (1/1996) [s10,s237]
+    · decide +kernel
+    · exact addChild n10 (addChild n237 emptyChildren)
+  have n238 : Good 41 s238 := by
+    apply replay (s := s238) 128 3786 13 [3,5,7,11,23] (prices [(13,1/831),(47,1/375),(61,1/243),(67,1/1071)] (2/3785)) (2/3785) []
+    · decide +kernel
+    · exact emptyChildren
+  have n240 : Good 41 s240 := by
+    apply replay (s := s240) 128 2766 13 [3,5,7,11,23] (prices [(47,1/375),(61,1/243),(67,1/1071),(103,1/411)] (2/2765)) (2/2765) []
+    · decide +kernel
+    · exact emptyChildren
+  have n243 : Good 41 s243 := by
+    apply replay (s := s243) 272 2556 13 [3,5,7,11,23] (prices [(17,1/543),(47,1/375),(61,1/243),(103,1/411)] (2/2555)) (2/2555) [s244]
+    · decide +kernel
+    · exact addChild n244 emptyChildren
+  have n252 : Good 41 s252 := by
+    apply replay (s := s252) 128 2343 13 [3,5,7,11,13,23] (prices [(31,1/495),(47,1/375),(67,1/1071),(103,1/411)] (1/1171)) (1/1171) []
+    · decide +kernel
+    · exact emptyChildren
+  have n259 : Good 41 s259 := by
+    apply replay (s := s259) 128 1837 13 [3,5,7,11,23] (prices [(61,1/243),(103,1/411)] (1/918)) (1/95) []
+    · decide +kernel
+    · exact emptyChildren
+  have n8 : Good 42 s8 := by
+    apply replay (s := s8) 128 1913 13 [3,5,7,11,23] (prices [(13,1/831),(47,1/375),(61,1/243)] (1/956)) (1/956) [s9,s238]
+    · decide +kernel
+    · exact addChild n9 (addChild n238 emptyChildren)
+  have n239 : Good 42 s239 := by
+    apply replay (s := s239) 128 1580 13 [3,5,7,11,23] (prices [(47,1/375),(61,1/243),(103,1/411)] (2/1579)) (2/1579) [s240]
+    · decide +kernel
+    · exact addChild n240 emptyChildren
+  have n242 : Good 42 s242 := by
+    apply replay (s := s242) 128 1500 13 [3,5,7,11,23] (prices [(47,1/375),(61,1/243),(73,2/1499),(103,1/411)] (1/135)) (2/1499) [s243]
+    · decide +kernel
+    · exact addChild n243 emptyChildren
+  have n246 : Good 42 s246 := by
+    apply replay (s := s246) 128 1593 13 [3,5,7,11,23] (prices [(17,1/135),(47,1/375),(61,1/243)] (1/796)) (1/796) []
+    · decide +kernel
+    · exact emptyChildren
+  have n248 : Good 42 s248 := by
+    apply replay (s := s248) 128 1382 13 [3,5,7,11,23] (prices [(17,1/135),(47,1/375),(61,1/243),(103,1/411)] (2/1381)) (2/1381) []
+    · decide +kernel
+    · exact emptyChildren
+  have n251 : Good 42 s251 := by
+    apply replay (s := s251) 128 1414 13 [3,5,7,11,13,23] (prices [(31,1/495),(47,1/375),(103,1/411)] (2/1413)) (2/1413) [s252]
+    · decide +kernel
+    · exact addChild n252 emptyChildren
+  have n258 : Good 42 s258 := by
+    apply replay (s := s258) 128 1190 13 [3,5,7,11,23] (prices [(61,1/243),(103,1/411)] (2/1189)) (1/95) [s259]
+    · decide +kernel
+    · exact addChild n259 emptyChildren
+  have n263 : Good 42 s263 := by
+    apply replay (s := s263) 104 877 7 [3,5,11,13] (prices [(61,1/243),(103,1/411)] (1/438)) (1/438) []
+    · decide +kernel
+    · exact emptyChildren
+  have n265 : Good 42 s265 := by
+    apply replay (s := s265) 128 1107 13 [3,5,7,11,23] (prices [(17,1/135),(61,1/243),(103,1/411)] (1/553)) (1/95) []
+    · decide +kernel
+    · exact emptyChildren
+  have n7 : Good 43 s7 := by
+    apply replay (s := s7) 104 3327 7 [3,5,7,11,31] (prices [(37,1/1663),(47,1/375),(61,1/243),(67,1/1071)] (1/831)) (1/1663) [s8,s239]
+    · decide +kernel
+    · exact addChild n8 (addChild n239 emptyChildren)
+  have n241 : Good 43 s241 := by
+    apply replay (s := s241) 128 1070 13 [3,5,7,11,23] (prices [(17,1/135),(47,1/375),(61,1/243)] (2/1069)) (2/1069) [s242,s246]
+    · decide +kernel
+    · exact addChild n242 (addChild n246 emptyChildren)
+  have n247 : Good 43 s247 := by
+    apply replay (s := s247) 128 958 13 [3,5,7,11,23] (prices [(37,2/957),(47,1/375),(61,1/243),(103,1/411)] (1/135)) (2/957) [s248]
+    · decide +kernel
+    · exact addChild n248 emptyChildren
+  have n250 : Good 43 s250 := by
+    apply replay (s := s250) 104 1026 7 [3,5,7,11,13] (prices [(31,1/495),(47,1/375)] (2/1025)) (2/1025) [s251]
+    · decide +kernel
+    · exact addChild n251 emptyChildren
+  have n254 : Good 43 s254 := by
+    apply replay (s := s254) 104 896 7 [3,5,11,13] (prices [(17,1/135),(47,1/375),(103,1/411)] (2/895)) (2/895) []
+    · decide +kernel
+    · exact emptyChildren
+  have n257 : Good 43 s257 := by
+    apply replay (s := s257) 104 2710 7 [3,5,7,11] (prices [(61,1/243),(67,1/1071),(73,2/2709)] (1/831)) (1/95) [s258]
+    · decide +kernel
+    · exact addChild n258 emptyChildren
+  have n260 : Good 43 s260 := by
+    apply replay (s := s260) 104 2469 7 [3,5,7,11] (prices [(61,1/243),(67,1/1071),(103,1/411)] (1/1234)) (1/95) []
+    · decide +kernel
+    · exact emptyChildren
+  have n262 : Good 43 s262 := by
+    apply replay (s := s262) 104 690 7 [3,5,11,13] (prices [(61,1/243)] (2/689)) (2/689) [s263]
+    · decide +kernel
+    · exact addChild n263 emptyChildren
+  have n264 : Good 43 s264 := by
+    apply replay (s := s264) 128 802 13 [3,5,7,11,23] (prices [(17,1/135),(61,1/243)] (2/801)) (1/95) [s265]
+    · decide +kernel
+    · exact addChild n265 emptyChildren
+  have n268 : Good 43 s268 := by
+    apply replay (s := s268) 104 777 7 [3,5,7,11,13] (fun _ => (1/388)) (1/95) []
+    · decide +kernel
+    · exact emptyChildren
+  have n273 : Good 43 s273 := by
+    apply replay (s := s273) 104 731 7 [3,5,7,11] (prices [(19,1/75),(61,1/243)] (1/365)) (1/365) []
+    · decide +kernel
+    · exact emptyChildren
+  have n6 : Good 44 s6 := by
+    apply replay (s := s6) 104 765 7 [3,5,11] (prices [(17,1/135),(47,1/375),(61,1/243)] (1/382)) (1/382) [s7,s241,s247]
+    · decide +kernel
+    · exact addChild n7 (addChild n241 (addChild n247 emptyChildren))
+  have n249 : Good 44 s249 := by
+    apply replay (s := s249) 74 5935 7 [3,5,7,11,13] (prices [(31,1/495),(37,1/2967),(47,1/375),(67,1/1071)] (1/51)) (1/2967) [s250]
+    · decide +kernel
+    · exact addChild n250 emptyChildren
+  have n253 : Good 44 s253 := by
+    apply replay (s := s253) 104 725 7 [3,5,11,13] (prices [(17,1/135)] (1/362)) (1/362) [s254]
+    · decide +kernel
+    · exact addChild n254 emptyChildren
+  have n256 : Good 44 s256 := by
+    apply replay (s := s256) 104 677 7 [3,5,7,11] (prices [(61,1/243)] (1/338)) (1/95) [s257,s260]
+    · decide +kernel
+    · exact addChild n257 (addChild n260 emptyChildren)
+  have n261 : Good 44 s261 := by
+    apply replay (s := s261) 104 662 7 [3,5,7,11] (prices [(17,1/135),(61,1/243)] (2/661)) (1/95) [s262,s264]
+    · decide +kernel
+    · exact addChild n262 (addChild n264 emptyChildren)
+  have n267 : Good 44 s267 := by
+    apply replay (s := s267) 104 646 7 [3,5,7,11,13] (fun _ => (2/645)) (1/95) [s268]
+    · decide +kernel
+    · exact addChild n268 emptyChildren
+  have n272 : Good 44 s272 := by
+    apply replay (s := s272) 104 614 7 [3,5,7,11] (prices [(19,1/75),(61,1/243)] (2/613)) (2/613) [s273]
+    · decide +kernel
+    · exact addChild n273 emptyChildren
+  have n289 : Good 44 s289 := by
+    apply replay (s := s289) 72 407 7 [3,11] (prices [(13,1/51),(37,1/36),(71,1/141)] (1/203)) (1/203) []
+    · decide +kernel
+    · exact emptyChildren
+  have n5 : Good 45 s5 := by
+    apply replay (s := s5) 74 572 7 [3,5,11,13] (prices [(13,1/51),(17,1/135)] (2/571)) (2/571) [s6,s249,s253]
+    · decide +kernel
+    · exact addChild n6 (addChild n249 (addChild n253 emptyChildren))
+  have n255 : Good 45 s255 := by
+    apply replay (s := s255) 74 4263 7 [3,5,7,11] (prices [(17,1/135),(37,1/2131),(61,1/243)] (1/51)) (17/1350) [s256,s261]
+    · decide +kernel
+    · exact addChild n256 (addChild n261 emptyChildren)
+  have n266 : Good 45 s266 := by
+    apply replay (s := s266) 74 523 7 [3,5,7,13] (prices [(13,1/51)] (1/261)) (1/95) [s267]
+    · decide +kernel
+    · exact addChild n267 emptyChildren
+  have n269 : Good 45 s269 := by
+    apply replay (s := s269) 74 1541 7 [3,5,11,13] (prices [(17,1/135),(31,1/495),(73,1/770)] (1/51)) (17/1350) []
+    · decide +kernel
+    · exact emptyChildren
+  have n271 : Good 45 s271 := by
+    apply replay (s := s271) 68 494 7 [3,11] (prices [(17,1/135),(19,1/75),(47,2/493),(61,1/243)] (1/51)) (2/493) [s272]
+    · decide +kernel
+    · exact addChild n272 emptyChildren
+  have n274 : Good 45 s274 := by
+    apply replay (s := s274) 68 485 7 [3,7,11,13] (prices [(13,1/51),(19,1/75)] (1/242)) (1/242) []
+    · decide +kernel
+    · exact emptyChildren
+  have n276 : Good 45 s276 := by
+    apply replay (s := s276) 68 457 7 [3,5,7,11] (prices [(13,1/51),(19,1/75)] (1/228)) (1/95) []
+    · decide +kernel
+    · exact emptyChildren
+  have n279 : Good 45 s279 := by
+    apply replay (s := s279) 68 1170 7 [3,5,7,11] (prices [(37,1/36),(47,1/375),(67,2/1169)] (1/51)) (2/1169) []
+    · decide +kernel
+    · exact emptyChildren
+  have n288 : Good 45 s288 := by
+    apply replay (s := s288) 72 1215 7 [3,5,11] (prices [(37,1/36),(47,1/375),(61,1/243)] (1/51)) (1/95) [s289]
+    · decide +kernel
+    · exact addChild n289 emptyChildren
+  have n4 : Good 46 s4 := by
+    apply replay (s := s4) 74 434 7 [3,5,13] (prices [(13,1/51),(17,1/135)] (2/433)) (17/1350) [s5,s255,s266,s269]
+    · decide +kernel
+    · exact addChild n5 (addChild n255 (addChild n266 (addChild n269 emptyChildren)))
+  have n270 : Good 46 s270 := by
+    apply replay (s := s270) 68 408 7 [3,11,13] (prices [(13,1/51),(17,1/135),(19,1/75)] (2/407)) (2/407) [s271,s274]
+    · decide +kernel
+    · exact addChild n271 (addChild n274 emptyChildren)
+  have n275 : Good 46 s275 := by
+    apply replay (s := s275) 68 388 7 [3,5,11] (prices [(17,1/135),(19,1/75),(61,2/387)] (1/51)) (17/1350) [s276]
+    · decide +kernel
+    · exact addChild n276 emptyChildren
+  have n278 : Good 46 s278 := by
+    apply replay (s := s278) 68 332 7 [3,11] (prices [(17,1/135),(37,1/36),(47,2/331)] (1/51)) (2/331) [s279]
+    · decide +kernel
+    · exact addChild n279 emptyChildren
+  have n283 : Good 46 s283 := by
+    apply replay (s := s283) 62 299 7 [3,11] (prices [(5,1/39),(13,1/51),(17,1/33)] (1/149)) (1/149) []
+    · decide +kernel
+    · exact emptyChildren
+  have n287 : Good 46 s287 := by
+    apply replay (s := s287) 62 353 7 [3,5,11,13] (prices [(13,1/51),(37,1/36)] (1/176)) (1/70) [s288]
+    · decide +kernel
+    · exact addChild n288 emptyChildren
+  have n290 : Good 46 s290 := by
+    apply replay (s := s290) 54 260 7 [3] (prices [(31,1/30),(37,1/36),(53,1/105)] (1/51)) (2/259) []
+    · decide +kernel
+    · exact emptyChildren
+  have n291 : Good 46 s291 := by
+    apply replay (s := s291) 62 341 7 [3,5,11] (prices [(37,1/36),(61,1/170)] (1/51)) (1/70) []
+    · decide +kernel
+    · exact emptyChildren
+  have n3 : Good 47 s3 := by
+    apply replay (s := s3) 62 334 7 [3,5,13] (prices [(17,1/33),(19,1/75),(31,2/333)] (1/51)) (1/95) [s4,s270,s275]
+    · decide +kernel
+    · exact addChild n4 (addChild n270 (addChild n275 emptyChildren))
+  have n277 : Good 47 s277 := by
+    apply replay (s := s277) 48 275 7 [3,5] (prices [(17,1/33),(37,1/36)] (1/51)) (1/95) [s278]
+    · decide +kernel
+    · exact addChild n278 emptyChildren
+  have n282 : Good 47 s282 := by
+    apply replay (s := s282) 62 266 7 [3,11,13] (prices [(5,1/39),(13,1/51),(17,1/33)] (2/265)) (2/265) [s283]
+    · decide +kernel
+    · exact addChild n283 emptyChildren
+  have n286 : Good 47 s286 := by
+    apply replay (s := s286) 62 304 7 [3,5,13] (prices [(31,2/303),(37,1/36)] (1/51)) (1/70) [s287,s290,s291]
+    · decide +kernel
+    · exact addChild n287 (addChild n290 (addChild n291 emptyChildren))
+  have n292 : Good 47 s292 := by
+    apply replay (s := s292) 48 293 7 [3,5,11] (prices [(19,1/75),(31,1/30),(47,1/146)] (1/51)) (1/70) []
+    · decide +kernel
+    · exact emptyChildren
+  have n294 : Good 47 s294 := by
+    apply replay (s := s294) 48 249 7 [3,5,11] (prices [(37,1/36),(47,1/124)] (1/51)) (1/70) []
+    · decide +kernel
+    · exact emptyChildren
+  have n2 : Good 48 s2 := by
+    apply replay (s := s2) 38 226 7 [3,5] (prices [(17,1/33),(19,1/75)] (1/51)) (1/23) [s3,s277]
+    · decide +kernel
+    · exact addChild n3 (addChild n277 emptyChildren)
+  have n280 : Good 48 s280 := by
+    apply replay (s := s280) 30 508 5 [3,5] (prices [(17,1/33),(29,1/231)] (1/51)) (2/507) []
+    · decide +kernel
+    · exact emptyChildren
+  have n281 : Good 48 s281 := by
+    apply replay (s := s281) 48 234 7 [3,5] (prices [(13,1/51),(17,1/33),(31,1/30)] (1/39)) (1/95) [s282]
+    · decide +kernel
+    · exact addChild n282 emptyChildren
+  have n285 : Good 48 s285 := by
+    apply replay (s := s285) 48 259 7 [3,5] (prices [(19,1/75),(31,1/30)] (1/51)) (1/70) [s286,s292]
+    · decide +kernel
+    · exact addChild n286 (addChild n292 emptyChildren)
+  have n293 : Good 48 s293 := by
+    apply replay (s := s293) 48 221 7 [3,5] (prices [(37,1/36)] (1/51)) (1/70) [s294]
+    · decide +kernel
+    · exact addChild n294 emptyChildren
+  have n295 : Good 48 s295 := by
+    apply replay (s := s295) 48 214 7 [3,5,11] (prices [(19,1/75),(47,2/213)] (1/51)) (1/70) []
+    · decide +kernel
+    · exact emptyChildren
+  have n297 : Good 48 s297 := by
+    apply replay (s := s297) 32 621 7 [3,5] (prices [(29,1/231),(31,1/30)] (1/51)) (1/23) []
+    · decide +kernel
+    · exact emptyChildren
+  have n299 : Good 48 s299 := by
+    apply replay (s := s299) 48 223 7 [3,5,11] (prices [(13,1/51),(31,1/30),(47,1/111)] (1/39)) (1/70) []
+    · decide +kernel
+    · exact emptyChildren
+  have n1 : Good 49 s1 := by
+    apply replay (s := s1) 32 171 7 [3,5] (prices [(13,1/51),(17,1/33)] (1/39)) (1/23) [s2,s280,s281]
+    · decide +kernel
+    · exact addChild n2 (addChild n280 (addChild n281 emptyChildren))
+  have n284 : Good 49 s284 := by
+    apply replay (s := s284) 48 194 7 [3,5] (prices [(19,1/75)] (1/51)) (1/70) [s285,s293,s295]
+    · decide +kernel
+    · exact addChild n285 (addChild n293 (addChild n295 emptyChildren))
+  have n296 : Good 49 s296 := by
+    apply replay (s := s296) 32 154 7 [3,5] (prices [(29,2/153)] (1/51)) (1/23) [s297]
+    · decide +kernel
+    · exact addChild n297 emptyChildren
+  have n298 : Good 49 s298 := by
+    apply replay (s := s298) 48 204 7 [3,5] (prices [(13,1/51),(31,1/30)] (1/39)) (1/70) [s299]
+    · decide +kernel
+    · exact addChild n299 emptyChildren
+  have n0 : Good 50 s0 := by
+    apply replay (s := s0) 32 158 7 [3,5] (prices [(13,1/51)] (1/39)) (1/23) [s1,s284,s296,s298]
+    · decide +kernel
+    · exact addChild n1 (addChild n284 (addChild n296 (addChild n298 emptyChildren)))
+  exact n0
 end SevenCutoff
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R3_H4_R1.H2 := by

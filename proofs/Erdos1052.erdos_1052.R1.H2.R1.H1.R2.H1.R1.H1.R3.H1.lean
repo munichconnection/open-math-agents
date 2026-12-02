@@ -120,10 +120,6 @@ theorem sum_udiv_eq_prod {n : ℕ} (hn : n ≠ 0) :
     (fun S hS => primeFactors_ppart (Finset.mem_powerset.mp hS))
     (fun d hd => eq_ppart_of_mem_udiv hd)
 
-theorem prod_primeFactors_pow_self {n : ℕ} (hn : n ≠ 0) :
-    ∏ p ∈ n.primeFactors, p ^ n.factorization p = n :=
-  (eq_ppart_of_mem_udiv (self_mem_udiv hn)).symm
-
 theorem prod_eq_two_mul {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n) :
     ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) = 2 * n := by
   obtain ⟨hpos, hs⟩ := sum_udiv_of_isUnitaryPerfect h
@@ -163,37 +159,8 @@ theorem card_erase_two_le {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n) :
   rw [← key, hid, rhs] at sub
   omega
 
-theorem odd_dvd_of_dvd_two_mul {r m : ℕ} (hr : Odd r) (h : r ∣ 2 * m) : r ∣ m := by
-  have hcop : Nat.Coprime r 2 :=
-    ((Nat.Prime.coprime_iff_not_dvd Nat.prime_two).mpr hr.not_two_dvd_nat).symm
-  exact hcop.dvd_of_dvd_mul_left h
-
-theorem sq_dvd_of_two_factors {n r q s : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
-    (hq : q ∈ n.primeFactors) (hs : s ∈ n.primeFactors) (hqs : q ≠ s)
-    (hrq : r ∣ 1 + q ^ n.factorization q) (hrs : r ∣ 1 + s ^ n.factorization s) (hr : Odd r) :
-    r ^ 2 ∣ n := by
-  have hid := prod_eq_two_mul hn
-  have hsub : ({q, s} : Finset ℕ) ⊆ n.primeFactors := by
-    intro x hx
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl <;> assumption
-  have h1 := Finset.prod_dvd_prod_of_subset _ _ (fun p => 1 + p ^ n.factorization p) hsub
-  rw [Finset.prod_pair hqs, hid] at h1
-  have h2 : r * r ∣ 2 * n := (Nat.mul_dvd_mul hrq hrs).trans h1
-  rw [← pow_two] at h2
-  exact odd_dvd_of_dvd_two_mul (hr.pow) h2
-
-theorem dvd_of_dvd_factor {n q p : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (hp : p ∈ n.primeFactors)
-    (hq : Odd q) (hd : q ∣ 1 + p ^ n.factorization p) : q ∣ n := by
-  have hid := prod_eq_two_mul hn
-  have h1 : (1 + p ^ n.factorization p) ∣ ∏ x ∈ n.primeFactors, (1 + x ^ n.factorization x) :=
-    Finset.dvd_prod_of_mem _ hp
-  rw [hid] at h1
-  exact odd_dvd_of_dvd_two_mul hq (hd.trans h1)
-
 end OpusB_Erdos1052_erdos_1052_R3_H2_R2_H2_R2_H3_R1_H1
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R2_H1_R1_H1_R3.H1 := by
   unfold OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R2_H1_R1_H1_R3.H1
   exact fun n hn => OpusB_Erdos1052_erdos_1052_R3_H2_R2_H2_R2_H3_R1_H1.card_erase_two_le hn
-

@@ -1,8 +1,6 @@
 import OMAStatements.S_mo_340179
-import Mathlib
-
-open OMA.S_mo_340179
+-- oma: refreshed (2)
 
 theorem OMA.solution : type_of% @OMA.S_mo_340179.main := by
-  unfold countD delta
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
+  decide +kernel
+-- oma: re-armed for check-proof (#124754) 1796151467

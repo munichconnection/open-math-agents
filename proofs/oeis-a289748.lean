@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a289748
 import Mathlib
 
+/-! Replacement based on the merged proof by @avivorly in PR 37922. -/
+
 namespace OMA.A289748Proof
 
 open OMA.S_oeis_a289748
@@ -196,80 +198,46 @@ theorem DSumQ : HasSum (fun i : ℕ => (D i : ℝ) * (1/2 : ℝ) ^ i) (tau + 4/3
 theorem sumR (e : ℕ → ℕ) (he : ∀ i, e i ≤ 1) :
     Summable (fun i : ℕ => (e i : ℝ) * (-1/2 : ℝ) ^ i) := by
   refine Summable.of_norm_bounded hasSum_geometric_two.summable (fun i => ?_)
-  show ‖(e i : ℝ) * (-1/2 : ℝ) ^ i‖ ≤ (1/2 : ℝ) ^ i
-  rw [norm_mul, norm_pow]
-  have h1 : ‖(-1/2 : ℝ)‖ = 1/2 := by
-    rw [Real.norm_eq_abs, abs_of_neg (show (-1/2 : ℝ) < 0 by norm_num)]
-    norm_num
-  have h2 : ‖(e i : ℝ)‖ ≤ 1 := by
-    rw [Real.norm_eq_abs, abs_of_nonneg (show (0 : ℝ) ≤ e i by positivity)]
-    exact_mod_cast he i
-  rw [h1]
-  exact mul_le_of_le_one_left (by positivity) h2
+  have h : (e i : ℝ) ≤ 1 := by exact_mod_cast he i
+  rw [norm_mul, norm_pow, Real.norm_eq_abs,
+      abs_of_nonneg (by positivity : (0 : ℝ) ≤ e i),
+      show ‖(-1/2 : ℝ)‖ = 1/2 by norm_num [Real.norm_eq_abs]]
+  exact mul_le_of_le_one_left (by positivity) h
 
-theorem termLe (e : ℕ → ℕ) (he : ∀ i, e i ≤ 1) (i : ℕ) :
-    (e i : ℝ) * (-1/2 : ℝ) ^ i ≤ ((1/2 : ℝ) ^ i + (-1/2 : ℝ) ^ i) / 2 := by
+theorem termBounds (e : ℕ → ℕ) (he : ∀ i, e i ≤ 1) (i : ℕ) :
+    ((-1/2 : ℝ) ^ i - (1/2 : ℝ) ^ i) / 2 ≤ (e i : ℝ) * (-1/2 : ℝ) ^ i ∧
+      (e i : ℝ) * (-1/2 : ℝ) ^ i ≤ ((1/2 : ℝ) ^ i + (-1/2 : ℝ) ^ i) / 2 := by
   have hq : (0 : ℝ) < (1/2 : ℝ) ^ i := by positivity
   have h0 : (0 : ℝ) ≤ e i := by positivity
   have h1 : (e i : ℝ) ≤ 1 := by exact_mod_cast he i
   rw [show (-1/2 : ℝ) = -(1/2) by norm_num]
-  rcases Nat.even_or_odd i with hi | hi
-  · rw [hi.neg_pow]
-    nlinarith
-  · rw [hi.neg_pow]
-    nlinarith
+  rcases Nat.even_or_odd i with hi | hi <;> rw [hi.neg_pow] <;> constructor <;> nlinarith
 
-theorem termGe (e : ℕ → ℕ) (he : ∀ i, e i ≤ 1) (i : ℕ) :
-    ((-1/2 : ℝ) ^ i - (1/2 : ℝ) ^ i) / 2 ≤ (e i : ℝ) * (-1/2 : ℝ) ^ i := by
-  have hq : (0 : ℝ) < (1/2 : ℝ) ^ i := by positivity
-  have h0 : (0 : ℝ) ≤ e i := by positivity
-  have h1 : (e i : ℝ) ≤ 1 := by exact_mod_cast he i
-  rw [show (-1/2 : ℝ) = -(1/2) by norm_num]
-  rcases Nat.even_or_odd i with hi | hi
-  · rw [hi.neg_pow]
-    nlinarith
-  · rw [hi.neg_pow]
-    nlinarith
+theorem tailBounds (e : ℕ → ℕ) (he : ∀ i, e i ≤ 1) :
+    let t := ∑' i : ℕ, (e i : ℝ) * (-1/2 : ℝ) ^ i
+    (-2/3 : ℝ) ≤ t ∧ t ≤ 4/3 :=
+  ⟨hasSum_le (fun i => (termBounds e he i).1) geoLo (sumR e he).hasSum,
+   hasSum_le (fun i => (termBounds e he i).2) (sumR e he).hasSum geoHi⟩
 
-theorem tailLe (e : ℕ → ℕ) (he : ∀ i, e i ≤ 1) :
-    ∑' i : ℕ, (e i : ℝ) * (-1/2 : ℝ) ^ i ≤ 4/3 :=
-  hasSum_le (termLe e he) (sumR e he).hasSum geoHi
-
-theorem tailGe (e : ℕ → ℕ) (he : ∀ i, e i ≤ 1) :
-    -2/3 ≤ ∑' i : ℕ, (e i : ℝ) * (-1/2 : ℝ) ^ i :=
-  hasSum_le (termGe e he) geoLo (sumR e he).hasSum
-
-theorem tailLtOdd (e : ℕ → ℕ) (he : ∀ i, e i ≤ 1) (i0 : ℕ) (hi0 : Odd i0) (he0 : e i0 = 1) :
-    ∑' i : ℕ, (e i : ℝ) * (-1/2 : ℝ) ^ i < 4/3 := by
-  have hq : (0 : ℝ) < (1/2 : ℝ) ^ i0 := by positivity
-  have hlt : (e i0 : ℝ) * (-1/2 : ℝ) ^ i0 < ((1/2 : ℝ) ^ i0 + (-1/2 : ℝ) ^ i0) / 2 := by
-    rw [he0, show (-1/2 : ℝ) = -(1/2) by norm_num, hi0.neg_pow]
-    push_cast
-    linarith
-  exact hasSum_lt (f := fun i : ℕ => (e i : ℝ) * (-1/2 : ℝ) ^ i)
-    (g := fun i : ℕ => ((1/2 : ℝ) ^ i + (-1/2 : ℝ) ^ i) / 2) (i := i0)
-    (termLe e he) hlt (sumR e he).hasSum geoHi
-
-theorem tailGtEven (e : ℕ → ℕ) (he : ∀ i, e i ≤ 1) (i0 : ℕ) (hi0 : Even i0) (he0 : e i0 = 1) :
-    -2/3 < ∑' i : ℕ, (e i : ℝ) * (-1/2 : ℝ) ^ i := by
-  have hq : (0 : ℝ) < (1/2 : ℝ) ^ i0 := by positivity
-  have hlt : ((-1/2 : ℝ) ^ i0 - (1/2 : ℝ) ^ i0) / 2 < (e i0 : ℝ) * (-1/2 : ℝ) ^ i0 := by
-    rw [he0, show (-1/2 : ℝ) = -(1/2) by norm_num, hi0.neg_pow]
-    push_cast
-    linarith
-  exact hasSum_lt (f := fun i : ℕ => ((-1/2 : ℝ) ^ i - (1/2 : ℝ) ^ i) / 2)
-    (g := fun i : ℕ => (e i : ℝ) * (-1/2 : ℝ) ^ i) (i := i0)
-    (termGe e he) hlt geoLo (sumR e he).hasSum
-
-theorem DTailLt (m : ℕ) : ∑' i : ℕ, (D (m + i) : ℝ) * (-1/2 : ℝ) ^ i < 4/3 := by
-  obtain ⟨i, hi, h1⟩ := DWitOdd m
-  exact tailLtOdd (fun i => D (m + i)) (fun i => DLe _) i hi h1
-
-theorem DTailGt (m : ℕ) (hm : 1 ≤ m) : -2/3 < ∑' i : ℕ, (D (m + i) : ℝ) * (-1/2 : ℝ) ^ i := by
+theorem DTailBounds (m : ℕ) (hm : 1 ≤ m) :
+    let t := ∑' i : ℕ, (D (m+i) : ℝ) * (-1/2 : ℝ) ^ i
+    (-2/3 : ℝ) < t ∧ t < 4/3 := by
+  let e := fun i => D (m+i)
+  have he : ∀ i, e i ≤ 1 := fun i => DLe _
   obtain ⟨i, hi, h1⟩ := DWitEven m hm
-  exact tailGtEven (fun i => D (m + i)) (fun i => DLe _) i hi h1
-
--- Uniqueness: tails agree, so digits agree
+  obtain ⟨j, hj, h2⟩ := DWitOdd m
+  have ei : e i = 1 := h1
+  have ej : e j = 1 := h2
+  refine ⟨hasSum_lt (i := i) (fun n => (termBounds e he n).1) ?_ geoLo (sumR e he).hasSum,
+    hasSum_lt (i := j) (fun n => (termBounds e he n).2) ?_ (sumR e he).hasSum geoHi⟩
+  · have hp : (0 : ℝ) < (1/2 : ℝ)^i := by positivity
+    rw [ei, show (-1/2 : ℝ) = -(1/2) by norm_num, hi.neg_pow]
+    push_cast
+    linarith
+  · have hp : (0 : ℝ) < (1/2 : ℝ)^j := by positivity
+    rw [ej, show (-1/2 : ℝ) = -(1/2) by norm_num, hj.neg_pow]
+    push_cast
+    linarith
 
 theorem tsumSucc (e : ℕ → ℕ) (he : ∀ i, e i ≤ 1) :
     ∑' i : ℕ, (e i : ℝ) * (-1/2 : ℝ) ^ i =
@@ -284,33 +252,20 @@ theorem tsumSucc (e : ℕ → ℕ) (he : ∀ i, e i ≤ 1) :
 theorem tailSucc (c : ℕ → ℕ) (hc : ∀ i, c i ≤ 1) (n : ℕ) :
     ∑' i : ℕ, (c (n + i) : ℝ) * (-1/2 : ℝ) ^ i =
       c n + (-1/2) * ∑' i : ℕ, (c (n + 1 + i) : ℝ) * (-1/2 : ℝ) ^ i := by
-  have h := tsumSucc (fun i => c (n + i)) (fun i => hc _)
-  have h3 : (fun i : ℕ => (c (n + (i + 1)) : ℝ) * (-1/2 : ℝ) ^ i) =
-      (fun i : ℕ => (c (n + 1 + i) : ℝ) * (-1/2 : ℝ) ^ i) := by
-    funext i
-    rw [show n + (i + 1) = n + 1 + i by omega]
-  rw [h3, add_zero] at h
-  exact h
+  simpa only [add_zero, Nat.add_assoc, Nat.add_comm 1] using
+    tsumSucc (fun i => c (n+i)) (fun i => hc _)
 
 theorem digitEq (d : ℕ → ℕ) (hd : ∀ i, d i ≤ 1) (n : ℕ)
-    (h : ∑' i : ℕ, (d (n + i) : ℝ) * (-1/2 : ℝ) ^ i = ∑' i : ℕ, (D (n + i) : ℝ) * (-1/2 : ℝ) ^ i) :
-    d n = D n := by
+    (h : ∑' i : ℕ, (d (n + i) : ℝ) * (-1/2 : ℝ) ^ i =
+      ∑' i : ℕ, (D (n + i) : ℝ) * (-1/2 : ℝ) ^ i) : d n = D n := by
   rw [tailSucc d hd n, tailSucc D DLe n] at h
-  have a1 := tailGe (fun i => d (n + 1 + i)) (fun i => hd _)
-  have a2 := tailLe (fun i => d (n + 1 + i)) (fun i => hd _)
-  have b1 := DTailGt (n + 1) (by omega)
-  have b2 := DTailLt (n + 1)
-  have c1 : d n = 0 ∨ d n = 1 := by have := hd n; omega
-  have c2 : D n = 0 ∨ D n = 1 := by have := DLe n; omega
-  rcases c1 with h1 | h1 <;> rcases c2 with h2 | h2
-  · rw [h1, h2]
-  · rw [h1, h2] at h
-    push_cast at h
-    linarith
-  · rw [h1, h2] at h
-    push_cast at h
-    linarith
-  · rw [h1, h2]
+  obtain ⟨a,b⟩ := tailBounds (fun i => d (n+1+i)) (fun i => hd _)
+  obtain ⟨c,f⟩ := DTailBounds (n+1) (by omega)
+  have h₁ : (d n : ℝ) < (D n : ℝ) + 1 := by linarith
+  have h₂ : (D n : ℝ) < (d n : ℝ) + 1 := by linarith
+  have h₃ : d n < D n + 1 := by exact_mod_cast h₁
+  have h₄ : D n < d n + 1 := by exact_mod_cast h₂
+  omega
 
 theorem tailsEq (d : ℕ → ℕ) (hd : ∀ i, d i ≤ 1)
     (hs : HasSum (fun i : ℕ => (d i : ℝ) * (-1/2 : ℝ) ^ i) tau) (n : ℕ) :

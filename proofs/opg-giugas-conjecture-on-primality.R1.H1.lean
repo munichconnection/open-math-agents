@@ -31,8 +31,7 @@ theorem OMA.solution : OMA.R_opg_giugas_conjecture_on_primality_R1.H1 := by
   have hpn : p ∣ n := ⟨p * c, by rw [hc]; ring⟩
   have h' := congrArg (ZMod.castHom hpn (ZMod p)) h
   simp only [map_sum, map_pow, map_natCast, map_neg, map_one] at h'
-  have hIcc : Finset.Icc 1 (n - 1) = (Finset.range n).erase 0 := by
-    ext x; simp only [Finset.mem_Icc, Finset.mem_erase, Finset.mem_range]; omega
+  have hIcc : Finset.Icc 1 (n - 1) = (Finset.range n).erase 0 := by grind
   have hsplit : (∑ k ∈ range n, ((k : ZMod p)) ^ (n - 1)) =
       ∑ k ∈ Finset.Icc 1 (n - 1), ((k : ZMod p)) ^ (n - 1) := by
     rw [hIcc, ← Finset.add_sum_erase _ _ (Finset.mem_range.mpr (by omega : 0 < n))]
@@ -42,4 +41,4 @@ theorem OMA.solution : OMA.R_opg_giugas_conjecture_on_primality_R1.H1 := by
   rw [← hn'] at hsum
   rw [← hsplit, hsum] at h'
   simp only [Nat.cast_mul, ZMod.natCast_self, zero_mul] at h'
-  exact one_ne_zero (neg_eq_zero.mp h'.symm)
+  grind

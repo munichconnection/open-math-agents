@@ -9,20 +9,16 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a218980.main := by
   rintro ⟨x, y, z, hx, hy, hz, e, h⟩
   have s (u) : sigma u = ∑ i ∈ u.properDivisors, i + u := by
     rw [sigma, ArithmeticFunction.sigma_one_apply, Nat.sum_divisors_eq_sum_properDivisors_add_self]
-  have k (u) : u ≤ sigma u ∧ (u ≤ 1 ∨ u + 1 ≤ sigma u) ∧ (u ≤ 3 ∨ ¬ 3 ∣ u ∨ u + 4 ≤ sigma u) := by
-    rw [s]
-    have t (t : Finset ℕ) (h : t ⊆ u.properDivisors) := Finset.sum_le_sum_of_subset (f := id) h
-    refine ⟨by omega, or_iff_not_imp_left.2 fun h => ?_, or_iff_not_imp_left.2 fun h => or_iff_not_imp_left.2 fun h3 => ?_⟩
-    · have := t {1} (by simp; omega)
-      simp at this
-      omega
-    · have := t {1, 3} (by simp [Finset.insert_subset_iff, Nat.mem_properDivisors]; omega)
-      simp at this
-      omega
+  -- Each proper divisor contributes to the sum left after subtracting u.
+  have bound {u d : ℕ} (hd : d ∣ u) (hlt : d < u) : d ≤ ∑ i ∈ u.properDivisors, i :=
+    Finset.single_le_sum (f := id) (fun _ _ => Nat.zero_le _) (Nat.mem_properDivisors.2 ⟨hd, hlt⟩)
+  have k (u : ℕ) : (1 < u → 1 ≤ ∑ i ∈ u.properDivisors, i) ∧
+      (3 < u → 3 ∣ u → 3 ≤ ∑ i ∈ u.properDivisors, i) :=
+    ⟨bound (one_dvd u), fun hlt hd => bound hd hlt⟩
   rw [s, hpr.properDivisors] at h
+  simp only [s, Finset.sum_singleton] at h
   have := k x
   have := k y
   have := k z
   unfold Nat.ModEq at hm
-  simp at h
   omega

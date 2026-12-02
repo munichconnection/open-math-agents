@@ -60,8 +60,7 @@ end OMA.S_mo_123703.Aux
 
 theorem OMA.solution : type_of% @OMA.S_mo_123703.main := by
   intro n hn
-  have hn' : n ∈ [9, 10, 11, 12] := by simpa [Finset.mem_Icc] using (by simpa using hn : 9 ≤ n ∧ n ≤ 12) |> fun h => by omega
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hn'
-  rcases hn' with rfl | rfl | rfl | rfl <;>
+  obtain ⟨_, h2⟩ := Finset.mem_Icc.mp hn
+  interval_cases n <;>
   · apply OMA.S_mo_123703.Aux.all_of
     decide +kernel

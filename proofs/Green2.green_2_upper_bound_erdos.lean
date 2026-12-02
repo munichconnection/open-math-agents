@@ -1,4 +1,7 @@
 import FormalConjectures.GreensOpenProblems.«2»
+/-! Erdős's upper bound, originally formalized by @ldy985.
+This shortening lets omega discharge the integer-to-natural interval casts directly. -/
+
 open Finset
 
 theorem OMA.solution : type_of% @Green2.green_2_upper_bound_erdos := by
@@ -26,11 +29,11 @@ theorem OMA.solution : type_of% @Green2.green_2_upper_bound_erdos := by
     have hPc : (P.card : ℤ) ≤ (b : ℤ) - (b : ℤ) / 2 := by
       have := card_le_card (show P ⊆ Ioc ((b : ℤ) / 2) b from fun x hx => by
         rw [mem_filter] at hx; have := hin x hx.1; rw [mem_Ioc]; omega)
-      rw [Int.card_Ioc] at this; have := Int.toNat_of_nonneg (show (0 : ℤ) ≤ (b : ℤ) - (b : ℤ) / 2 by omega); omega
+      rw [Int.card_Ioc] at this; omega
     have hNc : (N.card : ℤ) ≤ (a : ℤ) - (a : ℤ) / 2 := by
       have := card_le_card (show N ⊆ Ico (-(a : ℤ)) (-((a : ℤ) / 2)) from fun x hx => by
         rw [mem_filter] at hx; have := hin x hx.1; rw [mem_Ico]; omega)
-      rw [Int.card_Ico] at this; have := Int.toNat_of_nonneg (show (0 : ℤ) ≤ -((a : ℤ) / 2) - -(a : ℤ) by omega); omega
+      rw [Int.card_Ico] at this; omega
     have hcov : S.card ≤ T.card + P.card + N.card := (card_le_card fun x hx => by
       simp only [mem_union, mem_filter, T, P, N]
       by_cases h1 : (b : ℤ) < 2 * x; · exact .inl (.inr ⟨hx, h1⟩)

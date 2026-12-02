@@ -30,33 +30,19 @@ lemma key (n : ℕ) (hn : 1 < n) (a b c d : ℕ) :
     have hX : (0 : ℤ) ≤ a * d := by positivity
     have hY : (0 : ℤ) ≤ b * c := by positivity
     have hn' : (2 : ℤ) ≤ n := by exact_mod_cast hn
-    have h1 : (a : ℤ) * d = 0 := by
-      nlinarith [mul_nonneg (sub_nonneg.mpr hn') hX, mul_nonneg (sub_nonneg.mpr hn') hY]
-    have h2 : (b : ℤ) * c = 0 := by
-      nlinarith [mul_nonneg (sub_nonneg.mpr hn') hX, mul_nonneg (sub_nonneg.mpr hn') hY]
-    exact ⟨by exact_mod_cast h1, by exact_mod_cast h2⟩
+    have : (a : ℤ) * d = 0 ∧ (b : ℤ) * c = 0 := by
+      constructor <;> nlinarith [mul_nonneg (sub_nonneg.mpr hn') hX, mul_nonneg (sub_nonneg.mpr hn') hY]
+    exact_mod_cast this
   · rintro ⟨h1, h2⟩
-    have h1' : (a : ℤ) * d = 0 := by exact_mod_cast h1
-    have h2' : (b : ℤ) * c = 0 := by exact_mod_cast h2
-    rw [h1', h2']
-    ring
+    simp only [← Nat.cast_mul, h1, h2]
+    simp
 
 lemma a_eq (n : ℕ) (hn : 1 < n) : OMA.S_oeis_a280321.a n = (Z n ×ˢ Z n).card := by
   unfold OMA.S_oeis_a280321.a
   apply card_nbij' (fun t => ((t.1, t.2.2.2), (t.2.1, t.2.2.1)))
     (fun p => (p.1.1, p.2.1, p.2.2, p.1.2))
-  · rintro ⟨a, b, c, d⟩ h
-    simp only [mem_coe, mem_filter, mem_product, mem_range, Z,
-      key n hn] at h ⊢
-    tauto
-  · rintro ⟨⟨a, d⟩, ⟨b, c⟩⟩ h
-    simp only [mem_coe, mem_filter, mem_product, mem_range, Z,
-      key n hn] at h ⊢
-    tauto
-  · rintro ⟨a, b, c, d⟩ _
-    rfl
-  · rintro ⟨⟨a, d⟩, ⟨b, c⟩⟩ _
-    rfl
+  iterate 2 · intro _ h; simp only [mem_coe, mem_filter, mem_product, mem_range, Z, key n hn] at h ⊢; tauto
+  all_goals intro _ _; rfl
 
 lemma closed (n : ℕ) (hn : 1 < n) : OMA.S_oeis_a280321.a n = (1 + 2 * n) ^ 2 := by
   rw [a_eq n hn, card_product, Z_card]

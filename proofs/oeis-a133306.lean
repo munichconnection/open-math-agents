@@ -1,166 +1,100 @@
 import OMAStatements.S_oeis_a133306
 
-open Finset
+/-! Mathar's recurrence for the weighted binomial sum of OEIS A133306. -/
+-- Credit: @STARDUSTLC666
 
-namespace NarayanaFinite
+namespace WeightedBinomial
 
-private def b (p : ℚ) (n k : ℕ) : ℚ :=
-  (n.choose k : ℚ) * (n.choose (k+1) : ℚ) * p^k * (p+1)^(n-k)
+open Polynomial Finset
 
-private def B (p : ℚ) (n : ℕ) : ℚ := ∑ k ∈ range n, b p n k
+private noncomputable def quad (b c : ℚ) : ℚ[X] := C c + C b * X + X^2
 
-private def A (p : ℚ) (n : ℕ) : ℚ := if n = 0 then 1 else B p n / n
+private noncomputable def diagonal (b c : ℚ) (k : ℕ) : ℚ :=
+  ((quad b c)^(k+1)).coeff k
 
-private theorem b_zero (p : ℚ) {n k : ℕ} (h : n ≤ k) : b p n k = 0 := by
-  simp [b, Nat.choose_eq_zero_of_lt (Nat.lt_succ_of_le h)]
+-- Index k represents the positive sequence index k+1.
+private def weight (u v : ℚ) (k : ℕ) : ℚ :=
+  (∑ i ∈ range (k+1), ((k+1).choose i : ℚ) * ((k+1).choose (i+1) : ℚ) *
+    u^i * v^(k+1-i)) / ((k : ℚ)+1)
 
-private theorem choose_lower (n k : ℕ) :
-    ((n : ℚ)+1)*(n.choose k : ℚ) = ((n : ℚ)+1-k)*((n+1).choose k : ℚ) := by
-  cases k with
-  | zero => simp
-  | succ k =>
-    have h := congrArg (fun t : ℕ => (t:ℚ)) (Nat.add_one_mul_choose_eq n k)
-    have h' := congrArg (fun t : ℕ => (t:ℚ)) (Nat.choose_succ_succ n k)
-    push_cast at h h' ⊢
-    linear_combination ((n : ℚ)+1)*(-h') - h
+private lemma encode (u v : ℚ) (k : ℕ) :
+    diagonal (u+v) (u*v) k = u * ((k : ℚ)+1) * weight u v k := by
+  have factor : quad (u+v) (u*v) = (X + C v) * (X + C u) := by
+    simp only [quad,map_add,map_mul]
+    ring
+  have raw : diagonal (u+v) (u*v) k =
+      u * ∑ i ∈ range (k+1), ((k+1).choose i : ℚ) * ((k+1).choose (i+1) : ℚ) *
+        u^i * v^(k+1-i) := by
+    rw [diagonal,factor,mul_pow,coeff_mul,Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
+      Finset.mul_sum]
+    apply sum_congr rfl
+    intro i hi
+    have bound := mem_range.mp hi
+    rw [coeff_X_add_C_pow,coeff_X_add_C_pow,show k+1-(k-i) = i+1 by omega,
+      Nat.choose_symm_of_eq_add (show k+1 = (k-i)+(i+1) by omega),pow_succ u i]
+    ring
+  rw [raw,weight]
+  field_simp
 
-private def q1 (n k : ℕ) : ℚ := ((n : ℚ)-k)*((n : ℚ)-k-1)
+-- The auxiliary factor makes the three neighboring coefficients a single derivative identity.
+private noncomputable def aux (b c : ℚ) (k : ℕ) : ℚ[X] :=
+  -C (((k : ℚ)+4)*c) - C b * X + C ((k : ℚ)+2) * X^2
 
-private def q2 (n k : ℕ) : ℚ := q1 n k*q1 (n-1) k
+private lemma polynomial_identity (b c : ℚ) (k : ℕ) :
+    C (((k : ℚ)+3)^2-1) * quad b c ^ (k+3) -
+      C (((k : ℚ)+3)*(2*((k : ℚ)+3)-1)*b) * (quad b c ^ (k+2) * X) +
+      C (((k : ℚ)+3)*((k : ℚ)+2)*(b^2-4*c)) * (quad b c ^ (k+1) * X^2) =
+    (quad b c ^ (k+2) * aux b c k).derivative * X -
+      C ((k : ℚ)+2) * (quad b c ^ (k+2) * aux b c k) := by
+  have dq : (quad b c).derivative = C b + 2*X := by
+    simp [quad,derivative_pow,derivative_mul,C_ofNat]
+  have dh : (aux b c k).derivative = -C b + 2*C ((k : ℚ)+2)*X := by
+    simp [aux,derivative_pow,derivative_mul,C_ofNat]
+    ring
+  rw [derivative_mul,derivative_pow_succ (quad b c) (k+1),dq,dh]
+  rw [show quad b c ^ (k+3) = quad b c ^ (k+1) * quad b c ^ 2 by
+    rw [← pow_add]]
+  rw [show quad b c ^ (k+2) = quad b c ^ (k+1) * quad b c by rw [pow_succ]]
+  generalize quad b c ^ (k+1) = R
+  simp only [quad,aux,Nat.cast_add,Nat.cast_one,map_add,map_sub,map_mul,map_pow,
+    map_ofNat,map_one]
+  ring
 
-private theorem b_lower (p : ℚ) (n k : ℕ) :
-    ((n:ℚ)+1)^2*(p+1)*b p n k = q1 (n+1) k*b p (n+1) k := by
-  by_cases hk : k ≤ n
-  · have h0 := choose_lower n k
-    have h1 := choose_lower n (k+1)
-    push_cast at h1
-    unfold b q1
-    rw [show n+1-k=(n-k)+1 by omega, pow_succ]
-    push_cast
-    calc
-      _ = (((n:ℚ)+1)*(n.choose k:ℚ))*(((n:ℚ)+1)*(n.choose (k+1):ℚ))*p^k*((p+1)^(n-k)*(p+1)) := by ring
-      _ = _ := by rw [h0,h1]; ring
-  · rw [b_zero p (by omega : n ≤ k), b_zero p (by omega : n+1 ≤ k), mul_zero, mul_zero]
-
-private theorem b_forward (p : ℚ) (n k : ℕ) :
-    (p+1)*((k:ℚ)+1)*((k:ℚ)+2)*b p n (k+1) = p*q1 n k*b p n k := by
-  by_cases hk : k < n
-  · have h0 := congrArg (fun t:ℕ => (t:ℚ)) (Nat.choose_succ_right_eq n k)
-    have h1 := congrArg (fun t:ℕ => (t:ℚ)) (Nat.choose_succ_right_eq n (k+1))
-    push_cast [Nat.cast_sub (by omega : k ≤ n), Nat.cast_sub (by omega : k+1 ≤ n)] at h0 h1
-    unfold b q1
-    rw [show n-k=(n-(k+1))+1 by omega, pow_succ p k, pow_succ (p+1)]
-    calc
-      _ = (((k:ℚ)+1)*(n.choose (k+1):ℚ))*(((k:ℚ)+1+1)*(n.choose (k+1+1):ℚ)) * p^k*p*(p+1)^(n-(k+1))*(p+1) := by ring
-      _ = _ := by rw [mul_comm ((k:ℚ)+1), h0, mul_comm ((k:ℚ)+1+1), h1]; ring
-  · rw [b_zero p (by omega : n ≤ k+1), b_zero p (by omega : n ≤ k), mul_zero, mul_zero]
-
-private theorem extendB (p : ℚ) {m n : ℕ} (h : m ≤ n) :
-    (∑ k ∈ range n, b p m k) = B p m := by
-  symm
-  exact sum_subset (range_mono h) fun k _ hk => b_zero p (by simpa using hk)
-
-private theorem lowerSum (p : ℚ) (n : ℕ) :
-    (∑ k ∈ range (n+1), q1 (n+1) k*b p (n+1) k) = ((n:ℚ)+1)^2*(p+1)*B p n := by
-  simp_rw [← b_lower]
-  rw [← Finset.mul_sum, extendB p (Nat.le_succ n)]
-
-private theorem lowerSum2 (p : ℚ) (n : ℕ) :
-    (∑ k ∈ range (n+2), q2 (n+2) k*b p (n+2) k) = ((n:ℚ)+2)^2*((n:ℚ)+1)^2*(p+1)^2*B p n := by
-  have h (k : ℕ) : q2 (n+2) k*b p (n+2) k = (((n:ℚ)+2)^2*((n:ℚ)+1)^2*(p+1)^2)*b p n k := by
-    have h0 := b_lower p (n+1) k
-    have h1 := b_lower p n k
-    unfold q2
-    rw [show n+2-1=n+1 by omega]
-    calc
-      _ = q1 (n+1) k*(q1 (n+2) k*b p (n+2) k) := by ring
-      _ = ((n:ℚ)+2)^2*(p+1)*(q1 (n+1) k*b p (n+1) k) := by rw [← h0]; push_cast; ring
-      _ = _ := by rw [← h1]; ring
-  simp_rw [h]
-  rw [← Finset.mul_sum, extendB p (by omega : n ≤ n+2)]
-
-private def poly (p N K : ℚ) : ℚ :=
-  -K^2+(2*N*p+4*N-2*p-3)*K-(N-1)*(3*N*p+4*N-p-1)
-
-private def witness (p : ℚ) (n k : ℕ) : ℚ :=
-  (p+1)*(k:ℚ)*((k:ℚ)+1)*poly p n k*b p n k
-
-private def weight (p : ℚ) (n k : ℕ) : ℚ :=
-  ((n:ℚ)+1)*(n:ℚ)*((n:ℚ)-1)^2*(p+1)^2 +
-  (2*p+1)*(1-2*(n:ℚ))*((n:ℚ)-1)*(p+1)*q1 n k + q2 n k
-
-private theorem difference (p : ℚ) (n k : ℕ) (hn : 1 ≤ n) :
-    witness p n (k+1)-witness p n k = weight p n k*b p n k := by
-  have h := congrArg (fun z : ℚ => poly p n ((k:ℚ)+1)*z) (b_forward p n k)
-  unfold witness weight q2 q1 poly
-  unfold q1 poly at h
-  push_cast [Nat.cast_sub hn] at h ⊢
+private lemma diagonal_relation (b c : ℚ) (k : ℕ) :
+    (((k : ℚ)+3)^2-1)*diagonal b c (k+2) -
+      ((k : ℚ)+3)*(2*((k : ℚ)+3)-1)*b*diagonal b c (k+1) +
+      ((k : ℚ)+3)*((k : ℚ)+2)*(b^2-4*c)*diagonal b c k = 0 := by
+  have h := congrArg (fun p : ℚ[X] => p.coeff (k+2)) (polynomial_identity b c k)
+  simp only [coeff_add,coeff_sub,coeff_C_mul,coeff_mul_X,coeff_mul_X_pow,coeff_derivative,
+    Nat.cast_add,Nat.cast_one] at h
+  unfold diagonal
   linear_combination h
 
-private theorem telescope (p : ℚ) (n : ℕ) (hn : 1 ≤ n) :
-    (∑ k ∈ range n, weight p n k*b p n k) = 0 := by
-  simp_rw [← difference p n _ hn]
-  rw [sum_range_sub]
-  simp [witness, b_zero p (le_refl n)]
+private lemma recurrence (u v : ℚ) (hu : 0 < u) (k : ℕ) :
+    ((k : ℚ)+4)*weight u v (k+2) -
+      (u+v)*(2*((k : ℚ)+3)-1)*weight u v (k+1) +
+      ((k : ℚ)+1)*((u+v)^2 - 4*(u*v))*weight u v k = 0 := by
+  have h := diagonal_relation (u+v) (u*v) k
+  rw [encode,encode,encode] at h
+  push_cast at h
+  apply mul_left_cancel₀ (show u*((k : ℚ)+2)*((k : ℚ)+3) ≠ 0 by positivity)
+  rw [mul_zero]
+  linear_combination h
 
-private theorem check (p : ℚ) (hp : 0 ≤ p) (n : ℕ) (hn : 2 ≤ n) :
-    ((n : ℚ)+1)*A p n+(2*p+1)*(-2*(n:ℚ)+1)*A p (n-1)+((n:ℚ)-2)*A p (n-2)=0 := by
-  obtain ⟨m,rfl⟩ : ∃ m, n=m+2 := ⟨n-2, by omega⟩
-  rw [show m+2-1=m+1 by omega, show m+2-2=m by omega]
-  by_cases hm : m=0
-  · subst m
-    norm_num [A,B,b,Finset.sum_range_succ,Nat.choose] <;> ring
-  · let N : ℚ := (m:ℚ)+2
-    let u : ℚ := p+1
-    have hS := telescope p (m+2) (by omega)
-    have hc (k : ℕ) : weight p (m+2) k*b p (m+2) k =
-        (N+1)*N*(N-1)^2*u^2*b p (m+2) k +
-        ((2*p+1)*(1-2*N)*(N-1)*u)*(q1 (m+2) k*b p (m+2) k) +
-        q2 (m+2) k*b p (m+2) k := by
-      dsimp [weight,N,u]
-      push_cast
-      ring
-    simp_rw [hc] at hS
-    rw [Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum,
-      lowerSum p (m+1), lowerSum2 p m] at hS
-    change _*B p (m+2)+_+_=0 at hS
-    have hN : N ≠ 0 := by dsimp [N]; positivity
-    have hN1 : N-1 ≠ 0 := by dsimp [N]; linarith [(Nat.cast_nonneg m : 0 ≤ (m:ℚ))]
-    have hu : u ≠ 0 := by dsimp [u]; positivity
-    have hNZ : N^2*(N-1)^2*u^2 ≠ 0 :=
-      mul_ne_zero (mul_ne_zero (pow_ne_zero _ hN) (pow_ne_zero _ hN1)) (pow_ne_zero _ hu)
-    have hm0 : (m:ℚ) ≠ 0 := by exact_mod_cast hm
-    have hN2 : N-2 ≠ 0 := by
-      have he : N-2=(m:ℚ) := by dsimp [N]; ring
-      rw [he]
-      exact hm0
-    have hS' :
-        (N+1)*N*(N-1)^2*u^2*B p (m+2) +
-        (2*p+1)*(1-2*N)*(N-1)*N^2*u^2*B p (m+1) +
-        N^2*(N-1)^2*u^2*B p m = 0 := by
-      dsimp [N,u] at hS ⊢
-      push_cast at hS
-      linear_combination hS
-    have hrewrite : N^2*(N-1)^2*u^2 *
-          ((N+1)*(B p (m+2)/N) + (2*p+1)*(-2*N+1)*(B p (m+1)/(N-1)) +
-            (N-2)*(B p m/(N-2))) =
-        (N+1)*N*(N-1)^2*u^2*B p (m+2) +
-        (2*p+1)*(1-2*N)*(N-1)*N^2*u^2*B p (m+1) +
-        N^2*(N-1)^2*u^2*B p m := by
-      field_simp [hN,hN1,hN2] <;> ring
-    apply mul_left_cancel₀ hNZ
-    rw [mul_zero]
-    simp only [A, if_neg hm, if_neg (by omega : m+1 ≠ 0), if_neg (by omega : m+2 ≠ 0)]
-    have hc0 : (m:ℚ)=N-2 := by dsimp [N]; ring
-    have hc1 : ((m+1:ℕ):ℚ)=N-1 := by dsimp [N]; push_cast; ring
-    have hc2 : ((m+2:ℕ):ℚ)=N := by simp [N]
-    simp only [hc2, hc1, hc0]
-    exact hrewrite.trans hS'
+end WeightedBinomial
 
-end NarayanaFinite
+open WeightedBinomial OMA.S_oeis_a133306
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a133306.main := by
   intro n hn
-  have h := NarayanaFinite.check (5 : ℚ) (by norm_num) n hn
-  norm_num [NarayanaFinite.A, NarayanaFinite.B, NarayanaFinite.b, OMA.S_oeis_a133306.a] at h ⊢
-  exact h
+  match n with
+  | 0 | 1 => omega
+  | 2 => norm_num [a,Finset.sum_range_succ,Nat.choose]
+  | k+3 =>
+    have entry (j : ℕ) : a (j+1) = weight 5 6 j := by simp [a,weight]
+    change (((k+3 : ℕ) : ℚ)+1) * a (k+3) +
+      11 * (-2*((k+3 : ℕ) : ℚ)+1) * a (k+2) + (((k+3 : ℕ) : ℚ)-2) * a (k+1) = 0
+    rw [entry (k+2),entry (k+1),entry k]
+    push_cast
+    have h := recurrence 5 6 (by norm_num) k
+    linear_combination h

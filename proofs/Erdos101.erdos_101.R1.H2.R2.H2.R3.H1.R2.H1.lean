@@ -1,11 +1,10 @@
 import OMAReductions.R_Erdos101_erdos_101_R1_H2_R2_H2_R3_H1_R2
 import Mathlib
--- Erdos101.erdos_101.R1.H2.R2.H2.R3.H1.R2.H1: shorter proof (unused auxiliary lemmas removed)
--- Credit: @yongukpark
 
 /-!
-# Steiner Four-Line Packing, Univariate Bézout Restriction, and Star Cap Lemmas
-Shared proved hypotheses `H1`, `H2`, `H3` for `Erdos101.R1.H2.R2.H2.R3` and `Erdos101.R1.H2.R3.H2.R3`.
+# Erdos101.erdos_101.R1.H2.R2.H2.R3.H1.R2.H1
+
+Shortened from the previously accepted proof by removing declarations it does not use.
 -/
 
 -- Credit: @DPS0340
@@ -70,10 +69,6 @@ theorem h1_steiner_four_lines :
     12 * A.card = (A.biUnion F).card := hbi.symm
     _ ≤ S.offDiag.card := Finset.card_le_card hsub
     _ = S.card * S.card - S.card := Finset.offDiag_card S
-
-private noncomputable def restrictLine (p₀ v : ℝ²) : MvPolynomial (Fin 2) ℝ →+* Polynomial ℝ :=
-  MvPolynomial.eval₂Hom Polynomial.C
-    (fun i => Polynomial.C (p₀ i) + Polynomial.C (v i) * Polynomial.X)
 
 end Scratch101R1H2R2H2R3
 

@@ -127,118 +127,6 @@ private theorem disk_roots {d : ℕ} (hd : 2 ≤ d) :
             Complex.cpow_neg_one]
     rw [hpower, inv_mul_cancel₀ (hne' j)]
 
-
-/-- The displacement in argument is less than π/(2d). At a purely imaginary
-root of unity the displacement is toward the left. -/
-private theorem disk_root_left {d : ℕ} (hd : 2 ≤ d) (j : Fin d) {z : ℂ}
-    (hz : ‖z‖ ≤ 1) (hfix : z = omegaAt d j * (2 - z) ^ ((-((d : ℝ)⁻¹) : ℝ) : ℂ)) :
-    z.re < 0 ↔ d ≤ 4 * (j : ℕ) ∧ 4 * (j : ℕ) ≤ 3 * d := by
-  have hdR : (0 : ℝ) < d := by exact_mod_cast (show 0 < d by omega)
-  have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast (show 1 ≤ d by omega)
-  have hre := sub_disk_re hz
-  have hne : (2 : ℂ) - z ≠ 0 := by
-    intro h
-    rw [h, Complex.zero_re] at hre
-    norm_num at hre
-  let ε : ℝ := Real.pi / 2 / (d : ℝ)
-  let α : ℝ := -(2 - z).arg / (d : ℝ)
-  let φ : ℝ := rootAngle d j + α
-  let W : ℂ :=
-    (rootAngle d j : ℂ) * Complex.I + Complex.log (2 - z) * ((-((d : ℝ)⁻¹) : ℝ) : ℂ)
-  have hW : z = Complex.exp W := by
-    dsimp [W]
-    rw [Complex.exp_add, ← Complex.cpow_def_of_ne_zero hne]
-    exact hfix
-  have hWim : W.im = φ := by
-    simp only [W, φ, α, Complex.add_im, Complex.mul_im, Complex.I_im, Complex.I_re,
-      Complex.ofReal_re, Complex.ofReal_im, Complex.log_im, mul_one, mul_zero, zero_add,
-      add_zero, div_eq_mul_inv]
-    ring
-  have hreφ : z.re = Real.exp W.re * Real.cos φ := by rw [hW, Complex.exp_re, hWim]
-  have himφ : z.im = Real.exp W.re * Real.sin φ := by rw [hW, Complex.exp_im, hWim]
-  have harg : |(2 - z).arg| < Real.pi / 2 :=
-    Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl (by linarith))
-  have ha : -ε < α ∧ α < ε := by
-    obtain ⟨ha₁, ha₂⟩ := abs_lt.mp harg
-    dsimp [ε, α]
-    rw [← neg_div]
-    constructor <;> apply (div_lt_div_iff_of_pos_right hdR).2 <;> linarith
-  have hε : 0 < ε := by dsimp [ε]; positivity
-  have hscale : (d : ℝ) * ε = Real.pi / 2 := by
-    dsimp [ε]
-    field_simp
-  have hsmall : ε ≤ Real.pi / 2 := by
-    rw [← hscale]
-    simpa using mul_le_mul_of_nonneg_right hd1 hε.le
-  have hφ : φ = 4 * (j : ℝ) * ε + α := by dsimp [φ, rootAngle, ε]; ring
-  have hscaled {a b : ℕ} (hab : a ≤ b) : (a : ℝ) * ε ≤ (b : ℝ) * ε :=
-    mul_le_mul_of_nonneg_right (by exact_mod_cast hab) hε.le
-  have hlow (a : ℕ) (h : a + 1 ≤ 4 * (j : ℕ)) : (a : ℝ) * ε < φ := by
-    have hs := hscaled h
-    push_cast at hs
-    nlinarith only [hs, ha.1, hφ]
-  have hhigh (a : ℕ) (h : 4 * (j : ℕ) + 1 ≤ a) : φ < (a : ℝ) * ε := by
-    have hs := hscaled h
-    push_cast at hs
-    nlinarith only [hs, ha.2, hφ]
-  have hleft_of_angle (h₁ : Real.pi / 2 < φ) (h₂ : φ < Real.pi + Real.pi / 2) :
-      z.re < 0 := by
-    rw [hreφ]
-    exact mul_neg_of_pos_of_neg (Real.exp_pos _) (Real.cos_neg_of_pi_div_two_lt_of_lt h₁ h₂)
-  by_cases hlo : 4 * (j : ℕ) < d
-  · have hhiφ : φ < Real.pi / 2 := hscale ▸ hhigh d (by omega)
-    have hj : 0 ≤ 4 * (j : ℝ) * ε := by positivity
-    have hloφ : -(Real.pi / 2) < φ := by linarith [ha.1, hφ]
-    have hpos : 0 < z.re := by
-      rw [hreφ]
-      exact mul_pos (Real.exp_pos _) (Real.cos_pos_of_mem_Ioo ⟨hloφ, hhiφ⟩)
-    exact iff_of_false (not_lt_of_ge hpos.le) (by omega)
-  by_cases hhi : 3 * d < 4 * (j : ℕ)
-  · have h₁ := hlow (3 * d) (by omega)
-    have h₂ := hhigh (4 * d) (by have := j.isLt; omega)
-    push_cast at h₁ h₂
-    have hcos : 0 < Real.cos φ := by
-      rw [← Real.cos_sub_two_pi φ]
-      apply Real.cos_pos_of_mem_Ioo
-      constructor <;> nlinarith only [h₁, h₂, hscale, Real.pi_pos]
-    have hpos : 0 < z.re := hreφ ▸ mul_pos (Real.exp_pos _) hcos
-    exact iff_of_false (not_lt_of_ge hpos.le) (by omega)
-  refine ⟨fun _ => by omega, fun _ => ?_⟩
-  by_cases heq : 4 * (j : ℕ) = d
-  · have heqR : 4 * (j : ℝ) = (d : ℝ) := by exact_mod_cast heq
-    have heqφ : φ = Real.pi / 2 + α := by rw [hφ, heqR, hscale]
-    have him : 0 < z.im := by
-      rw [himφ]
-      apply mul_pos (Real.exp_pos _)
-      apply Real.sin_pos_of_pos_of_lt_pi <;> linarith [ha.1, ha.2]
-    have hargneg : (2 - z).arg < 0 := by
-      apply Complex.arg_neg_iff.mpr
-      simpa using him
-    have hαpos : 0 < α := div_pos (neg_pos.mpr hargneg) hdR
-    exact hleft_of_angle (by linarith) (by linarith [ha.2, Real.pi_pos])
-  by_cases heq : 4 * (j : ℕ) = 3 * d
-  · have heqR : 4 * (j : ℝ) = 3 * (d : ℝ) := by exact_mod_cast heq
-    have heqφ : φ = Real.pi + Real.pi / 2 + α := by
-      rw [hφ, heqR]
-      nlinarith only [hscale, Real.pi_pos]
-    have hsin : Real.sin φ < 0 := by
-      have hpos := Real.sin_pos_of_pos_of_lt_pi (x := φ - Real.pi)
-        (by linarith [ha.1]) (by linarith [ha.2])
-      rw [Real.sin_sub_pi] at hpos
-      linarith
-    have him : z.im < 0 := himφ ▸ mul_neg_of_pos_of_neg (Real.exp_pos _) hsin
-    have him' : 0 < (2 - z).im := by simpa using him
-    have hargpos : 0 < (2 - z).arg := by
-      apply lt_of_le_of_ne (Complex.arg_nonneg_iff.mpr him'.le)
-      intro h
-      exact him'.ne' (Complex.arg_eq_zero_iff.mp h.symm).2
-    have hαneg : α < 0 := div_neg_of_neg_of_pos (neg_lt_zero.mpr hargpos) hdR
-    exact hleft_of_angle (by linarith [ha.1, Real.pi_pos]) (by linarith)
-  have h₁ := hlow d (by omega)
-  have h₂ := hhigh (3 * d) (by omega)
-  push_cast at h₂
-  exact hleft_of_angle (by linarith) (by nlinarith only [h₂, hscale])
-
 /-- The same estimate read on the right: outside the closed left sector the disk root lies in
 the open right half-plane. -/
 private theorem disk_root_right {d : ℕ} (hd : 2 ≤ d) (j : Fin d) {z : ℂ}
@@ -369,7 +257,6 @@ private theorem sector_count {d : ℕ} (hd : 2 ≤ d) :
   rw [← Finset.card_map Fin.valEmbedding, hmap, Nat.card_Icc]
   omega
 
-
 private noncomputable def augmented (d : ℕ) : ℂ[X] :=
   X ^ d * (X - C 2) + 1
 
@@ -416,61 +303,6 @@ private theorem exists_outer_root {d : ℕ} (hd : 2 ≤ d) :
   refine ⟨r, lt_of_lt_of_le (by norm_num) hr.1, ?_⟩
   dsimp [f] at heq
   exact_mod_cast heq
-
-/-- The d disk roots and a real root greater than 1 exhaust the degree bound for
-the augmented polynomial, so each occurs with multiplicity one. -/
-private theorem root_count {d : ℕ} (hd : 2 ≤ d) :
-    ((P d).roots.filter fun z => z.re < 0).card = (d - 1) - 2 * ((d - 1) / 4) := by
-  classical
-  obtain ⟨z, hz, hinj, hroot⟩ := disk_roots hd
-  obtain ⟨r, hr, houter⟩ := exists_outer_root hd
-  let e : Fin d ↪ ℂ := ⟨z, hinj⟩
-  let U : Finset ℂ := Finset.univ.map e
-  have hrU : (r : ℂ) ∉ U := by
-    intro h
-    obtain ⟨j, -, hj⟩ := Finset.mem_map.mp h
-    change z j = (r : ℂ) at hj
-    have hbd := (hz j).1
-    rw [hj, Complex.norm_real, Real.norm_of_nonneg (by linarith)] at hbd
-    linarith
-  let S : Finset ℂ := insert (r : ℂ) U
-  have hcard : S.card = d + 1 := by
-    simp [S, Finset.card_insert_of_notMem hrU, U]
-  have hle : S.val ≤ (augmented d).roots := by
-    apply Finset.val_le_iff_val_subset.mpr
-    intro w hw
-    change w ∈ S at hw
-    rcases Finset.mem_insert.mp hw with (rfl | hw)
-    · exact augmented_root d r houter
-    · obtain ⟨j, -, rfl⟩ := Finset.mem_map.mp hw
-      exact augmented_root d (z j) (hroot j)
-  have hall : S.val = (augmented d).roots := by
-    refine Multiset.eq_of_le_of_card_le hle ?_
-    change (augmented d).roots.card ≤ S.card
-    rw [hcard]
-    exact (Polynomial.card_roots' _).trans (augmented_natDegree_le d)
-  let left (w : ℂ) : Prop := w.re < 0
-  have hpositive : ¬ left (r : ℂ) := by
-    change ¬ (r : ℂ).re < 0
-    rw [Complex.ofReal_re]
-    linarith
-  have hcount : ((augmented d).roots.filter left).card =
-      (d - 1) - 2 * ((d - 1) / 4) := by
-    rw [← hall, ← Finset.filter_val]
-    change (S.filter left).card = _
-    rw [show S.filter left = U.filter left by simp [S, Finset.filter_insert, hpositive]]
-    rw [show U.filter left = (Finset.univ.filter (fun j : Fin d => left (e j))).map e by
-      simp [U, Finset.filter_map], Finset.card_map]
-    have hfilter (j : Fin d) : left (e j) ↔ d ≤ 4 * (j : ℕ) ∧ 4 * (j : ℕ) ≤ 3 * d :=
-      disk_root_left hd j (hz j).1 (hz j).2
-    simpa only [hfilter] using (sector_count hd)
-  have hprod : P d * (X - C 1) ≠ 0 := by
-    rw [augmented_eq]
-    exact augmented_ne_zero d
-  rw [← augmented_eq, Polynomial.roots_mul hprod, Polynomial.roots_X_sub_C,
-    Multiset.filter_add] at hcount
-  norm_num [left, Multiset.filter_singleton] at hcount
-  exact hcount
 
 private theorem sector_count_right {d : ℕ} (hd : 2 ≤ d) :
     (Finset.univ.filter fun j : Fin d => 4 * (j : ℕ) < d ∨ 3 * d < 4 * (j : ℕ)).card =

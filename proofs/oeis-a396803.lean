@@ -45,15 +45,9 @@ private lemma egf_mul (f g : ℕ → ℤ) :
   simp only [egf, PowerSeries.coeff_mk, Int.cast_sum, Finset.sum_div]
   refine Finset.sum_congr rfl fun j hj => ?_
   have hjn : j ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-  have hch := Nat.choose_mul_factorial_mul_factorial hjn
-  have hchQ : (Nat.choose n j : ℚ) * (Nat.factorial j : ℚ) * (Nat.factorial (n - j) : ℚ) =
-      (Nat.factorial n : ℚ) := by exact_mod_cast hch
-  have hfj : (Nat.factorial j : ℚ) ≠ 0 := by positivity
-  have hfnj : (Nat.factorial (n - j) : ℚ) ≠ 0 := by positivity
-  have hfn : (Nat.factorial n : ℚ) ≠ 0 := by positivity
   push_cast
-  field_simp
-  linear_combination -(f j : ℚ) * (g (n - j) : ℚ) * hchQ
+  rw [Nat.cast_choose ℚ hjn]
+  field_simp <;> ring
 
 private lemma hdivpow_zero_of_lt (g : ℕ → ℤ) : ∀ k n, n < k → hdivpow g k n = 0 := by
   intro k
@@ -263,28 +257,16 @@ private lemma hdivpow_f0 (k n : ℕ) :
         refine Finset.sum_congr rfl fun i hi => ?_
         have him : i ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
         simp only [egf, PowerSeries.coeff_mk, Int.cast_one]
-        have hch := Nat.choose_mul_factorial_mul_factorial him
-        have hchQ : (Nat.choose m i : ℚ) * (Nat.factorial i : ℚ) * (Nat.factorial (m - i) : ℚ) =
-            (Nat.factorial m : ℚ) := by exact_mod_cast hch
-        have hfi : (Nat.factorial i : ℚ) ≠ 0 := by positivity
-        have hfmi : (Nat.factorial (m - i) : ℚ) ≠ 0 := by positivity
-        have hfm : (Nat.factorial m : ℚ) ≠ 0 := by positivity
-        field_simp
-        linear_combination -(j : ℚ) ^ i * hchQ
+        rw [Nat.cast_choose ℚ him]
+        field_simp <;> ring
     rw [hexp_pow]
     ext m
     rw [PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul', egf, PowerSeries.coeff_mk]
     split_ifs with hkm
     · rw [PowerSeries.coeff_mk]
-      have hch := Nat.choose_mul_factorial_mul_factorial hkm
-      have hchQ : (Nat.choose m k : ℚ) * (Nat.factorial k : ℚ) * (Nat.factorial (m - k) : ℚ) =
-          (Nat.factorial m : ℚ) := by exact_mod_cast hch
-      have hfk : (Nat.factorial k : ℚ) ≠ 0 := by positivity
-      have hfmk : (Nat.factorial (m - k) : ℚ) ≠ 0 := by positivity
-      have hfm : (Nat.factorial m : ℚ) ≠ 0 := by positivity
       push_cast
-      field_simp
-      linear_combination -(k : ℚ) ^ (m - k) * hchQ
+      rw [Nat.cast_choose ℚ hkm]
+      field_simp <;> ring
     · simp only [PowerSeries.coeff_mk, Nat.choose_eq_zero_of_lt (by omega : m < k),
         Nat.cast_zero, zero_mul, Int.cast_zero, zero_div, mul_zero]
   exact congr_fun (egf_injective heq) n

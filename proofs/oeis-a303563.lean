@@ -225,18 +225,6 @@ private lemma inverse_product : series * PowerSeries.mk recipCoeff = 1 := by
 
 /-- Verify the initial terms of A itself and the original indexing of
 the vanishing condition on its reciprocal. -/
-lemma defining_coefficients : series.constantCoeff = 1 ∧ series.coeff 1 = 1 ∧
-    ∀ n : ℕ, 2 < n → ((PowerSeries.mk recipCoeff) ^ (n ^ 2 - n + 1)).coeff (n - 1) = 0 := by
-  have hc : series.constantCoeff = 1 := by simp [series]
-  refine ⟨hc, ?_, ?_⟩
-  · have h := congrArg (PowerSeries.coeff (R := ℤ) 1) inverse_product
-    simp [coeff_one_mul, coeff_one, hc, first_zero, first_one] at h
-    omega
-  · intro n hn
-    obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_zero_of_lt hn)
-    have hj : 1 < j := by omega
-    have hpow : (j + 1) ^ 2 = (j ^ 2 + j) + (j + 1) := by ring
-    simpa [Nat.succ_eq_add_one, hpow] using source_diagonal j hj
 
 lemma parity (n : ℕ) : Odd (series.coeff n) ↔ ∃ k : ℕ, n = 2 ^ k - 1 := by
   classical

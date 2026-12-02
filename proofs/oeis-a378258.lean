@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a378258
+import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.RingTheory.PowerSeries.Expand
 import Mathlib
 
 namespace OMA.S_oeis_a378258
@@ -76,57 +78,12 @@ private lemma coeff_pow_even_of_mod2_X (C : PowerSeries ℤ)
 private lemma coeff_sq_zmod2 (f : PowerSeries (ZMod 2)) (n : ℕ) :
     PowerSeries.coeff n (f ^ 2) =
       if Even n then PowerSeries.coeff (n / 2) f else 0 := by
-  have hz2 : ∀ x : ZMod 2, x = 0 ∨ x = 1 := by decide
-  have hsq : ∀ x : ZMod 2, x ^ 2 = x := by decide
-  have htrunc : PowerSeries.coeff n (f ^ 2) =
-      PowerSeries.coeff n ((∑ k ∈ Finset.range (n + 1),
-        PowerSeries.C (PowerSeries.coeff k f) * PowerSeries.X ^ k) ^ 2) := by
-    set P : PowerSeries (ZMod 2) :=
-      ∑ k ∈ Finset.range (n + 1), PowerSeries.C (PowerSeries.coeff k f) * PowerSeries.X ^ k
-    have hdiff : ∀ k ≤ n, PowerSeries.coeff k (f - P) = 0 := by
-      intro k hk
-      rw [map_sub, sub_eq_zero]
-      simp only [P, map_sum, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow]
-      rw [Finset.sum_eq_single k]
-      · simp
-      · intro j _ hjk; rw [if_neg (Ne.symm hjk), mul_zero]
-      · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
-    have hmul0 : PowerSeries.coeff n ((f - P) * (f + P)) = 0 := by
-      rw [PowerSeries.coeff_mul]
-      refine Finset.sum_eq_zero fun ab hab => ?_
-      have hsum : ab.1 + ab.2 = n := Finset.HasAntidiagonal.mem_antidiagonal.mp hab
-      rw [hdiff ab.1 (by omega), zero_mul]
-    have hsub : f ^ 2 - P ^ 2 = (f - P) * (f + P) := by ring
-    rw [← hsub, map_sub, sub_eq_zero] at hmul0
-    exact hmul0
-  rw [htrunc]
-  have hadd2 : ∀ a b : PowerSeries (ZMod 2), (a + b) ^ 2 = a ^ 2 + b ^ 2 := by
-    intro a b
-    have h2 : (2 : PowerSeries (ZMod 2)) = 0 := by
-      have : (2 : ZMod 2) = 0 := by decide
-      rw [← map_ofNat PowerSeries.C 2, this, map_zero]
-    calc (a + b) ^ 2 = a ^ 2 + 2 * (a * b) + b ^ 2 := by ring
-      _ = a ^ 2 + b ^ 2 := by rw [h2, zero_mul, add_zero]
-  have hfrob : ∀ (s : Finset ℕ) (g : ℕ → PowerSeries (ZMod 2)),
-      (∑ k ∈ s, g k) ^ 2 = ∑ k ∈ s, (g k) ^ 2 := by
-    intro s g
-    induction s using Finset.cons_induction with
-    | empty => simp
-    | cons a s ha ih =>
-      rw [Finset.sum_cons, Finset.sum_cons, hadd2, ih]
-  rw [hfrob]
-  simp only [mul_pow, ← map_pow PowerSeries.C, ← pow_mul, map_sum, PowerSeries.coeff_C_mul,
-    PowerSeries.coeff_X_pow]
-  rcases Nat.even_or_odd n with ⟨q, hq⟩ | ⟨q, hq⟩
-  · rw [if_pos ⟨q, hq⟩, show n / 2 = q by omega]
-    rw [Finset.sum_eq_single q]
-    · simp [hsq, show q * 2 = n by omega]
-    · intro k _ hkq; rw [if_neg (by omega), mul_zero]
-    · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
-  · have hne : ¬ Even n := by rw [Nat.not_even_iff_odd]; exact ⟨q, hq⟩
-    rw [if_neg hne]
-    refine Finset.sum_eq_zero fun k _ => ?_
-    rw [if_neg (by omega), mul_zero]
+  have h : PowerSeries.expand 2 (by decide) f = f ^ 2 := by
+    simpa only [ZMod.frobenius_zmod, MvPowerSeries.map_id, RingHom.id_apply,
+      PowerSeries.expand] using
+      (MvPowerSeries.map_frobenius_expand (σ := Unit) (R := ZMod 2) 2 (by decide) (f := f))
+  rw [← h, PowerSeries.coeff_expand]
+  simp only [even_iff_two_dvd]
 
 private theorem main_proved :
     ∀ (A B : PowerSeries ℤ),

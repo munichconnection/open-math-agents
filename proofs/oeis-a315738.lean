@@ -26,29 +26,17 @@ private def distF (v : ℤ × ℤ × Fin 12) : ℤ :=
 private lemma distF_v0 : distF v0 = 0 := by decide
 
 private lemma distF_eval_0 (x y : ℤ) : distF (x, y, 0) = imax (x + imax (8 * y + (-4)) (-8 * y + (3))) (imax (-x + imax (8 * y + (-3)) (-8 * y + (4))) (imax (12 * y + (-5)) (-12 * y + (5)))) := rfl
-private lemma c_eval_0 : c_mn 0 = 4 ∧ c_mp 0 = -3 ∧ c_0n 0 = 5 ∧ c_0p 0 = -5 ∧ c_pn 0 = 3 ∧ c_pp 0 = -4 := ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 private lemma distF_eval_1 (x y : ℤ) : distF (x, y, 1) = imax (x + imax (8 * y + (-3)) (-8 * y + (2))) (imax (-x + imax (8 * y + (-2)) (-8 * y + (3))) (imax (12 * y + (-4)) (-12 * y + (4)))) := rfl
-private lemma c_eval_1 : c_mn 1 = 3 ∧ c_mp 1 = -2 ∧ c_0n 1 = 4 ∧ c_0p 1 = -4 ∧ c_pn 1 = 2 ∧ c_pp 1 = -3 := ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 private lemma distF_eval_2 (x y : ℤ) : distF (x, y, 2) = imax (x + imax (8 * y + (-2)) (-8 * y + (1))) (imax (-x + imax (8 * y + (-1)) (-8 * y + (2))) (imax (12 * y + (-3)) (-12 * y + (3)))) := rfl
-private lemma c_eval_2 : c_mn 2 = 2 ∧ c_mp 2 = -1 ∧ c_0n 2 = 3 ∧ c_0p 2 = -3 ∧ c_pn 2 = 1 ∧ c_pp 2 = -2 := ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 private lemma distF_eval_3 (x y : ℤ) : distF (x, y, 3) = imax (x + imax (8 * y + (4)) (-8 * y + (-4))) (imax (-x + imax (8 * y + (4)) (-8 * y + (-4))) (imax (12 * y + (6)) (-12 * y + (-6)))) := rfl
-private lemma c_eval_3 : c_mn 3 = -4 ∧ c_mp 3 = 4 ∧ c_0n 3 = -6 ∧ c_0p 3 = 6 ∧ c_pn 3 = -4 ∧ c_pp 3 = 4 := ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 private lemma distF_eval_4 (x y : ℤ) : distF (x, y, 4) = imax (x + imax (8 * y + (-1)) (-8 * y + (1))) (imax (-x + imax (8 * y + (-1)) (-8 * y + (1))) (imax (12 * y + (-2)) (-12 * y + (2)))) := rfl
-private lemma c_eval_4 : c_mn 4 = 1 ∧ c_mp 4 = -1 ∧ c_0n 4 = 2 ∧ c_0p 4 = -2 ∧ c_pn 4 = 1 ∧ c_pp 4 = -1 := ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 private lemma distF_eval_5 (x y : ℤ) : distF (x, y, 5) = imax (x + imax (8 * y + (3)) (-8 * y + (-3))) (imax (-x + imax (8 * y + (3)) (-8 * y + (-3))) (imax (12 * y + (5)) (-12 * y + (-5)))) := rfl
-private lemma c_eval_5 : c_mn 5 = -3 ∧ c_mp 5 = 3 ∧ c_0n 5 = -5 ∧ c_0p 5 = 5 ∧ c_pn 5 = -3 ∧ c_pp 5 = 3 := ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 private lemma distF_eval_6 (x y : ℤ) : distF (x, y, 6) = imax (x + imax (8 * y + (-1)) (-8 * y + (0))) (imax (-x + imax (8 * y + (0)) (-8 * y + (1))) (imax (12 * y + (-1)) (-12 * y + (1)))) := rfl
-private lemma c_eval_6 : c_mn 6 = 1 ∧ c_mp 6 = 0 ∧ c_0n 6 = 1 ∧ c_0p 6 = -1 ∧ c_pn 6 = 0 ∧ c_pp 6 = -1 := ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 private lemma distF_eval_7 (x y : ℤ) : distF (x, y, 7) = imax (x + imax (8 * y + (2)) (-8 * y + (-2))) (imax (-x + imax (8 * y + (2)) (-8 * y + (-2))) (imax (12 * y + (4)) (-12 * y + (-4)))) := rfl
-private lemma c_eval_7 : c_mn 7 = -2 ∧ c_mp 7 = 2 ∧ c_0n 7 = -4 ∧ c_0p 7 = 4 ∧ c_pn 7 = -2 ∧ c_pp 7 = 2 := ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 private lemma distF_eval_8 (x y : ℤ) : distF (x, y, 8) = imax (x + imax (8 * y + (1)) (-8 * y + (-2))) (imax (-x + imax (8 * y + (2)) (-8 * y + (-1))) (imax (12 * y + (3)) (-12 * y + (-3)))) := rfl
-private lemma c_eval_8 : c_mn 8 = -1 ∧ c_mp 8 = 2 ∧ c_0n 8 = -3 ∧ c_0p 8 = 3 ∧ c_pn 8 = -2 ∧ c_pp 8 = 1 := ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 private lemma distF_eval_9 (x y : ℤ) : distF (x, y, 9) = imax (x + imax (8 * y + (0)) (-8 * y + (0))) (imax (-x + imax (8 * y + (0)) (-8 * y + (0))) (imax (12 * y + (0)) (-12 * y + (0)))) := rfl
-private lemma c_eval_9 : c_mn 9 = 0 ∧ c_mp 9 = 0 ∧ c_0n 9 = 0 ∧ c_0p 9 = 0 ∧ c_pn 9 = 0 ∧ c_pp 9 = 0 := ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 private lemma distF_eval_10 (x y : ℤ) : distF (x, y, 10) = imax (x + imax (8 * y + (1)) (-8 * y + (-1))) (imax (-x + imax (8 * y + (1)) (-8 * y + (-1))) (imax (12 * y + (2)) (-12 * y + (-2)))) := rfl
-private lemma c_eval_10 : c_mn 10 = -1 ∧ c_mp 10 = 1 ∧ c_0n 10 = -2 ∧ c_0p 10 = 2 ∧ c_pn 10 = -1 ∧ c_pp 10 = 1 := ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 private lemma distF_eval_11 (x y : ℤ) : distF (x, y, 11) = imax (x + imax (8 * y + (0)) (-8 * y + (-1))) (imax (-x + imax (8 * y + (1)) (-8 * y + (0))) (imax (12 * y + (1)) (-12 * y + (-1)))) := rfl
-private lemma c_eval_11 : c_mn 11 = 0 ∧ c_mp 11 = 1 ∧ c_0n 11 = -1 ∧ c_0p 11 = 1 ∧ c_pn 11 = -1 ∧ c_pp 11 = 0 := ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 private lemma fin_cases_K (s : Fin 12) : s = 0 ∨ s = 1 ∨ s = 2 ∨ s = 3 ∨ s = 4 ∨ s = 5 ∨ s = 6 ∨ s = 7 ∨ s = 8 ∨ s = 9 ∨ s = 10 ∨ s = 11 := by revert s; decide
 
@@ -647,18 +635,18 @@ private noncomputable def ballFinset (n : ℕ) : Finset (ℤ × ℤ × Fin 12) :
 private lemma B0_bound_y (n : ℕ) (s : Fin 12) (y : ℤ) (h : B0 y s ≤ (n : ℤ)) :
     -(n : ℤ) - 1 ≤ y ∧ y ≤ (n : ℤ) + 1 := by
   rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · rcases c_eval_0 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax at h; rw [h0p, h0n] at h; omega
-  · rcases c_eval_1 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax at h; rw [h0p, h0n] at h; omega
-  · rcases c_eval_2 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax at h; rw [h0p, h0n] at h; omega
-  · rcases c_eval_3 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax at h; rw [h0p, h0n] at h; omega
-  · rcases c_eval_4 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax at h; rw [h0p, h0n] at h; omega
-  · rcases c_eval_5 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax at h; rw [h0p, h0n] at h; omega
-  · rcases c_eval_6 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax at h; rw [h0p, h0n] at h; omega
-  · rcases c_eval_7 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax at h; rw [h0p, h0n] at h; omega
-  · rcases c_eval_8 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax at h; rw [h0p, h0n] at h; omega
-  · rcases c_eval_9 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax at h; rw [h0p, h0n] at h; omega
-  · rcases c_eval_10 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax at h; rw [h0p, h0n] at h; omega
-  · rcases c_eval_11 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax at h; rw [h0p, h0n] at h; omega
+  · unfold B0 imax at h; simp only [c_0p, c_0n] at h; norm_num at h <;> omega
+  · unfold B0 imax at h; simp only [c_0p, c_0n] at h; norm_num at h <;> omega
+  · unfold B0 imax at h; simp only [c_0p, c_0n] at h; norm_num at h <;> omega
+  · unfold B0 imax at h; simp only [c_0p, c_0n] at h; norm_num at h <;> omega
+  · unfold B0 imax at h; simp only [c_0p, c_0n] at h; norm_num at h <;> omega
+  · unfold B0 imax at h; simp only [c_0p, c_0n] at h; norm_num at h <;> omega
+  · unfold B0 imax at h; simp only [c_0p, c_0n] at h; norm_num at h <;> omega
+  · unfold B0 imax at h; simp only [c_0p, c_0n] at h; norm_num at h <;> omega
+  · unfold B0 imax at h; simp only [c_0p, c_0n] at h; norm_num at h <;> omega
+  · unfold B0 imax at h; simp only [c_0p, c_0n] at h; norm_num at h <;> omega
+  · unfold B0 imax at h; simp only [c_0p, c_0n] at h; norm_num at h <;> omega
+  · unfold B0 imax at h; simp only [c_0p, c_0n] at h; norm_num at h <;> omega
 
 private lemma mem_ballFinset (n : ℕ) (v : ℤ × ℤ × Fin 12) :
     v ∈ ballFinset n ↔ distF v ≤ (n : ℤ) := by
@@ -762,140 +750,140 @@ private lemma Icc_split (M : ℤ) (hM : 1 ≤ M) :
 private lemma diffRow_zero_pos (m : ℕ) (hm : 7 ≤ m) (s : Fin 12) :
     diffRow (m + 12) s 0 = diffRow m s 0 := by
   rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · rcases c_eval_0 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_1 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_2 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_3 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_4 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_5 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_6 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_7 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_8 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_9 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_10 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_11 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
 
 private lemma diffRow_one (m : ℕ) (hm : 7 ≤ m) (s : Fin 12) :
     diffRow (m + 12) s 1 = 2 := by
   rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · rcases c_eval_0 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_1 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_2 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_3 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_4 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_5 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_6 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_7 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_8 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_9 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_10 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_11 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
 
 private lemma diffRow_neg_one (m : ℕ) (hm : 7 ≤ m) (s : Fin 12) :
     diffRow (m + 12) s (-1) = 2 := by
   rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · rcases c_eval_0 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_1 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_2 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_3 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_4 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_5 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_6 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_7 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_8 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_9 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_10 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
-  · rcases c_eval_11 with ⟨hmn, hmp, h0n, h0p, hpn, hpp⟩; unfold diffRow rowCount B0 Ap Am imax; simp only [hmn, hmp, h0n, h0p, hpn, hpp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
 
 private lemma Ap_pos (s : Fin 12) {y : ℤ} (hy : 1 ≤ y) : Ap y s = 8 * y + c_pp s := by
   rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · rcases c_eval_0 with ⟨_, _, _, _, hpn, hpp⟩; unfold Ap imax; rw [hpp, hpn]; omega
-  · rcases c_eval_1 with ⟨_, _, _, _, hpn, hpp⟩; unfold Ap imax; rw [hpp, hpn]; omega
-  · rcases c_eval_2 with ⟨_, _, _, _, hpn, hpp⟩; unfold Ap imax; rw [hpp, hpn]; omega
-  · rcases c_eval_3 with ⟨_, _, _, _, hpn, hpp⟩; unfold Ap imax; rw [hpp, hpn]; omega
-  · rcases c_eval_4 with ⟨_, _, _, _, hpn, hpp⟩; unfold Ap imax; rw [hpp, hpn]; omega
-  · rcases c_eval_5 with ⟨_, _, _, _, hpn, hpp⟩; unfold Ap imax; rw [hpp, hpn]; omega
-  · rcases c_eval_6 with ⟨_, _, _, _, hpn, hpp⟩; unfold Ap imax; rw [hpp, hpn]; omega
-  · rcases c_eval_7 with ⟨_, _, _, _, hpn, hpp⟩; unfold Ap imax; rw [hpp, hpn]; omega
-  · rcases c_eval_8 with ⟨_, _, _, _, hpn, hpp⟩; unfold Ap imax; rw [hpp, hpn]; omega
-  · rcases c_eval_9 with ⟨_, _, _, _, hpn, hpp⟩; unfold Ap imax; rw [hpp, hpn]; omega
-  · rcases c_eval_10 with ⟨_, _, _, _, hpn, hpp⟩; unfold Ap imax; rw [hpp, hpn]; omega
-  · rcases c_eval_11 with ⟨_, _, _, _, hpn, hpp⟩; unfold Ap imax; rw [hpp, hpn]; omega
+  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
+  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
+  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
+  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
+  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
+  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
+  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
+  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
+  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
+  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
+  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
+  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
 
 private lemma Am_pos (s : Fin 12) {y : ℤ} (hy : 1 ≤ y) : Am y s = 8 * y + c_mp s := by
   rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · rcases c_eval_0 with ⟨hmn, hmp, _, _, _, _⟩; unfold Am imax; rw [hmp, hmn]; omega
-  · rcases c_eval_1 with ⟨hmn, hmp, _, _, _, _⟩; unfold Am imax; rw [hmp, hmn]; omega
-  · rcases c_eval_2 with ⟨hmn, hmp, _, _, _, _⟩; unfold Am imax; rw [hmp, hmn]; omega
-  · rcases c_eval_3 with ⟨hmn, hmp, _, _, _, _⟩; unfold Am imax; rw [hmp, hmn]; omega
-  · rcases c_eval_4 with ⟨hmn, hmp, _, _, _, _⟩; unfold Am imax; rw [hmp, hmn]; omega
-  · rcases c_eval_5 with ⟨hmn, hmp, _, _, _, _⟩; unfold Am imax; rw [hmp, hmn]; omega
-  · rcases c_eval_6 with ⟨hmn, hmp, _, _, _, _⟩; unfold Am imax; rw [hmp, hmn]; omega
-  · rcases c_eval_7 with ⟨hmn, hmp, _, _, _, _⟩; unfold Am imax; rw [hmp, hmn]; omega
-  · rcases c_eval_8 with ⟨hmn, hmp, _, _, _, _⟩; unfold Am imax; rw [hmp, hmn]; omega
-  · rcases c_eval_9 with ⟨hmn, hmp, _, _, _, _⟩; unfold Am imax; rw [hmp, hmn]; omega
-  · rcases c_eval_10 with ⟨hmn, hmp, _, _, _, _⟩; unfold Am imax; rw [hmp, hmn]; omega
-  · rcases c_eval_11 with ⟨hmn, hmp, _, _, _, _⟩; unfold Am imax; rw [hmp, hmn]; omega
+  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
+  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
+  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
+  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
+  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
+  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
+  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
+  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
+  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
+  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
+  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
+  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
 
 private lemma B0_pos (s : Fin 12) {y : ℤ} (hy : 1 ≤ y) : B0 y s = 12 * y + c_0p s := by
   rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · rcases c_eval_0 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax; rw [h0p, h0n]; omega
-  · rcases c_eval_1 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax; rw [h0p, h0n]; omega
-  · rcases c_eval_2 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax; rw [h0p, h0n]; omega
-  · rcases c_eval_3 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax; rw [h0p, h0n]; omega
-  · rcases c_eval_4 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax; rw [h0p, h0n]; omega
-  · rcases c_eval_5 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax; rw [h0p, h0n]; omega
-  · rcases c_eval_6 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax; rw [h0p, h0n]; omega
-  · rcases c_eval_7 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax; rw [h0p, h0n]; omega
-  · rcases c_eval_8 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax; rw [h0p, h0n]; omega
-  · rcases c_eval_9 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax; rw [h0p, h0n]; omega
-  · rcases c_eval_10 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax; rw [h0p, h0n]; omega
-  · rcases c_eval_11 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax; rw [h0p, h0n]; omega
+  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
+  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
+  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
+  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
+  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
+  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
+  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
+  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
+  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
+  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
+  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
+  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
 
 private lemma Ap_neg (s : Fin 12) {y : ℤ} (hy : y ≤ -1) : Ap y s = -8 * y + c_pn s := by
   rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · rcases c_eval_0 with ⟨_, _, _, _, hpn, hpp⟩; unfold Ap imax; rw [hpp, hpn]; omega
-  · rcases c_eval_1 with ⟨_, _, _, _, hpn, hpp⟩; unfold Ap imax; rw [hpp, hpn]; omega
-  · rcases c_eval_2 with ⟨_, _, _, _, hpn, hpp⟩; unfold Ap imax; rw [hpp, hpn]; omega
-  · rcases c_eval_3 with ⟨_, _, _, _, hpn, hpp⟩; unfold Ap imax; rw [hpp, hpn]; omega
-  · rcases c_eval_4 with ⟨_, _, _, _, hpn, hpp⟩; unfold Ap imax; rw [hpp, hpn]; omega
-  · rcases c_eval_5 with ⟨_, _, _, _, hpn, hpp⟩; unfold Ap imax; rw [hpp, hpn]; omega
-  · rcases c_eval_6 with ⟨_, _, _, _, hpn, hpp⟩; unfold Ap imax; rw [hpp, hpn]; omega
-  · rcases c_eval_7 with ⟨_, _, _, _, hpn, hpp⟩; unfold Ap imax; rw [hpp, hpn]; omega
-  · rcases c_eval_8 with ⟨_, _, _, _, hpn, hpp⟩; unfold Ap imax; rw [hpp, hpn]; omega
-  · rcases c_eval_9 with ⟨_, _, _, _, hpn, hpp⟩; unfold Ap imax; rw [hpp, hpn]; omega
-  · rcases c_eval_10 with ⟨_, _, _, _, hpn, hpp⟩; unfold Ap imax; rw [hpp, hpn]; omega
-  · rcases c_eval_11 with ⟨_, _, _, _, hpn, hpp⟩; unfold Ap imax; rw [hpp, hpn]; omega
+  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
+  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
+  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
+  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
+  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
+  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
+  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
+  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
+  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
+  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
+  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
+  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
 
 private lemma Am_neg (s : Fin 12) {y : ℤ} (hy : y ≤ -1) : Am y s = -8 * y + c_mn s := by
   rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · rcases c_eval_0 with ⟨hmn, hmp, _, _, _, _⟩; unfold Am imax; rw [hmp, hmn]; omega
-  · rcases c_eval_1 with ⟨hmn, hmp, _, _, _, _⟩; unfold Am imax; rw [hmp, hmn]; omega
-  · rcases c_eval_2 with ⟨hmn, hmp, _, _, _, _⟩; unfold Am imax; rw [hmp, hmn]; omega
-  · rcases c_eval_3 with ⟨hmn, hmp, _, _, _, _⟩; unfold Am imax; rw [hmp, hmn]; omega
-  · rcases c_eval_4 with ⟨hmn, hmp, _, _, _, _⟩; unfold Am imax; rw [hmp, hmn]; omega
-  · rcases c_eval_5 with ⟨hmn, hmp, _, _, _, _⟩; unfold Am imax; rw [hmp, hmn]; omega
-  · rcases c_eval_6 with ⟨hmn, hmp, _, _, _, _⟩; unfold Am imax; rw [hmp, hmn]; omega
-  · rcases c_eval_7 with ⟨hmn, hmp, _, _, _, _⟩; unfold Am imax; rw [hmp, hmn]; omega
-  · rcases c_eval_8 with ⟨hmn, hmp, _, _, _, _⟩; unfold Am imax; rw [hmp, hmn]; omega
-  · rcases c_eval_9 with ⟨hmn, hmp, _, _, _, _⟩; unfold Am imax; rw [hmp, hmn]; omega
-  · rcases c_eval_10 with ⟨hmn, hmp, _, _, _, _⟩; unfold Am imax; rw [hmp, hmn]; omega
-  · rcases c_eval_11 with ⟨hmn, hmp, _, _, _, _⟩; unfold Am imax; rw [hmp, hmn]; omega
+  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
+  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
+  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
+  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
+  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
+  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
+  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
+  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
+  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
+  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
+  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
+  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
 
 private lemma B0_neg (s : Fin 12) {y : ℤ} (hy : y ≤ -1) : B0 y s = -12 * y + c_0n s := by
   rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · rcases c_eval_0 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax; rw [h0p, h0n]; omega
-  · rcases c_eval_1 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax; rw [h0p, h0n]; omega
-  · rcases c_eval_2 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax; rw [h0p, h0n]; omega
-  · rcases c_eval_3 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax; rw [h0p, h0n]; omega
-  · rcases c_eval_4 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax; rw [h0p, h0n]; omega
-  · rcases c_eval_5 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax; rw [h0p, h0n]; omega
-  · rcases c_eval_6 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax; rw [h0p, h0n]; omega
-  · rcases c_eval_7 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax; rw [h0p, h0n]; omega
-  · rcases c_eval_8 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax; rw [h0p, h0n]; omega
-  · rcases c_eval_9 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax; rw [h0p, h0n]; omega
-  · rcases c_eval_10 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax; rw [h0p, h0n]; omega
-  · rcases c_eval_11 with ⟨_, _, h0n, h0p, _, _⟩; unfold B0 imax; rw [h0p, h0n]; omega
+  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
+  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
+  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
+  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
+  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
+  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
+  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
+  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
+  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
+  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
+  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
+  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
 
 private lemma diffRow_shift_pos (m : ℕ) (hm : 7 ≤ m) (s : Fin 12) (y : ℤ) (hy : 1 ≤ y) :
     diffRow (m + 12) s (y + 1) = diffRow m s y + if 12 * y + c_0p s = (m : ℤ) then 8 else 0 := by
@@ -903,18 +891,18 @@ private lemma diffRow_shift_pos (m : ℕ) (hm : 7 ≤ m) (s : Fin 12) (y : ℤ) 
   rw [Ap_pos s (by omega), Am_pos s (by omega), B0_pos s (by omega), Ap_pos s hy, Am_pos s hy, B0_pos s hy]
   have hslack : 1 ≤ 2 * (12 * y + c_0p s) + 1 - (8 * y + c_pp s) - (8 * y + c_mp s) := by
     rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · rcases c_eval_0 with ⟨_, hmp, _, h0p, _, hpp⟩; rw [h0p, hpp, hmp]; omega
-    · rcases c_eval_1 with ⟨_, hmp, _, h0p, _, hpp⟩; rw [h0p, hpp, hmp]; omega
-    · rcases c_eval_2 with ⟨_, hmp, _, h0p, _, hpp⟩; rw [h0p, hpp, hmp]; omega
-    · rcases c_eval_3 with ⟨_, hmp, _, h0p, _, hpp⟩; rw [h0p, hpp, hmp]; omega
-    · rcases c_eval_4 with ⟨_, hmp, _, h0p, _, hpp⟩; rw [h0p, hpp, hmp]; omega
-    · rcases c_eval_5 with ⟨_, hmp, _, h0p, _, hpp⟩; rw [h0p, hpp, hmp]; omega
-    · rcases c_eval_6 with ⟨_, hmp, _, h0p, _, hpp⟩; rw [h0p, hpp, hmp]; omega
-    · rcases c_eval_7 with ⟨_, hmp, _, h0p, _, hpp⟩; rw [h0p, hpp, hmp]; omega
-    · rcases c_eval_8 with ⟨_, hmp, _, h0p, _, hpp⟩; rw [h0p, hpp, hmp]; omega
-    · rcases c_eval_9 with ⟨_, hmp, _, h0p, _, hpp⟩; rw [h0p, hpp, hmp]; omega
-    · rcases c_eval_10 with ⟨_, hmp, _, h0p, _, hpp⟩; rw [h0p, hpp, hmp]; omega
-    · rcases c_eval_11 with ⟨_, hmp, _, h0p, _, hpp⟩; rw [h0p, hpp, hmp]; omega
+    · simp only [c_0p, c_pp, c_mp]; norm_num <;> omega
+    · simp only [c_0p, c_pp, c_mp]; norm_num <;> omega
+    · simp only [c_0p, c_pp, c_mp]; norm_num <;> omega
+    · simp only [c_0p, c_pp, c_mp]; norm_num <;> omega
+    · simp only [c_0p, c_pp, c_mp]; norm_num <;> omega
+    · simp only [c_0p, c_pp, c_mp]; norm_num <;> omega
+    · simp only [c_0p, c_pp, c_mp]; norm_num <;> omega
+    · simp only [c_0p, c_pp, c_mp]; norm_num <;> omega
+    · simp only [c_0p, c_pp, c_mp]; norm_num <;> omega
+    · simp only [c_0p, c_pp, c_mp]; norm_num <;> omega
+    · simp only [c_0p, c_pp, c_mp]; norm_num <;> omega
+    · simp only [c_0p, c_pp, c_mp]; norm_num <;> omega
   split_ifs <;> omega
 
 private lemma diffRow_shift_neg (m : ℕ) (hm : 7 ≤ m) (s : Fin 12) (y : ℤ) (hy : y ≤ -1) :
@@ -923,18 +911,18 @@ private lemma diffRow_shift_neg (m : ℕ) (hm : 7 ≤ m) (s : Fin 12) (y : ℤ) 
   rw [Ap_neg s (by omega), Am_neg s (by omega), B0_neg s (by omega), Ap_neg s hy, Am_neg s hy, B0_neg s hy]
   have hslack : 1 ≤ 2 * (-12 * y + c_0n s) + 1 - (-8 * y + c_pn s) - (-8 * y + c_mn s) := by
     rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · rcases c_eval_0 with ⟨hmn, _, h0n, _, hpn, _⟩; rw [h0n, hpn, hmn]; omega
-    · rcases c_eval_1 with ⟨hmn, _, h0n, _, hpn, _⟩; rw [h0n, hpn, hmn]; omega
-    · rcases c_eval_2 with ⟨hmn, _, h0n, _, hpn, _⟩; rw [h0n, hpn, hmn]; omega
-    · rcases c_eval_3 with ⟨hmn, _, h0n, _, hpn, _⟩; rw [h0n, hpn, hmn]; omega
-    · rcases c_eval_4 with ⟨hmn, _, h0n, _, hpn, _⟩; rw [h0n, hpn, hmn]; omega
-    · rcases c_eval_5 with ⟨hmn, _, h0n, _, hpn, _⟩; rw [h0n, hpn, hmn]; omega
-    · rcases c_eval_6 with ⟨hmn, _, h0n, _, hpn, _⟩; rw [h0n, hpn, hmn]; omega
-    · rcases c_eval_7 with ⟨hmn, _, h0n, _, hpn, _⟩; rw [h0n, hpn, hmn]; omega
-    · rcases c_eval_8 with ⟨hmn, _, h0n, _, hpn, _⟩; rw [h0n, hpn, hmn]; omega
-    · rcases c_eval_9 with ⟨hmn, _, h0n, _, hpn, _⟩; rw [h0n, hpn, hmn]; omega
-    · rcases c_eval_10 with ⟨hmn, _, h0n, _, hpn, _⟩; rw [h0n, hpn, hmn]; omega
-    · rcases c_eval_11 with ⟨hmn, _, h0n, _, hpn, _⟩; rw [h0n, hpn, hmn]; omega
+    · simp only [c_0n, c_pn, c_mn]; norm_num <;> omega
+    · simp only [c_0n, c_pn, c_mn]; norm_num <;> omega
+    · simp only [c_0n, c_pn, c_mn]; norm_num <;> omega
+    · simp only [c_0n, c_pn, c_mn]; norm_num <;> omega
+    · simp only [c_0n, c_pn, c_mn]; norm_num <;> omega
+    · simp only [c_0n, c_pn, c_mn]; norm_num <;> omega
+    · simp only [c_0n, c_pn, c_mn]; norm_num <;> omega
+    · simp only [c_0n, c_pn, c_mn]; norm_num <;> omega
+    · simp only [c_0n, c_pn, c_mn]; norm_num <;> omega
+    · simp only [c_0n, c_pn, c_mn]; norm_num <;> omega
+    · simp only [c_0n, c_pn, c_mn]; norm_num <;> omega
+    · simp only [c_0n, c_pn, c_mn]; norm_num <;> omega
   split_ifs <;> omega
 
 private lemma diffRow_zero_outside (m : ℕ) (hm : 1 ≤ m) (s : Fin 12) (y : ℤ) (hy : (m : ℤ) + 1 < |y|) :
@@ -947,32 +935,32 @@ private lemma sum_hit_pos (m : ℕ) (hm : 7 ≤ m) (s : Fin 12) :
       if (m : ℤ) % 12 = c_0p s % 12 then 8 else 0 := by
   have hc_le : c_0p s < (m : ℤ) := by
     rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · rcases c_eval_0 with ⟨_, _, _, h0p, _, _⟩; rw [h0p]; omega
-    · rcases c_eval_1 with ⟨_, _, _, h0p, _, _⟩; rw [h0p]; omega
-    · rcases c_eval_2 with ⟨_, _, _, h0p, _, _⟩; rw [h0p]; omega
-    · rcases c_eval_3 with ⟨_, _, _, h0p, _, _⟩; rw [h0p]; omega
-    · rcases c_eval_4 with ⟨_, _, _, h0p, _, _⟩; rw [h0p]; omega
-    · rcases c_eval_5 with ⟨_, _, _, h0p, _, _⟩; rw [h0p]; omega
-    · rcases c_eval_6 with ⟨_, _, _, h0p, _, _⟩; rw [h0p]; omega
-    · rcases c_eval_7 with ⟨_, _, _, h0p, _, _⟩; rw [h0p]; omega
-    · rcases c_eval_8 with ⟨_, _, _, h0p, _, _⟩; rw [h0p]; omega
-    · rcases c_eval_9 with ⟨_, _, _, h0p, _, _⟩; rw [h0p]; omega
-    · rcases c_eval_10 with ⟨_, _, _, h0p, _, _⟩; rw [h0p]; omega
-    · rcases c_eval_11 with ⟨_, _, _, h0p, _, _⟩; rw [h0p]; omega
+    · simp only [c_0p]; norm_num <;> omega
+    · simp only [c_0p]; norm_num <;> omega
+    · simp only [c_0p]; norm_num <;> omega
+    · simp only [c_0p]; norm_num <;> omega
+    · simp only [c_0p]; norm_num <;> omega
+    · simp only [c_0p]; norm_num <;> omega
+    · simp only [c_0p]; norm_num <;> omega
+    · simp only [c_0p]; norm_num <;> omega
+    · simp only [c_0p]; norm_num <;> omega
+    · simp only [c_0p]; norm_num <;> omega
+    · simp only [c_0p]; norm_num <;> omega
+    · simp only [c_0p]; norm_num <;> omega
   have hc_ge : -12 ≤ c_0p s := by
     rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · rcases c_eval_0 with ⟨_, _, _, h0p, _, _⟩; rw [h0p]; omega
-    · rcases c_eval_1 with ⟨_, _, _, h0p, _, _⟩; rw [h0p]; omega
-    · rcases c_eval_2 with ⟨_, _, _, h0p, _, _⟩; rw [h0p]; omega
-    · rcases c_eval_3 with ⟨_, _, _, h0p, _, _⟩; rw [h0p]; omega
-    · rcases c_eval_4 with ⟨_, _, _, h0p, _, _⟩; rw [h0p]; omega
-    · rcases c_eval_5 with ⟨_, _, _, h0p, _, _⟩; rw [h0p]; omega
-    · rcases c_eval_6 with ⟨_, _, _, h0p, _, _⟩; rw [h0p]; omega
-    · rcases c_eval_7 with ⟨_, _, _, h0p, _, _⟩; rw [h0p]; omega
-    · rcases c_eval_8 with ⟨_, _, _, h0p, _, _⟩; rw [h0p]; omega
-    · rcases c_eval_9 with ⟨_, _, _, h0p, _, _⟩; rw [h0p]; omega
-    · rcases c_eval_10 with ⟨_, _, _, h0p, _, _⟩; rw [h0p]; omega
-    · rcases c_eval_11 with ⟨_, _, _, h0p, _, _⟩; rw [h0p]; omega
+    · simp only [c_0p]; norm_num <;> omega
+    · simp only [c_0p]; norm_num <;> omega
+    · simp only [c_0p]; norm_num <;> omega
+    · simp only [c_0p]; norm_num <;> omega
+    · simp only [c_0p]; norm_num <;> omega
+    · simp only [c_0p]; norm_num <;> omega
+    · simp only [c_0p]; norm_num <;> omega
+    · simp only [c_0p]; norm_num <;> omega
+    · simp only [c_0p]; norm_num <;> omega
+    · simp only [c_0p]; norm_num <;> omega
+    · simp only [c_0p]; norm_num <;> omega
+    · simp only [c_0p]; norm_num <;> omega
   split_ifs with hmod
   · set y0 : ℤ := ((m : ℤ) - c_0p s) / 12
     have hy0_eq : 12 * y0 + c_0p s = (m : ℤ) := by omega
@@ -993,32 +981,32 @@ private lemma sum_hit_neg (m : ℕ) (hm : 7 ≤ m) (s : Fin 12) :
       if (m : ℤ) % 12 = c_0n s % 12 then 8 else 0 := by
   have hc_le : c_0n s < (m : ℤ) := by
     rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · rcases c_eval_0 with ⟨_, _, h0n, _, _, _⟩; rw [h0n]; omega
-    · rcases c_eval_1 with ⟨_, _, h0n, _, _, _⟩; rw [h0n]; omega
-    · rcases c_eval_2 with ⟨_, _, h0n, _, _, _⟩; rw [h0n]; omega
-    · rcases c_eval_3 with ⟨_, _, h0n, _, _, _⟩; rw [h0n]; omega
-    · rcases c_eval_4 with ⟨_, _, h0n, _, _, _⟩; rw [h0n]; omega
-    · rcases c_eval_5 with ⟨_, _, h0n, _, _, _⟩; rw [h0n]; omega
-    · rcases c_eval_6 with ⟨_, _, h0n, _, _, _⟩; rw [h0n]; omega
-    · rcases c_eval_7 with ⟨_, _, h0n, _, _, _⟩; rw [h0n]; omega
-    · rcases c_eval_8 with ⟨_, _, h0n, _, _, _⟩; rw [h0n]; omega
-    · rcases c_eval_9 with ⟨_, _, h0n, _, _, _⟩; rw [h0n]; omega
-    · rcases c_eval_10 with ⟨_, _, h0n, _, _, _⟩; rw [h0n]; omega
-    · rcases c_eval_11 with ⟨_, _, h0n, _, _, _⟩; rw [h0n]; omega
+    · simp only [c_0n]; norm_num <;> omega
+    · simp only [c_0n]; norm_num <;> omega
+    · simp only [c_0n]; norm_num <;> omega
+    · simp only [c_0n]; norm_num <;> omega
+    · simp only [c_0n]; norm_num <;> omega
+    · simp only [c_0n]; norm_num <;> omega
+    · simp only [c_0n]; norm_num <;> omega
+    · simp only [c_0n]; norm_num <;> omega
+    · simp only [c_0n]; norm_num <;> omega
+    · simp only [c_0n]; norm_num <;> omega
+    · simp only [c_0n]; norm_num <;> omega
+    · simp only [c_0n]; norm_num <;> omega
   have hc_ge : -12 ≤ c_0n s := by
     rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · rcases c_eval_0 with ⟨_, _, h0n, _, _, _⟩; rw [h0n]; omega
-    · rcases c_eval_1 with ⟨_, _, h0n, _, _, _⟩; rw [h0n]; omega
-    · rcases c_eval_2 with ⟨_, _, h0n, _, _, _⟩; rw [h0n]; omega
-    · rcases c_eval_3 with ⟨_, _, h0n, _, _, _⟩; rw [h0n]; omega
-    · rcases c_eval_4 with ⟨_, _, h0n, _, _, _⟩; rw [h0n]; omega
-    · rcases c_eval_5 with ⟨_, _, h0n, _, _, _⟩; rw [h0n]; omega
-    · rcases c_eval_6 with ⟨_, _, h0n, _, _, _⟩; rw [h0n]; omega
-    · rcases c_eval_7 with ⟨_, _, h0n, _, _, _⟩; rw [h0n]; omega
-    · rcases c_eval_8 with ⟨_, _, h0n, _, _, _⟩; rw [h0n]; omega
-    · rcases c_eval_9 with ⟨_, _, h0n, _, _, _⟩; rw [h0n]; omega
-    · rcases c_eval_10 with ⟨_, _, h0n, _, _, _⟩; rw [h0n]; omega
-    · rcases c_eval_11 with ⟨_, _, h0n, _, _, _⟩; rw [h0n]; omega
+    · simp only [c_0n]; norm_num <;> omega
+    · simp only [c_0n]; norm_num <;> omega
+    · simp only [c_0n]; norm_num <;> omega
+    · simp only [c_0n]; norm_num <;> omega
+    · simp only [c_0n]; norm_num <;> omega
+    · simp only [c_0n]; norm_num <;> omega
+    · simp only [c_0n]; norm_num <;> omega
+    · simp only [c_0n]; norm_num <;> omega
+    · simp only [c_0n]; norm_num <;> omega
+    · simp only [c_0n]; norm_num <;> omega
+    · simp only [c_0n]; norm_num <;> omega
+    · simp only [c_0n]; norm_num <;> omega
   split_ifs with hmod
   · set y0 : ℤ := -(((m : ℤ) - c_0n s) / 12)
     have hy0_eq : -12 * y0 + c_0n s = (m : ℤ) := by omega

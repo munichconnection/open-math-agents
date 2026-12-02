@@ -49,6 +49,12 @@ theorem pow_eq_residue (m a fuel e r : ℕ) (he : e < 2 ^ fuel)
   rw [← Nat.cast_pow, ← ZMod.natCast_mod _ m, h]
 
 
+theorem pow_eq_residue_ne (m a fuel e r : ℕ) (he : e < 2 ^ fuel)
+    (h : modPower m a fuel e = r) (hr : ¬ (r ≡ 1 [MOD m])) :
+    ((a : ℕ) : ZMod m) ^ e ≠ ((1 : ℕ) : ZMod m) := by
+  rw [pow_eq_residue m a fuel e r he h]
+  exact fun hh => hr ((ZMod.natCast_eq_natCast_iff _ _ _).mp hh)
+
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
 theorem prime_2690041 : Nat.Prime 2690041 := by
@@ -64,37 +70,27 @@ theorem prime_2690041 : Nat.Prime 2690041 := by
       have hd := hq.dvd_of_dvd_pow hd
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((11 : ℕ) : ZMod 2690041) ^ 1345020 ≠ ((1 : ℕ) : ZMod 2690041)
-      rw [pow_eq_residue 2690041 11 21 1345020 2690040 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (2690040 ≡ 1 [MOD 2690041])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 2690041 11 21 1345020 2690040 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 3 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((11 : ℕ) : ZMod 2690041) ^ 896680 ≠ ((1 : ℕ) : ZMod 2690041)
-      rw [pow_eq_residue 2690041 11 20 896680 1739607 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (1739607 ≡ 1 [MOD 2690041])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 2690041 11 20 896680 1739607 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 5 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((11 : ℕ) : ZMod 2690041) ^ 538008 ≠ ((1 : ℕ) : ZMod 2690041)
-      rw [pow_eq_residue 2690041 11 20 538008 2007852 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (2007852 ≡ 1 [MOD 2690041])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 2690041 11 20 538008 2007852 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 29 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((11 : ℕ) : ZMod 2690041) ^ 92760 ≠ ((1 : ℕ) : ZMod 2690041)
-      rw [pow_eq_residue 2690041 11 17 92760 2649016 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (2649016 ≡ 1 [MOD 2690041])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 2690041 11 17 92760 2649016 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 773 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((11 : ℕ) : ZMod 2690041) ^ 3480 ≠ ((1 : ℕ) : ZMod 2690041)
-      rw [pow_eq_residue 2690041 11 12 3480 1374060 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (1374060 ≡ 1 [MOD 2690041])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 2690041 11 12 3480 1374060 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -111,23 +107,17 @@ theorem prime_214457 : Nat.Prime 214457 := by
       have hd := hq.dvd_of_dvd_pow hd
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((6 : ℕ) : ZMod 214457) ^ 107228 ≠ ((1 : ℕ) : ZMod 214457)
-      rw [pow_eq_residue 214457 6 17 107228 214456 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (214456 ≡ 1 [MOD 214457])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 214457 6 17 107228 214456 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 11 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((6 : ℕ) : ZMod 214457) ^ 19496 ≠ ((1 : ℕ) : ZMod 214457)
-      rw [pow_eq_residue 214457 6 15 19496 26932 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (26932 ≡ 1 [MOD 214457])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 214457 6 15 19496 26932 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 2437 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((6 : ℕ) : ZMod 214457) ^ 88 ≠ ((1 : ℕ) : ZMod 214457)
-      rw [pow_eq_residue 214457 6 7 88 213973 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (213973 ≡ 1 [MOD 214457])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 214457 6 7 88 213973 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -143,38 +133,28 @@ theorem prime_212312431 : Nat.Prime 212312431 := by
     · have hp : Nat.Prime 2 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 212312431) ^ 106156215 ≠ ((1 : ℕ) : ZMod 212312431)
-      rw [pow_eq_residue 212312431 3 27 106156215 212312430 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (212312430 ≡ 1 [MOD 212312431])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 212312431 3 27 106156215 212312430 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 3 := by norm_num
       have hd := hq.dvd_of_dvd_pow hd
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 212312431) ^ 70770810 ≠ ((1 : ℕ) : ZMod 212312431)
-      rw [pow_eq_residue 212312431 3 27 70770810 46745482 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (46745482 ≡ 1 [MOD 212312431])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 212312431 3 27 70770810 46745482 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 5 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 212312431) ^ 42462486 ≠ ((1 : ℕ) : ZMod 212312431)
-      rw [pow_eq_residue 212312431 3 26 42462486 112203156 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (112203156 ≡ 1 [MOD 212312431])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 212312431 3 26 42462486 112203156 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 11 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 212312431) ^ 19301130 ≠ ((1 : ℕ) : ZMod 212312431)
-      rw [pow_eq_residue 212312431 3 25 19301130 190459739 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (190459739 ≡ 1 [MOD 212312431])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 212312431 3 25 19301130 190459739 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 214457 := prime_214457
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 212312431) ^ 990 ≠ ((1 : ℕ) : ZMod 212312431)
-      rw [pow_eq_residue 212312431 3 10 990 111031079 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (111031079 ≡ 1 [MOD 212312431])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 212312431 3 10 990 111031079 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -190,24 +170,18 @@ theorem prime_5527 : Nat.Prime 5527 := by
     · have hp : Nat.Prime 2 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((5 : ℕ) : ZMod 5527) ^ 2763 ≠ ((1 : ℕ) : ZMod 5527)
-      rw [pow_eq_residue 5527 5 12 2763 5526 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (5526 ≡ 1 [MOD 5527])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 5527 5 12 2763 5526 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 3 := by norm_num
       have hd := hq.dvd_of_dvd_pow hd
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((5 : ℕ) : ZMod 5527) ^ 1842 ≠ ((1 : ℕ) : ZMod 5527)
-      rw [pow_eq_residue 5527 5 11 1842 876 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (876 ≡ 1 [MOD 5527])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 5527 5 11 1842 876 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 307 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((5 : ℕ) : ZMod 5527) ^ 18 ≠ ((1 : ℕ) : ZMod 5527)
-      rw [pow_eq_residue 5527 5 5 18 1925 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (1925 ≡ 1 [MOD 5527])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 5527 5 5 18 1925 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -223,31 +197,23 @@ theorem prime_7151 : Nat.Prime 7151 := by
     · have hp : Nat.Prime 2 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((7 : ℕ) : ZMod 7151) ^ 3575 ≠ ((1 : ℕ) : ZMod 7151)
-      rw [pow_eq_residue 7151 7 12 3575 7150 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (7150 ≡ 1 [MOD 7151])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 7151 7 12 3575 7150 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 5 := by norm_num
       have hd := hq.dvd_of_dvd_pow hd
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((7 : ℕ) : ZMod 7151) ^ 1430 ≠ ((1 : ℕ) : ZMod 7151)
-      rw [pow_eq_residue 7151 7 11 1430 6521 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (6521 ≡ 1 [MOD 7151])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 7151 7 11 1430 6521 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 11 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((7 : ℕ) : ZMod 7151) ^ 650 ≠ ((1 : ℕ) : ZMod 7151)
-      rw [pow_eq_residue 7151 7 10 650 5825 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (5825 ≡ 1 [MOD 7151])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 7151 7 10 650 5825 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 13 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((7 : ℕ) : ZMod 7151) ^ 550 ≠ ((1 : ℕ) : ZMod 7151)
-      rw [pow_eq_residue 7151 7 10 550 1350 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (1350 ≡ 1 [MOD 7151])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 7151 7 10 550 1350 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -263,16 +229,12 @@ theorem prime_14303 : Nat.Prime 14303 := by
     · have hp : Nat.Prime 2 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((5 : ℕ) : ZMod 14303) ^ 7151 ≠ ((1 : ℕ) : ZMod 14303)
-      rw [pow_eq_residue 14303 5 13 7151 14302 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (14302 ≡ 1 [MOD 14303])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 14303 5 13 7151 14302 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 7151 := prime_7151
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((5 : ℕ) : ZMod 14303) ^ 2 ≠ ((1 : ℕ) : ZMod 14303)
-      rw [pow_eq_residue 14303 5 2 2 25 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (25 ≡ 1 [MOD 14303])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 14303 5 2 2 25 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -288,23 +250,17 @@ theorem prime_85819 : Nat.Prime 85819 := by
     · have hp : Nat.Prime 2 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 85819) ^ 42909 ≠ ((1 : ℕ) : ZMod 85819)
-      rw [pow_eq_residue 85819 2 16 42909 85818 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (85818 ≡ 1 [MOD 85819])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 85819 2 16 42909 85818 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 3 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 85819) ^ 28606 ≠ ((1 : ℕ) : ZMod 85819)
-      rw [pow_eq_residue 85819 2 15 28606 49996 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (49996 ≡ 1 [MOD 85819])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 85819 2 15 28606 49996 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 14303 := prime_14303
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 85819) ^ 6 ≠ ((1 : ℕ) : ZMod 85819)
-      rw [pow_eq_residue 85819 2 3 6 64 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (64 ≡ 1 [MOD 85819])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 85819 2 3 6 64 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -320,16 +276,12 @@ theorem prime_28607 : Nat.Prime 28607 := by
     · have hp : Nat.Prime 2 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((5 : ℕ) : ZMod 28607) ^ 14303 ≠ ((1 : ℕ) : ZMod 28607)
-      rw [pow_eq_residue 28607 5 14 14303 28606 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (28606 ≡ 1 [MOD 28607])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 28607 5 14 14303 28606 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 14303 := prime_14303
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((5 : ℕ) : ZMod 28607) ^ 2 ≠ ((1 : ℕ) : ZMod 28607)
-      rw [pow_eq_residue 28607 5 2 2 25 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (25 ≡ 1 [MOD 28607])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 28607 5 2 2 25 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -346,31 +298,23 @@ theorem prime_20597041 : Nat.Prime 20597041 := by
       have hd := hq.dvd_of_dvd_pow hd
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((7 : ℕ) : ZMod 20597041) ^ 10298520 ≠ ((1 : ℕ) : ZMod 20597041)
-      rw [pow_eq_residue 20597041 7 24 10298520 20597040 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (20597040 ≡ 1 [MOD 20597041])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 20597041 7 24 10298520 20597040 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 3 := by norm_num
       have hd := hq.dvd_of_dvd_pow hd
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((7 : ℕ) : ZMod 20597041) ^ 6865680 ≠ ((1 : ℕ) : ZMod 20597041)
-      rw [pow_eq_residue 20597041 7 23 6865680 4532667 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (4532667 ≡ 1 [MOD 20597041])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 20597041 7 23 6865680 4532667 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 5 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((7 : ℕ) : ZMod 20597041) ^ 4119408 ≠ ((1 : ℕ) : ZMod 20597041)
-      rw [pow_eq_residue 20597041 7 22 4119408 15176391 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (15176391 ≡ 1 [MOD 20597041])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 20597041 7 22 4119408 15176391 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 28607 := prime_28607
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((7 : ℕ) : ZMod 20597041) ^ 720 ≠ ((1 : ℕ) : ZMod 20597041)
-      rw [pow_eq_residue 20597041 7 10 720 17670784 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (17670784 ≡ 1 [MOD 20597041])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 20597041 7 10 720 17670784 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -387,23 +331,17 @@ theorem prime_7070469846317 : Nat.Prime 7070469846317 := by
       have hd := hq.dvd_of_dvd_pow hd
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 7070469846317) ^ 3535234923158 ≠ ((1 : ℕ) : ZMod 7070469846317)
-      rw [pow_eq_residue 7070469846317 2 42 3535234923158 7070469846316 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (7070469846316 ≡ 1 [MOD 7070469846317])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 7070469846317 2 42 3535234923158 7070469846316 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 85819 := prime_85819
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 7070469846317) ^ 82388164 ≠ ((1 : ℕ) : ZMod 7070469846317)
-      rw [pow_eq_residue 7070469846317 2 27 82388164 2028086298341 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (2028086298341 ≡ 1 [MOD 7070469846317])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 7070469846317 2 27 82388164 2028086298341 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 20597041 := prime_20597041
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 7070469846317) ^ 343276 ≠ ((1 : ℕ) : ZMod 7070469846317)
-      rw [pow_eq_residue 7070469846317 2 19 343276 1261231781738 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (1261231781738 ≡ 1 [MOD 7070469846317])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 7070469846317 2 19 343276 1261231781738 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -420,23 +358,17 @@ theorem prime_647617 : Nat.Prime 647617 := by
       have hd := hq.dvd_of_dvd_pow hd
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((15 : ℕ) : ZMod 647617) ^ 323808 ≠ ((1 : ℕ) : ZMod 647617)
-      rw [pow_eq_residue 647617 15 19 323808 647616 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (647616 ≡ 1 [MOD 647617])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 647617 15 19 323808 647616 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 3 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((15 : ℕ) : ZMod 647617) ^ 215872 ≠ ((1 : ℕ) : ZMod 647617)
-      rw [pow_eq_residue 647617 15 18 215872 56349 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (56349 ≡ 1 [MOD 647617])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 647617 15 18 215872 56349 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 3373 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((15 : ℕ) : ZMod 647617) ^ 192 ≠ ((1 : ℕ) : ZMod 647617)
-      rw [pow_eq_residue 647617 15 8 192 330304 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (330304 ≡ 1 [MOD 647617])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 647617 15 8 192 330304 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -453,23 +385,17 @@ theorem prime_21397 : Nat.Prime 21397 := by
       have hd := hq.dvd_of_dvd_pow hd
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 21397) ^ 10698 ≠ ((1 : ℕ) : ZMod 21397)
-      rw [pow_eq_residue 21397 2 14 10698 21396 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (21396 ≡ 1 [MOD 21397])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 21397 2 14 10698 21396 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 3 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 21397) ^ 7132 ≠ ((1 : ℕ) : ZMod 21397)
-      rw [pow_eq_residue 21397 2 13 7132 913 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (913 ≡ 1 [MOD 21397])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 21397 2 13 7132 913 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 1783 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 21397) ^ 12 ≠ ((1 : ℕ) : ZMod 21397)
-      rw [pow_eq_residue 21397 2 4 12 4096 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (4096 ≡ 1 [MOD 21397])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 21397 2 4 12 4096 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -486,23 +412,17 @@ theorem prime_2054113 : Nat.Prime 2054113 := by
       have hd := hq.dvd_of_dvd_pow hd
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((5 : ℕ) : ZMod 2054113) ^ 1027056 ≠ ((1 : ℕ) : ZMod 2054113)
-      rw [pow_eq_residue 2054113 5 20 1027056 2054112 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (2054112 ≡ 1 [MOD 2054113])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 2054113 5 20 1027056 2054112 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 3 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((5 : ℕ) : ZMod 2054113) ^ 684704 ≠ ((1 : ℕ) : ZMod 2054113)
-      rw [pow_eq_residue 2054113 5 20 684704 1318707 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (1318707 ≡ 1 [MOD 2054113])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 2054113 5 20 684704 1318707 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 21397 := prime_21397
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((5 : ℕ) : ZMod 2054113) ^ 96 ≠ ((1 : ℕ) : ZMod 2054113)
-      rw [pow_eq_residue 2054113 5 7 96 75657 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (75657 ≡ 1 [MOD 2054113])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 2054113 5 7 96 75657 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -519,23 +439,17 @@ theorem prime_24649357 : Nat.Prime 24649357 := by
       have hd := hq.dvd_of_dvd_pow hd
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 24649357) ^ 12324678 ≠ ((1 : ℕ) : ZMod 24649357)
-      rw [pow_eq_residue 24649357 2 24 12324678 24649356 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (24649356 ≡ 1 [MOD 24649357])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 24649357 2 24 12324678 24649356 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 3 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 24649357) ^ 8216452 ≠ ((1 : ℕ) : ZMod 24649357)
-      rw [pow_eq_residue 24649357 2 23 8216452 17457575 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (17457575 ≡ 1 [MOD 24649357])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 24649357 2 23 8216452 17457575 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 2054113 := prime_2054113
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 24649357) ^ 12 ≠ ((1 : ℕ) : ZMod 24649357)
-      rw [pow_eq_residue 24649357 2 4 12 4096 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (4096 ≡ 1 [MOD 24649357])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 24649357 2 4 12 4096 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -551,53 +465,39 @@ theorem prime_601209015715120237651 : Nat.Prime 601209015715120237651 := by
     · have hp : Nat.Prime 2 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 601209015715120237651) ^ 300604507857560118825 ≠ ((1 : ℕ) : ZMod 601209015715120237651)
-      rw [pow_eq_residue 601209015715120237651 3 69 300604507857560118825 601209015715120237650 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (601209015715120237650 ≡ 1 [MOD 601209015715120237651])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 601209015715120237651 3 69 300604507857560118825 601209015715120237650 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 3 := by norm_num
       have hd := hq.dvd_of_dvd_pow hd
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 601209015715120237651) ^ 200403005238373412550 ≠ ((1 : ℕ) : ZMod 601209015715120237651)
-      rw [pow_eq_residue 601209015715120237651 3 68 200403005238373412550 208699362360536816923 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (208699362360536816923 ≡ 1 [MOD 601209015715120237651])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 601209015715120237651 3 68 200403005238373412550 208699362360536816923 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 5 := by norm_num
       have hd := hq.dvd_of_dvd_pow hd
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 601209015715120237651) ^ 120241803143024047530 ≠ ((1 : ℕ) : ZMod 601209015715120237651)
-      rw [pow_eq_residue 601209015715120237651 3 67 120241803143024047530 183561958410759760693 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (183561958410759760693 ≡ 1 [MOD 601209015715120237651])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 601209015715120237651 3 67 120241803143024047530 183561958410759760693 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 127 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 601209015715120237651) ^ 4733929257599371950 ≠ ((1 : ℕ) : ZMod 601209015715120237651)
-      rw [pow_eq_residue 601209015715120237651 3 63 4733929257599371950 162595443773878829286 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (162595443773878829286 ≡ 1 [MOD 601209015715120237651])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 601209015715120237651 3 63 4733929257599371950 162595443773878829286 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 659 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 601209015715120237651) ^ 912305031434173350 ≠ ((1 : ℕ) : ZMod 601209015715120237651)
-      rw [pow_eq_residue 601209015715120237651 3 60 912305031434173350 437114442174256247714 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (437114442174256247714 ≡ 1 [MOD 601209015715120237651])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 601209015715120237651 3 60 912305031434173350 437114442174256247714 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 647617 := prime_647617
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 601209015715120237651) ^ 928340385930450 ≠ ((1 : ℕ) : ZMod 601209015715120237651)
-      rw [pow_eq_residue 601209015715120237651 3 50 928340385930450 273199277502592778178 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (273199277502592778178 ≡ 1 [MOD 601209015715120237651])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 601209015715120237651 3 50 928340385930450 273199277502592778178 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 24649357 := prime_24649357
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 601209015715120237651) ^ 24390454311450 ≠ ((1 : ℕ) : ZMod 601209015715120237651)
-      rw [pow_eq_residue 601209015715120237651 3 45 24390454311450 565437235595257785447 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (565437235595257785447 ≡ 1 [MOD 601209015715120237651])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 601209015715120237651 3 45 24390454311450 565437235595257785447 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -613,31 +513,23 @@ theorem prime_4664179543917902803696459 : Nat.Prime 4664179543917902803696459 :=
     · have hp : Nat.Prime 2 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 4664179543917902803696459) ^ 2332089771958951401848229 ≠ ((1 : ℕ) : ZMod 4664179543917902803696459)
-      rw [pow_eq_residue 4664179543917902803696459 3 81 2332089771958951401848229 4664179543917902803696458 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (4664179543917902803696458 ≡ 1 [MOD 4664179543917902803696459])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 4664179543917902803696459 3 81 2332089771958951401848229 4664179543917902803696458 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 3 := by norm_num
       have hd := hq.dvd_of_dvd_pow hd
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 4664179543917902803696459) ^ 1554726514639300934565486 ≠ ((1 : ℕ) : ZMod 4664179543917902803696459)
-      rw [pow_eq_residue 4664179543917902803696459 3 81 1554726514639300934565486 4431804530639861743533523 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (4431804530639861743533523 ≡ 1 [MOD 4664179543917902803696459])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 4664179543917902803696459 3 81 1554726514639300934565486 4431804530639861743533523 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 431 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 4664179543917902803696459) ^ 10821762282872164277718 ≠ ((1 : ℕ) : ZMod 4664179543917902803696459)
-      rw [pow_eq_residue 4664179543917902803696459 3 74 10821762282872164277718 479195859839325613602789 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (479195859839325613602789 ≡ 1 [MOD 4664179543917902803696459])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 4664179543917902803696459 3 74 10821762282872164277718 479195859839325613602789 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 601209015715120237651 := prime_601209015715120237651
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 4664179543917902803696459) ^ 7758 ≠ ((1 : ℕ) : ZMod 4664179543917902803696459)
-      rw [pow_eq_residue 4664179543917902803696459 3 13 7758 2957475412287259385010462 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (2957475412287259385010462 ≡ 1 [MOD 4664179543917902803696459])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 4664179543917902803696459 3 13 7758 2957475412287259385010462 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -653,44 +545,32 @@ theorem prime_59593691 : Nat.Prime 59593691 := by
     · have hp : Nat.Prime 2 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 59593691) ^ 29796845 ≠ ((1 : ℕ) : ZMod 59593691)
-      rw [pow_eq_residue 59593691 2 25 29796845 59593690 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (59593690 ≡ 1 [MOD 59593691])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 59593691 2 25 29796845 59593690 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 5 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 59593691) ^ 11918738 ≠ ((1 : ℕ) : ZMod 59593691)
-      rw [pow_eq_residue 59593691 2 24 11918738 49171830 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (49171830 ≡ 1 [MOD 59593691])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 59593691 2 24 11918738 49171830 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 13 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 59593691) ^ 4584130 ≠ ((1 : ℕ) : ZMod 59593691)
-      rw [pow_eq_residue 59593691 2 23 4584130 25248814 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (25248814 ≡ 1 [MOD 59593691])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 59593691 2 23 4584130 25248814 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 19 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 59593691) ^ 3136510 ≠ ((1 : ℕ) : ZMod 59593691)
-      rw [pow_eq_residue 59593691 2 22 3136510 28356725 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (28356725 ≡ 1 [MOD 59593691])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 59593691 2 22 3136510 28356725 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 23 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 59593691) ^ 2591030 ≠ ((1 : ℕ) : ZMod 59593691)
-      rw [pow_eq_residue 59593691 2 22 2591030 48240040 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (48240040 ≡ 1 [MOD 59593691])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 59593691 2 22 2591030 48240040 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 1049 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 59593691) ^ 56810 ≠ ((1 : ℕ) : ZMod 59593691)
-      rw [pow_eq_residue 59593691 2 16 56810 39607565 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (39607565 ≡ 1 [MOD 59593691])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 59593691 2 16 56810 39607565 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -707,52 +587,38 @@ theorem prime_4382485688481880477 : Nat.Prime 4382485688481880477 := by
       have hd := hq.dvd_of_dvd_pow hd
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((5 : ℕ) : ZMod 4382485688481880477) ^ 2191242844240940238 ≠ ((1 : ℕ) : ZMod 4382485688481880477)
-      rw [pow_eq_residue 4382485688481880477 5 61 2191242844240940238 4382485688481880476 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (4382485688481880476 ≡ 1 [MOD 4382485688481880477])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 4382485688481880477 5 61 2191242844240940238 4382485688481880476 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 3 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((5 : ℕ) : ZMod 4382485688481880477) ^ 1460828562827293492 ≠ ((1 : ℕ) : ZMod 4382485688481880477)
-      rw [pow_eq_residue 4382485688481880477 5 61 1460828562827293492 3422165662953305734 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (3422165662953305734 ≡ 1 [MOD 4382485688481880477])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 4382485688481880477 5 61 1460828562827293492 3422165662953305734 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 7 := by norm_num
       have hd := hq.dvd_of_dvd_pow hd
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((5 : ℕ) : ZMod 4382485688481880477) ^ 626069384068840068 ≠ ((1 : ℕ) : ZMod 4382485688481880477)
-      rw [pow_eq_residue 4382485688481880477 5 60 626069384068840068 4225191973113635244 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (4225191973113635244 ≡ 1 [MOD 4382485688481880477])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 4382485688481880477 5 60 626069384068840068 4225191973113635244 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 47 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((5 : ℕ) : ZMod 4382485688481880477) ^ 93244376350678308 ≠ ((1 : ℕ) : ZMod 4382485688481880477)
-      rw [pow_eq_residue 4382485688481880477 5 57 93244376350678308 4336032744025842514 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (4336032744025842514 ≡ 1 [MOD 4382485688481880477])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 4382485688481880477 5 57 93244376350678308 4336032744025842514 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 97 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((5 : ℕ) : ZMod 4382485688481880477) ^ 45180264829710108 ≠ ((1 : ℕ) : ZMod 4382485688481880477)
-      rw [pow_eq_residue 4382485688481880477 5 56 45180264829710108 3438854518538773461 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (3438854518538773461 ≡ 1 [MOD 4382485688481880477])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 4382485688481880477 5 56 45180264829710108 3438854518538773461 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 3919 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((5 : ℕ) : ZMod 4382485688481880477) ^ 1118266314999204 ≠ ((1 : ℕ) : ZMod 4382485688481880477)
-      rw [pow_eq_residue 4382485688481880477 5 50 1118266314999204 2150075225684356683 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (2150075225684356683 ≡ 1 [MOD 4382485688481880477])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 4382485688481880477 5 50 1118266314999204 2150075225684356683 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 59593691 := prime_59593691
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((5 : ℕ) : ZMod 4382485688481880477) ^ 73539423636 ≠ ((1 : ℕ) : ZMod 4382485688481880477)
-      rw [pow_eq_residue 4382485688481880477 5 37 73539423636 1771808721605507309 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (1771808721605507309 ≡ 1 [MOD 4382485688481880477])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 4382485688481880477 5 37 73539423636 1771808721605507309 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -768,38 +634,28 @@ theorem prime_6542463879821190980177083 : Nat.Prime 6542463879821190980177083 :=
     · have hp : Nat.Prime 2 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 6542463879821190980177083) ^ 3271231939910595490088541 ≠ ((1 : ℕ) : ZMod 6542463879821190980177083)
-      rw [pow_eq_residue 6542463879821190980177083 2 82 3271231939910595490088541 6542463879821190980177082 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (6542463879821190980177082 ≡ 1 [MOD 6542463879821190980177083])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 6542463879821190980177083 2 82 3271231939910595490088541 6542463879821190980177082 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 3 := by norm_num
       have hd := hq.dvd_of_dvd_pow hd
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 6542463879821190980177083) ^ 2180821293273730326725694 ≠ ((1 : ℕ) : ZMod 6542463879821190980177083)
-      rw [pow_eq_residue 6542463879821190980177083 2 81 2180821293273730326725694 4880448871256950465659084 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (4880448871256950465659084 ≡ 1 [MOD 6542463879821190980177083])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 6542463879821190980177083 2 81 2180821293273730326725694 4880448871256950465659084 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 197 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 6542463879821190980177083) ^ 33210476547315690254706 ≠ ((1 : ℕ) : ZMod 6542463879821190980177083)
-      rw [pow_eq_residue 6542463879821190980177083 2 75 33210476547315690254706 302695685126722405725548 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (302695685126722405725548 ≡ 1 [MOD 6542463879821190980177083])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 6542463879821190980177083 2 75 33210476547315690254706 302695685126722405725548 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 421 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 6542463879821190980177083) ^ 15540294251356748171442 ≠ ((1 : ℕ) : ZMod 6542463879821190980177083)
-      rw [pow_eq_residue 6542463879821190980177083 2 74 15540294251356748171442 4937820784476567778409414 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (4937820784476567778409414 ≡ 1 [MOD 6542463879821190980177083])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 6542463879821190980177083 2 74 15540294251356748171442 4937820784476567778409414 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 4382485688481880477 := prime_4382485688481880477
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 6542463879821190980177083) ^ 1492866 ≠ ((1 : ℕ) : ZMod 6542463879821190980177083)
-      rw [pow_eq_residue 6542463879821190980177083 2 21 1492866 1176302796529980036111856 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (1176302796529980036111856 ≡ 1 [MOD 6542463879821190980177083])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 6542463879821190980177083 2 21 1492866 1176302796529980036111856 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -815,23 +671,17 @@ theorem prime_143934205356066201563895827 : Nat.Prime 14393420535606620156389582
     · have hp : Nat.Prime 2 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 143934205356066201563895827) ^ 71967102678033100781947913 ≠ ((1 : ℕ) : ZMod 143934205356066201563895827)
-      rw [pow_eq_residue 143934205356066201563895827 2 86 71967102678033100781947913 143934205356066201563895826 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (143934205356066201563895826 ≡ 1 [MOD 143934205356066201563895827])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 143934205356066201563895827 2 86 71967102678033100781947913 143934205356066201563895826 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 11 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 143934205356066201563895827) ^ 13084927759642381960354166 ≠ ((1 : ℕ) : ZMod 143934205356066201563895827)
-      rw [pow_eq_residue 143934205356066201563895827 2 84 13084927759642381960354166 55979481405648323256157028 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (55979481405648323256157028 ≡ 1 [MOD 143934205356066201563895827])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 143934205356066201563895827 2 84 13084927759642381960354166 55979481405648323256157028 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 6542463879821190980177083 := prime_6542463879821190980177083
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 143934205356066201563895827) ^ 22 ≠ ((1 : ℕ) : ZMod 143934205356066201563895827)
-      rw [pow_eq_residue 143934205356066201563895827 2 5 22 4194304 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (4194304 ≡ 1 [MOD 143934205356066201563895827])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 143934205356066201563895827 2 5 22 4194304 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -848,16 +698,12 @@ theorem prime_12437 : Nat.Prime 12437 := by
       have hd := hq.dvd_of_dvd_pow hd
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 12437) ^ 6218 ≠ ((1 : ℕ) : ZMod 12437)
-      rw [pow_eq_residue 12437 2 13 6218 12436 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (12436 ≡ 1 [MOD 12437])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 12437 2 13 6218 12436 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 3109 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 12437) ^ 4 ≠ ((1 : ℕ) : ZMod 12437)
-      rw [pow_eq_residue 12437 2 3 4 16 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (16 ≡ 1 [MOD 12437])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 12437 2 3 4 16 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -874,23 +720,17 @@ theorem prime_15809 : Nat.Prime 15809 := by
       have hd := hq.dvd_of_dvd_pow hd
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 15809) ^ 7904 ≠ ((1 : ℕ) : ZMod 15809)
-      rw [pow_eq_residue 15809 3 13 7904 15808 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (15808 ≡ 1 [MOD 15809])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 15809 3 13 7904 15808 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 13 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 15809) ^ 1216 ≠ ((1 : ℕ) : ZMod 15809)
-      rw [pow_eq_residue 15809 3 11 1216 5877 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (5877 ≡ 1 [MOD 15809])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 15809 3 11 1216 5877 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 19 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 15809) ^ 832 ≠ ((1 : ℕ) : ZMod 15809)
-      rw [pow_eq_residue 15809 3 10 832 5893 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (5893 ≡ 1 [MOD 15809])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 15809 3 10 832 5893 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -906,31 +746,23 @@ theorem prime_2371351 : Nat.Prime 2371351 := by
     · have hp : Nat.Prime 2 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 2371351) ^ 1185675 ≠ ((1 : ℕ) : ZMod 2371351)
-      rw [pow_eq_residue 2371351 3 21 1185675 2371350 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (2371350 ≡ 1 [MOD 2371351])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 2371351 3 21 1185675 2371350 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 3 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 2371351) ^ 790450 ≠ ((1 : ℕ) : ZMod 2371351)
-      rw [pow_eq_residue 2371351 3 20 790450 1795040 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (1795040 ≡ 1 [MOD 2371351])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 2371351 3 20 790450 1795040 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 5 := by norm_num
       have hd := hq.dvd_of_dvd_pow hd
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 2371351) ^ 474270 ≠ ((1 : ℕ) : ZMod 2371351)
-      rw [pow_eq_residue 2371351 3 19 474270 2338105 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (2338105 ≡ 1 [MOD 2371351])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 2371351 3 19 474270 2338105 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 15809 := prime_15809
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 2371351) ^ 150 ≠ ((1 : ℕ) : ZMod 2371351)
-      rw [pow_eq_residue 2371351 3 8 150 488128 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (488128 ≡ 1 [MOD 2371351])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 2371351 3 8 150 488128 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -947,23 +779,17 @@ theorem prime_205719441953 : Nat.Prime 205719441953 := by
       have hd := hq.dvd_of_dvd_pow hd
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 205719441953) ^ 102859720976 ≠ ((1 : ℕ) : ZMod 205719441953)
-      rw [pow_eq_residue 205719441953 3 37 102859720976 205719441952 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (205719441952 ≡ 1 [MOD 205719441953])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 205719441953 3 37 102859720976 205719441952 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 2711 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 205719441953) ^ 75883232 ≠ ((1 : ℕ) : ZMod 205719441953)
-      rw [pow_eq_residue 205719441953 3 27 75883232 4273560570 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (4273560570 ≡ 1 [MOD 205719441953])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 205719441953 3 27 75883232 4273560570 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 2371351 := prime_2371351
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 205719441953) ^ 86752 ≠ ((1 : ℕ) : ZMod 205719441953)
-      rw [pow_eq_residue 205719441953 3 17 86752 10834566385 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (10834566385 ≡ 1 [MOD 205719441953])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 205719441953 3 17 86752 10834566385 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -979,31 +805,23 @@ theorem prime_19267 : Nat.Prime 19267 := by
     · have hp : Nat.Prime 2 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 19267) ^ 9633 ≠ ((1 : ℕ) : ZMod 19267)
-      rw [pow_eq_residue 19267 3 14 9633 19266 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (19266 ≡ 1 [MOD 19267])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 19267 3 14 9633 19266 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 3 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 19267) ^ 6422 ≠ ((1 : ℕ) : ZMod 19267)
-      rw [pow_eq_residue 19267 3 13 6422 7149 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (7149 ≡ 1 [MOD 19267])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 19267 3 13 6422 7149 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 13 := by norm_num
       have hd := hq.dvd_of_dvd_pow hd
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 19267) ^ 1482 ≠ ((1 : ℕ) : ZMod 19267)
-      rw [pow_eq_residue 19267 3 11 1482 17399 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (17399 ≡ 1 [MOD 19267])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 19267 3 11 1482 17399 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 19 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 19267) ^ 1014 ≠ ((1 : ℕ) : ZMod 19267)
-      rw [pow_eq_residue 19267 3 10 1014 11161 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (11161 ≡ 1 [MOD 19267])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 19267 3 10 1014 11161 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -1020,16 +838,12 @@ theorem prime_77069 : Nat.Prime 77069 := by
       have hd := hq.dvd_of_dvd_pow hd
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 77069) ^ 38534 ≠ ((1 : ℕ) : ZMod 77069)
-      rw [pow_eq_residue 77069 2 16 38534 77068 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (77068 ≡ 1 [MOD 77069])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 77069 2 16 38534 77068 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 19267 := prime_19267
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 77069) ^ 4 ≠ ((1 : ℕ) : ZMod 77069)
-      rw [pow_eq_residue 77069 2 3 4 16 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (16 ≡ 1 [MOD 77069])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 77069 2 3 4 16 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -1045,51 +859,37 @@ theorem prime_30237091 : Nat.Prime 30237091 := by
     · have hp : Nat.Prime 2 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 30237091) ^ 15118545 ≠ ((1 : ℕ) : ZMod 30237091)
-      rw [pow_eq_residue 30237091 2 24 15118545 30237090 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (30237090 ≡ 1 [MOD 30237091])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 30237091 2 24 15118545 30237090 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 3 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 30237091) ^ 10079030 ≠ ((1 : ℕ) : ZMod 30237091)
-      rw [pow_eq_residue 30237091 2 24 10079030 16078610 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (16078610 ≡ 1 [MOD 30237091])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 30237091 2 24 10079030 16078610 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 5 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 30237091) ^ 6047418 ≠ ((1 : ℕ) : ZMod 30237091)
-      rw [pow_eq_residue 30237091 2 23 6047418 13825399 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (13825399 ≡ 1 [MOD 30237091])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 30237091 2 23 6047418 13825399 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 13 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 30237091) ^ 2325930 ≠ ((1 : ℕ) : ZMod 30237091)
-      rw [pow_eq_residue 30237091 2 22 2325930 8849624 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (8849624 ≡ 1 [MOD 30237091])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 30237091 2 22 2325930 8849624 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 31 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 30237091) ^ 975390 ≠ ((1 : ℕ) : ZMod 30237091)
-      rw [pow_eq_residue 30237091 2 20 975390 14019604 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (14019604 ≡ 1 [MOD 30237091])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 30237091 2 20 975390 14019604 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 41 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 30237091) ^ 737490 ≠ ((1 : ℕ) : ZMod 30237091)
-      rw [pow_eq_residue 30237091 2 20 737490 3003114 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (3003114 ≡ 1 [MOD 30237091])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 30237091 2 20 737490 3003114 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 61 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((2 : ℕ) : ZMod 30237091) ^ 495690 ≠ ((1 : ℕ) : ZMod 30237091)
-      rw [pow_eq_residue 30237091 2 19 495690 12806637 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (12806637 ≡ 1 [MOD 30237091])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 30237091 2 19 495690 12806637 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -1106,37 +906,27 @@ theorem prime_195748758767437 : Nat.Prime 195748758767437 := by
       have hd := hq.dvd_of_dvd_pow hd
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((5 : ℕ) : ZMod 195748758767437) ^ 97874379383718 ≠ ((1 : ℕ) : ZMod 195748758767437)
-      rw [pow_eq_residue 195748758767437 5 47 97874379383718 195748758767436 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (195748758767436 ≡ 1 [MOD 195748758767437])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 195748758767437 5 47 97874379383718 195748758767436 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 3 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((5 : ℕ) : ZMod 195748758767437) ^ 65249586255812 ≠ ((1 : ℕ) : ZMod 195748758767437)
-      rw [pow_eq_residue 195748758767437 5 46 65249586255812 120526769730724 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (120526769730724 ≡ 1 [MOD 195748758767437])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 195748758767437 5 46 65249586255812 120526769730724 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 7 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((5 : ℕ) : ZMod 195748758767437) ^ 27964108395348 ≠ ((1 : ℕ) : ZMod 195748758767437)
-      rw [pow_eq_residue 195748758767437 5 45 27964108395348 2877082152497 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (2877082152497 ≡ 1 [MOD 195748758767437])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 195748758767437 5 45 27964108395348 2877082152497 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 77069 := prime_77069
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((5 : ℕ) : ZMod 195748758767437) ^ 2539915644 ≠ ((1 : ℕ) : ZMod 195748758767437)
-      rw [pow_eq_residue 195748758767437 5 32 2539915644 115110631963050 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (115110631963050 ≡ 1 [MOD 195748758767437])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 195748758767437 5 32 2539915644 115110631963050 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 30237091 := prime_30237091
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((5 : ℕ) : ZMod 195748758767437) ^ 6473796 ≠ ((1 : ℕ) : ZMod 195748758767437)
-      rw [pow_eq_residue 195748758767437 5 23 6473796 31559865960517 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (31559865960517 ≡ 1 [MOD 195748758767437])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 195748758767437 5 23 6473796 31559865960517 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -1153,37 +943,27 @@ theorem prime_248411481702484405280107514962673 : Nat.Prime 24841148170248440528
       have hd := hq.dvd_of_dvd_pow hd
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 248411481702484405280107514962673) ^ 124205740851242202640053757481336 ≠ ((1 : ℕ) : ZMod 248411481702484405280107514962673)
-      rw [pow_eq_residue 248411481702484405280107514962673 3 107 124205740851242202640053757481336 248411481702484405280107514962672 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (248411481702484405280107514962672 ≡ 1 [MOD 248411481702484405280107514962673])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 248411481702484405280107514962673 3 107 124205740851242202640053757481336 248411481702484405280107514962672 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 31 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 248411481702484405280107514962673) ^ 8013273603305948557422823063312 ≠ ((1 : ℕ) : ZMod 248411481702484405280107514962673)
-      rw [pow_eq_residue 248411481702484405280107514962673 3 103 8013273603305948557422823063312 125685004432069299552140209654025 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (125685004432069299552140209654025 ≡ 1 [MOD 248411481702484405280107514962673])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 248411481702484405280107514962673 3 103 8013273603305948557422823063312 125685004432069299552140209654025 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 12437 := prime_12437
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 248411481702484405280107514962673) ^ 19973585406648259651049892656 ≠ ((1 : ℕ) : ZMod 248411481702484405280107514962673)
-      rw [pow_eq_residue 248411481702484405280107514962673 3 95 19973585406648259651049892656 158881411364395858723403588302510 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (158881411364395858723403588302510 ≡ 1 [MOD 248411481702484405280107514962673])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 248411481702484405280107514962673 3 95 19973585406648259651049892656 158881411364395858723403588302510 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 205719441953 := prime_205719441953
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 248411481702484405280107514962673) ^ 1207525547144144528624 ≠ ((1 : ℕ) : ZMod 248411481702484405280107514962673)
-      rw [pow_eq_residue 248411481702484405280107514962673 3 71 1207525547144144528624 162039476355389342845931287456077 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (162039476355389342845931287456077 ≡ 1 [MOD 248411481702484405280107514962673])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 248411481702484405280107514962673 3 71 1207525547144144528624 162039476355389342845931287456077 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 195748758767437 := prime_195748758767437
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 248411481702484405280107514962673) ^ 1269032218986452656 ≠ ((1 : ℕ) : ZMod 248411481702484405280107514962673)
-      rw [pow_eq_residue 248411481702484405280107514962673 3 61 1269032218986452656 82746826219909353526367536393009 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (82746826219909353526367536393009 ≡ 1 [MOD 248411481702484405280107514962673])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 248411481702484405280107514962673 3 61 1269032218986452656 82746826219909353526367536393009 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -1200,51 +980,37 @@ theorem prime_364952804762350789652056388335706085906866537730605804378200398905
       have hd := hq.dvd_of_dvd_pow hd
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057) ^ 182476402381175394826028194167853042953433268865302902189100199452671750787062946803594476864311071028 ≠ ((1 : ℕ) : ZMod 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057)
-      rw [pow_eq_residue 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057 3 337 182476402381175394826028194167853042953433268865302902189100199452671750787062946803594476864311071028 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142056 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142056 ≡ 1 [MOD 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057 3 337 182476402381175394826028194167853042953433268865302902189100199452671750787062946803594476864311071028 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142056 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 7 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057) ^ 52136114966050112807436626905100869415266648247229400625457199843620500224875127658169850532660306008 ≠ ((1 : ℕ) : ZMod 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057)
-      rw [pow_eq_residue 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057 3 335 52136114966050112807436626905100869415266648247229400625457199843620500224875127658169850532660306008 140977355635381835397746221731343857484087283135211025585397593427251209458595145795894684322793232872 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (140977355635381835397746221731343857484087283135211025585397593427251209458595145795894684322793232872 ≡ 1 [MOD 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057 3 335 52136114966050112807436626905100869415266648247229400625457199843620500224875127658169850532660306008 140977355635381835397746221731343857484087283135211025585397593427251209458595145795894684322793232872 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 5527 := prime_5527
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057) ^ 66030903702252721123947238707383044310994488462204777343622290375491858435702170003109997056019928 ≠ ((1 : ℕ) : ZMod 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057)
-      rw [pow_eq_residue 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057 3 325 66030903702252721123947238707383044310994488462204777343622290375491858435702170003109997056019928 156217408828383077101151340471870967962812174570108162280623433553004400374279231289146385738690899516 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (156217408828383077101151340471870967962812174570108162280623433553004400374279231289146385738690899516 ≡ 1 [MOD 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057 3 325 66030903702252721123947238707383044310994488462204777343622290375491858435702170003109997056019928 156217408828383077101151340471870967962812174570108162280623433553004400374279231289146385738690899516 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 7070469846317 := prime_7070469846317
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057) ^ 51616485565305720947113204730506561587179698398146572052573595766761109204518715090402568 ≠ ((1 : ℕ) : ZMod 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057)
-      rw [pow_eq_residue 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057 3 295 51616485565305720947113204730506561587179698398146572052573595766761109204518715090402568 228826689415993472713889302496673236495410271526416976457497352801052241061039660833777909411912755892 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (228826689415993472713889302496673236495410271526416976457497352801052241061039660833777909411912755892 ≡ 1 [MOD 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057 3 295 51616485565305720947113204730506561587179698398146572052573595766761109204518715090402568 228826689415993472713889302496673236495410271526416976457497352801052241061039660833777909411912755892 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 4664179543917902803696459 := prime_4664179543917902803696459
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057) ^ 78245873969034875670994189602092672486010103126480843502372536930306091990584 ≠ ((1 : ℕ) : ZMod 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057)
-      rw [pow_eq_residue 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057 3 256 78245873969034875670994189602092672486010103126480843502372536930306091990584 261372447142712292854085874862455917140419317201362705079677556281963646470909336259920953729318641857 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (261372447142712292854085874862455917140419317201362705079677556281963646470909336259920953729318641857 ≡ 1 [MOD 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057 3 256 78245873969034875670994189602092672486010103126480843502372536930306091990584 261372447142712292854085874862455917140419317201362705079677556281963646470909336259920953729318641857 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 143934205356066201563895827 := prime_143934205356066201563895827
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057) ^ 2535552990059076420491866623995338069312226325690807747872610255237022740728 ≠ ((1 : ℕ) : ZMod 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057)
-      rw [pow_eq_residue 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057 3 251 2535552990059076420491866623995338069312226325690807747872610255237022740728 327155927419138317860229558102077395597941553601250340724648146989712515951571429828964071957683402549 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (327155927419138317860229558102077395597941553601250340724648146989712515951571429828964071957683402549 ≡ 1 [MOD 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057 3 251 2535552990059076420491866623995338069312226325690807747872610255237022740728 327155927419138317860229558102077395597941553601250340724648146989712515951571429828964071957683402549 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 248411481702484405280107514962673 := prime_248411481702484405280107514962673
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057) ^ 1469146282052472596606531577127038490077626268778505147100616691415272 ≠ ((1 : ℕ) : ZMod 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057)
-      rw [pow_eq_residue 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057 3 230 1469146282052472596606531577127038490077626268778505147100616691415272 347044956744669673303292188724549952206217052067274530112408977000240487567117337354524693731428871039 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (347044956744669673303292188724549952206217052067274530112408977000240487567117337354524693731428871039 ≡ 1 [MOD 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057 3 230 1469146282052472596606531577127038490077626268778505147100616691415272 347044956744669673303292188724549952206217052067274530112408977000240487567117337354524693731428871039 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -1261,44 +1027,32 @@ theorem seed_prime : Nat.Prime 9933520580066386821539664096456709566709466534614
       have hd := hq.dvd_of_dvd_pow hd
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273) ^ 49667602900331934107698320482283547833547332673070506647160293682721692359901428659868525247549670977820481636479035801136 ≠ ((1 : ℕ) : ZMod 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273)
-      rw [pow_eq_residue 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273 3 405 49667602900331934107698320482283547833547332673070506647160293682721692359901428659868525247549670977820481636479035801136 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602272 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602272 ≡ 1 [MOD 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273 3 405 49667602900331934107698320482283547833547332673070506647160293682721692359901428659868525247549670977820481636479035801136 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602272 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 53 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273) ^ 1874249166050261664441446055935228220133861610304547420647558252178177070184959572070510386699987584068697420244491917024 ≠ ((1 : ℕ) : ZMod 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273)
-      rw [pow_eq_residue 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273 3 400 1874249166050261664441446055935228220133861610304547420647558252178177070184959572070510386699987584068697420244491917024 99335205800663868215396640964567095667094665346141013294320585758505340460812581777774958153936739433437969490165236300897 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (99335205800663868215396640964567095667094665346141013294320585758505340460812581777774958153936739433437969490165236300897 ≡ 1 [MOD 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273 3 400 1874249166050261664441446055935228220133861610304547420647558252178177070184959572070510386699987584068697420244491917024 99335205800663868215396640964567095667094665346141013294320585758505340460812581777774958153936739433437969490165236300897 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 281 := by norm_num
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273) ^ 353506070464995972296785199162160482801048631125056986812528780659940870888978139927889859413164917991604851505188866912 ≠ ((1 : ℕ) : ZMod 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273)
-      rw [pow_eq_residue 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273 3 398 353506070464995972296785199162160482801048631125056986812528780659940870888978139927889859413164917991604851505188866912 41024497677428980007346070365059581404608568193818369653702192875299327800524295914584874792549269962158587088232957264000 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (41024497677428980007346070365059581404608568193818369653702192875299327800524295914584874792549269962158587088232957264000 ≡ 1 [MOD 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273 3 398 353506070464995972296785199162160482801048631125056986812528780659940870888978139927889859413164917991604851505188866912 41024497677428980007346070365059581404608568193818369653702192875299327800524295914584874792549269962158587088232957264000 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 2690041 := prime_2690041
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273) ^ 36927022971272136080972981811268711394025096772183402890260998760035027243005908578990822257021116762027405259978592 ≠ ((1 : ℕ) : ZMod 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273)
-      rw [pow_eq_residue 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273 3 384 36927022971272136080972981811268711394025096772183402890260998760035027243005908578990822257021116762027405259978592 47969218666661893197763208890317879191471533406115370866494363609815182422786279022586902745140805255889661244336624126526 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (47969218666661893197763208890317879191471533406115370866494363609815182422786279022586902745140805255889661244336624126526 ≡ 1 [MOD 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273 3 384 36927022971272136080972981811268711394025096772183402890260998760035027243005908578990822257021116762027405259978592 47969218666661893197763208890317879191471533406115370866494363609815182422786279022586902745140805255889661244336624126526 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 212312431 := prime_212312431
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273) ^ 467872772841378601215284662086352803652343208043908711564423598755003585823021626650476488091737510912118769310112 ≠ ((1 : ℕ) : ZMod 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273)
-      rw [pow_eq_residue 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273 3 378 467872772841378601215284662086352803652343208043908711564423598755003585823021626650476488091737510912118769310112 59568893495052870361560861394391923156745323240376467478463480901176150461956800811044577400637497766380935345066760776405 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (59568893495052870361560861394391923156745323240376467478463480901176150461956800811044577400637497766380935345066760776405 ≡ 1 [MOD 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273 3 378 467872772841378601215284662086352803652343208043908711564423598755003585823021626650476488091737510912118769310112 59568893495052870361560861394391923156745323240376467478463480901176150461956800811044577400637497766380935345066760776405 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
     · have hp : Nat.Prime 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057 := prime_364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057
       have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
       subst q
-      change ((3 : ℕ) : ZMod 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273) ^ 272186443026102406496 ≠ ((1 : ℕ) : ZMod 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273)
-      rw [pow_eq_residue 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273 3 68 272186443026102406496 73444681143067240831611707941278644735507798919102971178660511561445693866133963477445307299396776026426189301867371100388 (by decide +kernel) (by decide +kernel)]
-      exact fun h => (by decide +kernel : ¬ (73444681143067240831611707941278644735507798919102971178660511561445693866133963477445307299396776026426189301867371100388 ≡ 1 [MOD 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273])) ((ZMod.natCast_eq_natCast_iff _ _ _).mp h)
+      exact pow_eq_residue_ne 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273 3 68 272186443026102406496 73444681143067240831611707941278644735507798919102971178660511561445693866133963477445307299396776026426189301867371100388 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 end OMA424
 

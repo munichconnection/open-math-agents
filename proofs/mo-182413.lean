@@ -5,12 +5,9 @@ open MvPolynomial
 theorem OMA.solution : type_of% @OMA.S_mo_182413.main := by
   intro n
   refine ⟨(X 0 ^ 2 - X 1 ^ 2) ^ n, ?_, ?_⟩
-  · have degreeSquare (i : Fin 2) : (X (R := ℤ) i ^ 2).totalDegree ≤ 2 := by
-      calc
-        _ ≤ 2 * (X (R := ℤ) i).totalDegree := totalDegree_pow _ _
-        _ = 2 := by rw [totalDegree_X, mul_one]
-    have baseDegree : (X 0 ^ 2 - X 1 ^ 2 : MvPolynomial (Fin 2) ℤ).totalDegree ≤ 2 :=
-      (totalDegree_sub _ _).trans (max_le (degreeSquare 0) (degreeSquare 1))
+  · have baseDegree : (X 0 ^ 2 - X 1 ^ 2 : MvPolynomial (Fin 2) ℤ).totalDegree ≤ 2 := by
+      exact (totalDegree_sub _ _).trans (max_le
+        (totalDegree_X_pow (R := ℤ) (0 : Fin 2) 2).le (totalDegree_X_pow (R := ℤ) (1 : Fin 2) 2).le)
     rw [Nat.mul_comm 2 n]
     exact (totalDegree_pow _ _).trans (Nat.mul_le_mul_left n baseDegree)
   · have rootPower : Real.sqrt ((2 : ℝ) ^ n) = Real.sqrt 2 ^ n := by

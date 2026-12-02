@@ -24,14 +24,13 @@ namespace A343250Proof
 
 open Finset
 
-private lemma rat_den_dvd_of_nat_div (a b : ℕ) :
+lemma rat_den_dvd_of_nat_div (a b : ℕ) :
     ((a : ℚ) / (b : ℚ)).den ∣ b := by
-  have h : (a : ℚ) / (b : ℚ) = Rat.divInt (a : ℤ) (b : ℤ) := by
-    rw [Rat.divInt_eq_div]; simp
+  have h : (a : ℚ) / (b : ℚ) = Rat.divInt (a : ℤ) (b : ℤ) := by simp [Rat.divInt_eq_div]
   rw [h]
   exact Int.ofNat_dvd.mp (Rat.den_dvd (a : ℤ) (b : ℤ))
 
-private lemma den_choose_div_dvd_gcd {n k : ℕ} (hn : 1 ≤ n) (hk : 1 ≤ k) :
+lemma den_choose_div_dvd_gcd {n k : ℕ} (hn : 1 ≤ n) (hk : 1 ≤ k) :
     ((Nat.choose n k : ℚ) / (n : ℚ)).den ∣ Nat.gcd n k := by
   have hn0 : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hk0 : (k : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
@@ -51,12 +50,12 @@ private lemma den_choose_div_dvd_gcd {n k : ℕ} (hn : 1 ≤ n) (hk : 1 ≤ k) :
     have hq : ((Nat.choose n k : ℚ) / (n : ℚ)) = ((Nat.choose (n - 1) (k - 1) : ℕ) : ℚ) / (k : ℚ) := by
       have hidQ : (k : ℚ) * (Nat.choose n k : ℚ) = (n : ℚ) * (Nat.choose (n - 1) (k - 1) : ℚ) := by
         exact_mod_cast hid
-      rw [div_eq_div_iff hn0 hk0, mul_comm, hidQ, mul_comm]
+      grind
     rw [hq]
     exact rat_den_dvd_of_nat_div _ _
   exact Nat.dvd_gcd hdvd_n hdvd_k
 
-private lemma padicValNat_sub_eq {q e n j : ℕ} (hq : q.Prime) (hn : 1 ≤ n) (hdvd : q ^ e ∣ n)
+lemma padicValNat_sub_eq {q e n j : ℕ} (hq : q.Prime) (hn : 1 ≤ n) (hdvd : q ^ e ∣ n)
     (hj1 : 1 ≤ j) (hj2 : j < q ^ e) :
     padicValNat q (n - j) = padicValNat q j := by
   have : Fact q.Prime := ⟨hq⟩
@@ -82,7 +81,7 @@ private lemma padicValNat_sub_eq {q e n j : ℕ} (hq : q.Prime) (hn : 1 ≤ n) (
     have hd_sub : q ^ padicValNat q j ∣ n - j := Nat.dvd_sub hd_n hd_j
     exact (padicValNat_dvd_iff_le (by omega : n - j ≠ 0)).mp hd_sub
 
-private lemma not_dvd_choose_pred_prime_pow {q e n : ℕ} (hq : q.Prime) (hn : 1 ≤ n)
+lemma not_dvd_choose_pred_prime_pow {q e n : ℕ} (hq : q.Prime) (hn : 1 ≤ n)
     (hdvd : q ^ e ∣ n) : ¬ q ∣ Nat.choose (n - 1) (q ^ e - 1) := by
   have : Fact q.Prime := ⟨hq⟩
   have hqe_pos : 1 ≤ q ^ e := Nat.one_le_pow e q hq.pos
@@ -95,20 +94,14 @@ private lemma not_dvd_choose_pred_prime_pow {q e n : ℕ} (hq : q.Prime) (hn : 1
     have hbij : ∏ i ∈ Finset.range (q ^ e - 1), (n - 1 - i) =
         ∏ j ∈ Finset.Ico 1 (q ^ e), (n - j) := by
       apply Finset.prod_bij (fun i _ => i + 1)
-      · intro i hi; rw [Finset.mem_range] at hi; rw [Finset.mem_Ico]; omega
+      · grind
       · intro i₁ _ i₂ _ h; omega
       · intro j hj; rw [Finset.mem_Ico] at hj; exact ⟨j - 1, Finset.mem_range.mpr (by omega), by omega⟩
       · intro i _; omega
     exact hbij
   have hfac_prod : (q ^ e - 1).factorial = ∏ j ∈ Finset.Ico 1 (q ^ e), j := by
-    have h1 : ∀ m : ℕ, m.factorial = ∏ j ∈ Finset.Ico 1 (m + 1), j := by
-      intro m
-      induction m with
-      | zero => simp
-      | succ r ih =>
-        rw [Finset.prod_Ico_succ_top (by omega : 1 ≤ r + 1), ← ih, Nat.factorial_succ, mul_comm]
-    have := h1 (q ^ e - 1)
-    rwa [Nat.sub_add_cancel hqe_pos] at this
+    have h1 : ∀ m : ℕ, m.factorial = ∏ j ∈ Finset.Ico 1 (m + 1), j := by simp
+    grind
   have hval_finset_prod : ∀ (s : Finset ℕ) (f : ℕ → ℕ),
       (∀ x ∈ s, f x ≠ 0) → padicValNat q (∏ x ∈ s, f x) = ∑ x ∈ s, padicValNat q (f x) := by
     intro s f
@@ -137,13 +130,12 @@ private lemma not_dvd_choose_pred_prime_pow {q e n : ℕ} (hq : q.Prime) (hn : 1
   have hval_eq : padicValNat q (Nat.choose (n - 1) (q ^ e - 1)) +
       padicValNat q (q ^ e - 1).factorial = padicValNat q (q ^ e - 1).factorial := by
     rw [← padicValNat.mul hch_ne hfac_ne, hmul, hval_prod, ← hfac_prod]
-  have hval0 : padicValNat q (Nat.choose (n - 1) (q ^ e - 1)) = 0 := by omega
   intro hqdvd
   have hge1 : 1 ≤ padicValNat q (Nat.choose (n - 1) (q ^ e - 1)) :=
     (padicValNat_dvd_iff_le hch_ne).mp (by simpa using hqdvd)
   omega
 
-private lemma den_choose_div_at_prime_pow {q e n : ℕ} (hq : q.Prime) (hn : 1 ≤ n)
+lemma den_choose_div_at_prime_pow {q e n : ℕ} (hq : q.Prime) (hn : 1 ≤ n)
     (hdvd : q ^ e ∣ n) : ((Nat.choose n (q ^ e) : ℚ) / (n : ℚ)).den = q ^ e := by
   have hqe_pos : 1 ≤ q ^ e := Nat.one_le_pow e q hq.pos
   have hn0 : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
@@ -173,10 +165,9 @@ private lemma den_choose_div_at_prime_pow {q e n : ℕ} (hq : q.Prime) (hn : 1 �
     have hmulQ : ((Nat.choose (n - 1) (q ^ e - 1) : ℕ) : ℚ) * (r.den : ℚ) =
         ((q ^ e : ℕ) : ℚ) * (r.num : ℚ) := by
       have h1 : r * (r.den : ℚ) = (r.num : ℚ) := Rat.mul_den_eq_num r
-      have h2 : ((q ^ e : ℕ) : ℚ) * r = ((Nat.choose (n - 1) (q ^ e - 1) : ℕ) : ℚ) := by
-        dsimp [r]; field_simp [hqe0]
+      have h2 : ((q ^ e : ℕ) : ℚ) * r = ((Nat.choose (n - 1) (q ^ e - 1) : ℕ) : ℚ) := by grind
       calc ((Nat.choose (n - 1) (q ^ e - 1) : ℕ) : ℚ) * (r.den : ℚ)
-          = ((q ^ e : ℕ) : ℚ) * (r * (r.den : ℚ)) := by rw [← mul_assoc, h2]
+          = ((q ^ e : ℕ) : ℚ) * (r * (r.den : ℚ)) := by grind
         _ = ((q ^ e : ℕ) : ℚ) * (r.num : ℚ) := by rw [h1]
     have hmulZ : ((Nat.choose (n - 1) (q ^ e - 1) * r.den : ℕ) : ℤ) =
         ((q ^ e : ℕ) : ℤ) * r.num := by
@@ -186,7 +177,7 @@ private lemma den_choose_div_at_prime_pow {q e n : ℕ} (hq : q.Prime) (hn : 1 �
     exact hcop.symm.dvd_of_dvd_mul_left hdvdN
   exact Nat.dvd_antisymm hd_dvd hqe_dvd
 
-private lemma solve_prime (p : ℕ) (hp : p.Prime) : ∀ n : ℕ, 1 ≤ n →
+lemma solve_prime (p : ℕ) (hp : p.Prime) : ∀ n : ℕ, 1 ≤ n →
     let k₀ := OMA.S_oeis_a343250.maxOtherPrimePow p n
     1 ≤ k₀ ∧ k₀ ≤ n ∧
     OMA.S_oeis_a343250.L p k₀ n * p ^ (n.factorization p) = n ∧
@@ -197,20 +188,11 @@ private lemma solve_prime (p : ℕ) (hp : p.Prime) : ∀ n : ℕ, 1 ≤ n →
   set m := n / p ^ (n.factorization p)
   have hpe_dvd : p ^ (n.factorization p) ∣ n := Nat.ordProj_dvd n p
   have hm_mul : m * p ^ (n.factorization p) = n := Nat.div_mul_cancel hpe_dvd
-  have hm_pos : 1 ≤ m := by
-    by_contra! h0
-    have hm0 : m = 0 := Nat.lt_one_iff.mp h0
-    rw [hm0, zero_mul] at hm_mul
-    omega
+  have hm_pos : 1 ≤ m := by grind
   have hp_ndvd_m : ¬ p ∣ m := by
     have : Fact p.Prime := ⟨hp⟩
     intro hd
-    have hpe1 : p ^ (n.factorization p + 1) ∣ n := by
-      obtain ⟨r, hr⟩ := hd
-      refine ⟨r, ?_⟩
-      calc n = m * p ^ (n.factorization p) := hm_mul.symm
-        _ = (p * r) * p ^ (n.factorization p) := by rw [hr]
-        _ = p ^ (n.factorization p + 1) * r := by rw [pow_succ]; ring
+    have hpe1 : p ^ (n.factorization p + 1) ∣ n := by aesop
     have := (hp.pow_dvd_iff_le_factorization (by omega : n ≠ 0)).mp hpe1
     omega
   have h1_le_k₀ : 1 ≤ k₀ := le_sup_right
@@ -237,8 +219,7 @@ private lemma solve_prime (p : ℕ) (hp : p.Prime) : ∀ n : ℕ, 1 ≤ n →
       rw [Nat.coprime_comm, hp.coprime_iff_not_dvd]
       intro hp_d
       exact hj.2 (dvd_trans hp_d hd_j)
-    have hd_n' : ((Nat.choose n j : ℚ) / (n : ℚ)).den ∣ m * p ^ (n.factorization p) := by
-      rwa [hm_mul]
+    have hd_n' : ((Nat.choose n j : ℚ) / (n : ℚ)).den ∣ m * p ^ (n.factorization p) := by grind
     exact hcop_p.dvd_of_dvd_mul_right hd_n'
   have hm_dvd_Lk₀ : m ∣ OMA.S_oeis_a343250.L p k₀ n := by
     have hL_ne : OMA.S_oeis_a343250.L p k₀ n ≠ 0 := by
@@ -286,17 +267,9 @@ private lemma solve_prime (p : ℕ) (hp : p.Prime) : ∀ n : ℕ, 1 ≤ n →
   refine ⟨h1_le_k₀, hk₀_le_n, by rw [hLk₀_eq, hm_mul], ?_⟩
   intro k hk1 hk_lt heq
   have hLk_eq : OMA.S_oeis_a343250.L p k n = m := by
-    have hpe_pos : 0 < p ^ (n.factorization p) := pow_pos hp.pos _
-    exact Nat.eq_of_mul_eq_mul_right hpe_pos (heq.trans hm_mul.symm)
-  have hsup_gt : 1 < k₀ := by omega
+    nlinarith
   have hsup_eq : (n.primeFactors.erase p).sup (fun q => q ^ (n.factorization q)) = k₀ := by
     have hk₀_def : k₀ = (n.primeFactors.erase p).sup (fun q => q ^ (n.factorization q)) ⊔ 1 := rfl
-    rw [hk₀_def]
-    symm
-    apply sup_eq_left.mpr
-    by_contra! hlt
-    have hle1 : (n.primeFactors.erase p).sup (fun q => q ^ (n.factorization q)) ≤ 1 := by omega
-    have : k₀ ≤ 1 := by rw [hk₀_def]; exact sup_le hle1 le_rfl
     omega
   have hne_set : (n.primeFactors.erase p).Nonempty := by
     by_contra hemp
@@ -305,7 +278,6 @@ private lemma solve_prime (p : ℕ) (hp : p.Prime) : ∀ n : ℕ, 1 ≤ n →
     omega
   obtain ⟨q, hq_mem, hq_eq⟩ := Finset.exists_mem_eq_sup (n.primeFactors.erase p) hne_set
     (fun q => q ^ (n.factorization q))
-  have hq_lt : k < q ^ (n.factorization q) := by omega
   have hq_ne_p : q ≠ p := (Finset.mem_erase.mp hq_mem).1
   have hq_pf : q ∈ n.primeFactors := Finset.mem_of_mem_erase hq_mem
   have hq_prime : q.Prime := Nat.prime_of_mem_primeFactors hq_pf
@@ -320,7 +292,6 @@ private lemma solve_prime (p : ℕ) (hp : p.Prime) : ∀ n : ℕ, 1 ≤ n →
     rw [hLk_eq]; exact hqe_dvd_m
   -- Yet every term in L p k n has index j ≤ k < q^(n.factorization q), so q^(n.factorization q) ∤ den(j)!
   have hnot_dvd : ¬ q ^ (n.factorization q) ∣ OMA.S_oeis_a343250.L p k n := by
-    have hL_ne : OMA.S_oeis_a343250.L p k n ≠ 0 := by rw [hLk_eq]; omega
     intro hd
     -- Wait: for a prime power q^e ∣ lcm(S), there exists j ∈ S with q^e ∣ f(j)!
     have hex : ∃ j ∈ (Finset.Icc 1 k).filter (fun j => ¬ p ∣ j),

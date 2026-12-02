@@ -1,10 +1,5 @@
 import OMAStatements.S_oeis_a306211
-import Mathlib
+-- Credit: @uchiha-asha
 
-open OMA.S_oeis_a306211
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a306211.main) := by
-  intro h
-  obtain ⟨n, hn⟩ := h.2 6 (by omega)
-  have hh := h.1 n 6 hn
-  omega
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a306211.main) := fun ⟨a, b⟩ =>
+  (b 6 (by omega)).elim fun n h => absurd (a n 6 h) (by omega)

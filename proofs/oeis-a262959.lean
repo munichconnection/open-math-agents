@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a262959
-
 namespace A262959
 
 private def disc (x y : ℕ) : ℕ :=
@@ -32,10 +31,7 @@ private theorem noRep :
     rw [hrem]
     nlinarith only [hdouble]
   have h := nonsquare ⟨x, hx⟩ ⟨y, hy⟩ hsum
-  change (Nat.sqrt (disc x y)) ^ 2 ≠ disc x y at h
-  rw [hsquare, Nat.sqrt_eq'] at h
-  exact h rfl
-
+  aesop
 end A262959
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a262959.main) := by

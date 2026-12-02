@@ -38,10 +38,9 @@ theorem M {S : Finset (Fin 3 × Fin n)} {i : Fin 3} {x : ℕ} {y : Fin n} (h : x
 theorem B {S : Finset (Fin 3 × Fin n)} {a b c : Fin n} (hS : S.card = 3) (h0 : (0, a) ∈ S) (h1 : (1, b) ∈ S)
     (h2 : (2, c) ∈ S) (h : (a : ℕ) + c = 2 * b) : ∃ w, G w = S := by
   rcases Nat.even_or_odd' a with ⟨u, e | e⟩
-  · refine E (.inr (.inl (⟨u, by omega⟩, ⟨c / 2, by omega⟩))) hS ?_
-    simp [G, L, insert_subset_iff]
-    exact ⟨M _ (by omega) h0, M _ (by omega) h1, M _ (by omega) h2⟩
-  · refine E (.inr (.inr (⟨u, by omega⟩, ⟨c / 2, by omega⟩))) hS ?_
+  case' inl => refine E (.inr (.inl (⟨u, by omega⟩, ⟨c / 2, by omega⟩))) hS ?_
+  case' inr => refine E (.inr (.inr (⟨u, by omega⟩, ⟨c / 2, by omega⟩))) hS ?_
+  all_goals
     simp [G, L, insert_subset_iff]
     exact ⟨M _ (by omega) h0, M _ (by omega) h1, M _ (by omega) h2⟩
 
@@ -76,10 +75,10 @@ theorem inj : Function.Injective (@G n) := by
   all_goals omega
 
 theorem c6 (n : ℕ) : (6 * n.choose 3 : ℤ) = n * (n - 1) * (n - 2) := by
-  rcases Nat.lt_or_ge n 3 with h | h
-  · interval_cases n <;> simp [Nat.choose]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-    have := Nat.descFactorial_eq_factorial_mul_choose (m + 3) 3
+  rcases n with _ | _ | n
+  · decide
+  · decide
+  · have := Nat.descFactorial_eq_factorial_mul_choose (n + 2) 3
     simp [Nat.descFactorial, Nat.factorial] at this
     push_cast
     nlinarith
@@ -99,22 +98,20 @@ theorem arith (n : ℕ) :
     ((3 * n.choose 3 + (n + 1) / 2 * ((n + 1) / 2) + n / 2 * (n / 2) : ℕ) : ℤ) =
       5 * (P n / 24) + P (n - 1) / 24 + n := by
   have hS : ((n + 1) / 2 * ((n + 1) / 2) + n / 2 * (n / 2)) * 2 = n ^ 2 + n % 2 := by
-    rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
-    · rw [show (2 * m + 1) / 2 = m by omega, show 2 * m / 2 = m by omega, show 2 * m % 2 = 0 by omega]; ring
-    · rw [show (2 * m + 1 + 1) / 2 = m + 1 by omega, show (2 * m + 1) / 2 = m by omega,
-        show (2 * m + 1) % 2 = 1 by omega]; ring
+    rw [show (n + 1) / 2 = n / 2 + n % 2 by omega,
+      show n ^ 2 = (2 * (n / 2) + n % 2) ^ 2 by congr 1; omega]
+    rcases Nat.mod_two_eq_zero_or_one n with h | h <;> rw [h] <;> ring
   have hS' := congrArg (Nat.cast : ℕ → ℤ) hS
   push_cast at hS'
   have h1 := fm n
   have h2 := fm (n - 1)
-  have h3 := Int.emod_add_mul_ediv (P n) 24
-  have h4 := Int.emod_add_mul_ediv (P (n - 1)) 24
+  have ediv (x : ℤ) := Int.emod_add_mul_ediv (P x) 24
   have h5 : ((n : ℤ) - 1) % 2 = 1 - n % 2 := by omega
   have hC := c6 n
   push_cast
-  unfold P at h1 h2 h3 h4 ⊢
+  unfold P at h1 h2 ediv ⊢
   apply mul_left_cancel₀ (show (24 : ℤ) ≠ 0 by norm_num)
-  linear_combination 12 * hC + 12 * hS' - 5 * h3 + 5 * h1 - h4 + h2 - 3 * h5
+  linear_combination 12 * hC + 12 * hS' - 5 * ediv n + 5 * h1 - ediv (n - 1) + h2 - 3 * h5
 theorem a_eq (n : ℕ) : a n = 3 * n.choose 3 + (n + 1) / 2 * ((n + 1) / 2) + n / 2 * (n / 2) := by
   rw [a]
   convert Set.ncard_range_of_injective (@inj n) using 2
@@ -125,7 +122,7 @@ theorem a_eq (n : ℕ) : a n = 3 * n.choose 3 + (n + 1) / 2 * ((n + 1) / 2) + n 
 
 end OMA.A057566Proof
 
+open OMA.A057566Proof in
 theorem OMA.solution : type_of% @OMA.S_oeis_a057566.main := by
   intro n _
-  rw [OMA.A057566Proof.a_eq]
-  exact OMA.A057566Proof.arith n
+  simpa only [a_eq, P] using arith n

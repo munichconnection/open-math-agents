@@ -14,16 +14,13 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_227558.main) := by
   have hx0 : 0 < 1 / Real.sqrt 3 := by positivity
   have hc : cos a = 1 / Real.sqrt 3 := Real.cos_arccos (by linarith) hx1.le
   have hc2 : cos a ^ 2 = 1 / 3 := by rw [hc, div_pow, h3]; norm_num
-  have hcpos : 0 < cos a := by rw [hc]; exact hx0
-  have hapos : 0 < a := Real.arccos_pos.2 hx1
-  have halt : a < Real.pi := Real.arccos_lt_pi.2 (by linarith)
-  have hs : 0 < sin a := Real.sin_pos_of_pos_of_lt_pi hapos halt
+  have hs : 0 < sin a := Real.sin_pos_of_pos_of_lt_pi (Real.arccos_pos.2 hx1)
+    (Real.arccos_lt_pi.2 (by linarith))
+  have e : 2 * Real.pi / 3 = Real.pi - Real.pi / 3 := by ring
   have t1 : cos (2 * Real.pi / 3) = -1 / 2 := by
-    have : 2 * Real.pi / 3 = Real.pi - Real.pi / 3 := by ring
-    rw [this, Real.cos_pi_sub, Real.cos_pi_div_three]; norm_num
+    rw [e, Real.cos_pi_sub, Real.cos_pi_div_three]; norm_num
   have t2 : sin (2 * Real.pi / 3) = Real.sqrt 3 / 2 := by
-    have : 2 * Real.pi / 3 = Real.pi - Real.pi / 3 := by ring
-    rw [this, Real.sin_pi_sub, Real.sin_pi_div_three]
+    rw [e, Real.sin_pi_sub, Real.sin_pi_div_three]
   have p1 : cos (Real.pi - a) = - cos a := Real.cos_pi_sub a
   have p2 : sin (Real.pi - a) = sin a := Real.sin_pi_sub a
   let θ : Fin 6 → ℝ := ![0, 2 * Real.pi / 3, -(2 * Real.pi / 3), 0, 2 * Real.pi / 3,

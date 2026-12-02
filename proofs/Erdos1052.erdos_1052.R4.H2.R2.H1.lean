@@ -8,9 +8,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R4_H2_R2.H1 := by
   have bernoulli (S : Finset ℕ) (f : ℕ → ℚ) (hf : ∀ i ∈ S, 0 ≤ f i) :
       1 + ∑ i ∈ S, f i ≤ ∏ i ∈ S, (1 + f i) := by
     rw [prod_one_add]
-    have hsub : insert ∅ (S.powersetCard 1) ⊆ S.powerset := by
-      simp only [insert_subset_iff, empty_mem_powerset, true_and]
-      exact fun t ht => mem_powerset.mpr (mem_powersetCard.mp ht).1
+    have hsub : insert ∅ (S.powersetCard 1) ⊆ S.powerset := by grind
     have h := sum_le_sum_of_subset_of_nonneg (f := fun t => ∏ i ∈ t, f i) hsub fun t ht _ =>
       prod_nonneg fun i hi => hf i (mem_powerset.mp ht hi)
     rw [sum_insert (show ∅ ∉ S.powersetCard 1 by simp), prod_empty, powersetCard_one, sum_map] at h
@@ -21,4 +19,4 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R4_H2_R2.H1 := by
     (by positivity : 0 ≤ 1 + (1 : ℚ) / 2 ^ a)).trans h
   field_simp [ht.ne'] at hb
   rw [le_div_iff₀ (by positivity)]
-  nlinarith
+  grind

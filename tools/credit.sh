@@ -29,12 +29,39 @@ else
     sleep 4
   done
   [ -n "$pr" ] || exit 1
+  own_merge_check=1
 fi
 merge_sha=$(jq -r '.merge_commit_sha // ""' <<< "$pr"); head_sha=$(jq -r '.head.sha // ""' <<< "$pr")
 [[ $merge_sha =~ ^[0-9a-f]{40}$ ]] || merge_sha=""; [[ $head_sha =~ ^[0-9a-f]{40}$ ]] || head_sha=""
 commit=""
 # The merge commit as GitHub describes it (parents, and each changed file with its blob id and patch): read once.
 merge_commit() { [ -n "$commit" ] || { [ -n "$merge_sha" ] && commit=$(gh api "repos/$REPO/commits/$merge_sha"); } || commit=""; [ -n "$commit" ]; }
+
+# --- Default mode only (no CREDIT_PR/MERGE_SHA, no CREDIT_EXPECT_*): the pull request needs a merge commit of its own.
+# GitHub's merged flag follows the head commit: it is also true for a pull request that only reuses the head of another
+# one merged on main, and verdict.yml would then credit it with its OIDC token. So the merge commit GitHub names must be
+# this pull request's: a squash (one parent, not the head itself) whose subject ends " (#N)", or a merge whose second
+# parent is the head and whose subject ends " (#N)" (tools/git_merge.sh) or starts "Merge pull request #N from ".
+# A failure is final (exit 0, nothing sent, no ledger line) only once that commit is on main, so it cannot change any
+# more; before that (GitHub may name a provisional merge commit for a few seconds), or if GitHub cannot be read, the
+# pull request stays on the retry list (exit 1). The other modes are given a pull request the merger itself merged.
+if [[ ${own_merge_check:-} == 1 ]]; then
+  merge_commit || exit 1
+  if ! jq -e --argjson n "$PR" --arg head "$head_sha" --arg merge "$merge_sha" '
+      (.commit.message // "" | split("\n")[0]) as $subject | (.parents // []) as $parents
+      | ($parents | length) as $count | ($subject | endswith(" (#\($n))")) as $numbered
+      | ($count == 1 and $merge != $head and $numbered)
+        or ($count == 2 and $head != "" and $parents[1].sha == $head
+            and ($numbered or ($subject | startswith("Merge pull request #\($n) from "))))' <<< "$commit" >/dev/null; then
+    on_main=$(gh api "repos/$REPO/compare/main...$merge_sha" --jq .status 2>/dev/null) || on_main=""
+    if [[ $on_main == behind || $on_main == identical ]]; then
+      echo "#$PR: not credited: merge commit $merge_sha is not this pull request's own merge (its head was merged by another pull request)"
+      exit 0
+    fi
+    exit 1
+  fi
+fi
+# --- end of the default-mode check
 # the caller may pass the file list it already fetched for this same pull request (saves an API call)
 if [ -n "${CREDIT_FILES:-}" ] && [ -s "${CREDIT_FILES}" ]; then files=$(cat "$CREDIT_FILES")
 elif ! files=$(gh api "repos/$REPO/pulls/$PR/files"); then

@@ -16,39 +16,23 @@ open OMA.S_oeis_a112000
 
 theorem e0 (m : ℕ) : T (m + 2) 0 = -(2 * ((m : ℤ) + 2) - 1) * T (m + 1) 0 := rfl
 
-theorem e1 (m : ℕ) : T (m + 2) 1 = -(2 * (m : ℤ) + 2) * (T (m + 1) 1 + T (m + 1) 0) := by
-  rw [T, if_neg (by omega)]
-  push_cast
-  ring
-
-theorem e2 (m : ℕ) (hm : 1 ≤ m) :
-    T (m + 2) 2 = -(2 * (m : ℤ) + 1) * (T (m + 1) 2 + T (m + 1) 1) := by
-  rw [T, if_neg (by omega)]
-  push_cast
-  ring
-
 theorem L1 (m : ℕ) : 3 * T (m + 1) 1 = 2 * (m : ℤ) * T (m + 1) 0 := by
   induction m with
-  | zero =>
-    simp [show T 1 1 = 0 from rfl]
+  | zero => rfl
   | succ j ih =>
-    have h1 := e1 j
-    have h0 := e0 j
+    rw [T, T, if_neg (by omega)]
     push_cast
-    linear_combination 3 * h1 - (2 * (j : ℤ) + 2) * ih - (2 * (j : ℤ) + 2) * h0
+    linear_combination -(2 * (j : ℤ) + 2) * ih
 
 theorem L2 (m : ℕ) :
     9 * T (m + 2) 2 = -((m : ℤ) + 1) * (m : ℤ) * (4 * (m : ℤ) + 5) * T (m + 1) 0 := by
   induction m with
-  | zero =>
-    simp [show T 2 2 = 0 from rfl]
+  | zero => rfl
   | succ j ih =>
-    have h2 := e2 (j + 1) (by omega)
     have l1 := L1 (j + 1)
-    have h0 := e0 j
-    push_cast at h2 l1 ⊢
-    linear_combination 9 * h2 - (2 * (j : ℤ) + 3) * ih - 3 * (2 * (j : ℤ) + 3) * l1
-      + ((j : ℤ) + 1) * (j : ℤ) * (4 * (j : ℤ) + 5) * h0
+    rw [T, T, if_neg (by omega)]
+    push_cast at l1 ⊢
+    linear_combination -(2 * (j : ℤ) + 3) * (ih + 3 * l1 + 6 * ((j : ℤ) + 1) * e0 j)
 
 end P1A112000
 

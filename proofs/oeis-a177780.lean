@@ -1,7 +1,7 @@
 import OMAStatements.S_oeis_a177780
 import Mathlib.RingTheory.PowerSeries.Derivative
 import Mathlib.RingTheory.PowerSeries.Inverse
-import Mathlib.Data.Nat.Choose.Basic
+import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.Tactic
 
 /-! # Telescoping products for the deformed exponential function
@@ -85,14 +85,8 @@ theorem summand_coeff (q c : K) {n j : ℕ} (hj : j≤n) :
     coeff_X_pow_mul',if_pos hj,coeff_rescale,E,coeff_mk]
   have tri : n.choose 2=j.choose 2+j*(n-j)+(n-j).choose 2 := by
     convert tri_add j (n-j) using 1;rw [Nat.add_sub_of_le hj]
-  have fac : (n.choose j:K)*(j.factorial:K)*((n-j).factorial:K)=(n.factorial:K) := by
-    exact_mod_cast Nat.choose_mul_factorial_mul_factorial hj
-  rw [tri,pow_add,pow_add,pow_mul]
-  have f1 : (j.factorial:K)≠0 := Nat.cast_ne_zero.mpr j.factorial_ne_zero
-  have f2 : ((n-j).factorial:K)≠0 := Nat.cast_ne_zero.mpr (n-j).factorial_ne_zero
-  have ch : (n.choose j:K)≠0 := Nat.cast_ne_zero.mpr (Nat.choose_pos hj).ne'
-  rw [← fac]
-  field_simp [f1,f2,ch] <;> ring
+  rw [tri,pow_add,pow_add,pow_mul,Nat.cast_choose K hj]
+  field_simp [Nat.cast_ne_zero.mpr n.factorial_ne_zero] <;> ring
 
 theorem translation (q c : K) : seriesSum q c*E q=rescale (1+c) (E q) := by
   ext n

@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a144981
+-- oeis-a144981: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 -- Problem: A144981, Sum_{k>=0} A210065(k) / exp(k Pi) for phi(q^2) / phi(q).
 -- The theta-function lemmas are those of the merged proof of oeis-a004405 (by @sobrien032):
@@ -1010,66 +1012,6 @@ lemma integral_inv_sqrt_pow_four_add_one :
   rw [hbeta]
   ring
 
-lemma θ3_exp_neg_pi_pow_four :
-    θ3 (Real.exp (-Real.pi)) ^ 4 = Real.pi / Real.Gamma (3 / 4) ^ 4 := by
-  set t := θ3 (Real.exp (-Real.pi))
-  have ht_pos : 0 < t := lt_of_lt_of_le (by norm_num)
-    (one_le_θ3 (Real.exp_pos _).le (exp_neg_pi_lt_inv_twenty.trans (by norm_num)))
-  have hratio : θ4 (Real.exp (-Real.pi)) ^ 2 = t ^ 2 / Real.sqrt 2 := by
-    have h := θ3_exp_neg_pi_sq_eq_sqrt_two_mul_θ4
-    have hsq2 : Real.sqrt 2 ≠ 0 := (Real.sqrt_pos.2 (by norm_num)).ne'
-    field_simp [hsq2]
-    linarith
-  have hJ_val : J (t ^ 2) (θ4 (Real.exp (-Real.pi)) ^ 2) = Real.pi := J_theta_eq_pi
-  have hscale : J (t ^ 2) (θ4 (Real.exp (-Real.pi)) ^ 2) =
-      (t ^ 2 / 2)⁻¹ * J 2 (Real.sqrt 2) := by
-    have h1 : t ^ 2 = (t ^ 2 / 2) * 2 := by ring
-    have h2 : θ4 (Real.exp (-Real.pi)) ^ 2 = (t ^ 2 / 2) * Real.sqrt 2 := by
-      rw [hratio]
-      have hsq2 : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
-      have hne : Real.sqrt 2 ≠ 0 := (Real.sqrt_pos.2 (by norm_num)).ne'
-      field_simp [hne]
-      nlinarith
-    conv_lhs => rw [h1, h2]
-    exact J_scale (by positivity)
-  have ht2 : t ^ 2 = Real.Gamma (1 / 4) ^ 2 / (2 * Real.pi * Real.sqrt Real.pi) := by
-    rw [hJ_val, J_two_sqrt_two_eq, integral_inv_sqrt_pow_four_add_one] at hscale
-    have ht2_ne : t ^ 2 ≠ 0 := (sq_pos_of_pos ht_pos).ne'
-    have hpi_ne : Real.pi ≠ 0 := Real.pi_pos.ne'
-    have hspi_ne : Real.sqrt Real.pi ≠ 0 := (Real.sqrt_pos.2 Real.pi_pos).ne'
-    field_simp [ht2_ne, hpi_ne, hspi_ne] at hscale ⊢
-    nlinarith
-  have ht4 : t ^ 4 = Real.Gamma (1 / 4) ^ 4 / (4 * Real.pi ^ 3) := by
-    have hsq : t ^ 4 = (t ^ 2) ^ 2 := by ring
-    rw [hsq, ht2, div_pow, mul_pow, mul_pow, Real.sq_sqrt Real.pi_pos.le]
-    ring
-  have hrefl : Real.Gamma (1 / 4) * Real.Gamma (3 / 4) = Real.pi * Real.sqrt 2 := by
-    have h := Real.Gamma_mul_Gamma_one_sub (1 / 4 : ℝ)
-    have h1 : (1 : ℝ) - 1 / 4 = 3 / 4 := by norm_num
-    have h2 : Real.pi * (1 / 4 : ℝ) = Real.pi / 4 := by ring
-    rw [h1, h2, Real.sin_pi_div_four] at h
-    have hsq2 : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
-    have hne : Real.sqrt 2 ≠ 0 := (Real.sqrt_pos.2 (by norm_num)).ne'
-    rw [h]
-    field_simp [hne]
-    nlinarith
-  have hrefl4 : Real.Gamma (1 / 4) ^ 4 * Real.Gamma (3 / 4) ^ 4 = 4 * Real.pi ^ 4 := by
-    have h := congrArg (· ^ 4) hrefl
-    rw [mul_pow, mul_pow] at h
-    have hs4 : Real.sqrt 2 ^ 4 = 4 := by
-      have : Real.sqrt 2 ^ 4 = (Real.sqrt 2 ^ 2) ^ 2 := by ring
-      rw [this, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-      norm_num
-    rw [hs4] at h
-    linarith
-  have hG34_pos : 0 < Real.Gamma (3 / 4) := Real.Gamma_pos_of_pos (by norm_num)
-  have hpi_ne : Real.pi ≠ 0 := Real.pi_pos.ne'
-  rw [ht4]
-  field_simp [hpi_ne, hG34_pos.ne']
-  nlinarith
-
-/- Part 3: Series convergence, Cauchy products, and final solution -/
-
 lemma theta3Coeff_nonneg (n : ℕ) : (0 : ℤ) ≤ OMA.S_oeis_a144981.theta3Coeff n := by
   unfold OMA.S_oeis_a144981.theta3Coeff
   split_ifs <;> norm_num
@@ -1115,14 +1057,6 @@ lemma hasSum_theta3Coeff {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q < 1) :
 
 /-- Coefficient of q^n in theta_4(q) = theta_3(-q). -/
 noncomputable def theta4Coeff (n : ℕ) : ℤ := (-1) ^ n * OMA.S_oeis_a144981.theta3Coeff n
-
-lemma abs_phiNeg (m : ℕ) :
-    |(NeonProof.theta4Coeff m : ℝ)| = (OMA.S_oeis_a144981.theta3Coeff m : ℝ) := by
-  have h0 : (0 : ℝ) ≤ (OMA.S_oeis_a144981.theta3Coeff m : ℝ) := by
-    exact_mod_cast theta3Coeff_nonneg m
-  simp only [NeonProof.theta4Coeff, Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one,
-    abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul, abs_of_nonneg h0]
-
 
 noncomputable def bMaj : ℕ → ℝ
   | 0 => 1
@@ -1269,57 +1203,6 @@ lemma neg_one_pow_sq_eq_sgn (k : ℕ) : ((-1 : ℝ)) ^ (k ^ 2) = sgn (k : ℤ) :
     obtain ⟨j, hj⟩ := h
     have e : (k : ℤ) = 2 * (j : ℤ) + 1 := by omega
     rw [e, sgn_two_mul_add_one]
-
-lemma hasSum_phiNeg {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q < 1) :
-    HasSum (fun n : ℕ => (NeonProof.theta4Coeff n : ℝ) * q ^ n) (θ4 q) := by
-  set f : ℕ → ℝ := fun n => (NeonProof.theta4Coeff n : ℝ) * q ^ n
-  have hsq_inj : Function.Injective (fun k : ℕ => k ^ 2) := by
-    intro i j hij
-    have : i * i = j * j := by simpa [sq] using hij
-    exact Nat.mul_self_inj.1 this
-  have hsupport : ∀ n, n ∉ Set.range (fun k : ℕ => k ^ 2) → f n = 0 := by
-    intro n hn
-    have hnsq : ¬ IsSquare n := by
-      rintro ⟨k, rfl⟩
-      exact hn ⟨k, by ring⟩
-    have hn0 : n ≠ 0 := by
-      rintro rfl
-      exact hn ⟨0, by ring⟩
-    simp [f, NeonProof.theta4Coeff, OMA.S_oeis_a144981.theta3Coeff, hn0, hnsq]
-  rw [← hsq_inj.hasSum_iff hsupport]
-  have hcomp : (f ∘ fun k : ℕ => k ^ 2) =
-      fun k : ℕ => if k = 0 then 1 else 2 * (sgn (k : ℤ) * q ^ (k ^ 2)) := by
-    ext k
-    cases k with
-    | zero => simp [f, NeonProof.theta4Coeff, theta3Coeff_zero]
-    | succ k =>
-      have hsq : IsSquare ((k + 1) ^ 2) := ⟨k + 1, by ring⟩
-      have hs := neg_one_pow_sq_eq_sgn (k + 1)
-      simp only [f, Function.comp, NeonProof.theta4Coeff, OMA.S_oeis_a144981.theta3Coeff,
-        if_neg (show (k + 1) ^ 2 ≠ 0 by positivity), if_pos hsq, Int.cast_mul, Int.cast_pow,
-        Int.cast_neg, Int.cast_one, Int.cast_ofNat, if_neg (show k + 1 ≠ 0 by omega), hs]
-      ring
-  rw [hcomp]
-  have h0 : Summable (fun k : ℕ => q ^ ((k + 1) ^ 2)) := by
-    refine Summable.of_nonneg_of_le (fun k => pow_nonneg hq0 _) (fun k => ?_)
-      ((summable_geometric_of_lt_one hq0 hq1).mul_left q)
-    rw [← pow_succ']
-    exact pow_le_pow_of_le_one hq0 hq1.le (Nat.le_self_pow (by decide) (k + 1))
-  have hsumm : Summable (fun k : ℕ => sgn ((k : ℤ) + 1) * q ^ ((k + 1) ^ 2)) := by
-    refine Summable.of_norm ?_
-    refine h0.congr (fun k => ?_)
-    rw [norm_mul, Real.norm_eq_abs, abs_sgn, one_mul, Real.norm_eq_abs,
-      abs_of_nonneg (pow_nonneg hq0 _)]
-  have hhs : HasSum (fun k : ℕ => 2 * (sgn ((k : ℤ) + 1) * q ^ ((k + 1) ^ 2)))
-      (2 * ∑' k : ℕ, sgn ((k : ℤ) + 1) * q ^ ((k + 1) ^ 2)) :=
-    (hsumm.hasSum).mul_left 2
-  rw [θ4_eq_one_add_two_tsum hq0 hq1]
-  rw [← hasSum_nat_add_iff' 1]
-  simpa using hhs
-
-lemma theta4Coeff_zero : NeonProof.theta4Coeff 0 = 1 := by
-  simp [NeonProof.theta4Coeff, theta3Coeff_zero]
-
 
 lemma hasSum_phiSq {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x < 1) :
     HasSum (fun n : ℕ => (OMA.S_oeis_a144981.phiSq n : ℝ) * x ^ n) (θ3 (x ^ 2)) := by

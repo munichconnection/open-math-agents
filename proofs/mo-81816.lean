@@ -19,19 +19,6 @@ theorem nonnegative_exponents (m : ℕ) :
     decide
   · simp
 
-theorem positive_exponents :
-    ∃ p a : Fin 7 → ℕ, valid p a ∧ ∀ i, 0 < a i := by
-  let p : Fin 7 → ℕ := ![3, 3, 3, 3, 5, 5, 89]
-  let a : Fin 7 → ℕ := fun _ => 1
-  refine ⟨p, a, ?_, fun _ => by decide⟩
-  refine ⟨?_, ?_, ?_⟩
-  · intro i j hij
-    fin_cases i <;> fin_cases j <;> simp_all [p]
-  · intro i
-    fin_cases i <;> decide
-  · decide
-
-
 private def positiveOddPower (x : ℤ) : Prop :=
   ∃ p k : ℕ, Nat.Prime p ∧ Odd p ∧ 0 < k ∧ x = (p : ℤ)^k
 
@@ -50,8 +37,7 @@ private theorem positiveOddPower_basic {x : ℤ} (h : positiveOddPower x) :
   refine ⟨le_trans (by exact_mod_cast hp3) hP, (by exact_mod_cast hop : Odd (p : ℤ)).pow, ?_⟩
   intro h15
   have he : p^k = 15 := by exact_mod_cast h15
-  have h3 : (3 : ℕ) ∣ p^k := by
-    rw [he]; decide
+  have h3 : (3 : ℕ) ∣ p^k := by rw [he]; decide
   have h5 : (5 : ℕ) ∣ p^k := by rw [he]; decide
   have h3p := (show Nat.Prime 3 by decide).dvd_of_dvd_pow h3
   have h5p := (show Nat.Prime 5 by decide).dvd_of_dvd_pow h5

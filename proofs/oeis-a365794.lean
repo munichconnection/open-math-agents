@@ -32,15 +32,8 @@ private theorem coeff_exp2_mul (f : ℕ → ℚ) (B : ℚ⟦X⟧)
   apply Finset.sum_congr rfl
   intro j hj
   have hjn : j ≤ n := by simpa using Finset.mem_range.mp hj
-  have hfac : (n.choose j : ℚ) * (j.factorial : ℚ) * ((n-j).factorial : ℚ) =
-      (n.factorial : ℚ) := by exact_mod_cast Nat.choose_mul_factorial_mul_factorial hjn
-  rw [hB, exp2, coeff_mk]
-  have h0 : (n.factorial : ℚ) ≠ 0 := by positivity
-  have h1 : (j.factorial : ℚ) ≠ 0 := by positivity
-  have h2 : ((n-j).factorial : ℚ) ≠ 0 := by positivity
+  rw [hB, exp2, coeff_mk, Nat.cast_choose ℚ hjn]
   field_simp
-  rw [← hfac]
-  ring
 
 private theorem coeff_deriv_A (n : ℕ) :
     coeff n (derivative ℚ A) = (b (n+1) : ℚ) / (n.factorial : ℚ) := by

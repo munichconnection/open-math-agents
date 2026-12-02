@@ -1,12 +1,10 @@
 import OMAStatements.S_oeis_a165201
-import Mathlib
 open PowerSeries
 theorem OMA.solution : type_of% @OMA.S_oeis_a165201.main := by
   intro S c G h1 _ h2 h3 n hn
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   have z (k : ℕ) [k.AtLeastTwo] : d⁄dX ℚ (OfNat.ofNat k) = 0 := Derivation.map_natCast _ k
-  have hD : (-64*X^4 + 256*X^5 + 64*X^6)*G = -32*X^4 + 96*X^5 + 64*X^6 + (-32*X^4 + 32*X^5)*S := by
-    linear_combination (-32*X^4 + 96*X^5 + 64*X^6 + (-32*X^4 + 32*X^5)*S)*h3 + ((-4*X^2 + 12*X^3 + 8*X^4)*G + (-8*X^3 + 24*X^4 + 16*X^5)*G*c + (-16*X^4 + 48*X^5 + 32*X^6)*G*c^2 + (4*X^2 - 20*X^3 - 16*X^4)*S*G + (-16*X^4 - 16*X^5)*S*G*c + (-16*X^4 + 16*X^5)*S*G*c^2 + (4*X^2 + 4*X^3 + 8*X^4)*S^2*G + (8*X^3 - 8*X^4)*S^2*G*c + (-4*X^2 + 4*X^3)*S^3*G)*h2 + ((4*X^2 + 4*X^3 + 40*X^4)*G + (-8*X^2 - 8*X^4)*S*G + (4*X^2 - 4*X^3)*S^2*G)*h1
+  have hD : (-64*X^4 + 256*X^5 + 64*X^6)*G = -32*X^4 + 96*X^5 + 64*X^6 + (-32*X^4 + 32*X^5)*S := by grind
   have e1 := congrArg (d⁄dX ℚ) h1
   have e2 := congrArg (d⁄dX ℚ) hD
   simp [Derivation.leibniz, Derivation.leibniz_pow, z] at e1 e2

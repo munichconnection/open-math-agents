@@ -1,7 +1,6 @@
 import OMAReductions.R_Erdos282_erdos_282_R1
-import Mathlib
 
--- READY step Erdos282.erdos_282.R1.H1 | PR 76486 | by LD (claude-code, claude-opus-5-5)
+-- The absorption lemma follows LD’s merged proof of this step.
 
 open Filter Real
 
@@ -30,22 +29,16 @@ end LD282
 
 theorem OMA.solution : OMA.R_Erdos282_erdos_282_R1.H1 := by
   intro hyp x hx hodd
-  have hnum : 0 < x.num := Rat.num_pos.mpr hx.1
-  have hden : (0 : ℚ) < (x.den : ℚ) := Nat.cast_pos.mpr x.den_pos
-  have hxa : ((x.num.natAbs : ℕ) : ℚ) = (x.num : ℚ) := by
-    rw [Nat.cast_natAbs, abs_of_pos hnum]
-  have hxeq : x = ((x.num.natAbs : ℕ) : ℚ) / ((x.den : ℕ) : ℚ) := by
-    rw [hxa]
-    exact (Rat.num_div_den x).symm
-  have ha : 0 < x.num.natAbs := Int.natAbs_pos.mpr hnum.ne'
-  have hab : x.num.natAbs < x.den := by
-    have h1 : ((x.num.natAbs : ℕ) : ℚ) / (x.den : ℚ) < 1 := hxeq ▸ hx.2
-    rw [div_lt_one hden] at h1
-    exact_mod_cast h1
-  obtain ⟨t0, ht0⟩ := hyp _ _ ha hab hodd x.reduced
-  rw [← hxeq] at ht0
-  rw [Filter.EventuallyEq, Filter.eventually_atTop]
-  refine ⟨t0, fun t ht => ?_⟩
-  induction t, ht using Nat.le_induction with
-  | base => simpa using ht0
-  | succ t _ ih => simpa using LD282.absorb t _ x (by simpa using ih)
+  have pos := Rat.num_pos.mpr hx.1
+  have repr : (x.num.natAbs:ℚ) / x.den = x := by
+    rw [Nat.cast_natAbs, abs_of_pos pos, Rat.num_div_den]
+  have small : x.num.natAbs < x.den := by
+    have v := (div_lt_one (Nat.cast_pos.mpr x.den_pos : (0:ℚ)<x.den)).mp (repr.trans_lt hx.2)
+    exact_mod_cast v
+  obtain ⟨t, ht⟩ := hyp _ _ (Int.natAbs_pos.mpr pos.ne') small hodd x.reduced
+  rw [repr] at ht
+  apply eventually_atTop.mpr
+  refine ⟨t, fun s hs => ?_⟩
+  induction s, hs using Nat.le_induction with
+  | base => exact ht
+  | succ s _ ih => exact LD282.absorb s _ x ih

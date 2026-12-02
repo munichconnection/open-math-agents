@@ -1,19 +1,5 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R2_H2_R1_H1_R2_H2_R1
-import Mathlib
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R2_H2_R1_H1_R2_H2_R1.H1 := by
-  intro p q r hp hodd hdvd
-  have hrpos : 0 < r := by
-    by_contra h0
-    have hr0 : r = 0 := by omega
-    rw [hr0, pow_zero] at hdvd
-    rcases (Nat.dvd_prime Nat.prime_two).mp hdvd with h1 | h2
-    · exact hp.ne_one h1
-    · exact hodd h2
-  have hcop : Nat.Coprime q p := by
-    refine (hp.coprime_iff_not_dvd.mpr ?_).symm
-    intro hpq
-    have hpqr : p ∣ q ^ r := hpq.trans (dvd_pow_self q (by omega))
-    have hp1 : p ∣ 1 := (Nat.dvd_add_left hpqr).mp hdvd
-    exact hp.not_dvd_one hp1
-  exact ⟨hrpos, hcop⟩
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R2_H2_R1_H1_R2_H2_R1.H1 := fun p q r hp h2 d => by
+  rcases r with _ | r
+  · exact absurd ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).1 (by simpa using d)) h2
+  exact ⟨r.succ_pos, Nat.coprime_comm.1 (hp.coprime_iff_not_dvd.2 fun h => hp.not_dvd_one ((Nat.dvd_add_left (dvd_pow h r.succ_ne_zero)).1 d))⟩

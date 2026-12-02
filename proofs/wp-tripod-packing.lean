@@ -1,6 +1,5 @@
 import OMAStatements.S_wp_tripod_packing
 
-namespace OMA.TripodPackingProof
 
 open OMA.S_wp_tripod_packing
 
@@ -15,10 +14,8 @@ lemma sizes_bddAbove (n : ℕ) : BddAbove {size : ℕ | IsPackingSize n size} :=
   rw [← hcard]
   exact Finset.card_le_univ apices
 
-end OMA.TripodPackingProof
 
-theorem OMA.solution : type_of% @OMA.S_wp_tripod_packing.main := by
-  exact ⟨fun n => sSup {size : ℕ | OMA.S_wp_tripod_packing.IsPackingSize n size},
-    fun n _ => ⟨Nat.sSup_mem (OMA.TripodPackingProof.sizes_nonempty n)
-      (OMA.TripodPackingProof.sizes_bddAbove n),
-      fun _ h => le_csSup (OMA.TripodPackingProof.sizes_bddAbove n) h⟩⟩
+theorem OMA.solution : type_of% @OMA.S_wp_tripod_packing.main := ⟨fun n => sSup {size : ℕ | OMA.S_wp_tripod_packing.IsPackingSize n size},
+    fun n _ => ⟨Nat.sSup_mem (sizes_nonempty n)
+      (sizes_bddAbove n),
+      fun _ h => le_csSup (sizes_bddAbove n) h⟩⟩

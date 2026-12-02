@@ -10,26 +10,15 @@ import OMAReductions.R_opg_stable_set_meeting_all_longest_directed_paths_R2
 open OMA.S_opg_stable_set_meeting_all_longest_directed_paths in
 theorem OMA.solution : OMA.R_opg_stable_set_meeting_all_longest_directed_paths_R2.H1 := by
   intro N D hacyc
-  refine ⟨{v | ∀ u, ¬ D.Adj u v}, ?_, ?_⟩
-  · intro u _ v hv _
-    exact hv u
-  · intro n p hp hmax
-    refine ⟨0, ?_⟩
-    intro u hu
-    have hreach : ∀ j : Fin (n + 1), Relation.ReflTransGen D.Adj (p 0) (p j) := by
-      intro j
-      induction j using Fin.induction with
-      | zero => exact Relation.ReflTransGen.refl
-      | succ i ih => exact ih.tail (hp.2 i)
-    by_cases hmem : u ∈ Set.range p
-    · obtain ⟨j, rfl⟩ := hmem
-      exact hacyc (p 0) (Relation.TransGen.tail' (hreach j) hu)
-    · have hq : IsDirectedPath D (Fin.cons u p : Fin (n + 1 + 1) → Fin N) := by
-        refine ⟨Fin.cons_injective_iff.mpr ⟨hmem, hp.1⟩, ?_⟩
-        intro i
-        refine Fin.cases ?_ (fun j => ?_) i
-        · simpa using hu
-        · rw [← Fin.succ_castSucc, Fin.cons_succ, Fin.cons_succ]
-          exact hp.2 j
-      have := hmax (n + 1) _ hq
-      omega
+  refine ⟨{v | ∀ u, ¬ D.Adj u v}, fun a _ _ hb _ => hb a, fun n p hp hmax => ⟨0, fun u hu => ?_⟩⟩
+  have reach (j : Fin (n+1)) : Relation.TransGen D.Adj u (p j) := by
+    induction j using Fin.induction with
+    | zero => exact .single hu
+    | succ i ih => exact ih.tail (hp.2 i)
+  have fresh : u ∉ Set.range p := fun ⟨j,hj⟩ => hacyc u (hj ▸ reach j)
+  have path : IsDirectedPath D (Fin.cons u p) := by
+    refine ⟨Fin.cons_injective_iff.mpr ⟨fresh,hp.1⟩, Fin.cases (by simpa using hu) fun j => ?_⟩
+    rw [← Fin.succ_castSucc, Fin.cons_succ, Fin.cons_succ]
+    exact hp.2 j
+  have := hmax (n+1) _ path
+  omega

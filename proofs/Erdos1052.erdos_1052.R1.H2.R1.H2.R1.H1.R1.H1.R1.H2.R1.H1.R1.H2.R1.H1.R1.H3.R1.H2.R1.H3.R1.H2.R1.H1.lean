@@ -1197,15 +1197,6 @@ inductive Attains : List Row → Nat → Nat → Nat → Prop where
 def weightSum : List Row → Nat
   | [] => 0
   | r::rs => r.weight + weightSum rs
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
-
-theorem attains_le_sum {rs seen spent v} (h : Attains rs seen spent v) : v ≤ weightSum rs := by
-  induction h with
-  | nil => simp [weightSum]
-  | skip h ih => simp only [weightSum]; omega
-  | take _ _ h ih => simp only [weightSum]; omega
-
 /-- Early termination uses only the remaining weight and the requested interval. -/
 def search (lo hi : Nat) : List Row → Nat → Nat → Nat → Nat → Bool
   | [], _, value, _, _ => decide (lo ≤ value ∧ value ≤ hi)
@@ -1214,44 +1205,6 @@ def search (lo hi : Nat) : List Row → Nat → Nat → Nat → Nat → Bool
         search lo hi rs (capacity-r.weight) value seen spent ||
           (decide (r.children &&& seen = r.children ∧ r.children &&& spent = 0) &&
            search lo hi rs (capacity-r.weight) (value+r.weight) (seen ||| r.key) (spent ||| r.children))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
-
-theorem search_complete {rs seen spent v} (h : Attains rs seen spent v) (lo hi : Nat) :
-    ∀ value, lo ≤ value + v → value + v ≤ hi →
-      search lo hi rs (weightSum rs) value seen spent = true := by
-  induction h with
-  | nil seen spent =>
-    intro value h1 h2
-    simpa only [search, decide_eq_true_eq, Nat.add_zero] using And.intro h1 h2
-  | @skip r rs seen spent v h ih =>
-    intro value h1 h2
-    have bound := attains_le_sum h
-    have cut : ¬ (hi < value ∨ value + weightSum (r::rs) < lo) := by simp only [weightSum]; omega
-    rw [search, if_neg cut, weightSum, Nat.add_sub_cancel_left]
-    simp [ih value h1 h2]
-  | @take r rs seen spent v includes available h ih =>
-    intro value h1 h2
-    have bound := attains_le_sum h
-    have cut : ¬ (hi < value ∨ value + weightSum (r::rs) < lo) := by simp only [weightSum]; omega
-    rw [search, if_neg cut, weightSum, Nat.add_sub_cancel_left]
-    have found := ih (value+r.weight) (by omega) (by omega)
-    simp [includes,available,found]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
-
-theorem both_reject {lo hi : Nat} {r : Row} {rs : List Row} {c v seen spent : Nat}
-    (no : search lo hi rs (c-r.weight) v seen spent = false)
-    (yes : search lo hi rs (c-r.weight) (v+r.weight) (seen ||| r.key) (spent ||| r.children) = false) :
-    search lo hi (r::rs) c v seen spent = false := by simp [search,no,yes]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
-
-theorem unavailable_reject {lo hi : Nat} {r : Row} {rs : List Row} {c v seen spent : Nat}
-    (no : search lo hi rs (c-r.weight) v seen spent = false)
-    (unavailable : ¬ (r.children &&& seen = r.children ∧ r.children &&& spent = 0)) :
-    search lo hi (r::rs) c v seen spent = false := by simp [search,no,unavailable]
-
 def weight (p : Nat) : Nat :=
   10^26 * ((12*p^3-6*p^2) + 4*p-3) / (12*p^4)
 
@@ -1261,34 +1214,6 @@ def vertex (id p : Nat) (children : List Nat) : Row :=
 def accumulate (choose : Nat → Bool) (mark : Row → Nat) : List Row → Nat → Nat
   | [], start => start
   | r::rs, start => accumulate choose mark rs (if choose r.prime then start ||| mark r else start)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
-
-theorem attains_chosen (rs : List Row) (choose : Nat → Bool) (seen spent : Nat)
-    (consistent : ∀ pre r tail, rs = pre ++ r::tail → choose r.prime = true →
-      (r.children &&& accumulate choose Row.key pre seen = r.children ∧
-       r.children &&& accumulate choose Row.children pre spent = 0)) :
-    Attains rs seen spent (((rs.filter (fun r => choose r.prime)).map Row.weight).sum) := by
-  induction rs generalizing seen spent with
-  | nil => simpa using Attains.nil seen spent
-  | cons r rs ih =>
-    cases sel : choose r.prime with
-    | false =>
-      simp only [List.filter_cons,sel,Bool.false_eq_true,if_false]
-      apply Attains.skip
-      apply ih
-      intro pre a tail split picked
-      have h := consistent (r::pre) a tail (by simp [split]) picked
-      simpa [accumulate,sel] using h
-    | true =>
-      simp only [List.filter_cons,sel,if_true,List.map_cons,List.sum_cons]
-      have head := consistent [] r rs rfl sel
-      apply Attains.take head.1 head.2
-      apply ih
-      intro pre a tail split picked
-      have h := consistent (r::pre) a tail (by simp [split]) picked
-      simpa [accumulate,sel] using h
-
 def rows0 : List Row := [
   vertex 10 126943 [7],
   vertex 11 131071 [],
@@ -3103,9 +3028,6 @@ set_option maxHeartbeats 3000000 in
 theorem placed : entries.map Entry.p = CodeWhale44.LowClosure.nodes.filter (fun x => !seeds.contains x) := by decide +kernel
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 3000000 in
-theorem root_count : (entries.filter (fun v => v.kids.isEmpty)).length = 13 := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem count : entries.length = 761 := by decide +kernel
 
 end CodeWhale44.EdgeFacts
@@ -3149,45 +3071,6 @@ theorem no_low_root {j d : ℕ} (hj : 1 ≤ j) (hd : d = 1 ∨ d = 223)
 
 -- Among the smooth parts containing P or R, only P and 65537*P are below 10^18.
 -- For these, every childless candidate through that cutoff is composite.
-theorem no_small_childless {j d : ℕ} (hj : 1 ≤ j) (hd : d = 1 ∨ d = 65537)
-    (bound : 2^j * 2478250459649 * d ≤ 10^18) :
-    ¬ Nat.Prime (2^j * 2478250459649 * d - 1) := by
-  rcases hd with rfl | rfl
-  · have upper : j ≤ 18 := by
-      by_contra! h
-      have hpow : (2:ℕ)^19 ≤ 2^j := Nat.pow_le_pow_right (by decide) h
-      have hmul := Nat.mul_le_mul_right 2478250459649 hpow
-      norm_num only [Nat.reducePow, Nat.reduceMul] at hmul bound
-      omega
-    interval_cases j
-    · exact Nat.not_prime_of_dvd_of_lt (m := 3) (by decide) (by decide) (by decide)
-    · exact Nat.not_prime_of_dvd_of_lt (m := 5) (by decide) (by decide) (by decide)
-    · exact Nat.not_prime_of_dvd_of_lt (m := 3) (by decide) (by decide) (by decide)
-    · exact Nat.not_prime_of_dvd_of_lt (m := 29) (by decide) (by decide) (by decide)
-    · exact Nat.not_prime_of_dvd_of_lt (m := 3) (by decide) (by decide) (by decide)
-    · exact Nat.not_prime_of_dvd_of_lt (m := 5) (by decide) (by decide) (by decide)
-    · exact Nat.not_prime_of_dvd_of_lt (m := 3) (by decide) (by decide) (by decide)
-    · exact Nat.not_prime_of_dvd_of_lt (m := 13) (by decide) (by decide) (by decide)
-    · exact Nat.not_prime_of_dvd_of_lt (m := 3) (by decide) (by decide) (by decide)
-    · exact Nat.not_prime_of_dvd_of_lt (m := 5) (by decide) (by decide) (by decide)
-    · exact Nat.not_prime_of_dvd_of_lt (m := 3) (by decide) (by decide) (by decide)
-    · exact Nat.not_prime_of_dvd_of_lt (m := 19) (by decide) (by decide) (by decide)
-    · exact Nat.not_prime_of_dvd_of_lt (m := 3) (by decide) (by decide) (by decide)
-    · exact Nat.not_prime_of_dvd_of_lt (m := 5) (by decide) (by decide) (by decide)
-    · exact Nat.not_prime_of_dvd_of_lt (m := 3) (by decide) (by decide) (by decide)
-    · exact Nat.not_prime_of_dvd_of_lt (m := 571) (by decide) (by decide) (by decide)
-    · exact Nat.not_prime_of_dvd_of_lt (m := 3) (by decide) (by decide) (by decide)
-    · exact Nat.not_prime_of_dvd_of_lt (m := 5) (by decide) (by decide) (by decide)
-  · have upper : j ≤ 2 := by
-      by_contra! h
-      have hpow : (2:ℕ)^3 ≤ 2^j := Nat.pow_le_pow_right (by decide) h
-      have hmul := Nat.mul_le_mul_right 162417100374016513 hpow
-      norm_num only [Nat.reducePow, Nat.reduceMul] at hmul bound
-      omega
-    interval_cases j
-    · exact Nat.not_prime_of_dvd_of_lt (m := 5) (by decide) (by decide) (by decide)
-    · exact Nat.not_prime_of_dvd_of_lt (m := 3) (by decide) (by decide) (by decide)
-
 -- Ratio arithmetic for the transfer to AlfredMelson's existing 161/T allowance.
 theorem allowance :
     let Z : ℚ := 65537
@@ -3253,69 +3136,8 @@ end CodeWhale44.ExactTriple
 
 namespace CodeWhale44.LogWeights
 
-noncomputable def poly (x : ℝ) := x - x^2/2 + x^3/3 - x^4/4
 def scale : Nat := 10^26
 def weight (p : Nat) : Nat := scale * ((12*p^3-6*p^2) + 4*p-3) / (12*p^4)
-
-theorem taylor {x : ℝ} (h0 : 0 ≤ x) (hh : x ≤ 1/2) :
-    |Real.log (1+x) - poly x| ≤ 2*x^5 := by
-  have habs : abs (-x) = x := by rw [abs_neg, abs_of_nonneg h0]
-  have h := Real.abs_log_sub_add_sum_range_le (x := -x) (by rw [habs]; linarith) 4
-  rw [habs, sub_neg_eq_add] at h
-  have he : (∑ i ∈ Finset.range 4, (-x)^(i+1) / (↑i+1)) + Real.log (1+x) =
-      Real.log (1+x) - poly x := by
-    norm_num [Finset.sum_range_succ, poly]
-    <;> ring
-  rw [he] at h
-  apply h.trans
-  apply (div_le_iff₀ (by linarith : 0 < 1-x)).mpr
-  have hx : 0 ≤ x^5 := by positivity
-  calc
-    x^(4+1) = x^5*1 := by ring
-    _ ≤ x^5*(2*(1-x)) := mul_le_mul_of_nonneg_left (by linarith) hx
-    _ = 2*x^5*(1-x) := by ring
-
-theorem weight_floor {p : Nat} (hp : 1 ≤ p) :
-    weight p = ⌊(scale:ℝ) * poly (1/(p:ℝ))⌋₊ := by
-  have pre : 6*p^2 ≤ 12*p^3 := by nlinarith [Nat.mul_le_mul_left (6*p^2) hp, Nat.zero_le (p^3)]
-  have post : 3 ≤ (12*p^3-6*p^2)+4*p := by omega
-  rw [weight, ←Nat.floor_div_eq_div (K := ℝ)]
-  congr 1
-  push_cast [Nat.cast_sub pre, Nat.cast_sub post]
-  dsimp [poly]
-  have nz : (p:ℝ) ≠ 0 := by exact_mod_cast (by omega : p ≠ 0)
-  field_simp
-  <;> ring
-
-theorem error {p : Nat} (hp : 100000 ≤ p) :
-    |(weight p:ℝ) - (scale:ℝ)*Real.log (1+1/(p:ℝ))| ≤ 21 := by
-  have px : (100000:ℝ) ≤ p := by exact_mod_cast hp
-  have pn : 0 < (p:ℝ) := by linarith
-  let x : ℝ := 1/(p:ℝ)
-  have xpos : 0 ≤ x := by dsimp [x]; positivity
-  have xs : x ≤ 1/100000 := by dsimp [x]; exact one_div_le_one_div_of_le (by norm_num) px
-  have hlog := taylor xpos (by linarith : x ≤ 1/2)
-  have x5 := pow_le_pow_left₀ xpos xs 5
-  have scalePos : (0:ℝ) ≤ scale := by norm_num [scale]
-  have ht : (scale:ℝ)*|(Real.log (1+x) - poly x)| ≤ 20 := by
-    refine (mul_le_mul_of_nonneg_left hlog scalePos).trans ?_
-    dsimp [scale]
-    norm_num at x5 ⊢
-    linarith
-  have polypos : 0 ≤ poly x := by
-    dsimp [poly]
-    nlinarith [mul_nonneg xpos (show 0 ≤ 1-x by linarith), sq_nonneg x,
-      mul_nonneg (show 0 ≤ x^3 by positivity) (show 0 ≤ 1-x by linarith)]
-  have hf := Nat.floor_le (mul_nonneg scalePos polypos)
-  have hg := Nat.lt_floor_add_one ((scale:ℝ)*poly x)
-  rw [←weight_floor (by omega : 1 ≤ p)] at hf hg
-  change |(weight p:ℝ) - (scale:ℝ)*Real.log (1+x)| ≤ 21
-  apply (abs_le.mpr ?_)
-  have wh : -(20:ℝ) ≤ (scale:ℝ)*(Real.log (1+x)-poly x) ∧
-      (scale:ℝ)*(Real.log (1+x)-poly x) ≤ 20 := by
-    apply abs_le.mp
-    rw [abs_mul, abs_of_nonneg scalePos]; exact ht
-  constructor <;> linarith [wh.1, wh.2]
 
 end CodeWhale44.LogWeights
 
@@ -3384,61 +3206,6 @@ end CodeWhale44.LowClosure
 
 namespace CodeWhale44.SparseSuppliers
 
-/-- Assign every nonroot a different child whose predecessor gap is at most half
-the parent's gap. The whole reciprocal sum is paid by the roots. -/
-theorem root_bound {H I : Finset ℕ} (sub : I ⊆ H) (large : ∀ x ∈ H, 2 ≤ x)
-    (child : ℕ → ℕ) (mem : ∀ x ∈ I, child x ∈ H)
-    (inj : Set.InjOn child (I : Set ℕ))
-    (growth : ∀ x ∈ I, 2 * child x ≤ x+1) :
-    ∑ q ∈ H, (1:ℚ)/q ≤ ∑ q ∈ H \ I, 2/((q:ℚ)-1) := by
-  have bounds : ∑ q ∈ I, (2:ℚ)/((q:ℚ)-1) ≤ ∑ q ∈ H, 1/((q:ℚ)-1) := by
-    calc
-      _ ≤ ∑ q ∈ I, (1:ℚ)/((child q:ℚ)-1) := by
-        apply Finset.sum_le_sum
-        intro q hq
-        have h₁ : (2:ℚ) ≤ q := by exact_mod_cast large q (sub hq)
-        have h₂ : (2:ℚ) ≤ child q := by exact_mod_cast large _ (mem q hq)
-        have hg : 2*(child q:ℚ) ≤ (q:ℚ)+1 := by exact_mod_cast growth q hq
-        apply (div_le_div_iff₀ (by linarith) (by linarith)).mpr
-        linarith
-      _ = ∑ r ∈ I.image child, (1:ℚ)/((r:ℚ)-1) := by rw [Finset.sum_image inj]
-      _ ≤ ∑ r ∈ H, (1:ℚ)/((r:ℚ)-1) := by
-        apply Finset.sum_le_sum_of_subset_of_nonneg
-        · intro x hx
-          rcases Finset.mem_image.mp hx with ⟨y,hy,rfl⟩
-          exact mem y hy
-        · intro x hx _
-          have h : (2:ℚ) ≤ x := by exact_mod_cast large _ hx
-          exact div_nonneg (by norm_num) (by linarith)
-  have small : ∑ q ∈ H, (1:ℚ)/q ≤ ∑ q ∈ H, 1/((q:ℚ)-1) := by
-    apply Finset.sum_le_sum
-    intro q hq
-    have h : (2:ℚ) ≤ q := by exact_mod_cast large _ hq
-    exact one_div_le_one_div_of_le (by linarith) (by linarith)
-  have twice : ∑ q ∈ H, (2:ℚ)/((q:ℚ)-1) = 2*(∑ q ∈ H, 1/((q:ℚ)-1)) := by
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro q _
-    ring
-  have partition := Finset.sum_sdiff (f := fun q : ℕ => (2:ℚ)/((q:ℚ)-1)) sub
-  linarith
-
-/-- High roots that claim a low child and low vertices that claim a low child
-draw from a common finite set. The unclaimed low vertices bound their number. -/
-theorem crossing_count {low highCross lowInternal : Finset ℕ} (sub : lowInternal ⊆ low)
-    (disj : Disjoint highCross lowInternal) (child : ℕ → ℕ)
-    (dest : ∀ q ∈ highCross ∪ lowInternal, child q ∈ low)
-    (inj : Set.InjOn child ((highCross ∪ lowInternal : Finset ℕ) : Set ℕ)) :
-    highCross.card ≤ (low \ lowInternal).card := by
-  have hs : (highCross ∪ lowInternal).image child ⊆ low := by
-    intro x hx
-    obtain ⟨q,hq,rfl⟩ := Finset.mem_image.mp hx
-    exact dest q hq
-  have h := Finset.card_le_card hs
-  rw [Finset.card_image_of_injOn inj, Finset.card_union_of_disjoint disj] at h
-  rw [Finset.card_sdiff_of_subset sub]
-  omega
-
 /-- Reciprocal mass beyond a cutoff when the ordered integers at least double. -/
 theorem doubling_sum (V : Finset ℕ) (b : ℕ) (hb : 3 ≤ b)
     (floor : ∀ q ∈ V, b ≤ q)
@@ -3479,66 +3246,15 @@ theorem dyadic_gap {u a b : Nat} (ha : ∃ j : Nat, a = 2^j*u)
 
 -- A coarse tail bound suffices for the exact triple. Only five kernel-smooth
 -- multipliers are below the cutoff; larger ones have one of four fixed divisors.
-theorem triple_budget :
-    let M : ℚ := 10^16
-    let Z : ℚ := 65537
-    let P : ℚ := 2478250459649
-    let R : ℚ := 9113387193240421672340993
-    17*(2/(M-1)) + 5*(4/(M-2)) +
-      8*(1/Z^4 + 1/(Z*P) + 1/P^2 + 1/R) +
-      1/(2^80) + 1/Z^256 + 1/P^32 + 1/R^32 < 67/10^16 := by decide +kernel
-
 end CodeWhale44.SparseSuppliers
 
 namespace CodeWhale44.BitSelection
-
-def mask (xs : List ℕ) (start : ℕ) := xs.foldl (fun m i => m ||| 2^i) start
-
-theorem membership (xs : List ℕ) (start i : ℕ) :
-    (mask xs start).testBit i = true ↔ start.testBit i = true ∨ i ∈ xs := by
-  induction xs generalizing start with
-  | nil => simp [mask]
-  | cons x xs ih =>
-    change (mask xs (start ||| 2^x)).testBit i = true ↔ _
-    rw [ih]
-    simp [Nat.testBit_or,Nat.testBit_two_pow,or_assoc]
-    grind
-
-theorem included {xs : List ℕ} {seen : ℕ}
-    (present : ∀ i ∈ xs, seen.testBit i = true) : mask xs 0 &&& seen = mask xs 0 := by
-  apply Nat.eq_of_testBit_eq
-  intro i
-  rw [Nat.testBit_and]
-  cases hx : (mask xs 0).testBit i with
-  | false => simp
-  | true =>
-    have hi := (membership xs 0 i).mp hx
-    have hs := present i (by simpa using hi)
-    simp [hs]
-
-theorem disjoint {xs : List ℕ} {spent : ℕ}
-    (free : ∀ i ∈ xs, spent.testBit i = false) : mask xs 0 &&& spent = 0 := by
-  apply Nat.eq_of_testBit_eq
-  intro i
-  rw [Nat.testBit_and]
-  cases hx : (mask xs 0).testBit i with
-  | false => simp
-  | true =>
-    have hi := (membership xs 0 i).mp hx
-    have hs := free i (by simpa using hi)
-    simp [hs]
 
 end CodeWhale44.BitSelection
 
 namespace CodeWhale44.CheckedEnclosure
 
 open CodeWhale44
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
-theorem same_entries :
-    EdgeFacts.entries.map (fun v => LowSearch.vertex v.id v.p v.kids) = LowSearch.rows := by
-  rfl
 
 end CodeWhale44.CheckedEnclosure
 
@@ -3547,61 +3263,6 @@ namespace CodeWhale44.Selector
 open CodeWhale44 LowSearch EdgeFacts
 
 def row (v : Entry) := vertex v.id v.p v.kids
-
-def picked (choose : Nat → Bool) (v : Entry) := choose v.p
-
-def ready (es : List Entry) (choose : Nat → Bool) (seen used : Nat) : Prop :=
-  ∀ pre e rest, es = pre ++ e::rest → choose e.p = true → ∀ j ∈ e.kids,
-    (seen.testBit j = true ∨ ∃ a ∈ pre, choose a.p = true ∧ a.id = j) ∧
-    (used.testBit j = false ∧ ∀ a ∈ pre, choose a.p = true → j ∉ a.kids)
-
-/-- The mathematical conditions on earlier simple prime factors suffice to
-realize their score in the exhaustive search relation. -/
-theorem realize (es : List Entry) (choose : Nat → Bool) (seen used : Nat)
-    (h : ready es choose seen used) :
-    Attains (es.map row) seen used (((es.filter (picked choose)).map (fun e => weight e.p)).sum) := by
-  induction es generalizing seen used with
-  | nil => simpa using Attains.nil seen used
-  | cons v es ih =>
-    cases hv : choose v.p with
-    | false =>
-      simp only [List.map_cons, List.filter_cons, picked, hv, Bool.false_eq_true, if_false]
-      apply Attains.skip
-      apply ih
-      intro pre e rest he hp j hj
-      have hh := h (v::pre) e rest (by simp [he]) hp j hj
-      simpa [hv] using hh
-    | true =>
-      simp only [List.map_cons, List.filter_cons, picked, hv, if_true, List.sum_cons]
-      have hh := h [] v es rfl hv
-      apply Attains.take
-      · apply BitSelection.included
-        intro j hj
-        simpa using (hh j hj).1
-      · apply BitSelection.disjoint
-        intro j hj
-        exact (hh j hj).2.1
-      · apply ih
-        intro pre e rest he hp j hj
-        obtain ⟨hc,hu,others⟩ := h (v::pre) e rest (by simp [he]) hp j hj
-        constructor
-        · change (seen ||| 2^v.id).testBit j = true ∨ _
-          simp only [Nat.testBit_or, Bool.or_eq_true, Nat.testBit_two_pow, decide_eq_true_eq]
-          rcases hc with old | ⟨a,ha,pa,id⟩
-          · exact Or.inl (Or.inl old)
-          · rcases List.mem_cons.mp ha with eq | hpre
-            · subst a
-              exact Or.inl (Or.inr (by omega))
-            · exact Or.inr ⟨_,hpre,pa,id⟩
-        · have hfree : j ∉ v.kids := others v (by simp) hv
-          have bit : (BitSelection.mask v.kids 0).testBit j = false := by
-            cases hh' : (BitSelection.mask v.kids 0).testBit j with
-            | false => rfl
-            | true => exact False.elim (hfree (by simpa using (BitSelection.membership _ _ _).mp hh'))
-          constructor
-          · change (used ||| BitSelection.mask v.kids 0).testBit j = false
-            simp [Nat.testBit_or,hu,bit]
-          · exact fun a ha => others a (by simp [ha])
 
 end CodeWhale44.Selector
 
@@ -3880,13 +3541,6 @@ theorem label_prime {n p : Nat} (D : Data n) (hm : p ∈ nodes) (hd : p ∣ n) :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 3000000 in
 
-theorem entry_label {e : Entry} (he : e ∈ entries) : e.p ∈ nodes := by
-  have h : e.p ∈ entries.map Entry.p := List.mem_map_of_mem he
-  rw [placed] at h
-  exact (List.mem_filter.mp h).1
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
-
 theorem order_id : entries.Pairwise (fun a b => a.id < b.id) :=
   List.isChain_iff_pairwise.mp (by decide +kernel)
 set_option maxRecDepth 10000 in
@@ -3917,57 +3571,6 @@ theorem early {j : Nat} {pre tail : List Entry} {e : Entry}
     · omega
     · have := ordered.2.1.1 a ht
       omega
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
-
-theorem select_ready {n : Nat} (D : Data n) : Selector.ready entries (fun p => decide (p ∣ n)) 1023 95 := by
-  intro pre e rest split chosen j child
-  have dn := of_decide_eq_true chosen
-  have cur : e ∈ entries := by simp [split]
-  have edges := actual_edges cur
-  obtain ⟨je,div⟩ := edges.2.2.2 j child
-  have ep := label_prime D (entry_label cur) dn
-  have eo := (label_manifest (entry_label cur)).2.2.2
-  have ee := exponent D ep dn eo (label_manifest (entry_label cur)).2.1
-  have em := Nat.mem_primeFactors.mpr ⟨ep,dn,D.nonzero⟩
-  have bound : entries.all (fun a => decide (a.id < 771)) = true := by decide +kernel
-  have el : e.id < 771 := of_decide_eq_true (List.all_eq_true.mp bound _ cur)
-  have jm := id_label (lt_trans je el)
-  have mf := label_manifest jm
-  have odd : (number j).Coprime 2 := Nat.coprime_two_right.mpr (Nat.odd_iff.mpr mf.2.2.1)
-  have jd := simple_supplies D.balance em ee div odd
-  have jp := label_prime D jm jd
-  constructor
-  · by_cases small : j < 10
-    · left
-      interval_cases j <;> decide
-    · right
-      obtain ⟨a,ha,id⟩ := early split (by omega) je
-      have al := actual_edges (show a ∈ entries by simp [split,ha])
-      exact ⟨a,ha,decide_eq_true (by simpa [←al.1,id] using jd),id⟩
-  · constructor
-    · by_contra! bad
-      have jt : j < 7 := by
-        by_contra! ge
-        exact bad (Nat.testBit_lt_two_pow ((by decide : 95 < 2^7).trans_le (Nat.pow_le_pow_right (by decide) ge)))
-      have occ : number j ∈ occupied := by
-        interval_cases j <;> first | decide +kernel | exact False.elim (bad (by decide))
-      exact source D ep dn eo (label_manifest (entry_label cur)).2.1 (by have := edges.2.1; omega) occ div
-    · intro a ha sel ac
-      have an := of_decide_eq_true sel
-      have ae : a ∈ entries := by simp [split,ha]
-      have ad := ((actual_edges ae).2.2.2 j ac).2
-      have ap := label_prime D (entry_label ae) an
-      have ao := (label_manifest (entry_label ae)).2.2.2
-      have am := Nat.mem_primeFactors.mpr ⟨ap,an,D.nonzero⟩
-      have eq := unique_source D.balance am em
-        (by simpa [term,exponent D ap an ao (label_manifest (entry_label ae)).2.1,Nat.add_comm] using ad)
-        (by simpa [term,ee,Nat.add_comm] using div) odd (D.simple _ jp mf.2.2.2 mf.2.1)
-      have op := order_p
-      rw [split,List.pairwise_append] at op
-      have lt := op.2.2 a ha e (by simp)
-      omega
-
 end CodeWhale44.ActualSelector
 
 namespace CodeWhale44.ActualEnclosure
@@ -4012,14 +3615,6 @@ theorem low_nodup (n : Nat) : ((chosen n).map Entry.p).Nodup := by
 theorem card (n : Nat) : (low n).card ≤ 761 := by
   rw [low,List.toFinset_card_of_nodup (low_nodup _),List.length_map,←count]
   exact List.length_filter_le ..
-
-theorem attains {n : Nat} (D : Data n) : LowSearch.Attains LowSearch.rows 1023 95
-    (∑ p ∈ low n, LowSearch.weight p) := by
-  have sel := Selector.realize entries (fun p => decide (p ∣ n)) 1023 95 (select_ready D)
-  rw [←CheckedEnclosure.same_entries]
-  unfold low
-  rw [List.sum_toFinset _ (low_nodup n),List.map_map]
-  exact sel
 
 end CodeWhale44.ActualEnclosure
 
@@ -4145,63 +3740,6 @@ theorem fibre (F : Finset Nat) (u b : Nat) (floor : ∀ q ∈ F, b ≤ q+1) (hb 
   rw [Finset.sum_image (by intro a _ b _ eq; simp at eq; exact eq)] at h
   simpa only [Nat.cast_add,Nat.cast_one,show ∀ q : ℚ, q+1-2=q-1 by intro q; ring] using h
 
-theorem smooth_bound (F : Finset Nat) (large : ∀ q ∈ F, M < q)
-    (part : Nat → Nat) (pow : ∀ q ∈ F, ∃ j : Nat, q+1=2^(j+1)*part q)
-    (sm : ∀ q ∈ F, Smooth (part q)) (budget : Budget) :
-    ∑ q ∈ F, (2:ℚ)/((q:ℚ)-1) ≤ 5*(4/((M:ℚ)-2)) +
-      8*(1/(Z:ℚ)^4 + 1/((Z:ℚ)*P) + 1/(P:ℚ)^2 + 1/(R:ℚ)) := by
-  let U := F.image part
-  have usable : ∀ u ∈ U, Smooth u := by
-    intro u hu
-    obtain ⟨q,hq,rfl⟩ := Finset.mem_image.mp hu
-    exact sm q hq
-  have ub : ∑ q ∈ F, (2:ℚ)/((q:ℚ)-1) ≤
-      ∑ u ∈ U, if u ∈ small then 4/((M:ℚ)-2) else 4/(u:ℚ) := by
-    rw [←Finset.sum_fiberwise_of_maps_to (fun q hq => (Finset.mem_image_of_mem part hq : part q ∈ U))]
-    apply Finset.sum_le_sum
-    intro u hu
-    let V := F.filter (fun q => part q = u)
-    have div : ∀ q ∈ V, ∃ j : Nat, q+1 = 2^(j+1)*u := by
-      intro q hq
-      obtain ⟨h,eq⟩ := Finset.mem_filter.mp hq
-      simpa only [eq] using pow q h
-    have dyad : ∀ q ∈ V, ∃ k : Nat, q+1 = 2^k*u := by
-      intro q hq
-      obtain ⟨j,hh⟩ := div q hq
-      exact ⟨j+1,hh⟩
-    by_cases us : u ∈ small
-    · rw [if_pos us]
-      exact fibre V u M (fun q hq => by have := large _ (Finset.mem_filter.mp hq).1; omega) (by decide) dyad
-    · rw [if_neg us]
-      have un := (usable _ hu).1
-      have u1 : u ≠ 1 := fun eq => us (eq ▸ (by decide : 1 ∈ small))
-      have u2 : 2 ≤ u := by omega
-      have h := fibre V u (2*u) (by
-        intro q hq
-        obtain ⟨j,eq⟩ := div q hq
-        have two : 2 ≤ (2:Nat)^(j+1) := by
-          simpa only [pow_one] using (Nat.pow_le_pow_right (by decide : 0<(2:Nat)) (show 1≤j+1 by omega))
-        rw [eq]
-        exact Nat.mul_le_mul_right u two) (by omega) dyad
-      apply h.trans
-      push_cast
-      have uq : (2:ℚ) ≤ u := by exact_mod_cast u2
-      exact div_le_div_of_nonneg_left (by norm_num) (by linarith) (by linarith)
-  apply ub.trans
-  rw [Finset.sum_ite]
-  have hc : (U.filter (fun u => u ∈ small)).card ≤ 5 :=
-    (Finset.card_le_card (show U.filter (fun u => u ∈ small) ⊆ small from fun _ h => (Finset.mem_filter.mp h).2)).trans (by decide)
-  have left : ∑ _u ∈ U.filter (fun u => u ∈ small), (4:ℚ)/((M:ℚ)-2) ≤ 5*(4/((M:ℚ)-2)) := by
-    rw [Finset.sum_const,nsmul_eq_mul]
-    apply mul_le_mul_of_nonneg_right (by exact_mod_cast hc) (by norm_num [M])
-  have right := large_mass (U.filter (fun u => u ∉ small)) (fun u hu => usable u (Finset.mem_filter.mp hu).1)
-    (fun _ hu => (Finset.mem_filter.mp hu).2) budget
-  have mult := mul_le_mul_of_nonneg_left right (by norm_num : (0:ℚ) ≤ 4)
-  rw [Finset.mul_sum] at mult
-  simp only [←mul_div_assoc,mul_one] at mult
-  rw [←mul_assoc] at mult
-  exact add_le_add left (by simpa only [show (4:ℚ)*2=8 by norm_num] using mult)
-
 end CodeWhale44.DyadicRoots
 
 namespace CodeWhale44.PrimePartition
@@ -4235,49 +3773,11 @@ def seedRoots : Finset Nat := {3,7,31,8191}
 def emptyRows := entries.filter (fun v => v.kids.isEmpty)
 def leafLabels := seedRoots ∪ (emptyRows.map Entry.p).toFinset
 
-theorem leaf_count : leafLabels.card ≤ 17 := by
-  have m := Finset.card_union_le seedRoots (emptyRows.map Entry.p).toFinset
-  apply m.trans
-  have a : seedRoots.card = 4 := by decide
-  have b : (emptyRows.map Entry.p).toFinset.card ≤ 13 := by
-    refine ((emptyRows.map Entry.p).toFinset_card_le).trans ?_
-    rw [List.length_map]
-    exact le_of_eq root_count
-  omega
-
 theorem seed_leaf {q : Nat} (hq : q ∈ seeds) (no : ∀ r ∈ seeds, ¬r ∣ q+1) : q ∈ seedRoots := by
   have cert : seeds.all (fun s => decide (s ∈ seedRoots) || seeds.any (fun r => decide (r ∣ s+1))) = true := by decide +kernel
   have h := List.all_eq_true.mp cert q hq
   simp only [Bool.or_eq_true,decide_eq_true_eq,List.any_eq_true] at h
   exact h.elim id (fun ⟨_,hm,div⟩ => False.elim (no _ hm div))
-
-theorem low_leaf_count {n : Nat} (D : Data n) : ((L n) \ lowInternal n).card ≤ 17 := by
-  apply (Finset.card_le_card (show (L n) \ lowInternal n ⊆ leafLabels from ?_)).trans leaf_count
-  intro q h
-  obtain ⟨qm,not⟩ := Finset.mem_sdiff.mp h
-  have no (r : Nat) (hm : r ∈ L n) : ¬r ∣ q+1 := fun d => not (Finset.mem_filter.mpr ⟨qm,r,hm,d⟩)
-  obtain ⟨qn,qd⟩ := mem_L.mp qm
-  by_cases seed : q ∈ seeds
-  · apply Finset.mem_union_left
-    exact seed_leaf seed (fun r hr => no r (mem_L.mpr ⟨(seed_facts hr).2.2.2,D.seedsDivide _ hr⟩))
-  · apply Finset.mem_union_right
-    have yes : q ∈ entries.map Entry.p := by rw [placed]; simpa [qn] using seed
-    obtain ⟨e,he,rfl⟩ := List.mem_map.mp yes
-    have kids : e.kids = [] := by
-      by_contra k
-      obtain ⟨j,hj⟩ := List.exists_mem_of_ne_nil _ k
-      have ed := actual_edges he
-      obtain ⟨lt,rd⟩ := ed.2.2.2 j hj
-      have bound : entries.all (fun a => decide (a.id < 771)) = true := by decide +kernel
-      have el : e.id < 771 := of_decide_eq_true (List.all_eq_true.mp bound _ he)
-      have jm := id_label (lt_trans lt el)
-      have mf := label_manifest jm
-      have pr := label_prime D qn qd
-      have simple := exponent D pr qd (label_manifest qn).2.2.2 (label_manifest qn).2.1
-      have odd : (number j).Coprime 2 := Nat.coprime_two_right.mpr (Nat.odd_iff.mpr mf.2.2.1)
-      have dn := simple_supplies D.balance (Nat.mem_primeFactors.mpr ⟨pr,qd,D.nonzero⟩) simple rd odd
-      exact no _ (mem_L.mpr ⟨jm,dn⟩) rd
-    exact List.mem_toFinset.mpr (List.mem_map_of_mem (f := Entry.p) (List.mem_filter.mpr ⟨he,by simp [kids]⟩))
 
 end CodeWhale44.PrimePartition
 
@@ -4308,46 +3808,6 @@ def I (n : Nat) := (H n).filter (fun q => ∃ r ∈ H n, r ∣ q+1)
 def roots (n : Nat) := (H n) \ I n
 def cross (n : Nat) := (roots n).filter (fun q => ∃ r ∈ L n, r ∣ q+1)
 def pure (n : Nat) := (roots n) \ cross n
-
-theorem root_sum {n : Nat} (D : Data n) :
-    ∑ q ∈ H n, (1:ℚ)/q ≤ ∑ q ∈ roots n, 2/((q:ℚ)-1) := by
-  classical
-  choose c hc using fun q (hq : q ∈ I n) => (Finset.mem_filter.mp hq).2
-  let child (q : Nat) := if h : q ∈ I n then c q h else 1
-  have props : ∀ q ∈ I n, child q ∈ H n ∧ child q ∣ q+1 := fun q h => by simpa [child,h] using hc q h
-  have sub : I n ⊆ H n := Finset.filter_subset ..
-  apply root_bound sub (fun _ h => (validH D h).1.two_le) child (fun q h => (props q h).1)
-  · intro x hx y hy eq
-    exact single D (validH D (sub hx)) (validH D (sub hy)) (validH D (props x hx).1)
-      (props x hx).2 (eq ▸ (props y hy).2)
-  · intro q hq
-    have p := validH D (sub hq)
-    have odd := p.1.odd_of_ne_two p.2.2.1.1
-    have r := validH D (props q hq).1
-    exact child_size (by obtain ⟨k,h⟩ := odd; omega) (r.1.odd_of_ne_two r.2.2.1.1).coprime_two_right (props q hq).2
-
-theorem cross_card {n : Nat} (D : Data n) : (cross n).card ≤ 17 := by
-  classical
-  let A := cross n ∪ lowInternal n
-  have avail : ∀ q ∈ A, ∃ r ∈ L n, r ∣ q+1 := by
-    intro q hq
-    rcases Finset.mem_union.mp hq with h | h <;> exact (Finset.mem_filter.mp h).2
-  choose c hc using avail
-  let f q := if h : q ∈ A then c q h else 1
-  have props : ∀ q ∈ A, f q ∈ L n ∧ f q ∣ q+1 := fun q h => by simpa [f,h] using hc q h
-  have ch {q} (hq : q ∈ cross n) : q ∈ H n := (Finset.mem_sdiff.mp (Finset.mem_filter.mp hq).1).1
-  have internal {q} (hq : q ∈ lowInternal n) : q ∈ L n := (Finset.mem_filter.mp hq).1
-  have act {q} (hq : q ∈ A) : Active n q := by
-    rcases Finset.mem_union.mp hq with h | h
-    · exact validH D (ch h)
-    · exact validL D (internal h)
-  refine (crossing_count (fun _ h => internal h) ?_ f (fun q h => (props q h).1) ?_).trans (low_leaf_count D)
-  · apply Finset.disjoint_left.mpr
-    intro q a b
-    exact (Nat.not_lt_of_ge ((low_actual D).mp (internal b)).2.2.2) (((high_actual D).mp (ch a)).2.2.2.2)
-  · intro x hx y hy eq
-    exact single D (act hx) (act hy) (validL D (props x hx).1)
-      (props x hx).2 (eq ▸ (props y hy).2)
 
 end CodeWhale44.ActualHigh
 
@@ -4418,51 +3878,6 @@ theorem marked_sum {n : Nat} (D : Data n) (budget : fullBudget n) (U : Finset Na
   obtain ⟨hm,eq⟩ := Finset.mem_filter.mp hu
   exact eq ▸ dd u hm
 
-theorem marked_roots {n : Nat} (D : Data n) (budget : fullBudget n) (F : Finset Nat) (part : Nat → Nat)
-    (power : ∀ q ∈ F, ∃ j : Nat, q+1=2^(j+1)*part q)
-    (sm : ∀ q ∈ F, smoothOn (full n) (part q)) (marked : ∀ q ∈ F, ∃ e ∈ extra n, e ∣ part q) :
-    ∑ q ∈ F, (2:ℚ)/((q:ℚ)-1) ≤ (201/100)*(5001/5000)*reciprocal (extra n) := by
-  let U := F.image part
-  have lift {a : Nat → Prop} (h : ∀ q ∈ F, a (part q)) : ∀ u ∈ U, a u := by
-    intro u hu
-    obtain ⟨q,hq,rfl⟩ := Finset.mem_image.mp hu
-    exact h q hq
-  have tagged := lift (a := fun u => ∃ e ∈ extra n, e ∣ u) marked
-  have smoothU := lift (a := smoothOn (full n)) sm
-  have hmass := marked_sum D budget U smoothU tagged
-  have ub : ∑ q ∈ F, (2:ℚ)/((q:ℚ)-1) ≤ ∑ u ∈ U, (201/100)/(u:ℚ) := by
-    rw [←Finset.sum_fiberwise_of_maps_to (fun q hq => (Finset.mem_image_of_mem part hq : part q ∈ U))]
-    apply Finset.sum_le_sum
-    intro u hu
-    obtain ⟨e,he,du⟩ := tagged u hu
-    have up : 0 < u := Nat.pos_of_ne_zero ((smoothU u hu).1)
-    have floor := (extra_large D he).trans_le (Nat.le_of_dvd up du)
-    have floor200 : 202 ≤ u := (by decide : 202 ≤ M).trans floor.le
-    let V := F.filter (fun q => part q = u)
-    have div : ∀ q ∈ V, ∃ j : Nat, q+1 = 2^(j+1)*u := by
-      intro q hq
-      obtain ⟨hq,eq⟩ := Finset.mem_filter.mp hq
-      simpa only [eq] using power q hq
-    have h := DyadicRoots.fibre V u (2*u) (by
-      intro q hq
-      obtain ⟨j,eq⟩ := div q hq
-      have two : 2 ≤ (2:Nat)^(j+1) := by
-        simpa only [pow_one] using (Nat.pow_le_pow_right (by decide : 0<(2:Nat)) (show 1≤j+1 by omega))
-      rw [eq]
-      exact Nat.mul_le_mul_right u two) (by omega) (fun q hq => by
-        obtain ⟨j,eq⟩ := div q hq
-        exact ⟨j+1,eq⟩)
-    apply h.trans
-    push_cast
-    have uq : (202:ℚ) ≤ u := by exact_mod_cast floor200
-    apply (div_le_div_iff₀ (by linarith) (by linarith)).mpr
-    linarith
-  apply ub.trans
-  rw [mul_assoc]
-  have mult := mul_le_mul_of_nonneg_left hmass (by norm_num : (0:ℚ) ≤ 201/100)
-  rw [Finset.mul_sum] at mult
-  simpa only [←mul_div_assoc,mul_one] using mult
-
 end CodeWhale44.ExtraMass
 
 namespace CodeWhale44.GeneralRoots
@@ -4498,51 +3913,6 @@ theorem supply {n q : Nat} (D : Data n) (hq : q ∈ CodeWhale44.ActualHigh.pure 
   by_cases lo : r ≤ M
   · exact nc (Finset.mem_filter.mpr ⟨root,r,(low_actual D).mpr ⟨pr,rd,a,lo⟩,d⟩)
   · exact ni (Finset.mem_filter.mpr ⟨high,r,(high_actual D).mpr ⟨pr,rd,a,sq,Nat.lt_of_not_ge lo⟩,d⟩)
-
-abbrev smoothAllowance : ℚ := 5*(4/((M:ℚ)-2)) +
-  8*(1/(Z:ℚ)^4 + 1/((Z:ℚ)*P) + 1/(P:ℚ)^2 + 1/(R:ℚ))
-abbrev baseAllowance : ℚ := 17*(2/((M:ℚ)-1)) + smoothAllowance
-
-theorem high_mass {n : Nat} (D : Data n) (budget : fullBudget n) :
-    ∑ q ∈ H n, (1:ℚ)/q ≤ baseAllowance + (201/100)*(5001/5000)*reciprocal (extra n) := by
-  classical
-  have cross_sub : cross n ⊆ roots n := Finset.filter_subset ..
-  have roots_high : roots n ⊆ H n := Finset.sdiff_subset
-  have hi {q} (hq : q ∈ roots n) := ((high_actual D).mp (roots_high hq)).2.2.2.2
-  have csum : ∑ q ∈ cross n, (2:ℚ)/((q:ℚ)-1) ≤ 17*(2/((M:ℚ)-1)) := by
-    calc
-      _ ≤ ∑ _q ∈ cross n, (2:ℚ)/((M:ℚ)-1) := by
-        apply Finset.sum_le_sum
-        intro q hq
-        have le : (M:ℚ) ≤ q := by exact_mod_cast Nat.le_of_lt (hi (cross_sub hq))
-        apply div_le_div_of_nonneg_left (by norm_num) (by norm_num [M]) (by linarith)
-      _ ≤ _ := by
-        rw [Finset.sum_const,nsmul_eq_mul]
-        exact mul_le_mul_of_nonneg_right (by exact_mod_cast cross_card D) (by norm_num [M])
-  choose b hb using fun q (h : q ∈ CodeWhale44.ActualHigh.pure n) => supply D h
-  let f q := if h : q ∈ CodeWhale44.ActualHigh.pure n then b q h else 1
-  have pow : ∀ q ∈ CodeWhale44.ActualHigh.pure n, ∃ j : Nat, q+1 = 2^(j+1)*f q := fun q h => by simpa [f,h] using (hb q h).2
-  have sm : ∀ q ∈ CodeWhale44.ActualHigh.pure n, smoothOn (full n) (f q) := fun q h => by simpa [f,h] using (hb q h).1
-  let bad := (CodeWhale44.ActualHigh.pure n).filter (fun q => ∃ e ∈ extra n, e ∣ f q)
-  let good := (CodeWhale44.ActualHigh.pure n) \ bad
-  have bd : bad ⊆ CodeWhale44.ActualHigh.pure n := Finset.filter_subset ..
-  have gd : good ⊆ CodeWhale44.ActualHigh.pure n := Finset.sdiff_subset
-  have marked := marked_roots D budget bad f (fun q h => pow q (bd h))
-    (fun q h => sm q (bd h)) (fun q h => (Finset.mem_filter.mp h).2)
-  have old := DyadicRoots.smooth_bound good (fun q h => hi (Finset.mem_sdiff.mp (gd h)).1) f
-    (fun q h => pow q (gd h)) (by
-      intro q hq
-      have hh := sm q (gd hq)
-      refine ⟨hh.1,fun p hp dv => ?_⟩
-      rcases Finset.mem_union.mp (hh.2 p hp dv) with h | h
-      · exact h
-      · exact False.elim ((Finset.mem_sdiff.mp hq).2 (Finset.mem_filter.mpr ⟨gd hq,p,h,dv⟩))) (core_budget budget)
-  have sep := Finset.sum_sdiff (f := fun q : Nat => (2:ℚ)/((q:ℚ)-1)) cross_sub
-  change (∑ q ∈ CodeWhale44.ActualHigh.pure n, _) + _ = _ at sep
-  have sep2 := Finset.sum_sdiff (f := fun q : Nat => (2:ℚ)/((q:ℚ)-1)) bd
-  change (∑ q ∈ good, _) + _ = _ at sep2
-  change _ ≤ _ + (5*_ + 8*_) + _ 
-  linarith [root_sum D]
 
 end CodeWhale44.GeneralRoots
 
@@ -4867,31 +4237,6 @@ theorem available {n : Nat} (D : Data n) (only : low n ⊆ permitted.toFinset) :
       exact List.mem_toFinset.mpr (List.mem_map_of_mem (f := Entry.p) (List.mem_filter.mpr ⟨he,by simp [kids]⟩))
 
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 4000000 in
-theorem cross_sharp {n : Nat} (D : Data n) (only : low n ⊆ permitted.toFinset) : (cross n).card ≤ 12 := by
-  classical
-  let A := cross n ∪ lowInternal n
-  have avail : ∀ q ∈ A, ∃ r ∈ L n, r ∣ q+1 := by
-    intro q hq
-    rcases Finset.mem_union.mp hq with h | h <;> exact (Finset.mem_filter.mp h).2
-  choose c hc using avail
-  let f q := if h : q ∈ A then c q h else 1
-  have props : ∀ q ∈ A, f q ∈ L n ∧ f q ∣ q+1 := fun q h => by simpa [f,h] using hc q h
-  have ch {q} (hq : q ∈ cross n) : q ∈ H n := (Finset.mem_sdiff.mp (Finset.mem_filter.mp hq).1).1
-  have internal {q} (hq : q ∈ lowInternal n) : q ∈ L n := (Finset.mem_filter.mp hq).1
-  have act {q} (hq : q ∈ A) : Active n q := by
-    rcases Finset.mem_union.mp hq with h | h
-    · exact validH D (ch h)
-    · exact validL D (internal h)
-  refine (crossing_count (fun _ h => internal h) ?_ f (fun q h => (props q h).1) ?_).trans (available D only)
-  · apply Finset.disjoint_left.mpr
-    intro q a b
-    exact (Nat.not_lt_of_ge ((low_actual D).mp (internal b)).2.2.2) (((high_actual D).mp (ch a)).2.2.2.2)
-  · intro x hx y hy eq
-    exact single D (act hx) (act hy) (validL D (props x hx).1)
-      (props x hx).2 (eq ▸ (props y hy).2)
-
 end CodeWhale44.SixtyFour
 
 namespace CodeWhale44.SixtyFour
@@ -4969,51 +4314,6 @@ theorem quad_fibre (F : Finset Nat) (u b : Nat) (floor : ∀ q ∈ F, b ≤ q+1)
   rw [Finset.sum_image (by intro a _ b _ eq; simp at eq; exact eq)] at h
   simpa only [Nat.cast_add,Nat.cast_one,show ∀ q : ℚ, q+1-2=q-1 by intro q; ring] using h
 
-theorem marked_sharp {n : Nat} (D : Data n) (budget : fullBudget n) (F : Finset Nat) (part : Nat → Nat)
-    (mod3 : ∀ q ∈ F, q % 3=1) (power : ∀ q ∈ F, ∃ j : Nat, q+1=2^(j+1)*part q)
-    (sm : ∀ q ∈ F, smoothOn (full n) (part q)) (marked : ∀ q ∈ F, ∃ e ∈ extra n, e ∣ part q) :
-    ∑ q ∈ F, (2:ℚ)/((q:ℚ)-1) ≤ (134/100)*(5001/5000)*reciprocal (extra n) := by
-  let U := F.image part
-  have lift {a : Nat → Prop} (h : ∀ q ∈ F, a (part q)) : ∀ u ∈ U, a u := by
-    intro u hu
-    obtain ⟨q,hq,rfl⟩ := Finset.mem_image.mp hu
-    exact h q hq
-  have tagged := lift (a := fun u => ∃ e ∈ extra n, e ∣ u) marked
-  have smoothU := lift (a := smoothOn (full n)) sm
-  have hmass := marked_sum D budget U smoothU tagged
-  have ub : ∑ q ∈ F, (2:ℚ)/((q:ℚ)-1) ≤ ∑ u ∈ U, (134/100)/(u:ℚ) := by
-    rw [←Finset.sum_fiberwise_of_maps_to (fun q hq => (Finset.mem_image_of_mem part hq : part q ∈ U))]
-    apply Finset.sum_le_sum
-    intro u hu
-    obtain ⟨e,he,du⟩ := tagged u hu
-    have up : 0 < u := Nat.pos_of_ne_zero ((smoothU u hu).1)
-    have floor := (extra_large D he).trans_le (Nat.le_of_dvd up du)
-    have floor200 : 202 ≤ u := (by decide : 202 ≤ M).trans floor.le
-    let V := F.filter (fun q => part q = u)
-    have div : ∀ q ∈ V, ∃ j : Nat, q+1 = 2^(j+1)*u := by
-      intro q hq
-      obtain ⟨hq,eq⟩ := Finset.mem_filter.mp hq
-      simpa only [eq] using power q hq
-    have h := quad_fibre V u (2*u) (by
-      intro q hq
-      obtain ⟨j,eq⟩ := div q hq
-      have two : 2 ≤ (2:Nat)^(j+1) := by
-        simpa only [pow_one] using (Nat.pow_le_pow_right (by decide : 0<(2:Nat)) (show 1≤j+1 by omega))
-      rw [eq]
-      exact Nat.mul_le_mul_right u two) (by omega) (fun q hq => mod3 q (Finset.mem_filter.mp hq).1) (fun q hq => by
-        obtain ⟨j,eq⟩ := div q hq
-        exact ⟨j+1,eq⟩)
-    apply h.trans
-    push_cast
-    have uq : (202:ℚ) ≤ u := by exact_mod_cast floor200
-    apply (div_le_div_iff₀ (by linarith) (by linarith)).mpr
-    linarith
-  apply ub.trans
-  rw [mul_assoc]
-  have mult := mul_le_mul_of_nonneg_left hmass (by norm_num : (0:ℚ) ≤ 134/100)
-  rw [Finset.mul_sum] at mult
-  simpa only [←mul_div_assoc,mul_one] using mult
-
 end CodeWhale44.SixtyFour
 
 namespace CodeWhale44.SixtyFour
@@ -5022,144 +4322,13 @@ abbrev cleanCap : ℚ := 5*(4/(14*(M:ℚ)-2)) +
   8*(1/(Z:ℚ)^4 + 1/((Z:ℚ)*P) + 1/(P:ℚ)^2 + 1/(R:ℚ))
 abbrev baseCap : ℚ := 12*(2/((M:ℚ)-1)) + cleanCap
 
-theorem high_sharp {n : Nat} (D : Data n) (budget : fullBudget n) (only : ActualEnclosure.low n ⊆ ProfileCertificate.permitted.toFinset) :
-    ∑ q ∈ H n, (1:ℚ)/q ≤ baseCap + (134/100)*(5001/5000)*reciprocal (extra n) := by
-  classical
-  have cross_sub : cross n ⊆ roots n := Finset.filter_subset ..
-  have roots_high : roots n ⊆ H n := Finset.sdiff_subset
-  have hi {q} (hq : q ∈ roots n) := ((high_actual D).mp (roots_high hq)).2.2.2.2
-  have csum : ∑ q ∈ cross n, (2:ℚ)/((q:ℚ)-1) ≤ 12*(2/((M:ℚ)-1)) := by
-    calc
-      _ ≤ ∑ _q ∈ cross n, (2:ℚ)/((M:ℚ)-1) := by
-        apply Finset.sum_le_sum
-        intro q hq
-        have le : (M:ℚ) ≤ q := by exact_mod_cast Nat.le_of_lt (hi (cross_sub hq))
-        apply div_le_div_of_nonneg_left (by norm_num) (by norm_num [M]) (by linarith)
-      _ ≤ _ := by
-        rw [Finset.sum_const,nsmul_eq_mul]
-        exact mul_le_mul_of_nonneg_right (by exact_mod_cast cross_sharp D only) (by norm_num [M])
-  choose b hb using fun q (h : q ∈ CodeWhale44.ActualHigh.pure n) => supply D h
-  let f q := if h : q ∈ CodeWhale44.ActualHigh.pure n then b q h else 1
-  have pow : ∀ q ∈ CodeWhale44.ActualHigh.pure n, ∃ j : Nat, q+1 = 2^(j+1)*f q := fun q h => by simpa [f,h] using (hb q h).2
-  have sm : ∀ q ∈ CodeWhale44.ActualHigh.pure n, smoothOn (full n) (f q) := fun q h => by simpa [f,h] using (hb q h).1
-  let bad := (CodeWhale44.ActualHigh.pure n).filter (fun q => ∃ e ∈ extra n, e ∣ f q)
-  let good := (CodeWhale44.ActualHigh.pure n) \ bad
-  have bd : bad ⊆ CodeWhale44.ActualHigh.pure n := Finset.filter_subset ..
-  have gd : good ⊆ CodeWhale44.ActualHigh.pure n := Finset.sdiff_subset
-  have marked := marked_sharp D budget bad f (fun q h => residue D (roots_high (Finset.mem_sdiff.mp (bd h)).1)) (fun q h => pow q (bd h))
-    (fun q h => sm q (bd h)) (fun q h => (Finset.mem_filter.mp h).2)
-  have old := smooth_sharp good (fun q h => hi (Finset.mem_sdiff.mp (gd h)).1) (fun q h => (validH D (roots_high (Finset.mem_sdiff.mp (gd h)).1)).1) f
-    (fun q h => pow q (gd h)) (by
-      intro q hq
-      have hh := sm q (gd hq)
-      refine ⟨hh.1,fun p hp dv => ?_⟩
-      rcases Finset.mem_union.mp (hh.2 p hp dv) with h | h
-      · exact h
-      · exact False.elim ((Finset.mem_sdiff.mp hq).2 (Finset.mem_filter.mpr ⟨gd hq,p,h,dv⟩))) (core_budget budget)
-  have sep := Finset.sum_sdiff (f := fun q : Nat => (2:ℚ)/((q:ℚ)-1)) cross_sub
-  change (∑ q ∈ CodeWhale44.ActualHigh.pure n, _) + _ = _ at sep
-  have sep2 := Finset.sum_sdiff (f := fun q : Nat => (2:ℚ)/((q:ℚ)-1)) bd
-  change (∑ q ∈ good, _) + _ = _ at sep2
-  change _ ≤ _ + (5*_ + 8*_) + _ 
-  linarith [root_sum D]
-
 end CodeWhale44.SixtyFour
 
 namespace CodeWhale44.SixtyFour
 open ActualLow ActualEnclosure PrimePartition SmoothMass ActualHigh MassBalance ExtraMass GeneralRoots ManyBound ProfileCertificate ProfileResult
 abbrev cap (k : Nat) : ℚ := kernelWeight + (1/100:ℚ)*(k/M) + (baseCap + (134/100)*(5001/5000)*(k/M))
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
-theorem sharp_residual {n : Nat} (D : Data n) (kern : K ⊆ n.primeFactors) (budget : fullBudget n)
-    (a : 80 ≤ n.factorization 2) (z : 256 ≤ n.factorization Z)
-    (p : 32 ≤ n.factorization P) (r : 32 ≤ n.factorization R) 
-    (only : low n ⊆ permitted.toFinset) (k : Nat) (light : reciprocal (extra n) ≤ (k:ℚ)/M) :
-    0 ≤ Real.log (140740892133313 / 140737488355328) -
-      ∑ q ∈ ActualEnclosure.low n, Real.log (1+1/(q:ℝ)) ∧
-    Real.log (140740892133313 / 140737488355328) -
-      (∑ q ∈ ActualEnclosure.low n, Real.log (1+1/(q:ℝ))) ≤ (cap k : ℝ) := by
-  have h := MassIdentity.residual D kern
-  constructor
-  · rw [h]
-    apply add_nonneg (add_nonneg ?_ ?_) <;> exact Finset.sum_nonneg (fun q _ => nonnegative n q)
-  rw [h]
-  have high_log : ∑ q ∈ H n, A n q ≤ ∑ q ∈ H n, (1:ℝ)/q := by
-    apply Finset.sum_le_sum
-    intro q hq
-    have prime := (validH D hq).1
-    have pow := prime.factorization_pos_of_dvd D.nonzero (validH D hq).2.1
-    simpa using term_le n (by have := prime.two_le; omega : 1 ≤ q) pow
-  have core_log : (∑ q ∈ K, A n q) ≤ (kernelWeight:ℝ) := by
-    have t := term_le n (by decide : 1 ≤ 2) a
-    have hZ := term_le n (by decide : 1 ≤ Z) z
-    have hP := term_le n (by decide : 1 ≤ P) p
-    have hR := term_le n (by decide : 1 ≤ R) r
-    simp only [K,Finset.sum_insert (by decide : 2 ∉ ({Z,P,R} : Finset Nat)),
-      Finset.sum_insert (by decide : Z ∉ ({P,R} : Finset Nat)),
-      Finset.sum_insert (by decide : P ∉ ({R} : Finset Nat)),Finset.sum_singleton]
-    unfold kernelWeight
-    push_cast
-    simpa only [add_assoc,Nat.cast_ofNat] using add_le_add t (add_le_add hZ (add_le_add hP hR))
-  have extras : (∑ q ∈ extra n, A n q) ≤ (1/100:ℝ)*(reciprocal (extra n):ℝ) := by
-    unfold reciprocal
-    push_cast
-    rw [Finset.mul_sum]
-    apply Finset.sum_le_sum
-    intro q hq
-    obtain ⟨qm,_,sq⟩ := Finset.mem_filter.mp hq
-    have pr := Nat.prime_of_mem_primeFactors qm
-    have e := (pr.pow_dvd_iff_le_factorization D.nonzero).mp sq
-    have upper := term_le n pr.one_le e
-    apply upper.trans
-    have hundred : 100 ≤ q := (by decide : 100 ≤ M).trans (extra_large D hq).le
-    have hq : (100:ℝ) ≤ q := by exact_mod_cast hundred
-    have pos : (0:ℝ) < q := by linarith
-    rw [pow_two,one_div_mul_one_div]
-    exact one_div_le_one_div_of_le (mul_pos (by norm_num : (0:ℝ)<100) pos) (mul_le_mul_of_nonneg_right hq pos.le)
-  have extra_cap := mul_le_mul_of_nonneg_left light (by norm_num : (0:ℚ) ≤ 1/100)
-  have high_cap := add_le_add (le_refl baseCap) (mul_le_mul_of_nonneg_left light (by norm_num : (0:ℚ) ≤ (134/100)*(5001/5000)))
-  have high_real := (Rat.cast_le (K := ℝ)).mpr ((high_sharp D budget only).trans high_cap)
-  have extra_real := (Rat.cast_le (K := ℝ)).mpr extra_cap
-  unfold cap
-  push_cast at high_real extra_real core_log ⊢
-  exact add_le_add (add_le_add core_log (extras.trans extra_real)) (high_log.trans high_real)
-
-
-
 def weightProduct (F : Finset Nat) : ℚ := ∏ q ∈ F, (1+1/(q:ℚ))
 abbrev targetRatio : ℚ := 140740892133313 / 140737488355328
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
-theorem deficit_bound {n : Nat} [Fact (ProfileResult.Complete n)] (D : Data n) (kern : K ⊆ n.primeFactors) (budget : fullBudget n)
-    (a : 80 ≤ n.factorization 2) (z : 256 ≤ n.factorization Z)
-    (p : 32 ≤ n.factorization P) (r : 32 ≤ n.factorization R) (lim : (extra n).card ≤ 120) :
-    1-weightProduct (low n)/targetRatio ≤ cap (extra n).card := by
-  have prof := ProfileResult.supplied n
-  have mass : reciprocal (extra n) ≤ ((extra n).card:ℚ)/M := by
-    unfold reciprocal
-    calc
-      _ ≤ ∑ _q ∈ extra n, (1:ℚ)/M := by
-        apply Finset.sum_le_sum
-        intro q hq
-        exact one_div_le_one_div_of_le (by norm_num [M]) (by exact_mod_cast (extra_large D hq).le)
-      _ = _ := by rw [Finset.sum_const,nsmul_eq_mul,←mul_div_assoc,mul_one]
-  have upper := (sharp_residual D kern budget a z p r prof.2.1 (extra n).card mass).2
-  let F := low n
-  let Y : ℝ := ∏ q ∈ F, (1+1/(q:ℝ))
-  have pos (q : Nat) : (0:ℝ)<1+1/(q:ℝ) :=
-    add_pos_of_pos_of_nonneg zero_lt_one (one_div_nonneg.mpr (Nat.cast_nonneg q))
-  have yp : 0<Y := Finset.prod_pos (fun q _ => pos q)
-  have logs : Real.log Y = ∑ q ∈ F, Real.log (1+1/(q:ℝ)) := Real.log_prod (fun q _ => (pos q).ne')
-  let t : ℝ := 140740892133313 / 140737488355328
-  have tp : 0<t := by norm_num [t]
-  have bot := Real.log_le_sub_one_of_pos (div_pos yp tp)
-  rw [Real.log_div yp.ne' tp.ne',logs] at bot
-  have realcap : 1-Y/t ≤ (cap (extra n).card:ℝ) := by
-    change Real.log t - (∑ q ∈ F, Real.log (1+1/(q:ℝ))) ≤ _ at upper
-    linarith
-  apply (Rat.cast_le (K := ℝ)).mp
-  simpa only [weightProduct,targetRatio,Rat.cast_sub,Rat.cast_prod,Rat.cast_add,Rat.cast_div,Rat.cast_natCast,Rat.cast_ofNat,Rat.cast_one] using realcap
 
 end CodeWhale44.SixtyFour
 
@@ -5211,39 +4380,6 @@ theorem represented {F : Finset Nat} (must : required.toFinset ⊆ F) (only : F 
 abbrev intercept : ℚ := (25925468:ℚ)/1000000
 abbrev slope : ℚ := (1350268:ℚ)/1000000
 def allowance (k : Nat) : ℚ := (intercept+slope*k)/M
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
-theorem up_round (k : Nat) : cap k ≤ allowance k := by
-  have h : cap 0 ≤ intercept/M := by decide +kernel
-  change ManyBound.kernelWeight + (1/100:ℚ)*((k:ℚ)/M) + (baseCap+(134/100)*(5001/5000)*((k:ℚ)/M)) ≤ _
-  have ksplit : ManyBound.kernelWeight + (1/100:ℚ)*((k:ℚ)/M) + (baseCap+(134/100)*(5001/5000)*((k:ℚ)/M)) =
-      cap 0 + slope*(k:ℚ)/M := by unfold cap slope; push_cast; ring
-  rw [ksplit]
-  unfold allowance
-  rw [add_div]
-  exact add_le_add h le_rfl
-
-def feasible (k : Nat) := profiles.filter (fun F => 1-weightProduct F/targetRatio ≤ allowance k)
-
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
-theorem actual_feasible {n : Nat} [Fact (ProfileResult.Complete n)] (D : Data n) (kern : K ⊆ n.primeFactors) (budget : fullBudget n)
-    (a : 80 ≤ n.factorization 2) (z : 256 ≤ n.factorization Z)
-    (p : 32 ≤ n.factorization P) (r : 32 ≤ n.factorization R) (lim : (extra n).card ≤ 120) :
-    low n ∈ feasible (extra n).card := by
-  obtain ⟨must,only,pair⟩ := ProfileResult.supplied n
-  exact Finset.mem_filter.mpr ⟨represented must only pair,(deficit_bound D kern budget a z p r lim).trans (up_round _)⟩
-
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
-theorem increasing {k j : Nat} (h : k≤j) : feasible k ⊆ feasible j := by
-  intro F hF
-  obtain ⟨m,ok⟩ := Finset.mem_filter.mp hF
-  apply Finset.mem_filter.mpr
-  refine ⟨m,ok.trans ?_⟩
-  apply div_le_div_of_nonneg_right _ (by norm_num [M])
-  exact add_le_add_right (mul_le_mul_of_nonneg_left (by exact_mod_cast h) (by norm_num [slope])) _
-
 end CodeWhale44.SixtyFour
 
 namespace CodeWhale44.SixtyFour
@@ -5252,53 +4388,12 @@ open ActualLow ActualEnclosure PrimePartition SmoothMass ExtraMass MassBalance
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 8000000 in
 theorem all64 : profiles.card = 64 := by decide +kernel
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-theorem none31 : feasible 31 = ∅ := by decide +kernel
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-theorem four32 : (feasible 32).card = 4 := by decide +kernel
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-theorem half46 : (feasible 46).card = 32 := by decide +kernel
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-theorem all57 : feasible 57 = profiles := by decide +kernel
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-theorem sixtyTwo56 : (feasible 56).card = 62 := by decide +kernel
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-theorem half_require_prime : (feasible 46).filter (fun F => 474937752018943 ∉ F) = ∅ := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-theorem count_floor {n : Nat} [Fact (ProfileResult.Complete n)] (D : Data n) (kern : K ⊆ n.primeFactors) (budget : fullBudget n)
-    (a : 80 ≤ n.factorization 2) (z : 256 ≤ n.factorization Z)
-    (p : 32 ≤ n.factorization P) (r : 32 ≤ n.factorization R) (lim : (extra n).card ≤ 120) :
-    32 ≤ (extra n).card ∧ (474937752018943 ∉ low n → 47 ≤ (extra n).card) := by
-  have actual := actual_feasible D kern budget a z p r lim
-  constructor
-  · by_contra! lt
-    have h := increasing (show (extra n).card≤31 by omega) actual
-    rw [none31] at h
-    exact Finset.notMem_empty _ h
-  · intro absent
-    by_contra! lt
-    have h := increasing (show (extra n).card≤46 by omega) actual
-    have m : low n ∈ (feasible 46).filter (fun F => 474937752018943 ∉ F) :=
-      Finset.mem_filter.mpr ⟨h,absent⟩
-    rw [half_require_prime] at m
-    exact Finset.notMem_empty _ m
 end CodeWhale44.SixtyFour
 
 namespace CodeWhale44.SixtyFour
 open ActualLow ActualEnclosure PrimePartition ActualHigh SmoothMass ProfileCertificate EdgeFacts UnitarySources
 
 def freeLabels : List Nat := [536866807, 2147483647, 34360786951, 57975799807, 274842779647, 4398113619967, 4398180729727, 10427695949023, 474937752018943, 1334745081474943, 4503668346847231, 4503805788946447, 9007474134745087]
-def certDivisors : List Nat := [2, 3, 5, 7, 11, 13, 17, 23, 31, 53, 109, 173, 257, 347, 1877, 2417, 17417]
-abbrev exceptional : Nat := 18014948269490173
-
 set_option maxRecDepth 30000 in
 set_option maxHeartbeats 4000000 in
 theorem free_sieve : (seeds ++ permitted).all (fun r => freeLabels.contains r ||
@@ -5333,288 +4428,22 @@ theorem free_large {r : Nat} (h : r ∈ freeLabels) : 536866807 ≤ r := by
   have all : freeLabels.all (fun p => decide (536866807 ≤ p)) = true := by decide +kernel
   exact of_decide_eq_true (List.all_eq_true.mp all r h)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
-theorem finite_screen : freeLabels.all (fun r => (List.range 60).all (fun j =>
-    [1,Z].all (fun b =>
-      let w := 2^j*b*r
-      let q := w-1
-      decide (q≤M ∨ 20*M≤w ∨ q=exceptional) || certDivisors.any (fun d => decide (1<d ∧ d<q ∧ d ∣ q))))) = true := by decide +kernel
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
-theorem crossing_floor {n q : Nat} (D : Data n) (must : required.toFinset ⊆ low n) (only : low n ⊆ permitted.toFinset)
-    (hq : q ∈ cross n) (other : q ≠ exceptional) : 20*M ≤ q+1 := by
-  obtain ⟨hroot,r,rl,dv⟩ := Finset.mem_filter.mp hq
-  have high := (Finset.mem_sdiff.mp hroot).1
-  have qa := validH D high
-  have gt : M<q := ((high_actual D).mp high).2.2.2.2
-  have rr := free_label D must only high rl dv
-  have rbig := free_large rr
-  let v := (q+1)/r
-  have eq : v*r=q+1 := Nat.div_mul_cancel dv
-  by_contra! below
-  have vsmall : v < 500000000 := by
-    by_contra! h
-    have l := Nat.mul_le_mul h rbig
-    rw [eq] at l
-    change q+1<200000000000000000 at below
-    omega
-  have vn : v ≠ 0 := by intro h; simp [h] at eq
-  have supp : v.primeFactors ⊆ ({2,Z}:Finset Nat) := by
-    intro t ht
-    have pr := Nat.prime_of_mem_primeFactors ht
-    have tv := Nat.dvd_of_mem_primeFactors ht
-    have td : t ∣ q+1 := eq ▸ tv.trans (dvd_mul_right v r)
-    have bound := Nat.le_of_dvd (Nat.pos_of_ne_zero vn) tv
-    by_cases two : t=2
-    · exact Finset.mem_insert.mpr (Or.inl two)
-    by_cases z : t=Z
-    · exact Finset.mem_insert.mpr (Or.inr (Finset.mem_singleton.mpr z))
-    have p : t ≠ P := by intro h; subst t; change 2478250459649 ≤ v at bound; omega
-    have u : t ≠ R := by intro h; subst t; change 9113387193240421672340993 ≤ v at bound; omega
-    have ord : ordinary t := ⟨two,z,p,u⟩
-    have dn := simple_supplies D.balance (Nat.mem_primeFactors.mpr ⟨qa.1,qa.2.1,D.nonzero⟩)
-        (SuccessorFactor.valuation_one D.nonzero qa.1 qa.2.1 qa.2.2.2) td (pr.odd_of_ne_two two).coprime_two_right
-    have small : t ∈ L n := (low_actual D).mpr ⟨pr,dn,ord,(by omega : t≤500000000).trans (by decide)⟩
-    have big := free_large (free_label D must only high small td)
-    omega
-  have contain := Finset.prod_subset (f:=fun t : Nat => t^(v.factorization t)) supp (by
-    intro t _ ht
-    have zer : v.factorization t=0 := by by_contra h; exact ht (Finsupp.mem_support_iff.mpr h)
-    simp [zer])
-  have fac := Nat.prod_factorization_pow_eq_self vn
-  have forma : v=2^(v.factorization 2)*Z^(v.factorization Z) := by
-    have h := fac.symm.trans contain
-    simpa [Finset.prod_insert,show 2≠Z by decide] using h
-  have vpos := Nat.pos_of_ne_zero vn
-  have zy : v.factorization Z ≤ 1 := by
-    by_contra! h
-    have d := (pow_dvd_pow Z (show 2≤v.factorization Z by omega)).trans (Nat.ordProj_dvd v Z)
-    have vv := Nat.le_of_dvd vpos d
-    change 4295098369 ≤ v at vv
-    omega
-  have y : Z^(v.factorization Z) ∈ [1,Z] := by
-    rcases (show v.factorization Z=0 ∨ v.factorization Z=1 by omega) with h|h <;> simp [h]
-  have j : v.factorization 2 < 60 := by
-    by_contra! h
-    have vv := Nat.le_of_dvd vpos ((pow_dvd_pow 2 h).trans (Nat.ordProj_dvd v 2))
-    change 1152921504606846976 ≤ v at vv
-    omega
-  have test := List.all_eq_true.mp (List.all_eq_true.mp (List.all_eq_true.mp finite_screen r rr) _ (List.mem_range.mpr j)) _ y
-  rw [←forma,eq] at test
-  simp only [Nat.add_sub_cancel,Bool.or_eq_true,decide_eq_true_eq,List.any_eq_true] at test
-  rcases test with (a|a|a)|⟨d,_,d1,d2,dd⟩
-  · omega
-  · omega
-  · contradiction
-  · rcases (Nat.dvd_prime qa.1).mp dd with a|a <;> omega
-
 end CodeWhale44.SixtyFour
 
 namespace CodeWhale44.SixtyFour
 open ActualLow ActualEnclosure PrimePartition ActualHigh SmoothMass ProfileCertificate
-abbrev crossCap : ℚ := 2/((exceptional:ℚ)-1)+12*(2/(20*(M:ℚ)-2))
-
-set_option maxRecDepth 10000 in
-theorem crossing_mass {n : Nat} (D : Data n) (must : required.toFinset ⊆ low n) (only : low n ⊆ permitted.toFinset) :
-    ∑ q ∈ cross n, (2:ℚ)/((q:ℚ)-1) ≤ crossCap := by
-  let C := (cross n).erase exceptional
-  have all : ∀ q ∈ C, 20*M ≤ q+1 := by
-    intro q h; exact crossing_floor D must only (Finset.mem_of_mem_erase h) (Finset.ne_of_mem_erase h)
-  have cnt : C.card≤12 := (Finset.card_le_card (Finset.erase_subset _ _)).trans (cross_sharp D only)
-  have rest : ∑ q ∈ C, (2:ℚ)/((q:ℚ)-1) ≤ 12*(2/(20*(M:ℚ)-2)) := by
-    calc
-      _ ≤ ∑ _q ∈ C, (2:ℚ)/(20*(M:ℚ)-2) := by
-        apply Finset.sum_le_sum
-        intro q hq
-        have le : (20:ℚ)*M≤(q:ℚ)+1 := by exact_mod_cast all q hq
-        exact div_le_div_of_nonneg_left (by norm_num) (by norm_num [M]) (by linarith)
-      _ ≤ _ := by
-        rw [Finset.sum_const,nsmul_eq_mul]
-        exact mul_le_mul_of_nonneg_right (by exact_mod_cast cnt) (by norm_num [M])
-  by_cases h : exceptional ∈ cross n
-  · have eq := Finset.sum_erase_add (cross n) (fun q : Nat => (2:ℚ)/((q:ℚ)-1)) h
-    change (∑ q ∈ C, _) + _ = _ at eq
-    unfold crossCap
-    linarith
-  · have eq : C=cross n := Finset.erase_eq_of_notMem h
-    rw [eq] at rest
-    exact rest.trans (le_add_of_nonneg_left (by norm_num [exceptional]))
-
 end CodeWhale44.SixtyFour
 
 namespace CodeWhale44.SixtyFour
 open ActualLow PrimePartition ActualHigh UnitarySources SmoothMass ExtraMass GeneralRoots
-abbrev nearCap : ℚ := crossCap + cleanCap
-
-theorem high_closed {n : Nat} (D : Data n) (budget : fullBudget n) (must : ProfileCertificate.required.toFinset ⊆ ActualEnclosure.low n) (only : ActualEnclosure.low n ⊆ ProfileCertificate.permitted.toFinset) :
-    ∑ q ∈ H n, (1:ℚ)/q ≤ nearCap + (134/100)*(5001/5000)*reciprocal (extra n) := by
-  classical
-  have cross_sub : cross n ⊆ roots n := Finset.filter_subset ..
-  have roots_high : roots n ⊆ H n := Finset.sdiff_subset
-  have hi {q} (hq : q ∈ roots n) := ((high_actual D).mp (roots_high hq)).2.2.2.2
-  have csum := crossing_mass D must only
-  choose b hb using fun q (h : q ∈ CodeWhale44.ActualHigh.pure n) => supply D h
-  let f q := if h : q ∈ CodeWhale44.ActualHigh.pure n then b q h else 1
-  have pow : ∀ q ∈ CodeWhale44.ActualHigh.pure n, ∃ j : Nat, q+1 = 2^(j+1)*f q := fun q h => by simpa [f,h] using (hb q h).2
-  have sm : ∀ q ∈ CodeWhale44.ActualHigh.pure n, smoothOn (full n) (f q) := fun q h => by simpa [f,h] using (hb q h).1
-  let bad := (CodeWhale44.ActualHigh.pure n).filter (fun q => ∃ e ∈ extra n, e ∣ f q)
-  let good := (CodeWhale44.ActualHigh.pure n) \ bad
-  have bd : bad ⊆ CodeWhale44.ActualHigh.pure n := Finset.filter_subset ..
-  have gd : good ⊆ CodeWhale44.ActualHigh.pure n := Finset.sdiff_subset
-  have marked := marked_sharp D budget bad f (fun q h => residue D (roots_high (Finset.mem_sdiff.mp (bd h)).1)) (fun q h => pow q (bd h))
-    (fun q h => sm q (bd h)) (fun q h => (Finset.mem_filter.mp h).2)
-  have old := smooth_sharp good (fun q h => hi (Finset.mem_sdiff.mp (gd h)).1) (fun q h => (validH D (roots_high (Finset.mem_sdiff.mp (gd h)).1)).1) f
-    (fun q h => pow q (gd h)) (by
-      intro q hq
-      have hh := sm q (gd hq)
-      refine ⟨hh.1,fun p hp dv => ?_⟩
-      rcases Finset.mem_union.mp (hh.2 p hp dv) with h | h
-      · exact h
-      · exact False.elim ((Finset.mem_sdiff.mp hq).2 (Finset.mem_filter.mpr ⟨gd hq,p,h,dv⟩))) (core_budget budget)
-  have sep := Finset.sum_sdiff (f := fun q : Nat => (2:ℚ)/((q:ℚ)-1)) cross_sub
-  change (∑ q ∈ CodeWhale44.ActualHigh.pure n, _) + _ = _ at sep
-  have sep2 := Finset.sum_sdiff (f := fun q : Nat => (2:ℚ)/((q:ℚ)-1)) bd
-  change (∑ q ∈ good, _) + _ = _ at sep2
-  change _ ≤ _ + (5*_ + 8*_) + _ 
-  linarith [root_sum D]
-
 end CodeWhale44.SixtyFour
 
 namespace CodeWhale44.SixtyFour
 open ActualLow ActualEnclosure PrimePartition SmoothMass ActualHigh MassBalance ExtraMass GeneralRoots ManyBound ProfileCertificate ProfileResult
-abbrev tightCap (k : Nat) : ℚ := kernelWeight + (1/100:ℚ)*(k/M) + (nearCap + (134/100)*(5001/5000)*(k/M))
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
-theorem closed_residual {n : Nat} (D : Data n) (kern : K ⊆ n.primeFactors) (budget : fullBudget n)
-    (a : 80 ≤ n.factorization 2) (z : 256 ≤ n.factorization Z)
-    (p : 32 ≤ n.factorization P) (r : 32 ≤ n.factorization R) 
-    (must : required.toFinset ⊆ low n) (only : low n ⊆ permitted.toFinset) (k : Nat) (light : reciprocal (extra n) ≤ (k:ℚ)/M) :
-    0 ≤ Real.log (140740892133313 / 140737488355328) -
-      ∑ q ∈ ActualEnclosure.low n, Real.log (1+1/(q:ℝ)) ∧
-    Real.log (140740892133313 / 140737488355328) -
-      (∑ q ∈ ActualEnclosure.low n, Real.log (1+1/(q:ℝ))) ≤ (tightCap k : ℝ) := by
-  have h := MassIdentity.residual D kern
-  constructor
-  · rw [h]
-    apply add_nonneg (add_nonneg ?_ ?_) <;> exact Finset.sum_nonneg (fun q _ => nonnegative n q)
-  rw [h]
-  have high_log : ∑ q ∈ H n, A n q ≤ ∑ q ∈ H n, (1:ℝ)/q := by
-    apply Finset.sum_le_sum
-    intro q hq
-    have prime := (validH D hq).1
-    have pow := prime.factorization_pos_of_dvd D.nonzero (validH D hq).2.1
-    simpa using term_le n (by have := prime.two_le; omega : 1 ≤ q) pow
-  have core_log : (∑ q ∈ K, A n q) ≤ (kernelWeight:ℝ) := by
-    have t := term_le n (by decide : 1 ≤ 2) a
-    have hZ := term_le n (by decide : 1 ≤ Z) z
-    have hP := term_le n (by decide : 1 ≤ P) p
-    have hR := term_le n (by decide : 1 ≤ R) r
-    simp only [K,Finset.sum_insert (by decide : 2 ∉ ({Z,P,R} : Finset Nat)),
-      Finset.sum_insert (by decide : Z ∉ ({P,R} : Finset Nat)),
-      Finset.sum_insert (by decide : P ∉ ({R} : Finset Nat)),Finset.sum_singleton]
-    unfold kernelWeight
-    push_cast
-    simpa only [add_assoc,Nat.cast_ofNat] using add_le_add t (add_le_add hZ (add_le_add hP hR))
-  have extras : (∑ q ∈ extra n, A n q) ≤ (1/100:ℝ)*(reciprocal (extra n):ℝ) := by
-    unfold reciprocal
-    push_cast
-    rw [Finset.mul_sum]
-    apply Finset.sum_le_sum
-    intro q hq
-    obtain ⟨qm,_,sq⟩ := Finset.mem_filter.mp hq
-    have pr := Nat.prime_of_mem_primeFactors qm
-    have e := (pr.pow_dvd_iff_le_factorization D.nonzero).mp sq
-    have upper := term_le n pr.one_le e
-    apply upper.trans
-    have hundred : 100 ≤ q := (by decide : 100 ≤ M).trans (extra_large D hq).le
-    have hq : (100:ℝ) ≤ q := by exact_mod_cast hundred
-    have pos : (0:ℝ) < q := by linarith
-    rw [pow_two,one_div_mul_one_div]
-    exact one_div_le_one_div_of_le (mul_pos (by norm_num : (0:ℝ)<100) pos) (mul_le_mul_of_nonneg_right hq pos.le)
-  have extra_cap := mul_le_mul_of_nonneg_left light (by norm_num : (0:ℚ) ≤ 1/100)
-  have high_cap := add_le_add (le_refl nearCap) (mul_le_mul_of_nonneg_left light (by norm_num : (0:ℚ) ≤ (134/100)*(5001/5000)))
-  have high_real := (Rat.cast_le (K := ℝ)).mpr ((high_closed D budget must only).trans high_cap)
-  have extra_real := (Rat.cast_le (K := ℝ)).mpr extra_cap
-  unfold tightCap
-  push_cast at high_real extra_real core_log ⊢
-  exact add_le_add (add_le_add core_log (extras.trans extra_real)) (high_log.trans high_real)
-
-
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
-theorem closed_deficit {n : Nat} [Fact (ProfileResult.Complete n)] (D : Data n) (kern : K ⊆ n.primeFactors) (budget : fullBudget n)
-    (a : 80 ≤ n.factorization 2) (z : 256 ≤ n.factorization Z)
-    (p : 32 ≤ n.factorization P) (r : 32 ≤ n.factorization R) (lim : (extra n).card ≤ 120) :
-    1-weightProduct (low n)/targetRatio ≤ tightCap (extra n).card := by
-  have prof := ProfileResult.supplied n
-  have mass : reciprocal (extra n) ≤ ((extra n).card:ℚ)/M := by
-    unfold reciprocal
-    calc
-      _ ≤ ∑ _q ∈ extra n, (1:ℚ)/M := by
-        apply Finset.sum_le_sum
-        intro q hq
-        exact one_div_le_one_div_of_le (by norm_num [M]) (by exact_mod_cast (extra_large D hq).le)
-      _ = _ := by rw [Finset.sum_const,nsmul_eq_mul,←mul_div_assoc,mul_one]
-  have upper := (closed_residual D kern budget a z p r prof.1 prof.2.1 (extra n).card mass).2
-  let F := low n
-  let Y : ℝ := ∏ q ∈ F, (1+1/(q:ℝ))
-  have pos (q : Nat) : (0:ℝ)<1+1/(q:ℝ) :=
-    add_pos_of_pos_of_nonneg zero_lt_one (one_div_nonneg.mpr (Nat.cast_nonneg q))
-  have yp : 0<Y := Finset.prod_pos (fun q _ => pos q)
-  have logs : Real.log Y = ∑ q ∈ F, Real.log (1+1/(q:ℝ)) := Real.log_prod (fun q _ => (pos q).ne')
-  let t : ℝ := 140740892133313 / 140737488355328
-  have tp : 0<t := by norm_num [t]
-  have bot := Real.log_le_sub_one_of_pos (div_pos yp tp)
-  rw [Real.log_div yp.ne' tp.ne',logs] at bot
-  have realcap : 1-Y/t ≤ (tightCap (extra n).card:ℝ) := by
-    change Real.log t - (∑ q ∈ F, Real.log (1+1/(q:ℝ))) ≤ _ at upper
-    linarith
-  apply (Rat.cast_le (K := ℝ)).mp
-  simpa only [weightProduct,targetRatio,Rat.cast_sub,Rat.cast_prod,Rat.cast_add,Rat.cast_div,Rat.cast_natCast,Rat.cast_ofNat,Rat.cast_one] using realcap
-
 end CodeWhale44.SixtyFour
 
 namespace CodeWhale44.SixtyFour
 open ActualLow ActualEnclosure PrimePartition SmoothMass MassBalance ExtraMass ProfileCertificate ProfileResult
-
-abbrev tightIntercept : ℚ := (4235700:ℚ)/1000000
-
-def tightAllowance (k : Nat) : ℚ := (tightIntercept+slope*k)/M
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
-theorem tight_round (k : Nat) : tightCap k ≤ tightAllowance k := by
-  have h : tightCap 0 ≤ tightIntercept/M := by decide +kernel
-  change ManyBound.kernelWeight + (1/100:ℚ)*((k:ℚ)/M) + (nearCap+(134/100)*(5001/5000)*((k:ℚ)/M)) ≤ _
-  have ksplit : ManyBound.kernelWeight + (1/100:ℚ)*((k:ℚ)/M) + (nearCap+(134/100)*(5001/5000)*((k:ℚ)/M)) =
-      tightCap 0 + slope*(k:ℚ)/M := by unfold tightCap slope; push_cast; ring
-  rw [ksplit]
-  unfold tightAllowance
-  rw [add_div]
-  exact add_le_add h le_rfl
-
-def tightFeasible (k : Nat) := profiles.filter (fun F => 1-weightProduct F/targetRatio ≤ tightAllowance k)
-
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
-theorem tight_actual {n : Nat} [Fact (ProfileResult.Complete n)] (D : Data n) (kern : K ⊆ n.primeFactors) (budget : fullBudget n)
-    (a : 80 ≤ n.factorization 2) (z : 256 ≤ n.factorization Z)
-    (p : 32 ≤ n.factorization P) (r : 32 ≤ n.factorization R) (lim : (extra n).card ≤ 120) :
-    low n ∈ tightFeasible (extra n).card := by
-  obtain ⟨must,only,pair⟩ := ProfileResult.supplied n
-  exact Finset.mem_filter.mpr ⟨represented must only pair,(closed_deficit D kern budget a z p r lim).trans (tight_round _)⟩
-
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
-theorem tight_increasing {k j : Nat} (h : k≤j) : tightFeasible k ⊆ tightFeasible j := by
-  intro F hF
-  obtain ⟨m,ok⟩ := Finset.mem_filter.mp hF
-  apply Finset.mem_filter.mpr
-  refine ⟨m,ok.trans ?_⟩
-  apply div_le_div_of_nonneg_right _ (by norm_num [M])
-  exact add_le_add_right (mul_le_mul_of_nonneg_left (by exact_mod_cast h) (by norm_num [slope])) _
 
 end CodeWhale44.SixtyFour
 
@@ -5622,116 +4451,11 @@ namespace CodeWhale44.SixtyFour
 open ActualLow ActualEnclosure PrimePartition SmoothMass ExtraMass MassBalance
 
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-theorem none47 : tightFeasible 47 = ∅ := by decide +kernel
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-theorem three48 : (tightFeasible 48).card = 3 := by decide +kernel
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-theorem half62 : (tightFeasible 62).card = 32 := by decide +kernel
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-theorem all73 : tightFeasible 73 = profiles := by decide +kernel
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-theorem sixtyTwo72 : (tightFeasible 72).card = 62 := by decide +kernel
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-theorem prime_for_half : (tightFeasible 62).filter (fun F => 474937752018943 ∉ F) = ∅ := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-theorem strong_count {n : Nat} [Fact (ProfileResult.Complete n)] (D : Data n) (kern : K ⊆ n.primeFactors) (budget : fullBudget n)
-    (a : 80 ≤ n.factorization 2) (z : 256 ≤ n.factorization Z)
-    (p : 32 ≤ n.factorization P) (r : 32 ≤ n.factorization R) (lim : (extra n).card ≤ 120) :
-    48 ≤ (extra n).card ∧ (474937752018943 ∉ low n → 63 ≤ (extra n).card) := by
-  have actual := tight_actual D kern budget a z p r lim
-  constructor
-  · by_contra! lt
-    have h := tight_increasing (show (extra n).card≤47 by omega) actual
-    rw [none47] at h
-    exact Finset.notMem_empty _ h
-  · intro absent
-    by_contra! lt
-    have h := tight_increasing (show (extra n).card≤62 by omega) actual
-    have m : low n ∈ (tightFeasible 62).filter (fun F => 474937752018943 ∉ F) :=
-      Finset.mem_filter.mpr ⟨h,absent⟩
-    rw [prime_for_half] at m
-    exact Finset.notMem_empty _ m
 end CodeWhale44.SixtyFour
 
 namespace CodeWhale44.SixtyFour
 open ActualLow ActualEnclosure PrimePartition SmoothMass MassBalance ExtraMass ProfileCertificate ProfileResult
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2500000 in
-theorem light_deficit {n k : Nat} (D : Data n) (kern : K ⊆ n.primeFactors) (budget : fullBudget n)
-    (a : 80 ≤ n.factorization 2) (z : 256 ≤ n.factorization Z)
-    (p : 32 ≤ n.factorization P) (r : 32 ≤ n.factorization R)
-    (must : required.toFinset ⊆ low n) (only : low n ⊆ permitted.toFinset) (light : reciprocal (extra n) ≤ (k:ℚ)/M) :
-    1-weightProduct (low n)/targetRatio ≤ tightCap k := by
-  have upper := (closed_residual D kern budget a z p r must only k light).2
-  let F := low n
-  let Y : ℝ := ∏ q ∈ F, (1+1/(q:ℝ))
-  have pos (q : Nat) : (0:ℝ)<1+1/(q:ℝ) :=
-    add_pos_of_pos_of_nonneg zero_lt_one (one_div_nonneg.mpr (Nat.cast_nonneg q))
-  have yp : 0<Y := Finset.prod_pos (fun q _ => pos q)
-  have logs : Real.log Y = ∑ q ∈ F, Real.log (1+1/(q:ℝ)) := Real.log_prod (fun q _ => (pos q).ne')
-  let t : ℝ := 140740892133313 / 140737488355328
-  have tp : 0<t := by norm_num [t]
-  have bot := Real.log_le_sub_one_of_pos (div_pos yp tp)
-  rw [Real.log_div yp.ne' tp.ne',logs] at bot
-  have realcap : 1-Y/t ≤ (tightCap k:ℝ) := by
-    change Real.log t - (∑ q ∈ F, Real.log (1+1/(q:ℝ))) ≤ _ at upper
-    linarith
-  apply (Rat.cast_le (K := ℝ)).mp
-  simpa only [weightProduct,targetRatio,Rat.cast_sub,Rat.cast_prod,Rat.cast_add,Rat.cast_div,Rat.cast_natCast,Rat.cast_ofNat,Rat.cast_one] using realcap
-
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2500000 in
-theorem required_mass {n : Nat} [Fact (ProfileResult.Complete n)] (D : Data n) (kern : K ⊆ n.primeFactors) (budget : fullBudget n)
-    (a : 80 ≤ n.factorization 2) (z : 256 ≤ n.factorization Z)
-    (p : 32 ≤ n.factorization P) (r : 32 ≤ n.factorization R) (lim : (extra n).card ≤ 120) :
-    (47:ℚ)/M < reciprocal (extra n) ∧ (474937752018943 ∉ low n → (62:ℚ)/M < reciprocal (extra n)) := by
-  obtain ⟨must,only,pair⟩ := ProfileResult.supplied n
-  have rep := represented must only pair
-  have attainable (k : Nat) (light : reciprocal (extra n) ≤ (k:ℚ)/M) : low n ∈ tightFeasible k :=
-    Finset.mem_filter.mpr ⟨rep,(light_deficit D kern budget a z p r must only light).trans (tight_round _)⟩
-  constructor
-  · by_contra! small
-    have h := attainable 47 small
-    rw [none47] at h
-    exact Finset.notMem_empty _ h
-  · intro ab
-    by_contra! small
-    have h : low n ∈ (tightFeasible 62).filter (fun F => 474937752018943 ∉ F) := Finset.mem_filter.mpr ⟨attainable 62 small,ab⟩
-    rw [prime_for_half] at h
-    exact Finset.notMem_empty _ h
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2500000 in
-theorem small_witness {n k : Nat} (D : Data n) (kpos : 0<k) (mass : (k:ℚ)/M < reciprocal (extra n)) :
-    ∃ e ∈ extra n, k*e < M*(extra n).card := by
-  by_contra! lower
-  have size : 0 < (extra n).card := by
-    by_contra! h
-    have emp := Finset.card_eq_zero.mp (by omega : (extra n).card=0)
-    rw [reciprocal,emp,Finset.sum_empty] at mass
-    exact (not_lt_of_ge (div_nonneg (Nat.cast_nonneg _) (by norm_num [M]))) mass
-  have cq : (0:ℚ)<(extra n).card := by exact_mod_cast size
-  have mp : (0:ℚ)<M := by norm_num [M]
-  have ub : reciprocal (extra n) ≤ ∑ _q ∈ extra n, (k:ℚ)/(M*(extra n).card) := by
-    apply Finset.sum_le_sum
-    intro q hq
-    have qp : (0:ℚ)<q := by exact_mod_cast ((Nat.zero_le M).trans_lt (extra_large D hq))
-    apply (div_le_div_iff₀ qp (mul_pos mp cq)).mpr
-    simpa only [one_mul,Nat.cast_mul] using (show ((M*(extra n).card:Nat):ℚ) ≤ ((k*q:Nat):ℚ) by exact_mod_cast lower q hq)
-  rw [Finset.sum_const,nsmul_eq_mul] at ub
-  have cancel : ((extra n).card:ℚ)*(k/(M*(extra n).card)) = k/M := by field_simp
-  exact (not_le_of_gt mass) (cancel ▸ ub)
 end CodeWhale44.SixtyFour
 
 namespace CodeWhale44.SixtyFour
@@ -5777,24 +4501,6 @@ theorem band_estimate {n t : Nat} (D : Data n) (pos : 0<t) :
   change ((t*M:Nat):ℚ)*(∑ q ∈ E, (1:ℚ)/q) ≤ (E.card:ℚ)+((t:ℚ)-1)*(B.card:ℚ)
   rw [Finset.mul_sum]
   linarith [add_le_add far near]
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1500000 in
-theorem multiple_near {n : Nat} (D : Data n) (lim : (extra n).card≤120)
-    (mass : (47:ℚ)/M < reciprocal (extra n)) :
-    11 ≤ (band n 3).card ∧ 39 ≤ (band n 10).card := by
-  have cap : ((extra n).card:ℚ)≤120 := by exact_mod_cast lim
-  have one := band_estimate (t:=3) D (by decide)
-  have two := band_estimate (t:=10) D (by decide)
-  have h3 : (10:ℚ)^16 > 0 := by norm_num
-  have scaled := (div_lt_iff₀ h3).mp mass
-  push_cast at one two
-  norm_num [M] at one two scaled
-  constructor
-  · have small : (10:ℚ)<(band n 3).card := by linarith
-    exact_mod_cast small
-  · have small : (38:ℚ)<(band n 10).card := by linarith
-    exact_mod_cast small
 
 end CodeWhale44.SixtyFour
 
@@ -5984,133 +4690,10 @@ namespace CodeWhale44.SixtyFour
 open ActualLow PrimePartition ActualHigh UnitarySources SmoothMass ExtraMass GeneralRoots
 abbrev leafBase (F : Finset Nat) : ℚ := profileCharge F + cleanCap
 
-theorem high_leaf {n : Nat} (D : Data n) (budget : fullBudget n) (must : ProfileCertificate.required.toFinset ⊆ ActualEnclosure.low n) (only : ActualEnclosure.low n ⊆ ProfileCertificate.permitted.toFinset) :
-    ∑ q ∈ H n, (1:ℚ)/q ≤ leafBase (ActualEnclosure.low n) + (134/100)*(5001/5000)*reciprocal (extra n) := by
-  classical
-  have cross_sub : cross n ⊆ roots n := Finset.filter_subset ..
-  have roots_high : roots n ⊆ H n := Finset.sdiff_subset
-  have hi {q} (hq : q ∈ roots n) := ((high_actual D).mp (roots_high hq)).2.2.2.2
-  have csum := charges D must only
-  choose b hb using fun q (h : q ∈ CodeWhale44.ActualHigh.pure n) => supply D h
-  let f q := if h : q ∈ CodeWhale44.ActualHigh.pure n then b q h else 1
-  have pow : ∀ q ∈ CodeWhale44.ActualHigh.pure n, ∃ j : Nat, q+1 = 2^(j+1)*f q := fun q h => by simpa [f,h] using (hb q h).2
-  have sm : ∀ q ∈ CodeWhale44.ActualHigh.pure n, smoothOn (full n) (f q) := fun q h => by simpa [f,h] using (hb q h).1
-  let bad := (CodeWhale44.ActualHigh.pure n).filter (fun q => ∃ e ∈ extra n, e ∣ f q)
-  let good := (CodeWhale44.ActualHigh.pure n) \ bad
-  have bd : bad ⊆ CodeWhale44.ActualHigh.pure n := Finset.filter_subset ..
-  have gd : good ⊆ CodeWhale44.ActualHigh.pure n := Finset.sdiff_subset
-  have marked := marked_sharp D budget bad f (fun q h => residue D (roots_high (Finset.mem_sdiff.mp (bd h)).1)) (fun q h => pow q (bd h))
-    (fun q h => sm q (bd h)) (fun q h => (Finset.mem_filter.mp h).2)
-  have old := smooth_sharp good (fun q h => hi (Finset.mem_sdiff.mp (gd h)).1) (fun q h => (validH D (roots_high (Finset.mem_sdiff.mp (gd h)).1)).1) f
-    (fun q h => pow q (gd h)) (by
-      intro q hq
-      have hh := sm q (gd hq)
-      refine ⟨hh.1,fun p hp dv => ?_⟩
-      rcases Finset.mem_union.mp (hh.2 p hp dv) with h | h
-      · exact h
-      · exact False.elim ((Finset.mem_sdiff.mp hq).2 (Finset.mem_filter.mpr ⟨gd hq,p,h,dv⟩))) (core_budget budget)
-  have sep := Finset.sum_sdiff (f := fun q : Nat => (2:ℚ)/((q:ℚ)-1)) cross_sub
-  change (∑ q ∈ CodeWhale44.ActualHigh.pure n, _) + _ = _ at sep
-  have sep2 := Finset.sum_sdiff (f := fun q : Nat => (2:ℚ)/((q:ℚ)-1)) bd
-  change (∑ q ∈ good, _) + _ = _ at sep2
-  change _ ≤ _ + (5*_ + 8*_) + _ 
-  linarith [root_sum D]
-
 end CodeWhale44.SixtyFour
 
 namespace CodeWhale44.SixtyFour
 open ActualLow ActualEnclosure PrimePartition SmoothMass ActualHigh MassBalance ExtraMass GeneralRoots ManyBound ProfileCertificate ProfileResult
-abbrev leafCap (F : Finset Nat) (k : Nat) : ℚ := kernelWeight + (1/100:ℚ)*(k/M) + (leafBase F + (134/100)*(5001/5000)*(k/M))
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
-theorem leaf_residual {n : Nat} (D : Data n) (kern : K ⊆ n.primeFactors) (budget : fullBudget n)
-    (a : 80 ≤ n.factorization 2) (z : 256 ≤ n.factorization Z)
-    (p : 32 ≤ n.factorization P) (r : 32 ≤ n.factorization R) 
-    (must : required.toFinset ⊆ low n) (only : low n ⊆ permitted.toFinset) (k : Nat) (light : reciprocal (extra n) ≤ (k:ℚ)/M) :
-    0 ≤ Real.log (140740892133313 / 140737488355328) -
-      ∑ q ∈ ActualEnclosure.low n, Real.log (1+1/(q:ℝ)) ∧
-    Real.log (140740892133313 / 140737488355328) -
-      (∑ q ∈ ActualEnclosure.low n, Real.log (1+1/(q:ℝ))) ≤ (leafCap (low n) k : ℝ) := by
-  have h := MassIdentity.residual D kern
-  constructor
-  · rw [h]
-    apply add_nonneg (add_nonneg ?_ ?_) <;> exact Finset.sum_nonneg (fun q _ => nonnegative n q)
-  rw [h]
-  have high_log : ∑ q ∈ H n, A n q ≤ ∑ q ∈ H n, (1:ℝ)/q := by
-    apply Finset.sum_le_sum
-    intro q hq
-    have prime := (validH D hq).1
-    have pow := prime.factorization_pos_of_dvd D.nonzero (validH D hq).2.1
-    simpa using term_le n (by have := prime.two_le; omega : 1 ≤ q) pow
-  have core_log : (∑ q ∈ K, A n q) ≤ (kernelWeight:ℝ) := by
-    have t := term_le n (by decide : 1 ≤ 2) a
-    have hZ := term_le n (by decide : 1 ≤ Z) z
-    have hP := term_le n (by decide : 1 ≤ P) p
-    have hR := term_le n (by decide : 1 ≤ R) r
-    simp only [K,Finset.sum_insert (by decide : 2 ∉ ({Z,P,R} : Finset Nat)),
-      Finset.sum_insert (by decide : Z ∉ ({P,R} : Finset Nat)),
-      Finset.sum_insert (by decide : P ∉ ({R} : Finset Nat)),Finset.sum_singleton]
-    unfold kernelWeight
-    push_cast
-    simpa only [add_assoc,Nat.cast_ofNat] using add_le_add t (add_le_add hZ (add_le_add hP hR))
-  have extras : (∑ q ∈ extra n, A n q) ≤ (1/100:ℝ)*(reciprocal (extra n):ℝ) := by
-    unfold reciprocal
-    push_cast
-    rw [Finset.mul_sum]
-    apply Finset.sum_le_sum
-    intro q hq
-    obtain ⟨qm,_,sq⟩ := Finset.mem_filter.mp hq
-    have pr := Nat.prime_of_mem_primeFactors qm
-    have e := (pr.pow_dvd_iff_le_factorization D.nonzero).mp sq
-    have upper := term_le n pr.one_le e
-    apply upper.trans
-    have hundred : 100 ≤ q := (by decide : 100 ≤ M).trans (extra_large D hq).le
-    have hq : (100:ℝ) ≤ q := by exact_mod_cast hundred
-    have pos : (0:ℝ) < q := by linarith
-    rw [pow_two,one_div_mul_one_div]
-    exact one_div_le_one_div_of_le (mul_pos (by norm_num : (0:ℝ)<100) pos) (mul_le_mul_of_nonneg_right hq pos.le)
-  have extra_cap := mul_le_mul_of_nonneg_left light (by norm_num : (0:ℚ) ≤ 1/100)
-  have high_cap := add_le_add (le_refl (leafBase (low n))) (mul_le_mul_of_nonneg_left light (by norm_num : (0:ℚ) ≤ (134/100)*(5001/5000)))
-  have high_real := (Rat.cast_le (K := ℝ)).mpr ((high_leaf D budget must only).trans high_cap)
-  have extra_real := (Rat.cast_le (K := ℝ)).mpr extra_cap
-  unfold leafCap
-  push_cast at high_real extra_real core_log ⊢
-  exact add_le_add (add_le_add core_log (extras.trans extra_real)) (high_log.trans high_real)
-
-
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
-theorem leaf_deficit {n : Nat} [Fact (ProfileResult.Complete n)] (D : Data n) (kern : K ⊆ n.primeFactors) (budget : fullBudget n)
-    (a : 80 ≤ n.factorization 2) (z : 256 ≤ n.factorization Z)
-    (p : 32 ≤ n.factorization P) (r : 32 ≤ n.factorization R) (lim : (extra n).card ≤ 120) :
-    1-weightProduct (low n)/targetRatio ≤ leafCap (low n) (extra n).card := by
-  have prof := ProfileResult.supplied n
-  have mass : reciprocal (extra n) ≤ ((extra n).card:ℚ)/M := by
-    unfold reciprocal
-    calc
-      _ ≤ ∑ _q ∈ extra n, (1:ℚ)/M := by
-        apply Finset.sum_le_sum
-        intro q hq
-        exact one_div_le_one_div_of_le (by norm_num [M]) (by exact_mod_cast (extra_large D hq).le)
-      _ = _ := by rw [Finset.sum_const,nsmul_eq_mul,←mul_div_assoc,mul_one]
-  have upper := (leaf_residual D kern budget a z p r prof.1 prof.2.1 (extra n).card mass).2
-  let F := low n
-  let Y : ℝ := ∏ q ∈ F, (1+1/(q:ℝ))
-  have pos (q : Nat) : (0:ℝ)<1+1/(q:ℝ) :=
-    add_pos_of_pos_of_nonneg zero_lt_one (one_div_nonneg.mpr (Nat.cast_nonneg q))
-  have yp : 0<Y := Finset.prod_pos (fun q _ => pos q)
-  have logs : Real.log Y = ∑ q ∈ F, Real.log (1+1/(q:ℝ)) := Real.log_prod (fun q _ => (pos q).ne')
-  let t : ℝ := 140740892133313 / 140737488355328
-  have tp : 0<t := by norm_num [t]
-  have bot := Real.log_le_sub_one_of_pos (div_pos yp tp)
-  rw [Real.log_div yp.ne' tp.ne',logs] at bot
-  have realcap : 1-Y/t ≤ (leafCap (low n) (extra n).card:ℝ) := by
-    change Real.log t - (∑ q ∈ F, Real.log (1+1/(q:ℝ))) ≤ _ at upper
-    linarith
-  apply (Rat.cast_le (K := ℝ)).mp
-  simpa only [weightProduct,targetRatio,Rat.cast_sub,Rat.cast_prod,Rat.cast_add,Rat.cast_div,Rat.cast_natCast,Rat.cast_ofNat,Rat.cast_one] using realcap
-
 end CodeWhale44.SixtyFour
 
 namespace CodeWhale44.SixtyFour
@@ -6141,39 +4724,6 @@ end CodeWhale44.SixtyFour
 
 namespace CodeWhale44.SixtyFour
 open ActualLow ActualEnclosure PrimePartition SmoothMass MassBalance ExtraMass ProfileCertificate ProfileResult
-
-def leafAllowance (F : Finset Nat) (k : Nat) : ℚ :=
-  visibleCharge F + ((1925467:ℚ)/1000000 + slope*k)/M
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 10000000 in
-theorem leaf_round (F : Finset Nat) (k : Nat) (only : F ⊆ permitted.toFinset) : leafCap F k ≤ leafAllowance F k := by
-  have h : ManyBound.kernelWeight + cleanCap ≤ ((1925467:ℚ)/1000000)/M := by decide +kernel
-  calc
-    _ = profileCharge F + (ManyBound.kernelWeight + cleanCap) + slope*k/M := by unfold leafCap leafBase slope; ring
-    _ ≤ profileCharge F + (((1925467:ℚ)/1000000)/M) + slope*k/M := by linarith
-    _ = _ := by unfold leafAllowance; rw [visible_same only]; ring
-
-def finalCases (k : Nat) := profiles.filter (fun F => 1-weightProduct F/targetRatio ≤ leafAllowance F k)
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 10000000 in
-theorem final_actual {n : Nat} [Fact (ProfileResult.Complete n)] (D : Data n) (kern : K ⊆ n.primeFactors) (budget : fullBudget n)
-    (a : 80 ≤ n.factorization 2) (z : 256 ≤ n.factorization Z) (p : 32 ≤ n.factorization P)
-    (r : 32 ≤ n.factorization R) (lim : (extra n).card ≤ 120) : low n ∈ finalCases (extra n).card := by
-  obtain ⟨must,only,pair⟩ := ProfileResult.supplied n
-  exact Finset.mem_filter.mpr ⟨represented must only pair,(leaf_deficit D kern budget a z p r lim).trans (leaf_round _ _ only)⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 10000000 in
-theorem final_increasing {k j : Nat} (h : k≤j) : finalCases k ⊆ finalCases j := by
-  intro F hf
-  obtain ⟨m,y⟩ := Finset.mem_filter.mp hf
-  apply Finset.mem_filter.mpr
-  refine ⟨m,y.trans ?_⟩
-  unfold leafAllowance
-  gcongr
-
 
 def row (left : Bool) (extras : List Nat) : Finset Nat :=
   insert (if left then leftPrime else rightPrime) (required.toFinset ∪ extras.toFinset)
@@ -6255,7 +4805,6 @@ def verifiedRows : List (Finset Nat × Nat) := [(shape0,75),(shape1,73),(shape2,
     (shape40,69),(shape41,67),(shape42,67),(shape43,66),(shape44,67),(shape45,66),(shape46,66),(shape47,64),
     (shape48,59),(shape49,57),(shape50,57),(shape51,56),(shape52,57),(shape53,56),(shape54,56),(shape55,54),
     (shape56,53),(shape57,52),(shape58,52),(shape59,50),(shape60,52),(shape61,50),(shape62,50),(shape63,48)]
-def exactCases (k : Nat) := ((verifiedRows.filter (fun x => decide (x.2≤k))).map Prod.fst).toFinset
 set_option maxRecDepth 30000 in
 set_option maxHeartbeats 5000000 in
 theorem row_legal (b : Bool) (ex : List Nat) (ok : ex.toFinset ⊆ optional) : row b ex ∈ profiles := by
@@ -7094,19 +5643,7 @@ set_option maxHeartbeats 3500000 in
 theorem at53 : passing 53=passing 52 := by decide +kernel
 set_option maxRecDepth 35000 in
 set_option maxHeartbeats 3500000 in
-theorem at67 : (passing 67).card=32 := by decide +kernel
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 3500000 in
-theorem at68 : (passing 68).card=33 := by decide +kernel
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 3500000 in
 theorem unique_at68 : (passing 68).filter (fun A => 474937752018943∉A)={shape15} := by decide +kernel
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 3500000 in
-theorem at79 : (passing 79).card=62 := by decide +kernel
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 3500000 in
-theorem at80 : passing 80=profiles := by rw [weightedCoverage]; rfl
 set_option maxRecDepth 35000 in
 set_option maxHeartbeats 3500000 in
 theorem passing_mono {k l : Nat} (h : k≤l) : passing k ⊆ passing l := by

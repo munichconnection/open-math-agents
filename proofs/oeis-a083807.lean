@@ -4,7 +4,7 @@ namespace OMA.S_oeis_a083807
 
 /-- Squaring a number with just two digits equal to 2 gives three nonzero
 digits, with the same spacing. -/
-private theorem squareDigits (k : ℕ) :
+theorem squareDigits (k : ℕ) :
     Nat.digits 10 ((2 + 20 * 10 ^ k) ^ 2) =
       4 :: (List.replicate k 0 ++ 8 :: (List.replicate k 0 ++ [4])) := by
   have expand : (2 + 20 * 10 ^ k) ^ 2 =
@@ -25,9 +25,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a083807.main := by
     rw [OMA.S_oeis_a083807.squareDigits] at hd
     simp at hd ⊢
     tauto
-  · rintro ⟨j, m, hj, _, heq⟩
-    obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj.ne'
-    have hmod := congrArg (fun x : ℕ => x % 10) heq
-    simp [pow_succ, Nat.add_mod, Nat.mul_mod] at hmod
+  · grind
   · have hbound : k < 10 ^ k := Nat.lt_pow_self (by decide)
     nlinarith [Nat.zero_le (10 ^ k)]

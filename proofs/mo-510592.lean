@@ -1,5 +1,5 @@
 import OMAStatements.S_mo_510592
-import Mathlib
+-- Credit: @uchiha-asha
 
 /-!
 Mathlib constructs the comparison isomorphism `WittVector.equiv p : 𝕎 (ZMod p) ≃+* ℤ_[p]`
@@ -7,6 +7,4 @@ Mathlib constructs the comparison isomorphism `WittVector.equiv p : 𝕎 (ZMod p
 compatible and lift to `ℤ_[p]` by its universal property.
 -/
 
-theorem OMA.solution : type_of% @OMA.S_mo_510592.main := by
-  intro p _
-  exact ⟨WittVector.equiv p⟩
+theorem OMA.solution : type_of% @OMA.S_mo_510592.main := fun p _ => ⟨WittVector.equiv p⟩

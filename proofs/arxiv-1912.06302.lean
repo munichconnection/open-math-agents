@@ -1,145 +1,66 @@
 import OMAStatements.S_arxiv_1912_06302
 
-private theorem unique_third {p q x y : Fin 3}
-    (h : p ≠ q) (hx : x ≠ p ∧ x ≠ q) (hy : y ≠ p ∧ y ≠ q) : x = y := by
-  fin_cases p <;> fin_cases q <;> fin_cases x <;> fin_cases y <;> simp_all
-
-private theorem exists_third (p q : Fin 3) : ∃ x : Fin 3, x ≠ p ∧ x ≠ q := by
-  fin_cases p <;> fin_cases q <;> decide
-
-private theorem two_color_triangle {n : ℕ} (hn : 5 ≤ n)
-    (color : Fin n → Fin n → Fin 3)
-    (symm : ∀ u v, color u v = color v u)
-    (uses : ∀ c, ∃ u v, u ≠ v ∧ color u v = c) :
-    ∃ a b c, a ≠ b ∧ a ≠ c ∧ b ≠ c ∧
-      color a b = color a c ∧ color a b ≠ color b c := by
-  classical
-  let a : Fin n := ⟨0, by omega⟩
-  let other (i : Fin 4) : Fin n := ⟨i.val + 1, by have := i.isLt; omega⟩
-  have different (i : Fin 4) : a ≠ other i := by
-    intro e
-    have := congrArg Fin.val e
-    simp [a, other] at this
-  have notInj : ¬ Function.Injective (fun i => color a (other i)) := by
-    intro h
-    have hcard := Fintype.card_le_of_injective _ h
-    simp at hcard
-  have collide : ∃ i j : Fin 4, color a (other i) = color a (other j) ∧ i ≠ j := by
-    by_contra h
-    apply notInj
-    intro i j hij
-    by_contra hne
-    exact h ⟨i, j, hij, hne⟩
-  obtain ⟨i, j, hij, hne⟩ := collide
-  let b := other i
-  let c := other j
-  have hab : a ≠ b := different i
-  have hac : a ≠ c := different j
-  have hbc : b ≠ c := by
-    intro e
-    apply hne
-    apply Fin.ext
-    exact Nat.add_right_cancel (congrArg Fin.val e)
-  by_contra! notwo
-  have close (x y z : Fin n) (hxy : x ≠ y) (hxz : x ≠ z) (hyz : y ≠ z)
-      (h : color x y = color x z) : color y z = color x y := by
-    exact (notwo x y z hxy hxz hyz h).symm
-  let first := color a b
-  have first_ac : color a c = first := hij.symm
-  have first_bc : color b c = first := close a b c hab hac hbc hij
-  have allFromA (z : Fin n) (haz : a ≠ z) : color a z = first := by
-    by_cases hz : z = b ∨ z = c
-    · rcases hz with rfl | rfl
-      · rfl
-      · exact first_ac
-    have hzb : z ≠ b := fun e => hz (Or.inl e)
-    have hzc : z ≠ c := fun e => hz (Or.inr e)
-    by_contra second
-    have next {u : Fin n} (hu : a ≠ u) (huz : u ≠ z) (hfirst : color a u = first) :
-        color u z ≠ first ∧ color u z ≠ color a z := by
-      constructor
-      · intro h
-        have hb := close u a z hu.symm huz haz
-          (by rw [symm u a, hfirst, h])
-        exact second (hb.trans (by rw [symm u a, hfirst]))
-      · intro h
-        have hb := close z a u haz.symm huz.symm hu
-          (by rw [symm z a, symm z u, h])
-        exact second ((symm a z).trans (hb.symm.trans hfirst))
-    have hbz := next hab hzb.symm rfl
-    have hcz := next hac hzc.symm first_ac
-    have hzEq : color z b = color z c := by
-      rw [symm z b, symm z c]
-      exact unique_third (Ne.symm second) hbz hcz
-    exact hbz.1 ((symm b z).trans ((close z b c hzb hzc hbc hzEq).symm.trans first_bc))
-  obtain ⟨third, hthird, _⟩ := exists_third first first
-  obtain ⟨u, v, huv, hcuv⟩ := uses third
-  apply hthird
-  rw [← hcuv]
-  by_cases hu : a = u
-  · subst u
-    exact allFromA v huv
-  by_cases hv : a = v
-  · subst v
-    exact (symm u a).trans (allFromA u hu)
-  exact close a u v hu hv huv ((allFromA u hu).trans (allFromA v hv).symm) |>.trans
-    (allFromA u hu)
-
 theorem OMA.solution : type_of% @OMA.S_arxiv_1912_06302.main := by
-  intro n hn color symm uses
-  classical
-  obtain ⟨a, b, c, hab, hac, hbc, hsame, hdiff⟩ := two_color_triangle hn color symm uses
-  obtain ⟨green, hg₁, hg₂⟩ := exists_third (color a b) (color b c)
-  obtain ⟨u, v, huv, huvg⟩ := uses green
-  by_contra! noRainbow
-  have along (x y z t : Fin n) (hxy : x ≠ y) (hxz : x ≠ z) (hxt : x ≠ t)
-      (hyz : y ≠ z) (hyt : y ≠ t) (hzt : z ≠ t) (h : color x y ≠ color y z) :
-      color z t = color x y ∨ color z t = color y z := by
-    by_contra! nonequal
-    exact nonequal.2 (noRainbow x y z t hxy hxz hxt hyz hyt hzt h
-      (Ne.symm nonequal.1)).symm
-  have connects (x : Fin n) (hxa : x ≠ a) (hxb : x ≠ b) (hxc : x ≠ c) :
-      (color a x = color a b ∨ color a x = color b c) ∧
-      (color b x = color a b ∨ color b x = color b c) ∧
-      (color c x = color a b ∨ color c x = color b c) := by
-    refine ⟨?_, ?_, ?_⟩
-    · have h := along c b a x hbc.symm hac.symm hxc.symm hab.symm hxb.symm hxa.symm
-        (by rw [symm c b, symm b a]; exact hdiff.symm)
-      rw [symm c b, symm b a] at h
-      exact h.symm
-    · have h := along a c b x hac hab hxa.symm hbc.symm hxc.symm hxb.symm
-        (by rw [← hsame, symm c b]; exact hdiff)
-      rwa [← hsame, symm c b] at h
-    · exact along a b c x hab hac hxa.symm hbc hxb.symm hxc.symm hdiff
-  have greenOutside (x y : Fin n) (hxy : x ≠ y) (hgreen : color x y = green) :
-      x ≠ a ∧ x ≠ b ∧ x ≠ c := by
-    have h₁ : color x y ≠ color a b := hgreen ▸ hg₁
-    have h₂ : color x y ≠ color b c := hgreen ▸ hg₂
-    have reject (z : Fin n) (e : x = z) (hz : z = a ∨ z = b ∨ z = c) : False := by
-      subst x
-      by_cases hout : y ≠ a ∧ y ≠ b ∧ y ≠ c
-      · obtain ⟨ha, hb, hc⟩ := connects y hout.1 hout.2.1 hout.2.2
-        rcases hz with rfl | rfl | rfl
-        · exact ha.elim h₁ h₂
-        · exact hb.elim h₁ h₂
-        · exact hc.elim h₁ h₂
-      · have inside : y = a ∨ y = b ∨ y = c := by
-          by_contra! h
-          exact hout h
-        have hba := symm b a
-        have hca := symm c a
-        have hcb := symm c b
-        rcases hz with rfl | rfl | rfl <;>
-          rcases inside with rfl | rfl | rfl <;> grind
-    exact ⟨fun h => reject a h (Or.inl rfl), fun h => reject b h (Or.inr (Or.inl rfl)),
-      fun h => reject c h (Or.inr (Or.inr rfl))⟩
-  obtain ⟨hua, hub, huc⟩ := greenOutside u v huv huvg
-  obtain ⟨hva, hvb, hvc⟩ := greenOutside v u huv.symm ((symm v u).trans huvg)
-  rcases (connects u hua hub huc).2.1 with hbu | hbu
-  · have h := along c b u v hbc.symm huc.symm hvc.symm hub.symm hvb.symm huv
-      (by rw [symm c b, hbu]; exact hdiff.symm)
-    rw [symm c b, hbu, huvg] at h
-    exact h.elim hg₂ hg₁
-  · have h := along a b u v hab hua.symm hva.symm hub.symm hvb.symm huv (hbu ▸ hdiff)
-    rw [hbu, huvg] at h
-    exact h.elim hg₁ hg₂
+  intro n hn c symm uses
+  have fin3 : ∀ x y z w : Fin 3, x ≠ y → z ≠ x → z ≠ y → w = x ∨ w = y ∨ w = z := by decide
+  have ex3 : ∀ x y : Fin 3, ∃ z : Fin 3, z ≠ x ∧ z ≠ y := by decide
+  have htwo : ∃ a b d, a ≠ b ∧ a ≠ d ∧ b ≠ d ∧ c a b = c a d ∧ c a b ≠ c b d := by
+    by_contra! h
+    have cl {x y z : Fin n} (h1 : x ≠ y) (h2 : x ≠ z) (h3 : y ≠ z) (e : c x y = c x z) :
+        c y z = c x y := (h x y z h1 h2 h3 e).symm
+    let a : Fin n := ⟨0, by omega⟩
+    let v (k : Fin 4) : Fin n := ⟨k.1 + 1, by omega⟩
+    obtain ⟨i, j, hij, hne⟩ : ∃ i j : Fin 4, c a (v i) = c a (v j) ∧ i ≠ j := by
+      by_contra! hp
+      have := Fintype.card_le_of_injective (fun k => c a (v k)) hp
+      simp at this
+    set b := v i; set d := v j; set f := c a b
+    have hab : a ≠ b := fun e => by have := congrArg Fin.val e; simp [a, b, v] at this
+    have had : a ≠ d := fun e => by have := congrArg Fin.val e; simp [a, d, v] at this
+    have hbd : b ≠ d := fun e => hne (Fin.ext (by have := congrArg Fin.val e; simp [b, d, v] at this; omega))
+    have hbd_f : c b d = f := cl hab had hbd hij
+    have hall : ∀ z, a ≠ z → c a z = f := by
+      intro z haz
+      by_cases hz : z = b ∨ z = d
+      · rcases hz with rfl | rfl; exact rfl; exact hij.symm
+      push Not at hz
+      by_contra hne
+      have aux {u : Fin n} (hau : a ≠ u) (huz : u ≠ z) (huf : c a u = f) :
+          c z u ≠ f ∧ c z u ≠ c a z :=
+        ⟨fun e => hne ((cl hau.symm huz haz (by rw [symm u a, huf, symm u z, e])).trans (by rw [symm u a, huf])),
+         fun e => hne ((symm a z).trans ((cl haz.symm huz.symm hau (by rw [symm z a, e])).symm.trans huf))⟩
+      obtain ⟨h1, h2⟩ := aux hab hz.1.symm rfl
+      obtain ⟨h3, h4⟩ := aux had hz.2.symm hij.symm
+      have hez : c z b = c z d := by
+        rcases fin3 f (c a z) (c z b) (c z d) (Ne.symm hne) h1 h2 with e | e | e
+        · exact absurd e h3
+        · exact absurd e h4
+        · exact e.symm
+      exact h1 ((cl hz.1 hz.2 hbd hez).symm.trans hbd_f)
+    obtain ⟨g, hg, _⟩ := ex3 f f
+    obtain ⟨u, w, huw, hcuw⟩ := uses g
+    apply hg; rw [← hcuw]
+    by_cases hu : a = u
+    · subst u; exact hall w huw
+    by_cases hw : a = w
+    · subst w; exact (symm u a).trans (hall u hu)
+    exact (cl hu hw huw ((hall u hu).trans (hall w hw).symm)).trans (hall u hu)
+  obtain ⟨a, b, d, hab, had, hbd, hsame, hdiff⟩ := htwo
+  obtain ⟨g, hg1, hg2⟩ := ex3 (c a b) (c b d)
+  obtain ⟨u, v, huv, huvg⟩ := uses g
+  by_contra! noR
+  have out : ∀ p q, p ≠ q → c p q = g → p ≠ a ∧ p ≠ b ∧ p ≠ d := by
+    intro p q hpq hpg
+    refine ⟨?_, ?_, ?_⟩ <;> rintro rfl
+    · have : q ≠ p ∧ q ≠ b ∧ q ≠ d := by grind
+      have := noR d b p q hbd.symm had.symm this.2.2.symm hab.symm this.2.1.symm hpq; grind
+    · have : q ≠ a ∧ q ≠ p ∧ q ≠ d := by grind
+      have := noR a d p q had hab this.1.symm hbd.symm this.2.2.symm hpq; grind
+    · have : q ≠ a ∧ q ≠ b ∧ q ≠ p := by grind
+      have := noR a b p q hab had this.1.symm hbd this.2.1.symm hpq; grind
+  obtain ⟨hua, hub, hud⟩ := out u v huv huvg
+  obtain ⟨hva, hvb, hvd⟩ := out v u huv.symm ((symm v u).trans huvg)
+  rcases fin3 (c a b) (c b d) g (c b u) hdiff hg1 hg2 with h1 | h1 | h1
+  · have := noR d b u v hbd.symm hud.symm hvd.symm hub.symm hvb.symm huv; grind
+  · have := noR a b u v hab hua.symm hva.symm hub.symm hvb.symm huv; grind
+  · have := noR a d b u had hab hua.symm hbd.symm hud.symm hub.symm; grind

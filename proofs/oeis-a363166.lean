@@ -7,30 +7,19 @@ namespace BoutonCount
 
 private lemma middle_iff {y z : ℕ} (hy : y < z) :
     (0 < y ^^^ z ∧ y ^^^ z < y) ↔ 2^z.log2 ≤ y := by
-  let b := 2^z.log2
-  have bp : 0 < b := pow_pos (by decide) _
-  have lo : b ≤ z := Nat.log2_self_le (by omega)
-  have hi : z < 2*b := by simpa [b, pow_succ, Nat.mul_comm] using Nat.lt_log2_self (n := z)
-  have zd : z / b = 1 := Nat.div_eq_of_lt_le (by simpa using lo) (by simpa using hi)
-  have divXor : (y ^^^ z) / b = (y / b) ^^^ (z / b) := Nat.xor_div_two_pow
-  have nonzero : y ^^^ z ≠ 0 := by
-    intro h
-    have e : (y ^^^ z) ^^^ z = y := by rw [Nat.xor_assoc, Nat.xor_self, Nat.xor_zero]
-    rw [h, Nat.zero_xor] at e
+  have bp : 0 < 2^z.log2 := by positivity
+  have lo := Nat.log2_self_le (n := z) (by omega)
+  have hi := Nat.lt_log2_self (n := z)
+  rw [pow_succ] at hi
+  have d : (y ^^^ z) / 2^z.log2 = y / 2^z.log2 ^^^ 1 := by
+    rw [Nat.xor_div_two_pow, Nat.div_eq_of_lt_le (k := 1) (m := z) (by simpa) (by omega)]
+  have nz : y ^^^ z ≠ 0 := by simp; omega
+  rcases lt_or_ge y (2^z.log2) with h | h
+  · rw [Nat.div_eq_of_lt h, Nat.zero_xor] at d
+    have := (Nat.le_div_iff_mul_le bp).1 d.ge
     omega
-  change (0 < y ^^^ z ∧ y ^^^ z < y) ↔ b ≤ y
-  by_cases below : y < b
-  · have yd := Nat.div_eq_of_lt below
-    rw [zd, yd] at divXor
-    have xd : (y ^^^ z) / b = 1 := divXor
-    have high : b ≤ y ^^^ z := by
-      have hh := (Nat.le_div_iff_mul_le bp).1 (show 1 ≤ (y ^^^ z) / b by omega)
-      simpa using hh
-    omega
-  · have yd : y / b = 1 :=
-      Nat.div_eq_of_lt_le (by simpa using Nat.le_of_not_gt below) (by omega)
-    rw [zd, yd, Nat.xor_self] at divXor
-    have low := Nat.lt_of_div_eq_zero bp divXor
+  · rw [Nat.div_eq_of_lt_le (k := 1) (m := y) (by simpa) (by omega), Nat.xor_self] at d
+    have := Nat.lt_of_div_eq_zero bp d
     omega
 
 private lemma count (z : ℕ) : largestHeapCount z = z - 2^z.log2 := by

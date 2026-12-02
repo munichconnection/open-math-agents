@@ -2,6 +2,10 @@ import FormalConjectures.Wikipedia.RamseyNumbers
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.Data.Nat.Dist
 
+/-! A shared degree bound and transport of a clique prove the upper bound. -/
+
+-- SPDX-License-Identifier: Apache-2.0
+-- Adapted from joshuadc11 (PR #13396), following TheWaler (PR #142).
 open RamseyNumbers SimpleGraph
 
 private def G8 : SimpleGraph (Fin 8) where
@@ -13,6 +17,11 @@ private instance : DecidableRel G8.Adj := fun _ _ => inferInstanceAs (Decidable 
 
 private lemma hG8 : G8.CliqueFree 3 ∧ G8ᶜ.CliqueFree 4 := by unfold CliqueFree; decide +kernel
 
+private lemma degree_lt {V : Type} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    {k} (h : G.CliqueFree 3) (hc : Gᶜ.CliqueFree k) (v : V) : G.degree v < k :=
+  lt_of_not_ge fun le => hc.mono le _
+    ⟨by simpa using G.isIndepSet_neighborSet_of_triangleFree h v, rfl⟩
+
 theorem OMA.solution : type_of% @RamseyNumbers.ramsey_number_three_four := by
   classical
   rw [classicalRamsey_eq_sInf]
@@ -20,27 +29,27 @@ theorem OMA.solution : type_of% @RamseyNumbers.ramsey_number_three_four := by
     (monotone_nat_of_le_succ (f := fun m => IsGraphRamsey m 3 4)
       (fun m => IsGraphRamsey.succ m 3 4) (by omega : n ≤ 8) hn) G8 hG8⟩
   have h6 : IsGraphRamsey 6 3 3 := by
-    rintro K ⟨h1, h2⟩
-    have hld (M : SimpleGraph (Fin 6)) (ha : M.CliqueFree 3) (hb : Mᶜ.CliqueFree 3) : M.degree 0 < 3 :=
-      by_contra fun hd => hb.mono (not_lt.mp hd) (M.neighborFinset 0)
-        ⟨by rw [M.coe_neighborFinset, M.isClique_compl]; exact M.isIndepSet_neighborSet_of_triangleFree ha 0, rfl⟩
-    have := hld K h1 h2; have := hld Kᶜ h2 (by simpa using h1)
-    rw [K.degree_compl, Fintype.card_fin] at this; omega
+    rintro K ⟨h, hc⟩
+    have := degree_lt K h hc 0
+    have hd := degree_lt Kᶜ hc (by simpa using h) 0
+    rw [K.degree_compl, Fintype.card_fin] at hd
+    omega
   rintro G ⟨hG, hGc⟩
   have hdeg (v : Fin 9) : G.degree v = 3 := by
-    have hup : G.degree v < 4 := by_contra fun h =>
-      hGc.mono (not_lt.mp h) (G.neighborFinset v)
-        ⟨by rw [G.coe_neighborFinset, G.isClique_compl]; exact G.isIndepSet_neighborSet_of_triangleFree hG v, rfl⟩
-    have hcu : Gᶜ.degree v < 6 := by_contra fun h => by
+    have := degree_lt G hG hGc v
+    have hcu : Gᶜ.degree v < 6 := lt_of_not_ge fun h => by
       obtain ⟨f, hf⟩ := Function.Embedding.exists_of_card_le_finset
-        (α := Fin 6) (s := Gᶜ.neighborFinset v) (by simpa using not_lt.mp h)
-      refine h6 (G.comap f) ⟨CliqueFree.comap (Embedding.comap f G).isContained hG, fun t ht => ?_⟩
-      obtain ⟨a, b, c, hab, hac, hbc, _⟩ := is3Clique_iff.mp ht
-      let ec := Embedding.complEquiv (Embedding.comap f G)
-      refine hGc _ ((is3Clique_triple_iff.mpr
-        ⟨ec.map_adj_iff.mpr hab, ec.map_adj_iff.mpr hac, ec.map_adj_iff.mpr hbc⟩).insert (a := v) ?_)
-      intro w hw; simp only [Finset.mem_insert, Finset.mem_singleton] at hw
-      rcases hw with rfl | rfl | rfl <;> exact (Gᶜ.mem_neighborFinset v _).mp (hf ⟨_, rfl⟩)
-    rw [G.degree_compl, Fintype.card_fin] at hcu; omega
+        (α := Fin 6) (s := Gᶜ.neighborFinset v) (by simpa using h)
+      refine h6 _ ⟨CliqueFree.comap (Embedding.comap f G).isContained hG, fun t ht => ?_⟩
+      have hle : (G.comap f)ᶜ.map f ≤ Gᶜ :=
+        (map_le_iff_le_comap _ _ _).2 fun _ _ ha =>
+          (Embedding.complEquiv (Embedding.comap f G)).map_adj_iff.2 ha
+      refine hGc _ ((ht.map.mono hle).insert (a := v) ?_)
+      intro w hw
+      obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hw
+      exact (Gᶜ.mem_neighborFinset _ _).1 (hf ⟨i, rfl⟩)
+    rw [G.degree_compl, Fintype.card_fin] at hcu
+    omega
   have hsum := G.sum_degrees_eq_twice_card_edges
-  simp [hdeg] at hsum; omega
+  simp [hdeg] at hsum
+  omega

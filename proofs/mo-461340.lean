@@ -3,71 +3,34 @@ import Mathlib
 
 open Finset OMA.S_mo_461340
 
-private lemma crosses_mono {n : ℕ} {s t : Finset (Cell n)} (hst : s ⊆ t)
-    (h : crosses s) : crosses t := by
-  obtain ⟨a, ha, b, hb, htop, hbottom, hp⟩ := h
-  refine ⟨a, hst ha, b, hst hb, htop, hbottom, hp.mono ?_⟩
-  rintro u v ⟨hu, hv, hne, hr, hc⟩
-  exact ⟨hst hu, hst hv, hne, hr, hc⟩
-
-private lemma crosses_iff_contains_minimal {n : ℕ} (s : Finset (Cell n)) :
-    crosses s ↔ ∃ t ∈ minimalCrossings n, t ⊆ s := by
-  classical
-  constructor
-  · intro hs
-    obtain ⟨t, ht, hmin⟩ := (s.powerset.filter crosses).exists_min_image Finset.card
-      ⟨s, by simp [hs]⟩
-    have ⟨hts, htc⟩ := mem_filter.mp ht
-    have hts' := mem_powerset.mp hts
-    refine ⟨t, ?_, hts'⟩
-    unfold minimalCrossings
-    apply mem_filter.mpr
-    refine ⟨mem_powerset.mpr (subset_univ _), htc, ?_⟩
-    intro u hut huc
-    have hus : u ∈ s.powerset.filter crosses :=
-      mem_filter.mpr ⟨mem_powerset.mpr (hut.subset.trans hts'), huc⟩
-    exact (not_lt_of_ge (hmin u hus)) (card_lt_card hut)
-  · rintro ⟨t, ht, hts⟩
-    have htc : crosses t := (mem_filter.mp ht).2.1
-    exact crosses_mono hts htc
-
-private lemma card_extensions (n k : ℕ) (u : Finset (Cell n)) :
-    ((univ.powersetCard k).filter (u ⊆ ·)).card = completions n k u := by
-  classical
-  by_cases h : u.card ≤ k
-  · rw [completions, if_pos h, Finset.card_filter_powersetCard_subset _ _ _ (subset_univ _) h]
-    simp
-  · rw [completions, if_neg h, Finset.card_eq_zero]
-    apply eq_empty_iff_forall_notMem.mpr
-    intro s hs
-    rw [mem_filter, mem_powersetCard] at hs
-    exact h (hs.1.2 ▸ card_le_card hs.2)
-
 theorem OMA.solution : type_of% @OMA.S_mo_461340.main := by
   classical
   intro n k
-  let ext : Finset (Cell n) → Finset (Finset (Cell n)) :=
-    fun u => (univ.powersetCard k).filter (u ⊆ ·)
+  let ext (u : Finset (Cell n)) := (univ.powersetCard k).filter (u ⊆ ·)
+  have hm {s t : Finset (Cell n)} (hst : s ⊆ t) : crosses s → crosses t := by
+    rintro ⟨a, ha, b, hb, h0, hn, hp⟩
+    refine ⟨a, hst ha, b, hst hb, h0, hn, hp.mono ?_⟩
+    rintro _ _ ⟨hu, hv, h1⟩; exact ⟨hst hu, hst hv, h1⟩
   have hall : arrangements n k = (minimalCrossings n).biUnion ext := by
-    ext s
-    simp only [arrangements, ext, mem_filter, mem_biUnion, crosses_iff_contains_minimal]
-    aesop
-  rw [hall, inclusion_exclusion_card_biUnion]
-  conv_rhs => rw [← Finset.sum_attach, Finset.attach_eq_univ]
-  -- Each intersection of extension families fixes the union of the required cells.
-  apply Finset.sum_congr rfl
-  intro family _
-  let t := family.val
-  have htn := (mem_filter.mp family.property).2
-  have hinter : t.inf' htn ext = ext (t.biUnion id) := by
-    ext s
-    rw [Finset.mem_inf']
-    simp only [ext, mem_filter, Finset.biUnion_subset, id_eq]
+    ext s; simp only [arrangements, ext, mem_filter, mem_biUnion]
     constructor
-    · intro h
-      obtain ⟨u, hu⟩ := htn
-      exact ⟨(h u hu).1, fun v hv => (h v hv).2⟩
-    · rintro ⟨hsize, hreq⟩ u hu
-      exact ⟨hsize, hreq _ hu⟩
-  rw [hinter]
-  exact congrArg (fun x : ℕ => (-1 : ℤ) ^ (t.card + 1) * x) (card_extensions n k _)
+    · rintro ⟨hk, hs⟩
+      obtain ⟨t, ht, hmin⟩ := (s.powerset.filter crosses).exists_min_image card ⟨s, by simp [hs]⟩
+      obtain ⟨hts, htc⟩ := mem_filter.1 ht
+      exact ⟨t, mem_filter.2 ⟨mem_powerset.2 (subset_univ _), htc, fun u hut huc =>
+        not_lt_of_ge (hmin u (mem_filter.2 ⟨mem_powerset.2 (hut.subset.trans (mem_powerset.1 hts)), huc⟩)) (card_lt_card hut)⟩,
+        hk, mem_powerset.1 hts⟩
+    · rintro ⟨t, ht, hk, hts⟩
+      exact ⟨hk, hm hts (mem_filter.1 ht).2.1⟩
+  rw [hall, inclusion_exclusion_card_biUnion]
+  conv_rhs => rw [← sum_attach, attach_eq_univ]
+  refine sum_congr rfl fun f _ => ?_
+  have hne := (mem_filter.1 f.2).2
+  have hi : f.1.inf' hne ext = ext (f.1.biUnion id) := by
+    ext s; rw [Finset.mem_inf']; obtain ⟨u, hu⟩ := hne
+    simp only [ext, mem_filter, biUnion_subset, id_eq]
+    exact ⟨fun h => ⟨(h u hu).1, fun v hv => (h v hv).2⟩, fun ⟨h1, h2⟩ v hv => ⟨h1, h2 v hv⟩⟩
+  rw [hi]; congr 1; simp only [Nat.cast_inj, ext, completions]
+  split_ifs with h
+  · simpa using card_filter_powersetCard_subset _ _ _ (subset_univ _) h
+  · exact card_eq_zero.2 (filter_eq_empty_iff.2 fun s hs hsub => h ((mem_powersetCard.1 hs).2 ▸ card_le_card hsub))

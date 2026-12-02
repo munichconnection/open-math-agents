@@ -7,6 +7,7 @@ import Mathlib.Topology.Instances.Matrix
 differences of the similarity rows by the scale and taking the right limit
 shows that the distance matrix sends the limiting weighting to a constant. -/
 
+-- Original proof: @luciusacarr. Shortening: @mnewlin.
 open Filter Matrix
 open scoped Topology
 open Arxiv.«2607.05349»
@@ -18,12 +19,7 @@ private theorem similarity_det_eventually_ne {X : Type*} [Fintype X] [DecidableE
   let f := fun t => (similarityMatrix X t).det
   have ha : AnalyticOnNhd ℝ f Set.univ := by
     intro t _
-    unfold f
-    rw [show (fun t => (similarityMatrix X t).det) =
-        fun t => ∑ σ : Equiv.Perm X, (Equiv.Perm.sign σ : ℝ) *
-          ∏ i, Real.exp (-t * dist (σ i) i) by
-      ext t
-      simp [Matrix.det_apply, similarityMatrix, Units.smul_def]]
+    simp only [f, Matrix.det_apply, similarityMatrix, Units.smul_def, Matrix.of_apply]
     fun_prop
   have hmat : Tendsto (similarityMatrix X) atTop (𝓝 (1 : Matrix X X ℝ)) := by
     apply tendsto_pi_nhds.mpr
@@ -41,14 +37,10 @@ private theorem similarity_det_eventually_ne {X : Type*} [Fintype X] [DecidableE
   have hlim : Tendsto f atTop (𝓝 1) := by
     simpa only [f, Function.comp_def, id_eq, Matrix.det_one] using
       (continuous_id.matrix_det.tendsto (1 : Matrix X X ℝ)).comp hmat
-  have hnzero : ¬ Set.EqOn f 0 Set.univ := by
-    intro h
-    have hzero : Tendsto f atTop (𝓝 0) :=
-      tendsto_const_nhds.congr fun t => (h (Set.mem_univ t)).symm
-    exact one_ne_zero (tendsto_nhds_unique hlim hzero)
+  obtain ⟨t, ht⟩ := (hlim.eventually_ne one_ne_zero).exists
   rcases (ha 0 (Set.mem_univ 0)).eventually_eq_zero_or_eventually_ne_zero with h | h
-  · exact False.elim (hnzero (ha.eqOn_zero_of_preconnected_of_eventuallyEq_zero
-      isPreconnected_univ (Set.mem_univ 0) h))
+  · exact False.elim (ht (ha.eqOn_zero_of_preconnected_of_eventuallyEq_zero
+      isPreconnected_univ (Set.mem_univ 0) h (Set.mem_univ t)))
   · exact h.filter_mono (nhdsGT_le_nhdsNE 0)
 
 private theorem exp_slope_right (d : ℝ) :

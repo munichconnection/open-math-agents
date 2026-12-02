@@ -19,7 +19,6 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R1_H2_R2_H2_R1_H2_R4_H2_R1.H1 :=
   ext j
   simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_Ico, two_mul]
   constructor
-  · rintro ⟨⟨ha, hb⟩, hc⟩
-    exact ⟨⟨ha, by omega⟩, hc⟩
-  · rintro ⟨⟨ha, hb⟩, hc⟩
+  all_goals
+    rintro ⟨⟨ha, hb⟩, hc⟩
     exact ⟨⟨ha, by omega⟩, hc⟩

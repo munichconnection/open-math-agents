@@ -30,8 +30,7 @@ theorem OMA.solution : OMA.R_oeis_a317357_R1.H1 := by
   have hpn : p ∣ n + 1 := ⟨p * c, by rw [hc]; ring⟩
   have h' := (ZMod.natCast_eq_natCast_iff _ _ p).mpr (h.of_dvd hpn)
   push_cast at h'
-  have hIcc : Finset.Icc 1 n = (Finset.range (n + 1)).erase 0 := by
-    ext x; simp only [Finset.mem_Icc, Finset.mem_erase, Finset.mem_range]; omega
+  have hIcc : Finset.Icc 1 n = (Finset.range (n + 1)).erase 0 := by grind
   have hsplit : (∑ k ∈ range (n + 1), ((k : ZMod p)) ^ n) =
       ∑ k ∈ Finset.Icc 1 n, ((k : ZMod p)) ^ n := by
     rw [hIcc, ← Finset.add_sum_erase _ _ (Finset.mem_range.mpr (by omega : 0 < n + 1))]
@@ -42,6 +41,4 @@ theorem OMA.solution : OMA.R_oeis_a317357_R1.H1 := by
   rw [← hsplit, hsum] at h'
   simp only [Nat.cast_mul, ZMod.natCast_self, zero_mul] at h'
   have h1 : ((n + 1 : ℕ) : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff _ p).mpr hpn
-  push_cast at h1
-  rw [← h'] at h1
-  simp at h1
+  grind

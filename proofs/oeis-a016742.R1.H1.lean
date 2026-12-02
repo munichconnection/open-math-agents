@@ -21,11 +21,8 @@ theorem main (n : ℕ) (hn : 2 ≤ n) (hH : ∃ H : Matrix (Fin n) (Fin n) ℤ, 
   -- total sum: `n s² = n²`
   have htot : (n : ℤ) * s ^ 2 = (n : ℤ) * n := by
     have e1 : ∑ i, ∑ k, ∑ j, H i j * H k j = ∑ j, (∑ i, H i j) * (∑ k, H k j) := by
-      calc ∑ i, ∑ k, ∑ j, H i j * H k j = ∑ i, ∑ j, ∑ k, H i j * H k j := by
-            refine Finset.sum_congr rfl (fun i _ => ?_); rw [Finset.sum_comm]
-        _ = ∑ j, ∑ i, ∑ k, H i j * H k j := Finset.sum_comm
-        _ = ∑ j, (∑ i, H i j) * (∑ k, H k j) := by
-            refine Finset.sum_congr rfl (fun j _ => ?_); rw [Finset.sum_mul_sum]
+      simp only [Finset.sum_mul_sum]
+      exact (Finset.sum_congr rfl fun _ _ => Finset.sum_comm).trans Finset.sum_comm
     have e2 : ∑ i, ∑ k, ∑ j, H i j * H k j = (n : ℤ) * n := by
       simp only [hentry, Finset.sum_ite_eq, Finset.mem_univ, if_true, Finset.sum_const,
         Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
@@ -33,9 +30,7 @@ theorem main (n : ℕ) (hn : 2 ≤ n) (hH : ∃ H : Matrix (Fin n) (Fin n) ℤ, 
     simp only [hcol, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at e2
     linarith
   have hn0 : (n : ℤ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
-  have hs2 : s ^ 2 = n := by
-    have := mul_left_cancel₀ hn0 htot
-    exact this
+  have hs2 : s ^ 2 = n := mul_left_cancel₀ hn0 htot
   -- `n` is even: rows `0` and `1` are orthogonal
   have heven : Even n := by
     have h01 := hentry ⟨0, by omega⟩ ⟨1, by omega⟩
@@ -50,10 +45,7 @@ theorem main (n : ℕ) (hn : 2 ≤ n) (hH : ∃ H : Matrix (Fin n) (Fin n) ℤ, 
     rw [h01, Int.cast_zero] at hz
     exact (ZMod.natCast_eq_zero_iff_even).1 hz.symm
   -- hence `s` is even
-  have hseven : Even s := by
-    have : Even (s ^ 2) := by rw [hs2]; exact_mod_cast heven
-    exact (Int.even_pow.1 this).1
-  obtain ⟨t, ht⟩ := hseven
+  obtain ⟨t, ht⟩ := (Int.even_pow.1 (show Even (s ^ 2) by rw [hs2]; exact_mod_cast heven)).1
   refine ⟨t.natAbs, ?_⟩
   have : ((n : ℕ) : ℤ) = ((2 * t.natAbs) ^ 2 : ℕ) := by
     push_cast

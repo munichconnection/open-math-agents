@@ -1,27 +1,12 @@
 import OMAStatements.S_oeis_a003108
-import Mathlib
+import Mathlib.RingTheory.PowerSeries.WellKnown
+import Mathlib.Tactic
 
-/-!
-Credit: @ivillar
-Disproof: the conjectured g.f. 1/((1 - z)(1 - z^8)) only counts partitions into the parts 1
-and 8, so it fails first at n = 27, where the cube 27 itself becomes available. If
-(1 - z - z^8 + z^9) A = 1, comparing coefficients forces a(n) = floor(n/8) + 1,
-so a(27) = 4. But 27 has at least five partitions
-into cubes: 27, 8+8+8+1+1+1, 8+8+1*11, 8+1*19 and 1*27.
--/
+/-! The proposed inverse is the product of the geometric series in X and X⁸.
+Its coefficient at degree 27 is four, but the cube partitions include 27 as a fifth option. -/
 
 namespace OMAA003108Helpers
-open OMA.S_oeis_a003108 PowerSeries
-
-theorem key (n : ℕ) :
-    coeff n (((1 : PowerSeries ℤ) - X - X ^ 8 + X ^ 9) * mk (fun n => (a003108 n : ℤ))) =
-      (a003108 n : ℤ) - (if 1 ≤ n then (a003108 (n - 1) : ℤ) else 0)
-        - (if 8 ≤ n then (a003108 (n - 8) : ℤ) else 0)
-        + (if 9 ≤ n then (a003108 (n - 9) : ℤ) else 0) := by
-  rw [show ((1 : PowerSeries ℤ) - X - X ^ 8 + X ^ 9) * mk (fun n => (a003108 n : ℤ)) =
-      mk (fun n => (a003108 n : ℤ)) - X ^ 1 * mk (fun n => (a003108 n : ℤ))
-        - X ^ 8 * mk (fun n => (a003108 n : ℤ)) + X ^ 9 * mk (fun n => (a003108 n : ℤ)) by ring]
-  simp only [map_add, map_sub, coeff_X_pow_mul', coeff_mk]
+open OMA.S_oeis_a003108
 
 def q1 : Nat.Partition 27 := ⟨{27}, by decide, by decide⟩
 def q2 : Nat.Partition 27 := ⟨Multiset.replicate 27 1, by decide, by decide⟩
@@ -57,28 +42,28 @@ end OMAA003108Helpers
 open OMAA003108Helpers OMA.S_oeis_a003108 PowerSeries in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a003108.main) := by
   intro h
-  have E : ∀ n : ℕ, (a003108 n : ℤ)
-      - (if 1 ≤ n then (a003108 (n - 1) : ℤ) else 0)
-      - (if 8 ≤ n then (a003108 (n - 8) : ℤ) else 0)
-      + (if 9 ≤ n then (a003108 (n - 9) : ℤ) else 0)
-      = if n = 0 then 1 else 0 := by
-    intro n
-    rw [← key, h, coeff_one]
-  -- The proposed generating function would count partitions using only 1 and 8.
-  have forced (n : ℕ) : (a003108 n : ℤ) = ((n / 8 : ℕ) : ℤ) + 1 := by
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      have eqn := E n
-      rcases (by omega : n = 0 ∨ (1 ≤ n ∧ n < 8) ∨ n = 8 ∨ 9 ≤ n) with
-        rfl | hsmall | rfl | hlarge
-      all_goals simp (disch := omega) only [if_pos, if_neg, Nat.reduceSub] at eqn
-      · simpa using eqn
-      · rw [ih (n - 1) (by omega)] at eqn
-        omega
-      · rw [ih 7 (by decide), ih 0 (by decide)] at eqn
-        omega
-      · rw [ih (n - 1) (by omega), ih (n - 8) (by omega), ih (n - 9) (by omega)] at eqn
-        omega
-  have hf := forced 27
-  have hl := lower
+  let F : PowerSeries ℤ := mk 1
+  let G : PowerSeries ℤ := mk fun n => if n % 8 = 0 then 1 else 0
+  let P : PowerSeries ℤ := (1 - X) * (1 - X ^ 8)
+  have inv8 : (1 - X ^ 8) * G = 1 := by
+    ext n
+    rw [sub_mul, one_mul, map_sub, coeff_X_pow_mul']
+    simp only [G, coeff_mk, coeff_one]
+    split_ifs <;> omega
+  have inv : P * (F * G) = 1 := by
+    calc
+      _ = (F * (1 - X)) * ((1 - X ^ 8) * G) := by dsimp [P]; ring
+      _ = 1 := by rw [mk_one_mul_one_sub_eq_one ℤ, inv8, one_mul]
+  have hA : P * mk (fun n => (a003108 n : ℤ)) = 1 := by
+    rw [show P = 1 - X - X ^ 8 + X ^ 9 by dsimp [P]; ring]
+    exact h
+  have eq := congrArg ((F * G) * ·) hA
+  rw [← mul_assoc, mul_comm (F * G) P, inv, one_mul, mul_one] at eq
+  have c27 : coeff 27 (F * G) = 4 := by
+    rw [coeff_mul]
+    simp only [F, G, coeff_mk, Pi.one_apply, one_mul]
+    decide +kernel
+  have conflict := congrArg (coeff 27) eq
+  rw [coeff_mk, c27] at conflict
+  have := lower
   omega

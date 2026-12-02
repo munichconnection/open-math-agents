@@ -65,12 +65,6 @@ noncomputable section
 open scoped BigOperators
 namespace Paper170
 
-theorem crossingAntiderivative_sub (n k : ℤ) :
-    crossingAntiderivative n k - crossingAntiderivative n (k - 1) =
-      2 * (k - 1) * (n - k - 1) * (n - 2 * k) := by
-  unfold crossingAntiderivative
-  ring
-
 theorem hill_numerator_dvd (n : ℕ) :
     4 ∣ n / 2 * ((n - 1) / 2) * ((n - 2) / 2) * ((n - 3) / 2) := by
   have h₂ : (n - 2) / 2 = n / 2 - 1 := by omega
@@ -78,48 +72,6 @@ theorem hill_numerator_dvd (n : ℕ) :
   rw [h₂, h₃]
   convert Nat.mul_dvd_mul (Nat.two_dvd_mul_sub_one (n / 2))
     (Nat.two_dvd_mul_sub_one ((n - 1) / 2)) using 1
-  ring
-
-theorem hill_even (s : ℕ) : hill (2 * s) = s * (s - 1) ^ 2 * (s - 2) / 4 := by
-  have h₁ : (2 * s - 1) / 2 = s - 1 := by omega
-  have h₂ : (2 * s - 2) / 2 = s - 1 := by omega
-  have h₃ : (2 * s - 3) / 2 = s - 2 := by omega
-  simp only [hill, Nat.mul_div_right s (by decide : 0 < 2), h₁, h₂, h₃]
-  congr 1
-  ring
-
-theorem hill_odd (s : ℕ) : hill (2 * s + 1) = (s.choose 2) ^ 2 := by
-  have h₀ : (2 * s + 1) / 2 = s := by omega
-  have h₁ : (2 * s + 1 - 1) / 2 = s := by omega
-  have h₂ : (2 * s + 1 - 2) / 2 = s - 1 := by omega
-  have h₃ : (2 * s + 1 - 3) / 2 = s - 1 := by omega
-  have hdiv := Nat.two_dvd_mul_sub_one s
-  obtain ⟨a, ha⟩ := hdiv
-  rw [hill, h₀, h₁, h₂, h₃, Nat.choose_two_right]
-  have hp : s * s * (s - 1) * (s - 1) = 4 * a ^ 2 := by nlinarith [ha]
-  rw [hp, ha]
-  simp
-
-theorem hill_eq_floor_product {n : ℕ} (hn : 1 ≤ n) :
-    (hill n : ℝ) = (1 / 4 : ℝ) * (⌊(n : ℝ) / 2⌋ : ℝ) *
-      (⌊((n : ℝ) - 1) / 2⌋ : ℝ) * (⌊((n : ℝ) - 2) / 2⌋ : ℝ) *
-      (⌊((n : ℝ) - 3) / 2⌋ : ℝ) := by
-  by_cases hsmall : n < 3
-  · interval_cases n <;> norm_num [hill]
-  have hf (j : ℕ) (hj : j ≤ n) :
-      (⌊((n : ℝ) - j) / 2⌋ : ℝ) = ((n - j) / 2 : ℕ) := by
-    rw [← Nat.cast_sub hj, show (2 : ℝ) = ((2 : ℕ) : ℝ) by rfl,
-      Int.floor_div_natCast, Int.floor_natCast]
-    norm_cast
-  rw [hill, Nat.cast_div (hill_numerator_dvd n) (by norm_num : (4 : ℝ) ≠ 0)]
-  have hf₀ := hf 0 (by omega)
-  have hf₁ := hf 1 (by omega)
-  have hf₂ := hf 2 (by omega)
-  have hf₃ := hf 3 (by omega)
-  simp only [Nat.cast_zero, sub_zero, Nat.sub_zero] at hf₀
-  norm_num only [Nat.cast_one, Nat.cast_ofNat] at hf₁ hf₂ hf₃
-  rw [hf₀, hf₁, hf₂, hf₃]
-  push_cast
   ring
 
 theorem crossing_sum_partial {n m : ℕ} (hn : 3 ≤ n) (hm : 2 * m ≤ n) :
@@ -253,12 +205,6 @@ lemma hill_deletion_relation (s : ℕ) :
     _ = (2 * s - 4) * (s * (s - 1) ^ 2 * (s - 2)) := by rw [four_mul_hill_even]
     _ = 2 * s * ((s - 1) ^ 2 * (s - 2) ^ 2) := by rw [hs]; ring
     _ = 4 * (2 * s * hill (2 * s - 1)) := by rw [← four_mul_hill_preceding]; ring
-
-lemma even_lower_bound_of_deletion (s c : ℕ) (hs : 3 ≤ s)
-    (h : 2 * s * hill (2 * s - 1) ≤ (2 * s - 4) * c) : hill (2 * s) ≤ c := by
-  rw [← hill_deletion_relation] at h
-  have hp : 0 < 2 * s - 4 := by omega
-  nlinarith
 
 end Paper170
 
@@ -1420,53 +1366,6 @@ def HasFiniteAffineCover {a b : Plane} (γ : Path a b) : Prop :=
     (∀ t : unitInterval, ∃ ab ∈ S, ab.1 ≤ t ∧ t ≤ ab.2) ∧
     (∀ ab ∈ S, ∀ t : unitInterval,
       γ (intervalSegment ab.1 ab.2 t)=segmentPoint (γ ab.1) (γ ab.2) t.val)
-
-theorem HasFiniteAffineCover.trans {a b c : Plane} {γ : Path a b} {η : Path b c}
-    (hγ : HasFiniteAffineCover γ) (hη : HasFiniteAffineCover η) : HasFiniteAffineCover (γ.trans η) := by
-  classical
-  obtain ⟨S,hSlt,hScov,hSaff⟩ := hγ
-  obtain ⟨T,hTlt,hTcov,hTaff⟩ := hη
-  let L : unitInterval × unitInterval → unitInterval × unitInterval := fun ab => (intervalLeft ab.1,intervalLeft ab.2)
-  let R : unitInterval × unitInterval → unitInterval × unitInterval := fun ab => (intervalRight ab.1,intervalRight ab.2)
-  refine ⟨S.image L ∪ T.image R,?_,?_,?_⟩
-  · intro ab hab
-    rcases Finset.mem_union.mp hab with hab | hab
-    · obtain ⟨cd,hcd,rfl⟩ := Finset.mem_image.mp hab
-      exact intervalLeft_strictMono (hSlt cd hcd)
-    · obtain ⟨cd,hcd,rfl⟩ := Finset.mem_image.mp hab
-      exact intervalRight_strictMono (hTlt cd hcd)
-  · intro t
-    by_cases ht : t.val ≤ 1/2
-    · let u : unitInterval := ⟨2*t.val,by constructor <;> linarith [t.property.1]⟩
-      obtain ⟨ab,hab,ha,hb⟩ := hScov u
-      have hu : intervalLeft u=t := by apply Subtype.ext; change (2*t.val)/2=t.val; ring
-      refine ⟨L ab,Finset.mem_union_left _ (Finset.mem_image.mpr ⟨ab,hab,rfl⟩),?_,?_⟩
-      · change intervalLeft ab.1 ≤ t
-        rw [← hu]
-        exact intervalLeft_strictMono.monotone ha
-      · change t ≤ intervalLeft ab.2
-        rw [← hu]
-        exact intervalLeft_strictMono.monotone hb
-    · let u : unitInterval := ⟨2*t.val-1,by constructor <;> linarith [t.property.2]⟩
-      obtain ⟨ab,hab,ha,hb⟩ := hTcov u
-      have hu : intervalRight u=t := by apply Subtype.ext; change (1+(2*t.val-1))/2=t.val; ring
-      refine ⟨R ab,Finset.mem_union_right _ (Finset.mem_image.mpr ⟨ab,hab,rfl⟩),?_,?_⟩
-      · change intervalRight ab.1 ≤ t
-        rw [← hu]
-        exact intervalRight_strictMono.monotone ha
-      · change t ≤ intervalRight ab.2
-        rw [← hu]
-        exact intervalRight_strictMono.monotone hb
-  · intro ab hab t
-    rcases Finset.mem_union.mp hab with hab | hab
-    · obtain ⟨cd,hcd,rfl⟩ := Finset.mem_image.mp hab
-      change (γ.trans η) (intervalSegment (intervalLeft cd.1) (intervalLeft cd.2) t)=_
-      rw [intervalSegment_left,path_trans_intervalLeft]
-      exact (hSaff cd hcd t).trans (by simp only [L,path_trans_intervalLeft])
-    · obtain ⟨cd,hcd,rfl⟩ := Finset.mem_image.mp hab
-      change (γ.trans η) (intervalSegment (intervalRight cd.1) (intervalRight cd.2) t)=_
-      rw [intervalSegment_right,path_trans_intervalRight]
-      exact (hTaff cd hcd t).trans (by simp only [R,path_trans_intervalRight])
 
 end Zarankiewicz
 
@@ -2790,49 +2689,6 @@ namespace OAI
 noncomputable section
 
 namespace Zarankiewicz
-
-theorem HasFiniteAffineCover.refine {a b : Plane} {γ : Path a b}
-    (hγ : HasFiniteAffineCover γ) (R : Finset unitInterval) :
-    ∃ P : PolygonalParametrization γ, (R : Set unitInterval) ⊆ Set.range P.knot := by
-  classical
-  obtain ⟨S,hSlt,hScov,hSaff⟩ := hγ
-  let T : Finset unitInterval := insert 0 (insert 1 ((S.image Prod.fst ∪ S.image Prod.snd) ∪ R))
-  obtain ⟨k,hk,t,ht,h0,h1,hR⟩ := exists_sorted_unitInterval_finset T (by simp [T]) (by simp [T])
-  have hleft (ab : unitInterval × unitInterval) (hab : ab ∈ S) : ab.1 ∈ Set.range t := by
-    rw [hR]
-    exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
-      (Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_image.mpr ⟨ab,hab,rfl⟩))))
-  have hright (ab : unitInterval × unitInterval) (hab : ab ∈ S) : ab.2 ∈ Set.range t := by
-    rw [hR]
-    exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
-      (Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_image.mpr ⟨ab,hab,rfl⟩))))
-  have haff : ∀ i : Fin k, ∀ u : unitInterval,
-      γ (intervalSegment (t i.castSucc) (t i.succ) u)=segmentPoint (γ (t i.castSucc)) (γ (t i.succ)) u.val := by
-    intro i u
-    let mid : unitInterval := ⟨1/2,by norm_num⟩
-    let z := intervalSegment (t i.castSucc) (t i.succ) mid
-    have hz : t i.castSucc < z ∧ z < t i.succ :=
-      intervalSegment_strict_between _ _ mid (ht (by change i.val < i.val+1; omega)) (by
-        constructor <;> change (_ : ℝ) < _ <;> norm_num [mid])
-    obtain ⟨ab,hab,ha,hb⟩ := hScov z
-    have hlo : ab.1 ≤ t i.castSucc := by
-      by_contra hn
-      obtain ⟨j,hj⟩ := hleft ab hab
-      exact strictMono_no_between_successors t ht i j
-        ⟨by rw [hj]; exact lt_of_not_ge hn,by rw [hj]; exact ha.trans_lt hz.2⟩
-    have hhi : t i.succ ≤ ab.2 := by
-      by_contra hn
-      obtain ⟨j,hj⟩ := hright ab hab
-      exact strictMono_no_between_successors t ht i j
-        ⟨by rw [hj]; exact hz.1.trans_le hb,by rw [hj]; exact lt_of_not_ge hn⟩
-    have hle : t i.castSucc ≤ t i.succ := ht.monotone (by change i.val ≤ i.val+1; omega)
-    exact path_affine_restrict γ ab.1 ab.2 (hSlt ab hab) (hSaff ab hab)
-      (t i.castSucc) (t i.succ) ⟨hlo,hle.trans hhi⟩ ⟨hlo.trans hle,hhi⟩ u
-  refine ⟨{pieces:=k,knot:=t,increasing:=ht,first:=h0,last:=h1,affine:=haff},?_⟩
-  intro u hu
-  change u ∈ Set.range t
-  rw [hR]
-  exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_union_right _ hu))
 
 end Zarankiewicz
 

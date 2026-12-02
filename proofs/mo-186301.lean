@@ -1,94 +1,37 @@
 import OMAStatements.S_mo_186301
 
-namespace MO186301
+/-! All graphs of linear maps have the same vertical complement. The modularity
+relations identify their classes, even for the zero map and the identity. -/
 
-inductive N5 : Type
-  | bot | a | b | c | top
-  deriving DecidableEq
+open OMA.S_mo_186301
 
-def N5.leBool : N5 → N5 → Bool
-  | .bot, _ => true
-  | _, .top => true
-  | .a, .a => true
-  | .a, .b => true
-  | .b, .b => true
-  | .c, .c => true
-  | _, _ => false
+private theorem common_complement {A : Type} [Lattice A] [BoundedOrder A] {a b c : A}
+    (ha : IsCompl a c) (hb : IsCompl b c) : toSimp A a = toSimp A b := by
+  let e (v : A) := Finsupp.single v (1 : ℝ)
+  have relation (v : A) : e v + e c - e (v ⊔ c) - e (v ⊓ c) ∈ rel A :=
+    Submodule.subset_span (Set.mem_union_right _ ⟨(v,c),rfl⟩)
+  have h := (rel A).sub_mem (relation a) (relation b)
+  rw [ha.sup_eq_top, hb.sup_eq_top, ha.inf_eq_bot, hb.inf_eq_bot] at h
+  apply (Submodule.Quotient.eq (rel A)).2
+  convert h using 1
+  abel
 
-def N5.supOp : N5 → N5 → N5
-  | .bot, x => x
-  | x, .bot => x
-  | .top, _ => .top
-  | _, .top => .top
-  | .a, .a => .a
-  | .a, .b => .b
-  | .b, .a => .b
-  | .b, .b => .b
-  | .c, .c => .c
-  | _, _ => .top
-
-def N5.infOp : N5 → N5 → N5
-  | .top, x => x
-  | x, .top => x
-  | .bot, _ => .bot
-  | _, .bot => .bot
-  | .a, .a => .a
-  | .a, .b => .a
-  | .b, .a => .a
-  | .b, .b => .b
-  | .c, .c => .c
-  | _, _ => .bot
-
-instance : LE N5 := ⟨fun x y => N5.leBool x y = true⟩
-instance : DecidableRel (· ≤ · : N5 → N5 → Prop) :=
-  fun x y => show Decidable (N5.leBool x y = true) from inferInstance
-instance : Bot N5 := ⟨.bot⟩
-instance : Top N5 := ⟨.top⟩
-
-instance : Lattice N5 where
-  sup := N5.supOp
-  inf := N5.infOp
-  le_refl x := by cases x <;> rfl
-  le_trans x y z := by cases x <;> cases y <;> cases z <;> decide
-  le_antisymm x y := by cases x <;> cases y <;> decide
-  le_sup_left x y := by cases x <;> cases y <;> decide
-  le_sup_right x y := by cases x <;> cases y <;> decide
-  sup_le x y z := by cases x <;> cases y <;> cases z <;> decide
-  inf_le_left x y := by cases x <;> cases y <;> decide
-  inf_le_right x y := by cases x <;> cases y <;> decide
-  le_inf x y z := by cases x <;> cases y <;> cases z <;> decide
-
-instance : BoundedOrder N5 where
-  le_top x := by cases x <;> decide
-  bot_le x := by cases x <;> decide
-
-end MO186301
+private theorem graph_complement (f : ℚ →ₗ[ℚ] ℚ) :
+    IsCompl f.graph (LinearMap.ker (LinearMap.fst ℚ ℚ ℚ)) := by
+  constructor
+  · rw [disjoint_iff_inf_le]
+    rintro ⟨x,y⟩ ⟨hy,hx⟩
+    change x = 0 at hx
+    change y = f x at hy
+    subst x
+    simp_all
+  · rw [codisjoint_iff_le_sup]
+    rintro ⟨x,y⟩ _
+    exact Submodule.mem_sup.2 ⟨(x,f x),rfl,(0,y-f x),rfl,by simp⟩
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_186301.main) := by
-  intro h
-  have hinj := h MO186301.N5
-  have h1 : Finsupp.single MO186301.N5.a (1 : ℝ) + Finsupp.single MO186301.N5.c 1
-      - Finsupp.single (MO186301.N5.a ⊔ MO186301.N5.c) 1
-      - Finsupp.single (MO186301.N5.a ⊓ MO186301.N5.c) 1 ∈ OMA.S_mo_186301.rel MO186301.N5 :=
-    Submodule.subset_span (Set.mem_union_right _ ⟨(MO186301.N5.a, MO186301.N5.c), rfl⟩)
-  have h2 : Finsupp.single MO186301.N5.b (1 : ℝ) + Finsupp.single MO186301.N5.c 1
-      - Finsupp.single (MO186301.N5.b ⊔ MO186301.N5.c) 1
-      - Finsupp.single (MO186301.N5.b ⊓ MO186301.N5.c) 1 ∈ OMA.S_mo_186301.rel MO186301.N5 :=
-    Submodule.subset_span (Set.mem_union_right _ ⟨(MO186301.N5.b, MO186301.N5.c), rfl⟩)
-  have hsub : Finsupp.single MO186301.N5.a (1 : ℝ) - Finsupp.single MO186301.N5.b 1
-      ∈ OMA.S_mo_186301.rel MO186301.N5 := by
-    have hdiff := Submodule.sub_mem _ h1 h2
-    have hsup1 : MO186301.N5.a ⊔ MO186301.N5.c = MO186301.N5.top := rfl
-    have hsup2 : MO186301.N5.b ⊔ MO186301.N5.c = MO186301.N5.top := rfl
-    have hinf1 : MO186301.N5.a ⊓ MO186301.N5.c = MO186301.N5.bot := rfl
-    have hinf2 : MO186301.N5.b ⊓ MO186301.N5.c = MO186301.N5.bot := rfl
-    rw [hsup1, hsup2, hinf1, hinf2] at hdiff
-    convert hdiff using 1
-    abel
-  have heq : OMA.S_mo_186301.toSimp MO186301.N5 MO186301.N5.a =
-      OMA.S_mo_186301.toSimp MO186301.N5 MO186301.N5.b := by
-    unfold OMA.S_mo_186301.toSimp
-    rw [Submodule.Quotient.eq]
-    exact hsub
-  have hab := hinj heq
-  cases hab
+  intro injective
+  have eqn := injective _ (common_complement (graph_complement 0) (graph_complement LinearMap.id))
+  have mem : ((1,0) : ℚ × ℚ) ∈ (0 : ℚ →ₗ[ℚ] ℚ).graph := rfl
+  rw [eqn] at mem
+  exact zero_ne_one (show (0:ℚ) = 1 from mem)

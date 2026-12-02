@@ -80,13 +80,6 @@ theorem h1_aux (m : ℕ) (hm : 1 ≤ m) : ∀ (N : ℕ) (S : Finset ℕ), S ⊆ 
       simp only [Nat.add_sub_cancel] at h1
       nlinarith
 
-theorem h1_main : ∀ (k N : ℕ) (S : Finset ℕ), 2 ≤ k → S ⊆ Finset.Icc 1 N →
-    (S : Set ℕ).IsAPOfLengthFree k → k * S.card ≤ (k - 1) * (N + k - 1) := by
-  intro k N S hk hS hfree
-  obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
-  have h := h1_aux m (by omega) N S hS hfree
-  simpa [Nat.add_assoc] using h
-
 end E142BlockK
 
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R4_H1_R1_H1_R1.H1 := by

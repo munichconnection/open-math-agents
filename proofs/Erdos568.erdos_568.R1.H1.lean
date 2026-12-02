@@ -3,7 +3,7 @@ import OMAReductions.R_Erdos568_erdos_568_R1
 /-!
 # Step H1 of the reduction Erdos568.erdos_568.R1
 
-Finite Ramsey (adapted from the merged proof of Erdos79.erdos_79) makes the set defining
+Induction on the two clique sizes, partitioning a finite vertex set around one vertex, makes the set defining
 `graphRamsey G H` nonempty, and restricting a colouring along `Fin.castLE` makes it upward closed,
 so `graphRamsey G H ≤ M` gives the Ramsey alternative on `Fin M`. With `C₁ = ⌈c₁⌉₊` and
 `C₂ = ⌈c₂⌉₊` this turns the tree and clique bounds into the embedding hypotheses of H2 for `G`
@@ -17,129 +17,46 @@ namespace E568
 
 open SimpleGraph
 
-theorem indepSetFree_comap {α β : Type*} {G : SimpleGraph α} {H : SimpleGraph β} {n : ℕ}
-    (f : H ↪g G) : G.IndepSetFree n → H.IndepSetFree n := by
-  intro h
-  rw [← cliqueFree_compl] at h ⊢
-  exact CliqueFree.comap
-    (((Embedding.complEquiv (G := H) (H := G)).toFun f).isContained) h
+/-- A clique inside a specified part of the vertex set. -/
+private def Has {V : Type*} (G : SimpleGraph V) (k : ℕ) (S : Finset V) :=
+  ∃ T ⊆ S, G.IsNClique k T
 
-namespace Ramsey
+private theorem grow {V : Type*} [DecidableEq V] {G : SimpleGraph V} {k}
+    {S T : Finset V} {v : V} (hv : v ∈ S) (sub : T ⊆ S) (adj : ∀ x ∈ T, G.Adj v x) :
+    Has G k T → Has G (k+1) S := by
+  rintro ⟨U, hu, clique⟩
+  exact ⟨insert v U, Finset.insert_subset hv (hu.trans sub), clique.insert (fun x hx => adj x (hu hx))⟩
 
-/--
-The Ramsey property on `n` vertices: every finite simple graph on `n` vertices contains
-either a `k`-clique or an independent set of size `l`.
--/
-def RamseyProperty (k l n : ℕ) : Prop :=
-  ∀ G : SimpleGraph (Fin n), ¬ (G.CliqueFree k ∧ G.IndepSetFree l)
+private theorem lift_clique {V : Type*} {G : SimpleGraph V} {k} {S T : Finset V}
+    (sub : S ⊆ T) : Has G k S → Has G k T :=
+  fun ⟨U, hu, hc⟩ => ⟨U, hu.trans sub, hc⟩
 
-lemma ramseyProperty_of_card {k l n : ℕ} {α : Type*} [Fintype α]
-    (hcard : Fintype.card α = n) (hprop : RamseyProperty k l n) :
-    ∀ G : SimpleGraph α, ¬ (G.CliqueFree k ∧ G.IndepSetFree l) := by
-  intro G hbad
-  let H : SimpleGraph (Fin n) := G.overFin hcard
-  let e : G ≃g H := SimpleGraph.overFinIso (G := G) hcard
-  have hcf : H.CliqueFree k := hbad.1.comap e.symm.toEmbedding.isContained
-  have hcfCompl : Hᶜ.CliqueFree l := by
-    have hGCompl : Gᶜ.CliqueFree l := by
-      simpa [SimpleGraph.cliqueFree_compl] using hbad.2
-    exact hGCompl.comap
-      (((SimpleGraph.Embedding.complEquiv (G := H) (H := G)).toFun e.symm.toEmbedding).isContained)
-  have hif : H.IndepSetFree l := by
-    simpa [SimpleGraph.cliqueFree_compl] using hcfCompl
-  exact hprop H ⟨hcf, hif⟩
-
-lemma ramseyProperty_mono {k l n m : ℕ} (hnm : n ≤ m) :
-    RamseyProperty k l n → RamseyProperty k l m := by
-  intro h G hbad
-  let f : Fin n ↪ Fin m := Fin.castLEEmb hnm
-  have hcf : (G.comap f).CliqueFree k :=
-    hbad.1.comap (SimpleGraph.Embedding.comap f G).isContained
-  have hif : (G.comap f).IndepSetFree l :=
-    indepSetFree_comap (SimpleGraph.Embedding.comap f G) hbad.2
-  exact h (G.comap f) ⟨hcf, hif⟩
-
-/-- Finite Ramsey's theorem, packaged as the existence of a size satisfying `RamseyProperty`. -/
-theorem ramseyProperty_exists (k l : ℕ) : ∃ n, RamseyProperty k l n := by
-  revert l
-  induction k with
-  | zero =>
-      intro l
-      refine ⟨0, ?_⟩
-      intro G hbad
-      simpa using hbad.1
+private theorem finite_bound (k l : ℕ) : ∃ N, ∀ {V : Type} (G : SimpleGraph V)
+    (S : Finset V), N ≤ S.card → Has G k S ∨ Has Gᶜ l S := by
+  classical
+  induction k generalizing l with
+  | zero => exact ⟨0, fun G S _ => Or.inl ⟨∅, Finset.empty_subset _, by simp⟩⟩
   | succ k ih =>
-      intro l
-      induction l with
-      | zero =>
-          refine ⟨0, ?_⟩
-          intro G hbad
-          exact hbad.2 ∅ (by simp [SimpleGraph.isNIndepSet_iff])
-      | succ l ihl =>
-          rcases ih (l + 1) with ⟨m, hm⟩
-          rcases ihl with ⟨n, hn⟩
-          refine ⟨m + n + 1, ?_⟩
-          intro G hbad
-          classical
-          let v : Fin (m + n + 1) := 0
-          by_cases hdeg : m ≤ G.degree v
-          · let H : SimpleGraph (G.neighborSet v) := G.induce (G.neighborSet v)
-            have hprop : RamseyProperty k (l + 1) (G.degree v) := ramseyProperty_mono hdeg hm
-            have hcf : H.CliqueFree k := by
-              intro t ht
-              let t' : Finset (Fin (m + n + 1)) :=
-                Finset.map ⟨Subtype.val, Subtype.val_injective⟩ t
-              have htInd :
-                  (((⊤ : SimpleGraph.Subgraph G).induce (G.neighborSet v)).coe).IsNClique k t := by
-                rw [← SimpleGraph.induce_eq_coe_induce_top]
-                exact ht
-              have ht' : G.IsNClique k t' := by
-                simpa [H, t'] using
-                  (SimpleGraph.IsNClique.of_induce
-                    (S := (⊤ : SimpleGraph.Subgraph G)) (F := G.neighborSet v) (cc := htInd))
-              have hvt : ∀ b ∈ t', G.Adj v b := by
-                intro b hb
-                rcases Finset.mem_map.mp hb with ⟨x, hx, rfl⟩
-                exact x.property
-              exact hbad.1 _ (ht'.insert hvt)
-            have hif : H.IndepSetFree (l + 1) := by
-              exact indepSetFree_comap
-                (SimpleGraph.Embedding.induce (G := G) (s := G.neighborSet v)) hbad.2
-            exact ramseyProperty_of_card (G.card_neighborSet_eq_degree v) hprop H ⟨hcf, hif⟩
-          · let H : SimpleGraph (Gᶜ.neighborSet v) := G.induce (Gᶜ.neighborSet v)
-            have hcompdeg : n ≤ Gᶜ.degree v := by
-              rw [G.degree_compl (v := v), Fintype.card_fin]
-              omega
-            have hprop : RamseyProperty (k + 1) l (Gᶜ.degree v) :=
-              ramseyProperty_mono hcompdeg hn
-            have hcf : H.CliqueFree (k + 1) := by
-              exact hbad.1.comap
-                (SimpleGraph.Embedding.induce (G := G) (s := Gᶜ.neighborSet v)).isContained
-            have hif : H.IndepSetFree l := by
-              intro t ht
-              let t' : Finset (Fin (m + n + 1)) :=
-                Finset.map ⟨Subtype.val, Subtype.val_injective⟩ t
-              have htInd :
-                  (((⊤ : SimpleGraph.Subgraph G).induce
-                    (Gᶜ.neighborSet v)).coe).IsNIndepSet l t := by
-                rw [← SimpleGraph.induce_eq_coe_induce_top]
-                exact ht
-              have ht' : G.IsNIndepSet l t' := by
-                simpa [H, t'] using
-                  (SimpleGraph.isNIndepSet_induce
-                    (G := G) (F := Gᶜ.neighborSet v) (s := t) (n := l)).1 htInd
-              have ht'compl : Gᶜ.IsNClique l t' := by
-                simpa using ht'
-              have hvt : ∀ b ∈ t', Gᶜ.Adj v b := by
-                intro b hb
-                rcases Finset.mem_map.mp hb with ⟨x, hx, rfl⟩
-                exact x.property
-              have ht'' : G.IsNIndepSet (l + 1) (insert v t') := by
-                simpa using ht'compl.insert hvt
-              exact hbad.2 _ ht''
-            exact ramseyProperty_of_card (Gᶜ.card_neighborSet_eq_degree v) hprop H ⟨hcf, hif⟩
-
-end Ramsey
+    induction l with
+    | zero => exact ⟨0, fun G S _ => Or.inr ⟨∅, Finset.empty_subset _, by simp⟩⟩
+    | succ l ihl =>
+      obtain ⟨m, redBound⟩ := ih (l+1)
+      obtain ⟨n, blueBound⟩ := ihl
+      refine ⟨m+n+1, fun {V} G S size => ?_⟩
+      obtain ⟨v, hv⟩ := Finset.card_pos.1 (show 0 < S.card by omega)
+      let R := (S.erase v).filter (G.Adj v)
+      let B := (S.erase v).filter (fun w => ¬ G.Adj v w)
+      have rsub : R ⊆ S := (Finset.filter_subset _ _).trans (Finset.erase_subset _ _)
+      have bsub : B ⊆ S := (Finset.filter_subset _ _).trans (Finset.erase_subset _ _)
+      by_cases large : m ≤ R.card
+      · exact (redBound G R large).imp
+          (grow hv rsub (fun w hw => (Finset.mem_filter.1 hw).2)) (lift_clique rsub)
+      · have sum : R.card + B.card = (S.erase v).card := Finset.card_filter_add_card_filter_not _
+        have er := Finset.card_erase_of_mem hv
+        exact (blueBound G B (by omega)).imp (lift_clique bsub) (grow hv bsub (by
+          intro w hw
+          obtain ⟨he, hn⟩ := Finset.mem_filter.1 hw
+          exact ⟨(Finset.mem_erase.1 he).1.symm, hn⟩))
 
 /-- Any graph on `α` is contained in the complete graph on `Fin (card α)`. -/
 lemma le_complete {α : Type*} [Fintype α] (G : SimpleGraph α) :
@@ -152,15 +69,11 @@ lemma le_complete {α : Type*} [Fintype α] (G : SimpleGraph α) :
 lemma ramsey_finite {α β : Type*} [Fintype α] [Fintype β] (G : SimpleGraph α)
     (H : SimpleGraph β) :
     ∃ N, ∀ C : SimpleGraph (Fin N), G.IsContained C ∨ H.IsContained Cᶜ := by
-  obtain ⟨N, hN⟩ := Ramsey.ramseyProperty_exists (Fintype.card α) (Fintype.card β)
+  obtain ⟨N, hN⟩ := finite_bound (Fintype.card α) (Fintype.card β)
   refine ⟨N, fun C => ?_⟩
-  by_cases hc : C.CliqueFree (Fintype.card α)
-  · right
-    have hi : ¬ C.IndepSetFree (Fintype.card β) := fun hi => hN C ⟨hc, hi⟩
-    rw [← cliqueFree_compl] at hi
-    exact (le_complete H).trans ((not_cliqueFree_iff_top_isContained _).mp hi)
-  · left
-    exact (le_complete G).trans ((not_cliqueFree_iff_top_isContained _).mp hc)
+  rcases hN C Finset.univ (by simp) with ⟨T, -, hT⟩ | ⟨T, -, hT⟩
+  · exact Or.inl ((le_complete G).trans ((not_cliqueFree_iff_top_isContained _).mp (fun h => h T hT)))
+  · exact Or.inr ((le_complete H).trans ((not_cliqueFree_iff_top_isContained _).mp (fun h => h T hT)))
 
 lemma ramsey_up {α β : Type*} (G : SimpleGraph α) (H : SimpleGraph β) {N M : ℕ} (hNM : N ≤ M)
     (h : ∀ C : SimpleGraph (Fin N), G.IsContained C ∨ H.IsContained Cᶜ) :
@@ -277,10 +190,4 @@ theorem OMA.solution : OMA.R_Erdos568_erdos_568_R1.H1 := by
       refine ⟨⟨⟨g, fun {u v} h => ?_⟩, hg⟩⟩
       rw [SimpleGraph.compl_adj]
       exact ⟨hg.ne h.ne, hga u v h⟩
-  calc (graphRamsey G H : ℝ)
-      ≤ ((C₀ * (Finset.univ.filter
-          (fun e : Fin n × Fin n => e.1 < e.2 ∧ H.Adj e.1 e.2)).card : ℕ) : ℝ) := by
-        exact_mod_cast hmem
-    _ ≤ C₀ * H.edgeSet.ncard := by
-        push_cast
-        exact mul_le_mul_of_nonneg_left (by exact_mod_cast pairs_le_univ n H) (by positivity)
+  exact_mod_cast hmem.trans (Nat.mul_le_mul_left C₀ (pairs_le_univ n H))

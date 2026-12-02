@@ -1,30 +1,15 @@
 import OMAReductions.R_Singmaster_singmaster_R1
 
--- Step Singmaster.singmaster.R1.H1: hypothesis H1 of reduction Singmaster.singmaster.R1
--- Credit: @<handle>
--- H1 := ∀ t : ℕ, 1 < t → (Singmaster.solutions t).Finite
+/-! Finiteness follows by bounding both the column and its reflection
+using monotonicity in the row of Pascal's triangle. -/
 
 theorem OMA.solution : OMA.R_Singmaster_singmaster_R1.H1 := by
-  -- RESEARCH ATTEMPT (local)
-  have bound : ∀ n k : ℕ, 1 ≤ k → k < n → n ≤ Nat.choose n k := by
-    intro n
-    induction n with
-    | zero => intro k hk hkn; omega
-    | succ n ih =>
-      intro k hk hkn
-      by_cases hlt : k < n
-      · have hlow := ih k hk hlt
-        have hpos := Nat.choose_pos (show k-1 ≤ n by omega)
-        rw [Nat.choose_succ_left n k (by omega)]
-        omega
-      · have he : k = n := by omega
-        subst k
-        rw [← Nat.choose_symm (Nat.le_succ n)]
-        simp
-  intro t ht
-  apply (Set.finite_Iic (t, t)).subset
-  rintro ⟨n, k⟩ h
-  rcases h with ⟨hk, hkn, heq⟩
-  have hn : n ≤ t := by simpa [heq] using bound n k hk hkn
-  exact ⟨hn, by omega⟩
-
+  intro t _
+  apply (Set.finite_Iic (2*t, t)).subset
+  rintro ⟨n, k⟩ ⟨hk, hkn, h⟩
+  have bound (j : ℕ) (hj : j < n) : j + 1 ≤ n.choose j := by
+    simpa only [Nat.choose_succ_self_right] using Nat.choose_le_choose j hj
+  have h₁ := bound k hkn
+  have h₂ := bound (n-k) (by omega)
+  rw [Nat.choose_symm hkn.le] at h₂
+  exact ⟨by omega, by omega⟩

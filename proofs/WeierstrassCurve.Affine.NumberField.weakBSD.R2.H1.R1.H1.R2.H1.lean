@@ -105,9 +105,6 @@ lemma K_le {n : ℕ} (σ t : ℝ) (hσ : 0 < σ) (ht : 0 < t) (u : Fin n → ℝ
         simp only [gr, Finset.prod_mul_distrib]
         ring
 
-lemma K_continuous {n : ℕ} : Continuous (fun p : ℝ × (Fin n → ℝ) => K p.1 p.2) := by
-  unfold K; fun_prop
-
 lemma K_cont_u {n : ℕ} (t : ℝ) : Continuous (fun u : Fin n → ℝ => K t u) := by
   unfold K; fun_prop
 
@@ -117,23 +114,6 @@ lemma K_cont_t {n : ℕ} (u : Fin n → ℝ) : Continuous (fun t : ℝ => K t u)
 lemma prod_gr_integrable (n : ℕ) (σ : ℝ) (hσ : 0 < σ) :
     Integrable (fun u : Fin n → ℝ => ∏ i, gr σ (u i)) :=
   Integrable.fintype_prod (f := fun _ => gr σ) (fun _ => gr_integrable σ hσ)
-
-lemma K_integrable {n : ℕ} (t : ℝ) (ht : 0 < t) : Integrable (fun u : Fin n → ℝ => K t u) := by
-  refine ((prod_gr_integrable n 1 one_pos).const_mul (1 ^ (1:ℝ) * t ^ (-(1:ℝ)))).mono'
-    (K_cont_u t).aestronglyMeasurable (ae_of_all _ ?_)
-  intro u
-  rw [Real.norm_eq_abs, abs_of_pos (K_pos t u)]
-  exact K_le 1 t one_pos ht u
-
-/-- Decay: `W t ≤ C t^{-R}` for every `R > 0`. -/
-lemma W_decay (n : ℕ) (R : ℝ) (hR : 0 < R) :
-    ∃ C : ℝ, ∀ t : ℝ, 0 < t → |∫ u : Fin n → ℝ, K t u| ≤ C * t ^ (-R) := by
-  refine ⟨R ^ R * ∫ u : Fin n → ℝ, ∏ i, gr R (u i), fun t ht => ?_⟩
-  rw [abs_of_nonneg (integral_nonneg (fun u => (K_pos t u).le))]
-  calc ∫ u : Fin n → ℝ, K t u ≤ ∫ u : Fin n → ℝ, R ^ R * t ^ (-R) * ∏ i, gr R (u i) :=
-        integral_mono (K_integrable t ht) ((prod_gr_integrable n R hR).const_mul _)
-          (fun u => K_le R t hR ht u)
-    _ = _ := by rw [integral_const_mul]; ring
 
 /-- Continuity of `W` on `(0, ∞)`. -/
 lemma W_continuousOn (n : ℕ) :
@@ -157,113 +137,6 @@ lemma W_continuousOn (n : ℕ) :
   have hc : ∀ᵐ u ∂(volume : Measure (Fin n → ℝ)), ContinuousAt (fun t => K t u) t0 :=
     ae_of_all _ (fun u => (K_cont_t u).continuousAt)
   exact (continuousAt_of_dominated hmeas hbound hb hc).continuousWithinAt
-
-lemma ofReal_exp_cpow (x : ℝ) (s : ℂ) : ((Real.exp x : ℝ) : ℂ) ^ s = Complex.exp (s * x) := by
-  have hne : ((Real.exp x : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (Real.exp_pos x).ne'
-  rw [Complex.cpow_def_of_ne_zero hne, ← Complex.ofReal_log (Real.exp_pos x).le, Real.log_exp]
-  ring_nf
-
-/-- The inner integral in `t`, complex version. -/
-lemma inner_t {n : ℕ} (s : ℂ) (hs : 0 < s.re) (u : Fin n → ℝ) :
-    ∫ t in Ioi (0:ℝ), (t : ℂ) ^ (s - 1) * (K t u : ℂ) = Complex.Gamma s * ∏ i, gc s (u i) := by
-  have hr : 0 < Real.exp (-(∑ i, u i)) := Real.exp_pos _
-  have h := Complex.integral_cpow_mul_exp_neg_mul_Ioi hs hr
-  have hpt : ∀ t : ℝ, (t : ℂ) ^ (s - 1) * (K t u : ℂ) =
-      ((t : ℂ) ^ (s - 1) * Complex.exp (-((Real.exp (-(∑ i, u i)) : ℝ) * (t : ℂ)))) *
-        ((∏ i, Real.exp (-Real.exp (u i)) : ℝ) : ℂ) := by
-    intro t
-    rw [K_eq, Complex.ofReal_mul, Complex.ofReal_exp]
-    push_cast
-    ring_nf
-  simp_rw [hpt]
-  rw [integral_mul_const, h]
-  have h1 : (1 / ((Real.exp (-(∑ i, u i)) : ℝ) : ℂ)) = ((Real.exp (∑ i, u i) : ℝ) : ℂ) := by
-    rw [Real.exp_neg, Complex.ofReal_inv, one_div, inv_inv]
-  rw [h1, ofReal_exp_cpow, Complex.ofReal_sum, Finset.mul_sum, Complex.exp_sum]
-  simp only [gc, Finset.prod_mul_distrib]
-  push_cast
-  ring
-
-/-- The inner integral in `t`, real version. -/
-lemma inner_t_real {n : ℕ} (σ : ℝ) (hσ : 0 < σ) (u : Fin n → ℝ) :
-    ∫ t in Ioi (0:ℝ), t ^ (σ - 1) * K t u = Real.Gamma σ * ∏ i, gr σ (u i) := by
-  have hr : 0 < Real.exp (-(∑ i, u i)) := Real.exp_pos _
-  have h := Real.integral_rpow_mul_exp_neg_mul_Ioi hσ hr
-  have hpt : ∀ t : ℝ, t ^ (σ - 1) * K t u =
-      (t ^ (σ - 1) * Real.exp (-(Real.exp (-(∑ i, u i)) * t))) *
-        ∏ i, Real.exp (-Real.exp (u i)) := by
-    intro t
-    rw [K_eq]
-    ring_nf
-  simp_rw [hpt]
-  rw [integral_mul_const, h]
-  have h1 : 1 / Real.exp (-(∑ i, u i)) = Real.exp (∑ i, u i) := by
-    rw [Real.exp_neg, one_div, inv_inv]
-  rw [h1, ← Real.exp_mul, Finset.sum_mul, Real.exp_sum]
-  simp only [gr, Finset.prod_mul_distrib]
-  rw [show (fun i => Real.exp (u i * σ)) = (fun i => Real.exp (σ * u i)) by
-    funext i; ring_nf]
-  ring
-
-lemma inner_integrable {n : ℕ} (σ : ℝ) (hσ : 0 < σ) (u : Fin n → ℝ) :
-    IntegrableOn (fun t : ℝ => t ^ (σ - 1) * K t u) (Ioi 0) := by
-  have hr : 0 < Real.exp (-(∑ i, u i)) := Real.exp_pos _
-  have h := (integrableOn_rpow_mul_exp_neg_mul_rpow (s := σ - 1) (p := 1) (by linarith) one_pos
-    hr).mul_const (∏ i, Real.exp (-Real.exp (u i)))
-  refine IntegrableOn.congr_fun h (fun t _ => ?_) measurableSet_Ioi
-  simp only [K_eq, Real.rpow_one, neg_mul]
-  ring
-
-lemma F_measurable {n : ℕ} (s : ℂ) :
-    Measurable (fun p : ℝ × (Fin n → ℝ) => (p.1 : ℂ) ^ (s - 1) * (K p.1 p.2 : ℂ)) := by
-  have h1 : Measurable (fun p : ℝ × (Fin n → ℝ) => (p.1 : ℂ) ^ (s - 1)) :=
-    (Complex.measurable_ofReal.comp measurable_fst).pow_const _
-  have h2 : Measurable (fun p : ℝ × (Fin n → ℝ) => (K p.1 p.2 : ℂ)) :=
-    Complex.measurable_ofReal.comp K_continuous.measurable
-  exact h1.mul h2
-
-lemma norm_F {n : ℕ} (s : ℂ) (t : ℝ) (ht : 0 < t) (u : Fin n → ℝ) :
-    ‖(t : ℂ) ^ (s - 1) * (K t u : ℂ)‖ = t ^ (s.re - 1) * K t u := by
-  rw [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos ht, Complex.norm_real, Real.norm_eq_abs,
-    abs_of_pos (K_pos t u)]
-  simp
-
-lemma F_integrable {n : ℕ} (s : ℂ) (hs : 0 < s.re) :
-    Integrable (fun p : ℝ × (Fin n → ℝ) => (p.1 : ℂ) ^ (s - 1) * (K p.1 p.2 : ℂ))
-      ((volume.restrict (Ioi 0)).prod volume) := by
-  rw [integrable_prod_iff' (F_measurable s).aestronglyMeasurable]
-  constructor
-  · refine ae_of_all _ (fun u => ?_)
-    refine (inner_integrable s.re hs u).mono'
-      ((F_measurable s).comp measurable_prodMk_right).aestronglyMeasurable ?_
-    refine (ae_restrict_iff' measurableSet_Ioi).mpr (ae_of_all _ (fun t ht => ?_))
-    rw [norm_F s t ht u]
-  · have heq : (fun u : Fin n → ℝ => ∫ t in Ioi (0:ℝ), ‖(t : ℂ) ^ (s - 1) * (K t u : ℂ)‖) =
-        fun u => Real.Gamma s.re * ∏ i, gr s.re (u i) := by
-      funext u
-      rw [← inner_t_real s.re hs u]
-      exact setIntegral_congr_fun measurableSet_Ioi (fun t ht => norm_F s t ht u)
-    rw [heq]
-    exact (prod_gr_integrable n s.re hs).const_mul _
-
-lemma W_hasMellin (n : ℕ) (s : ℂ) (hs : 0 < s.re) :
-    HasMellin (fun t : ℝ => ((∫ u : Fin n → ℝ, K t u : ℝ) : ℂ)) s (Complex.Gamma s ^ (n + 1)) := by
-  have hF := F_integrable (n := n) s hs
-  have hpt : ∀ t : ℝ, (t : ℂ) ^ (s - 1) • ((∫ u : Fin n → ℝ, K t u : ℝ) : ℂ) =
-      ∫ u : Fin n → ℝ, (t : ℂ) ^ (s - 1) * (K t u : ℂ) := by
-    intro t
-    rw [smul_eq_mul, ← integral_complex_ofReal, integral_const_mul]
-  refine ⟨?_, ?_⟩
-  · show IntegrableOn (fun t : ℝ => (t : ℂ) ^ (s - 1) • ((∫ u : Fin n → ℝ, K t u : ℝ) : ℂ)) (Ioi 0)
-    simp_rw [hpt]
-    exact hF.integral_prod_left
-  · show ∫ t in Ioi (0:ℝ), (t : ℂ) ^ (s - 1) • ((∫ u : Fin n → ℝ, K t u : ℝ) : ℂ) = _
-    simp_rw [hpt]
-    rw [integral_integral_swap hF]
-    simp_rw [inner_t s hs]
-    rw [integral_const_mul, integral_fintype_prod_volume_eq_pow (gc s),
-      (gc_integrable_and_integral s hs).2, Fintype.card_fin, pow_succ]
-    ring
 
 end OMA.KernelW
 

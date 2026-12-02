@@ -1228,47 +1228,6 @@ private theorem infinitePlaceValue_of_ne
     (M := fun u : InfinitePlace K ↦ u.Completionˣ) h x
  
 
-def infinitePlaceIdele
-    (v : InfinitePlace K) :
-    v.Completionˣ →* IdeleGroup K where
-  toFun x :=
-    (ContinuousMulEquiv.piUnits.symm
-      (infinitePlaceValue v x), 1)
-  map_one' := by
-    have hvalue : infinitePlaceValue v 1 = 1 := by
-      funext w
-      by_cases hw : w = v
-      · subst w
-        exact infinitePlaceValue_same v 1
-      · exact infinitePlaceValue_of_ne v w 1 hw
-    apply Prod.ext
-    · change
-        ContinuousMulEquiv.piUnits.symm
-            (infinitePlaceValue v 1) = 1
-      rw [hvalue, map_one]
-    · simp
-  map_mul' x y := by
-    have hvalue :
-        infinitePlaceValue v (x * y) =
-          infinitePlaceValue v x * infinitePlaceValue v y := by
-      funext w
-      by_cases hw : w = v
-      · subst w
-        simp
-      · simp [infinitePlaceValue_of_ne v w x hw,
-          infinitePlaceValue_of_ne v w y hw,
-          infinitePlaceValue_of_ne v w (x * y) hw]
-    apply Prod.ext
-    · change
-        ContinuousMulEquiv.piUnits.symm
-            (infinitePlaceValue v (x * y)) =
-          ContinuousMulEquiv.piUnits.symm
-              (infinitePlaceValue v x) *
-            ContinuousMulEquiv.piUnits.symm
-              (infinitePlaceValue v y)
-      rw [hvalue, map_mul]
-    · simp
- 
 private def finitePlaceValue
     (v : HeightOneSpectrum (𝓞 K))
     (x : (v.adicCompletion K)ˣ)
@@ -1361,55 +1320,6 @@ variable
     {K : Type*} [Field K] [NumberField K]
     {L : Type*} [Field L] [NumberField L] [Algebra K L]
     [FiniteDimensional K L]
- 
-
-private def relativeInfinitePlaceValue
-    (v : InfinitePlace K)
-    (z : (v.Completion ⊗[K] L)ˣ)
-    (w : InfinitePlace K) :
-    (w.Completion ⊗[K] L)ˣ :=
-  if h : w = v then h.symm ▸ z else 1
- 
-private noncomputable def relativeInfinitePlaceData
-    (v : InfinitePlace K)
-    (z : (v.Completion ⊗[K] L)ˣ) :
-    RelativeLocalIdeleData (K := K) (L := L) where
-  infinite w := relativeInfinitePlaceValue (L := L) v z w
-  finite _ := 1
-  eventually_integral i := by
-    have hBase :=
-      (relativeIdeleToLocalData
-        (K := K) (L := L)
-        (1 : RelativeIdeleGroup K L)).eventually_integral i
-    filter_upwards [hBase] with w hw
-    have hOne :
-        (relativeIdeleToLocalData
-          (K := K) (L := L)
-          (1 : RelativeIdeleGroup K L)).finite w = 1 := by
-      change
-        RelativeIdeleGroup.finiteComponent
-            (K := K) (L := L) w
-            (1 : RelativeIdeleGroup K L) = 1
-      exact map_one _
-    rw [hOne] at hw
-    exact hw
-  eventually_inverse_integral i := by
-    have hBase :=
-      (relativeIdeleToLocalData
-        (K := K) (L := L)
-        (1 : RelativeIdeleGroup K L)).eventually_inverse_integral i
-    filter_upwards [hBase] with w hw
-    have hOne :
-        (relativeIdeleToLocalData
-          (K := K) (L := L)
-          (1 : RelativeIdeleGroup K L)).finite w = 1 := by
-      change
-        RelativeIdeleGroup.finiteComponent
-            (K := K) (L := L) w
-            (1 : RelativeIdeleGroup K L) = 1
-      exact map_one _
-    rw [hOne] at hw
-    exact hw
  
 
 private def relativeFinitePlaceValue
@@ -1660,19 +1570,6 @@ universe u v w
 
 open Module
 
-/-- A component of a module-valued product is finite whenever the whole
-product is finite.  Evaluation is a surjective linear map. -/
-theorem moduleFiniteOfPi
-    {R : Type u} [Semiring R]
-    {ι : Type v} (M : ι → Type w)
-    [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
-    [Module.Finite R (∀ i, M i)] (i : ι) :
-    Module.Finite R (M i) := by
-  classical
-  apply Module.Finite.of_surjective (LinearMap.proj i)
-  intro x
-  exact ⟨Pi.single i x, by simp⟩
-
 /-- Multiplication on a binary product is the product of the two
 multiplication endomorphisms. -/
 theorem algebra_lmul_prod_eq_prodMap
@@ -1772,64 +1669,6 @@ theorem algebra_norm_pi_apply
         rfl
       _ = ∏ i : Option α, Algebra.norm R (x i) := by
         rw [Fintype.prod_option]
-
-/-- The algebra trace of an element of a finite dependent product is the
-sum of its component traces. -/
-theorem algebra_trace_pi_apply
-    {R : Type u} [CommRing R]
-    {ι : Type v} [Fintype ι]
-    (A : ι → Type w) [∀ i, CommRing (A i)] [∀ i, Algebra R (A i)]
-    [∀ i, Module.Free R (A i)] [∀ i, Module.Finite R (A i)]
-    (x : ∀ i, A i) :
-    Algebra.trace R (∀ i, A i) x = ∑ i, Algebra.trace R (A i) (x i) := by
-  classical
-  let P : ∀ (ι : Type v) [Fintype ι], Prop :=
-    fun ι _ =>
-      ∀ (A : ι → Type w) [∀ i, CommRing (A i)] [∀ i, Algebra R (A i)]
-        [∀ i, Module.Free R (A i)] [∀ i, Module.Finite R (A i)]
-        (x : ∀ i, A i),
-        Algebra.trace R (∀ i, A i) x =
-          ∑ i, Algebra.trace R (A i) (x i)
-  apply Fintype.induction_empty_option (P := P)
-  · intro α β _ e h A _ _ _ _ x
-    let : Fintype α := Fintype.ofEquiv β e.symm
-    let E := piCongrLeftAlgEquiv (R := R) A e
-    let x' : ∀ i : α, A (e i) := fun i => x (e i)
-    have hEx : E x' = x := by
-      apply E.symm.injective
-      rw [E.symm_apply_apply]
-      funext i
-      rfl
-    calc
-      Algebra.trace R (∀ j : β, A j) x =
-          Algebra.trace R (∀ i : α, A (e i)) x' := by
-        rw [← Algebra.trace_eq_of_algEquiv E x']
-        rw [hEx]
-      _ = ∑ i : α, Algebra.trace R (A (e i)) (x' i) := h _ _
-      _ = ∑ j : β, Algebra.trace R (A j) (x j) := by
-        exact Fintype.sum_equiv e _ _ (fun i => rfl)
-  · intro A _ _ _ _ x
-    simp only [Fintype.sum_empty]
-    rw [Algebra.trace_apply]
-    let b : Basis (Fin 0) R ((i : PEmpty) → A i) := Basis.empty _
-    rw [LinearMap.trace_eq_matrix_trace R b]
-    simp [Matrix.trace]
-  · intro α _ h A _ _ _ _ x
-    let E := piOptionEquivProdAlgEquiv (R := R) A
-    let y : A none × ((i : α) → A (some i)) := E x
-    calc
-      Algebra.trace R (∀ i : Option α, A i) x =
-          Algebra.trace R (A none × ((i : α) → A (some i))) y :=
-        (Algebra.trace_eq_of_algEquiv E x).symm
-      _ = Algebra.trace R (A none) y.1 +
-          Algebra.trace R ((i : α) → A (some i)) y.2 :=
-        Algebra.trace_prod_apply y
-      _ = Algebra.trace R (A none) (x none) +
-          ∑ i : α, Algebra.trace R (A (some i)) (x (some i)) := by
-        rw [h]
-        rfl
-      _ = ∑ i : Option α, Algebra.trace R (A i) (x i) := by
-        rw [Fintype.sum_option]
 
 end Completion
 end ValuationTheory
@@ -1938,91 +1777,11 @@ namespace TunnellTensorIntegers
 open Polynomial TunnellTensorFactors ValuationTheory.Completion
 open scoped Classical TensorProduct
 
-theorem integral_single {R W I : Type} [CommRing R] [CommRing W] [Algebra R W]
-    [DecidableEq I] (i : I) (y : W) (hy : IsIntegral R y) :
-    IsIntegral R (fun j : I => if j = i then y else 1) := by
-  obtain ⟨p,hp,hpy⟩ := hy
-  change aeval y p = 0 at hpy
-  let u : I → W := fun j => if j = i then y else 1
-  refine ⟨p * (X - C 1),hp.mul (monic_X_sub_C _),?_⟩
-  funext j
-  change Pi.evalAlgHom R (fun _ : I => W) j (aeval u (p * (X - C 1))) = 0
-  rw [← aeval_algHom_apply]
-  by_cases h : j = i
-  · simp [u,h,hpy]
-  · simp [u,h]
-
 variable {D N K W : Type} [Field D] [Field N] [Algebra D N] [FiniteDimensional D N] [IsGalois D N]
   [Field K] [Algebra D K] [Field W] [Algebra K W] {O : ValuationSubring K} [Algebra O W] [hsW : IsScalarTower O K W]
 scoped instance tensorIntegersAlg : Algebra O (K ⊗[D] N) := Algebra.compHom _ (algebraMap O K)
 scoped instance tensorIntegersTower : IsScalarTower O K (K ⊗[D] N) := .of_algebraMap_eq' rfl
 include hsW
-
-omit hsW in
-private theorem map_integral {A B : Type} [CommRing A] [CommRing B] [Algebra K A] [Algebra K B]
-    [Algebra O A] [Algebra O B] (f : A →ₐ[K] B)
-    (ha : ∀ c : O, algebraMap O A c = algebraMap K A c.val)
-    (hb : ∀ c : O, algebraMap O B c = algebraMap K B c.val)
-    (z : A) (hz : IsIntegral O z) : IsIntegral O (f z) := by
-  apply IsIntegral.map_of_comp_eq (RingHom.id O) f.toRingHom _ hz
-  ext c
-  change algebraMap O B c = f (algebraMap O A c)
-  rw [ha,hb,f.commutes]
-
-theorem trace_integral (f : K ⊗[D] N →ₐ[K] W) (hf : Function.Surjective f) (z : K ⊗[D] N)
-    (hz : IsIntegral O z) : IsIntegral O (Algebra.trace K (K ⊗[D] N) z) := by
-  classical
-  obtain ⟨I,hI,_,⟨e⟩⟩ := product f hf
-  letI : Fintype I := Fintype.ofFinite I
-  haveI : FiniteDimensional K W := Module.Finite.of_surjective f.toLinearMap hf
-  rw [← Algebra.trace_eq_of_algEquiv e z, algebra_trace_pi_apply (fun _ : I => W)]
-  apply IsIntegral.sum
-  intro i _
-  apply Algebra.isIntegral_trace
-  exact map_integral ((Pi.evalAlgHom K (fun _ : I => W) i).comp e.toAlgHom)
-    (fun _ => rfl) (IsScalarTower.algebraMap_apply O K W) z hz
-
-theorem exists_tensor_integral_unit (f : K ⊗[D] N →ₐ[K] W) (hf : Function.Surjective f)
-    (y : Wˣ) (hy : IsIntegral O (y : W)) (hyi : IsIntegral O (y⁻¹ : Wˣ).val) :
-    ∃ z : (K ⊗[D] N)ˣ, Algebra.norm K z.val = Algebra.norm K y.val ∧
-      IsIntegral O z.val ∧ IsIntegral O (z⁻¹ : (K ⊗[D] N)ˣ).val := by
-  classical
-  obtain ⟨I,hI,⟨o⟩,⟨e⟩⟩ := product f hf
-  letI : Fintype I := Fintype.ofFinite I
-  haveI : FiniteDimensional K W := Module.Finite.of_surjective f.toLinearMap hf
-  let U : (I → W)ˣ :=
-    { val := fun j => if j = o then y.val else 1
-      inv := fun j => if j = o then (y⁻¹ : Wˣ).val else 1
-      val_inv := by ext j; by_cases h : j = o <;> simp [h]
-      inv_val := by ext j; by_cases h : j = o <;> simp [h] }
-  let z := Units.mapEquiv e.symm.toMulEquiv U
-  have h (c : O) : algebraMap O (I → W) c = algebraMap K (I → W) c.val :=
-    funext fun _ => IsScalarTower.algebraMap_apply O K W c
-  refine ⟨z,?_,map_integral e.symm.toAlgHom h (fun _ => rfl) _ (integral_single o (y : W) hy),
-    map_integral e.symm.toAlgHom h (fun _ => rfl) _ (integral_single o ((y⁻¹ : Wˣ) : W) hyi)⟩
-  change Algebra.norm K (e.symm (U.val)) = _
-  rw [Algebra.norm_eq_of_algEquiv, algebra_norm_pi_apply (fun _ : I => W)]
-  simp [U, apply_ite (Algebra.norm K)]
-
-omit hsW in
-theorem trace_integral_tensor (z : K ⊗[D] N) (hz : IsIntegral O z) :
-    IsIntegral O (Algebra.trace K (K ⊗[D] N) z) := by
-  classical
-  let T := K ⊗[D] N
-  letI : Algebra.FormallyEtale D N := Algebra.FormallyEtale.of_isSeparable D N
-  obtain ⟨I, hI, F, hF, hA, e, _⟩ := (Algebra.FormallyEtale.iff_exists_algEquiv_prod K T).mp inferInstance
-  letI : Fintype I := Fintype.ofFinite I
-  letI (i:I) : Field (F i) := hF i
-  letI (i:I) : Algebra K (F i) := hA i
-  letI (i:I) : Algebra O (F i) := Algebra.compHom _ (algebraMap O K)
-  letI (i:I) : IsScalarTower O K (F i) := .of_algebraMap_eq' rfl
-  letI (i:I) : FiniteDimensional K (F i) := Module.Finite.of_surjective
-    ((Pi.evalAlgHom K F i).comp e.toAlgHom).toLinearMap ((Function.surjective_eval i).comp e.surjective)
-  rw [← Algebra.trace_eq_of_algEquiv e z, algebra_trace_pi_apply F]
-  apply IsIntegral.sum
-  intro i _
-  apply Algebra.isIntegral_trace
-  exact map_integral ((Pi.evalAlgHom K F i).comp e.toAlgHom) (fun _ => rfl) (fun _ => rfl) z hz
 
 omit hsW in
 theorem field_norm_of_tensor (f : K ⊗[D] N →ₐ[K] W) (hf : Function.Surjective f)
@@ -2070,20 +1829,6 @@ theorem local_embedding (v : HeightOneSpectrum (𝓞 D)) :
       (((WithVal.equiv (v.valuation D)).symm c : WithVal _) : (v.valuation D).Completion) = _
     rw [UniformSpace.Completion.mapRingHom_coe]
     rfl
-
-theorem realize (v : HeightOneSpectrum (𝓞 D)) :
-    ∃ t : HeightOneSpectrum (𝓞 N), t.asIdeal.LiesOver v.asIdeal ∧
-      ∃ f : v.adicCompletion D →+* t.adicCompletion N, Continuous f ∧
-      (∀ c : D, f (algebraMap D _ c) = algebraMap N _ (algebraMap D N c)) ∧
-      letI : Algebra (v.adicCompletion D) (t.adicCompletion N) := f.toAlgebra
-      ∀ z : (v.adicCompletion D ⊗[D] N)ˣ, ∃ y : (t.adicCompletion N)ˣ,
-        Algebra.norm (v.adicCompletion D) (y : t.adicCompletion N) =
-          Algebra.norm (v.adicCompletion D) z.val := by
-  obtain ⟨t,ht,f,hf,hc⟩ := local_embedding (N:=N) v
-  refine ⟨t,ht,f,hf,hc,?_⟩
-  letI : Algebra (v.adicCompletion D) (t.adicCompletion N) := f.toAlgebra
-  obtain ⟨e,he⟩ := TunnellTensorFactors.actual_eval v t f hf hc
-  exact TunnellTensorIntegers.field_norm_of_tensor e he
 
 end TunnellTensorCompletionNorm
 
@@ -2375,13 +2120,6 @@ namespace TunnellProductPieces
 open NumberField IsDedekindDomain
 open scoped NumberField TensorProduct Classical IsMulCommutative
 
-def QuotientGroupPresentation : Prop :=
-  ∀ (D N:Type) [Field D] [NumberField D] [Field N] [NumberField N] [Algebra D N]
-    [FiniteDimensional D N] [IsAbelianGalois D N],
-  let A := AdeleRing (𝓞 D) D
-  let P := (Units.map (algebraMap D A).toMonoidHom).range ⊔ (Units.map (Algebra.norm A (S:=A ⊗[D] N))).range
-  Nonempty ((Aˣ ⧸ P) ≃* Gal(N/D))
-
 def LocalKernel : Prop :=
   ∀ (D N:Type) [Field D] [NumberField D] [Field N] [NumberField N] [Algebra D N]
     [FiniteDimensional D N] [IsAbelianGalois D N] (v : HeightOneSpectrum (𝓞 D)),
@@ -2394,16 +2132,6 @@ def LocalKernel : Prop :=
     ∀ (x:Vˣ) (z:Aˣ),z.val.1=1 → z.val.2 v=x.val →
       (∀ w:HeightOneSpectrum (𝓞 D),w≠v → z.val.2 w=1) →
       (z∈P ↔ ∃ y:(t.adicCompletion N)ˣ,Algebra.norm V (y:t.adicCompletion N)=x.val)
-
-def PrincipalProduct : Prop :=
-  ∀ (D N:Type) [Field D] [NumberField D] [Field N] [NumberField N] [Algebra D N]
-    [FiniteDimensional D N] [IsAbelianGalois D N],(∀ i:InfinitePlace D,i.IsComplex) →
-  let A := AdeleRing (𝓞 D) D
-  let P := (Units.map (algebraMap D A).toMonoidHom).range ⊔ (Units.map (Algebra.norm A (S:=A ⊗[D] N))).range
-  ∀ j : ∀ v:HeightOneSpectrum (𝓞 D),(v.adicCompletion D)ˣ →* Aˣ,
-    (∀ v x,(j v x).val.1=1 ∧ (j v x).val.2 v=x.val ∧
-      ∀ w:HeightOneSpectrum (𝓞 D), w≠v → (j v x).val.2 w=1) →
-    ∀ x:Dˣ, ∏ᶠ v, QuotientGroup.mk' P (j v (Units.map (algebraMap D (v.adicCompletion D)).toMonoidHom x))=1
 
 end TunnellProductPieces
 

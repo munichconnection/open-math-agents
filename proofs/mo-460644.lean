@@ -5,9 +5,7 @@ open OMA.S_mo_460644
 
 theorem zw_cons (c : ℕ) (L : List ℕ) :
     (List.zipWith (· * ·) (c :: L) L).sum = c * L.headD 0 + (List.zipWith (· * ·) L L.tail).sum := by
-  cases L with
-  | nil => simp
-  | cons x L' => simp [List.zipWith]
+  cases L <;> simp [List.zipWith]
 
 theorem OMA.solution : type_of% @OMA.S_mo_460644.main := by
   intro n
@@ -22,6 +20,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_460644.main := by
   have hd : (Nat.digits 2 n).headD 0 = n % 2 := by
     rw [Nat.digits_def' (by norm_num) hn]; rfl
   refine ⟨?_, ?_⟩
-  · simp only [WS, a, h0, List.tail_cons, zw_cons, zero_mul, zero_add]
+  · simp [WS, a, h0, zw_cons]
   · simp only [WS, a, h1, List.tail_cons, zw_cons, one_mul, hd, pow_add]
     rw [← neg_one_pow_eq_pow_mod_two]

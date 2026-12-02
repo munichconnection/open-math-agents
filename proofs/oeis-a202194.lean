@@ -350,23 +350,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a202194.main := by
   intro n _
   have hcard : a n = 2 * (n + 1 + 1) * (n + 1 + 1) * (n + 1 + (n + 1)).choose (n + 1) :=
     good_card (n + 1)
-  obtain ⟨C, hCdef⟩ : ∃ C : ℕ, C = (n + 1 + (n + 1)).choose (n + 1) := ⟨_, rfl⟩
-  rw [← hCdef] at hcard
-  have hC := Nat.add_choose_mul_factorial_mul_factorial (n + 1) (n + 1)
-  rw [← hCdef, show n + 1 + (n + 1) = 2 * n + 1 + 1 by omega,
-    Nat.factorial_succ (2 * n + 1)] at hC
-  have hF1 := Nat.factorial_succ n
-  have hCq : (C : ℚ) * ((n + 1).factorial : ℚ) * ((n + 1).factorial : ℚ) =
-      (2 * (n : ℚ) + 1 + 1) * ((2 * n + 1).factorial : ℚ) := by
-    exact_mod_cast hC
-  have hF1q : ((n + 1).factorial : ℚ) = ((n : ℚ) + 1) * (n.factorial : ℚ) := by
-    exact_mod_cast hF1
-  have haq : (a n : ℚ) = 2 * ((n : ℚ) + 1 + 1) * ((n : ℚ) + 1 + 1) * (C : ℚ) := by
-    exact_mod_cast hcard
-  have hkey : ((n : ℚ) + 1) * ((C : ℚ) * (n.factorial : ℚ) * ((n + 1).factorial : ℚ)) =
-      ((n : ℚ) + 1) * (2 * ((2 * n + 1).factorial : ℚ)) := by
-    linear_combination hCq - (C : ℚ) * ((n + 1).factorial : ℚ) * hF1q
-  have hkey2 := mul_left_cancel₀ (by positivity : ((n : ℚ) + 1) ≠ 0) hkey
-  rw [eq_div_iff (by positivity)]
-  linear_combination ((n.factorial : ℚ) * ((n + 1).factorial : ℚ)) * haq +
-    2 * ((n : ℚ) + 2) ^ 2 * hkey2
+  rw [hcard]
+  push_cast
+  rw [Nat.cast_choose ℚ (show n + 1 ≤ n + 1 + (n + 1) by omega),
+    Nat.add_sub_cancel_left, show n + 1 + (n + 1) = (2 * n + 1) + 1 by omega,
+    Nat.factorial_succ (2 * n + 1), Nat.factorial_succ n]
+  push_cast
+  field_simp <;> ring

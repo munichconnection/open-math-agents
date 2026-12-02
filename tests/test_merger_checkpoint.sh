@@ -22,7 +22,9 @@ printf 'first pending row\nsecond pending row\n' > "$ROOT/queue.tsv"
 touch "$ROOT/done/pr.101.head"; echo 2 > "$ROOT/remerge/102"
 echo 101 > "$CREDIT_RETRY_FILE"; echo 103 > "$ROOT/rejected.txt"
 printf '104 %040d %040d\n' 3 4 >> "$CREDIT_RETRY_FILE"
+printf 'try 101\ntry 101\ntry 999\n' > "$ROOT/credit_attempts.log"   # 999 is not waiting: not carried
 printf "%040d\n" 2 > "$ROOT/writer-receipt.cursor"
+printf 'id test-backfill\n105 done 0 ok\n106 pending 3 github_unavailable\n' > "$ROOT/credit_backfill.state"
 state_save
 saved=$(git -C "$tmp/remote" rev-parse refs/heads/merger-state)
 
@@ -34,9 +36,14 @@ timeout() {
 sleep() { :; }
 state_load
 cmp "$tmp/first/queue.tsv" "$ROOT/queue.tsv"
-cmp "$tmp/first/rejected.txt" "$ROOT/rejected.txt"; cmp "$tmp/first/credit_retry.txt" "$CREDIT_RETRY_FILE"
+cmp "$tmp/first/rejected.txt" "$ROOT/rejected.txt"
+cmp <(sort "$tmp/first/credit_retry.txt") <(sort "$CREDIT_RETRY_FILE")   # the same records, in retry order
 test -f "$ROOT/done/pr.101.head" && test "$(cat "$ROOT/remerge/102")" = 2
 cmp "$tmp/first/writer-receipt.cursor" "$ROOT/writer-receipt.cursor"
+cmp "$tmp/first/credit_backfill.state" "$ROOT/credit_backfill.state"
+# Failed tries cross the hand-over (the new runner has no attempt journal): 101 now waits behind untried 104.
+test "$(cat "$ROOT/credit_tries.txt")" = "2 101"
+test "$(python3 -I "$ROOT/base/tools/credit_retries.py" snapshot)" = "$(printf '104 %040d %040d\n101' 3 4)"
 unset -f timeout sleep
 
 # A queue-copy failure or unreadable receipts cannot replace the complete checkpoint.
@@ -68,6 +75,8 @@ git -C "$tmp/remote" update-ref refs/heads/merger-state "$legacy" "$saved"
 state_load
 cmp "$tmp/first/queue.tsv" "$ROOT/queue.tsv"; test -f "$ROOT/done/pr.101.head"
 test ! -s "$CREDIT_RETRY_FILE"; test ! -e "$ROOT/writer-receipt.cursor"
+test -f "$ROOT/credit_backfill.state"; test ! -s "$ROOT/credit_backfill.state"   # restored as an empty file
+test -f "$ROOT/credit_tries.txt"; test ! -s "$ROOT/credit_tries.txt"   # no carried tries: lowest numbers first
 echo 'Checkpoint failure, retry and legacy recovery tests passed.'
 
 # Finish exactly after the provisional receipt was listed and before the

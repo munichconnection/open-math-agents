@@ -14,9 +14,8 @@ theorem OMA.solution : type_of% @Green35.variants.c_inf_lower_young := by
   calc Green35.c 2 ^ 2
       ≤ eLpNorm (f ⋆ f) 2 ^ 2 := by gcongr; exact sInf_le ⟨f, hf, rfl⟩
     _ = ∫⁻ x, ‖(f ⋆ f) x‖ₑ ^ (2 : ℝ) := by
-        have h := eLpNorm_enorm_rpow (μ := volume) (p := 1) (q := 2) (f ⋆ f) (by norm_num)
-        rw [eLpNorm_one_eq_lintegral_enorm] at h
-        simpa [ENNReal.rpow_two] using h.symm
+        rw [← ENNReal.rpow_two]
+        exact eLpNorm_nnreal_pow_eq_lintegral (p := 2) (by norm_num)
     _ ≤ ∫⁻ x, eLpNormEssSup (f ⋆ f) volume * ‖(f ⋆ f) x‖ₑ := lintegral_mono_ae <|
         (ae_le_eLpNormEssSup (μ := volume) (f := f ⋆ f)).mono fun _ _ => by
           rw [ENNReal.rpow_two, sq]; gcongr

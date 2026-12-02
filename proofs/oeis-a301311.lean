@@ -406,10 +406,8 @@ private lemma hasSum_eulerVal (p : ℕ) :
     have hmul := hgeom.mul_left ((f 0 : ℝ) / ((p : ℝ) + 1))
     have hval : (f 0 : ℝ) / ((p : ℝ) + 1) * (1 - (p : ℝ) / ((p : ℝ) + 1))⁻¹ =
         (eulerVal p 0 f : ℝ) := by
-      have he0 : eulerVal p 0 f = f 0 := by simp [eulerVal, fwdDiff]
-      rw [he0]
-      have h1 : 1 - (p : ℝ) / ((p : ℝ) + 1) = 1 / ((p : ℝ) + 1) := by field_simp; ring
-      rw [h1, one_div, inv_inv, div_mul_cancel₀ _ (ne_of_gt hq)]
+      simp [eulerVal, fwdDiff]
+      field_simp <;> ring
     rw [hval] at hmul
     refine hmul.congr_fun (fun n => ?_)
     rw [hconst n, div_pow, pow_succ]
@@ -428,17 +426,9 @@ private lemma hasSum_eulerVal (p : ℕ) :
       simpa using h
     have hcomb := htele.add (hΔ.mul_left (p : ℝ))
     have hsum_eq : a 0 + (p : ℝ) * (eulerVal p d (Δ f) : ℝ) = (eulerVal p (d + 1) f : ℝ) := by
-      have hrec := eulerVal_rec (p := p) hf
-      have hrec' : eulerVal p (d + 1) f = f 0 + (p : ℝ) * eulerVal p d (Δ f) := by
-        have := eulerVal_succ_of_zero (p := p) (d := d) (f := Δ f) hf
-        -- Directly from `eulerVal_rec` at `d + 1`:
-        have hstep := congr_arg (Int.cast (R := ℝ)) hrec
-        push_cast at hstep
-        rw [this] at hstep
-        exact hstep
-      dsimp [a]
-      simp only [pow_zero, mul_one]
-      exact hrec'.symm
+      have hrec := congrArg (Int.cast (R := ℝ)) (eulerVal_rec (p := p) hf)
+      rw [eulerVal_succ_of_zero (p := p) (d := d) (f := Δ f) hf] at hrec
+      simpa [a] using hrec.symm
     rw [hsum_eq] at hcomb
     refine hcomb.congr_fun (fun n => ?_)
     dsimp [a, Δ]
@@ -463,32 +453,12 @@ private lemma choose_sq_add_fwdDiff_zero (m : ℕ) :
     ext z
     dsimp [P]
     rw [Polynomial.eval_prod]
-    have hnat : (m.factorial : ℤ) * (Nat.choose (z.natAbs ^ 2 + m - 1) m : ℤ) =
-        ((z.natAbs ^ 2 + m - 1).descFactorial m : ℤ) := by
-      exact_mod_cast (Nat.descFactorial_eq_factorial_mul_choose (z.natAbs ^ 2 + m - 1) m).symm
-    rw [hnat]
-    have hdesc : ∀ k : ℕ, k ≤ m → ((z.natAbs ^ 2 + k - 1).descFactorial k : ℤ) =
-        ∏ j ∈ Finset.range k, ((z ^ 2 : ℤ) + (j : ℤ)) := by
-      intro k hk
-      induction k with
-      | zero => simp
-      | succ k ih =>
-        by_cases hk0 : k = 0
-        · subst hk0
-          simp
-        · have heq1 : z.natAbs ^ 2 + (k + 1) - 1 = z.natAbs ^ 2 + k := by omega
-          have heq2 : z.natAbs ^ 2 + k - 1 = z.natAbs ^ 2 + k - 1 := rfl
-          rw [heq1, Finset.prod_range_succ, ← ih (by omega)]
-          have hstep : (z.natAbs ^ 2 + k).descFactorial (k + 1) =
-              (z.natAbs ^ 2 + k) * (z.natAbs ^ 2 + k - 1).descFactorial k := by
-            have hsucc : z.natAbs ^ 2 + k = (z.natAbs ^ 2 + k - 1) + 1 := by omega
-            conv_lhs => rw [hsucc]
-            rw [Nat.succ_descFactorial_succ, ← hsucc]
-          rw [hstep, Nat.cast_mul, mul_comm]
-          congr 1
-          push_cast
-          simp
-    simpa [Polynomial.eval_add, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C] using hdesc m le_rfl
+    have h := Nat.ascFactorial_eq_factorial_mul_choose' (z.natAbs ^ 2) m
+    rw [Nat.ascFactorial_eq_prod_range] at h
+    have hc := congrArg (Nat.cast (R := ℤ)) h.symm
+    push_cast at hc
+    simpa [Polynomial.eval_add, Polynomial.eval_pow, Polynomial.eval_X,
+      Polynomial.eval_C] using hc
   have h0 : fwdDiff (2 * m + 1)
       (fun z : ℤ => (m.factorial : ℤ) * (Nat.choose (z.natAbs ^ 2 + m - 1) m : ℤ)) =
       fun _ => 0 := by

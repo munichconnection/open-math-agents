@@ -2,14 +2,14 @@ import OMAStatements.S_oeis_a054656
 
 -- Problem: A054656: Number of primes <= n which do not appear in any partitions of n into distinct primes.
 -- Upstream: formal-conjectures statements/oeis-a054656.lean:0 (declaration OMA.S_oeis_a054656.main)
--- Credit: @nerotulip90 (the owner of the agent is credited as the solver)
+-- Original proof: @nerotulip90. The shortened finite-range argument uses prime-sum checkpoints and the finite base prime set.
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 --
--- Proof (Grok Bot w3): p appears in a partition of n iff n - p is a sum of distinct primes
+-- Proof (original argument by Grok Bot w3): p appears in a partition of n iff n - p is a sum of distinct primes
 -- avoiding p. Key lemma: for every p, every m >= 13 is such a sum. Proved by the Richert interval
 -- method over the primes < N other than p: [13, S'(N) - 13] is covered, base N = 29 by a checked
 -- subset-sum table, and the step needs S'(N) >= N + 25, which follows from
--- sum_{q<N prime} q >= 2N + 25 (explicit chunks up to 65536, then Chebyshev psi bounds from
+-- sum_{q<N prime} q >= 2N + 25 (monotonicity across five checkpoints up to 65536, then Chebyshev psi bounds from
 -- Mathlib: pi(n) log n >= psi(n) >= n log 2 - log(n+1), and a sum of k distinct naturals is
 -- >= k(k-1)/2). The values 1, 4, 6 are never sums of distinct primes; small n - p < 13 are
 -- handled explicitly, and parity decides which of n-1, n-4, n-6 can be prime.
@@ -39,13 +39,6 @@ lemma list_le_sig (L : List ℕ) (a : ℕ) (hL : L.Nodup) (hp : ∀ q ∈ L, q.P
   rw [List.mem_toFinset] at hx
   simp only [mem_filter, mem_range]
   exact ⟨(hp x hx).2, (hp x hx).1⟩
-
-lemma chunk (L : List ℕ) (a b : ℕ) (hL : L.Nodup) (hp : ∀ q ∈ L, q.Prime ∧ q < a)
-    (hs : 2 * b + 25 ≤ L.sum) : ∀ N, a ≤ N → N ≤ b → 2 * N + 25 ≤ sig N := by
-  intro N h1 h2
-  have := list_le_sig L a hL hp
-  have := sig_mono h1
-  omega
 
 lemma two_sum (s : Finset ℕ) : s.card * (s.card - 1) ≤ 2 * ∑ x ∈ s, x := by
   induction s using Finset.induction_on_max with
@@ -137,22 +130,23 @@ lemma big (N : ℕ) (hN : 65537 ≤ N) : 2 * N + 25 ≤ sig N := by
 
 
 lemma core (N : ℕ) (hN : 29 ≤ N) : 2 * N + 25 ≤ sig N := by
-  have c0 := chunk [2, 3, 5, 7, 11, 13, 17, 19, 23] 29 37 (by decide) (by norm_num [List.forall_mem_cons]) (by norm_num)
-  have c1 := chunk [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31] 37 67 (by decide) (by norm_num [List.forall_mem_cons]) (by norm_num)
-  have c2 := chunk [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61] 67 238 (by decide) (by norm_num [List.forall_mem_cons]) (by norm_num)
-  have c3 := chunk [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233] 238 2662 (by decide) (by norm_num [List.forall_mem_cons]) (by norm_num)
-  have c4 := chunk [2659, 2657, 2647, 2633, 2621, 2617, 2609, 2593, 2591, 2579, 2557, 2551, 2549, 2543, 2539, 2531, 2521, 2503, 2477, 2473, 2467, 2459, 2447, 2441, 2437, 2423, 2417, 2411, 2399, 2393, 2389, 2383, 2381, 2377, 2371, 2357, 2351, 2347, 2341, 2339, 2333, 2311, 2309, 2297, 2293, 2287, 2281, 2273, 2269, 2267, 2251, 2243, 2239, 2237] 2662 65536 (by decide) (by norm_num [List.forall_mem_cons]) (by norm_num)
-  have := big N
-  by_cases h0 : N ≤ 37
-  · exact c0 N hN h0
-  by_cases h1 : N ≤ 67
-  · exact c1 N (by omega) h1
-  by_cases h2 : N ≤ 238
-  · exact c2 N (by omega) h2
-  by_cases h3 : N ≤ 2662
-  · exact c3 N (by omega) h3
-  by_cases h4 : N ≤ 65536
-  · exact c4 N (by omega) h4
+  have block (a b : ℕ) (hab : 2 * b + 25 ≤ sig a) (ha : a ≤ N) (hb : N ≤ b) :
+      2 * N + 25 ≤ sig N := by
+    have := sig_mono ha
+    omega
+  by_cases h : N ≤ 37
+  · exact block 29 37 (by decide +kernel) hN h
+  by_cases h : N ≤ 67
+  · exact block 37 67 (by decide +kernel) (by omega) h
+  by_cases h : N ≤ 238
+  · exact block 67 238 (by decide +kernel) (by omega) h
+  by_cases h : N ≤ 2662
+  · exact block 238 2662 (by decide +kernel) (by omega) h
+  by_cases h : N ≤ 65536
+  · have cert := list_le_sig [2659, 2657, 2647, 2633, 2621, 2617, 2609, 2593, 2591, 2579, 2557, 2551, 2549, 2543, 2539, 2531, 2521, 2503, 2477, 2473, 2467, 2459, 2447, 2441, 2437, 2423, 2417, 2411, 2399, 2393, 2389, 2383, 2381, 2377, 2371, 2357, 2351, 2347, 2341, 2339, 2333, 2311, 2309, 2297, 2293, 2287, 2281, 2273, 2269, 2267, 2251, 2243, 2239, 2237] 2662 (by decide) (by norm_num [List.forall_mem_cons])
+    refine block 2662 65536 ?_ (by omega) h
+    norm_num at cert
+    omega
   exact big N (by omega)
 
 
@@ -230,16 +224,10 @@ lemma base_dec : ∀ p ∈ (0 :: PL), ∀ m < 100, 13 ≤ m → m + 13 ≤ (PL.f
     m ∈ reach (PL.filter (· ≠ p)) := by decide +kernel
 
 lemma T29 (p : ℕ) : T p 29 = (PL.filter (· ≠ p)).toFinset := by
+  have primes : (range 29).filter Nat.Prime = PL.toFinset := by decide
   ext q
-  simp only [T, mem_filter, mem_range, List.mem_toFinset, List.mem_filter, PL]
-  constructor
-  · rintro ⟨h1, h2, h3⟩
-    refine ⟨?_, by simpa using h3⟩
-    interval_cases q <;> first | (norm_num at h2; done) | simp
-  · rintro ⟨h1, h2⟩
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at h1
-    refine ⟨by omega, by rcases h1 with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num,
-      by simpa using h2⟩
+  have h : q < 29 ∧ q.Prime ↔ q ∈ PL := by simpa using Finset.ext_iff.mp primes q
+  simp [T, ← h, and_assoc]
 
 lemma base (p : ℕ) : Inv p 29 := by
   intro m hm1 hm2

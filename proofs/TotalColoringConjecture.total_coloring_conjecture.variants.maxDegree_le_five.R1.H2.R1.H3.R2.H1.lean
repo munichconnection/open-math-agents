@@ -20,21 +20,15 @@ theorem OMA.solution :
       = (if x = v then e y else 0) + (if y = v then e x else 0) := by
     intro x y
     by_cases hx : x = v <;> by_cases hy : y = v
-    · subst hx; subst hy; simp [he, hdiag]
-    · subst hx
-      simp only [if_pos rfl, if_neg hy, he]
-      cases h1 : c x <;> cases h2 : c y <;> simp
-    · subst hy
-      simp only [if_neg hx, if_pos rfl, he, hsym x y]
-      cases h1 : c x <;> cases h2 : c y <;> simp
+    · grind
+    · aesop
+    · aesop
     · simp [hx, hy]
   rw [← Finset.sum_sub_distrib]
   simp_rw [← Finset.sum_sub_distrib, key, Finset.sum_add_distrib, Finset.sum_ite_eq',
     Finset.mem_univ, if_true]
-  have hsum : ∑ x : W, (∑ y : W, if x = v then e y else 0) = ∑ y, e y := by
-    rw [Finset.sum_comm]; simp
+  have hsum : ∑ x : W, (∑ y : W, if x = v then e y else 0) = ∑ y, e y := by simp
   rw [hsum]
-  have he2 : ∀ y, e y = 2 * (if c v = c y then (m v y : ℤ) else 0) - (m v y : ℤ) := by
-    intro y; simp only [he]; split_ifs <;> ring
+  have he2 : ∀ y, e y = 2 * (if c v = c y then (m v y : ℤ) else 0) - (m v y : ℤ) := by grind
   simp_rw [he2, Finset.sum_sub_distrib, ← Finset.mul_sum]
   ring

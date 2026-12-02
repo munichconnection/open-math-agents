@@ -1,313 +1,287 @@
 import OMAReductions.R_Erdos1013_erdos_1013_parts_ii_R2
+import Mathlib
 
--- Credit: @Oceanswave
-/-! Mycielski's theorem, vertex-critical strict monotonicity `h3 k + 1 ≤ h3 (k + 1)`, and
-one-sided squeeze bridge (`Erdos1013.erdos_1013.parts.ii.R2.H1`). -/
+-- Step Erdos1013.erdos_1013.parts.ii.R2.H1: hypothesis H1 of reduction Erdos1013.erdos_1013.parts.ii.R2
+-- Credit: @MBimrose
+-- H1 := (forall m >= 1, exists K, forall k >= K, m * h3 (k+1) <= (m+1) * h3 k) ->
+--        Tendsto (fun k => (h3 (k+1) : R) / h3 k) atTop (nhds 1)
+-- Proof: from the pure-N hypothesis we get the upper half of a squeeze for the ratio for every
+-- integer m (so ratio <= 1 + 1/m), while h3 monotonicity (h3 k <= h3 (k+1), proved below by the
+-- vertex-deletion walk: deleting a vertex lowers the chromatic number by at most one) gives the
+-- lower half ratio >= 1.  Taking m ~ 2/eps finishes.
 
-open Filter
-open scoped Classical
+open Filter SimpleGraph
 
-private lemma comap_cliqueFree {α β : Type*} (e : α ≃ β) {G : SimpleGraph β}
-    (hG : G.CliqueFree 3) : (G.comap e).CliqueFree 3 := by
-  intro s hs
-  have hmap : G.IsNClique 3 (s.map e.toEmbedding) := by
-    refine ⟨?_, by rw [Finset.card_map]; exact hs.2⟩
-    intro x hx y hy hxy
-    rw [Finset.mem_coe, Finset.mem_map] at hx hy
-    obtain ⟨a, ha, rfl⟩ := hx
-    obtain ⟨b, hb, rfl⟩ := hy
-    have hab : a ≠ b := fun h => hxy (congrArg e h)
-    exact hs.1 ha hb hab
-  exact hG (s.map e.toEmbedding) hmap
 
-private lemma comap_colorable_iff {α β : Type*} (e : α ≃ β) (G : SimpleGraph β) (k : ℕ) :
-    (G.comap e).Colorable k ↔ G.Colorable k := by
-  constructor
-  · rintro ⟨c⟩
-    refine ⟨SimpleGraph.Coloring.mk (fun v => c (e.symm v)) ?_⟩
-    intro u v huv
-    exact c.valid (by simpa [SimpleGraph.comap_adj] using huv)
-  · rintro ⟨c⟩
-    refine ⟨SimpleGraph.Coloring.mk (fun v => c (e v)) ?_⟩
-    intro u v huv
-    exact c.valid huv
+/-!
+# Erdős 1013: the `h₃` specification and its monotonicity
 
-private lemma chromaticNumber_eq_nat_iff {V : Type*} [Fintype V] (G : SimpleGraph V) {k : ℕ}
-    (hk : 1 ≤ k) : G.chromaticNumber = (k : ℕ∞) ↔ G.Colorable k ∧ ¬ G.Colorable (k - 1) := by
-  constructor
-  · intro h
-    refine ⟨SimpleGraph.chromaticNumber_le_iff_colorable.mp h.le, ?_⟩
-    intro hcol
-    have hle : G.chromaticNumber ≤ ((k - 1 : ℕ) : ℕ∞) := hcol.chromaticNumber_le
-    rw [h] at hle
-    have : k ≤ k - 1 := by exact_mod_cast hle
-    omega
-  · rintro ⟨hcol, hncol⟩
-    have hle : G.chromaticNumber ≤ (k : ℕ∞) := hcol.chromaticNumber_le
-    have hne_top : G.chromaticNumber ≠ ⊤ := ne_top_of_le_ne_top (ENat.natCast_ne_top k) hle
-    obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.mp hne_top
-    rw [← hm] at hle ⊢
-    have hmk : m ≤ k := by exact_mod_cast hle
-    have hgt : k - 1 < m := by
-      by_contra hle'
-      have h1 : m ≤ k - 1 := by omega
-      have h2 : G.chromaticNumber ≤ ((k - 1 : ℕ) : ℕ∞) := by
-        rw [← hm]; exact_mod_cast h1
-      exact hncol (SimpleGraph.chromaticNumber_le_iff_colorable.mp h2)
-    congr 1
-    omega
+Auxiliary lemmas for the reduction `Erdos1013.erdos_1013.parts.ii.R2.H1`:
 
-private def mycielskiAdj {V : Type*} (G : SimpleGraph V) : (V ⊕ V ⊕ Unit) → (V ⊕ V ⊕ Unit) → Prop
-  | Sum.inl u, Sum.inl v => G.Adj u v
-  | Sum.inl u, Sum.inr (Sum.inl v) => G.Adj u v
-  | Sum.inr (Sum.inl u), Sum.inl v => G.Adj u v
-  | Sum.inr (Sum.inl _), Sum.inr (Sum.inr _) => True
-  | Sum.inr (Sum.inr _), Sum.inr (Sum.inl _) => True
-  | _, _ => False
+* `h3Set_nonempty`, `h3_pos` : the `sInf` defining `h₃ k` is attained, and `h₃ k ≥ 1` for `k ≥ 1`;
+* `chromaticNumber_induce_erase_le` : deleting one vertex lowers the chromatic number by at most 1;
+* `exists_induce_chromaticNumber_eq` : a graph of chromatic number `k + 1` has an induced subgraph
+  of chromatic number `k`;
+* `h3_mono_succ` : `h₃ k ≤ h₃ (k + 1)`.
+-/
 
-private def mycielski {V : Type*} (G : SimpleGraph V) : SimpleGraph (V ⊕ V ⊕ Unit) where
-  Adj := mycielskiAdj G
-  symm := ⟨by
-    intro a b hab
-    rcases a with u | (u | ⟨⟩) <;> rcases b with v | (v | ⟨⟩) <;>
-      simp only [mycielskiAdj] at hab ⊢
-    all_goals exact (G.adj_comm _ _).mp hab⟩
-  loopless := ⟨by
-    intro a ha
-    rcases a with u | (u | ⟨⟩) <;> simp only [mycielskiAdj] at ha
-    exact G.loopless.irrefl u ha⟩
+namespace Erdos1013
 
-private lemma mycielski_cliqueFree {V : Type*} {G : SimpleGraph V} (hG : G.CliqueFree 3) :
-    (mycielski G).CliqueFree 3 := by
-  intro s hs
-  obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hs.2
-  have hab' : (mycielski G).Adj a b := hs.1 (by simp) (by simp) hab
-  have hac' : (mycielski G).Adj a c := hs.1 (by simp) (by simp) hac
-  have hbc' : (mycielski G).Adj b c := hs.1 (by simp) (by simp) hbc
-  have htri : ∀ u v w : V, G.Adj u v → G.Adj u w → G.Adj v w → False := by
-    intro u v w huv huw hvw
-    have huv_ne : u ≠ v := G.ne_of_adj huv
-    have huw_ne : u ≠ w := G.ne_of_adj huw
-    have hvw_ne : v ≠ w := G.ne_of_adj hvw
-    refine hG {u, v, w} ⟨?_, ?_⟩
-    · intro x hx y hy hxy
-      simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at hx hy
-      rcases hx with rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl
-      · exact (hxy rfl).elim
-      · exact huv
-      · exact huw
-      · exact (G.adj_comm _ _).mp huv
-      · exact (hxy rfl).elim
-      · exact hvw
-      · exact (G.adj_comm _ _).mp huw
-      · exact (G.adj_comm _ _).mp hvw
-      · exact (hxy rfl).elim
-    · rw [Finset.card_insert_of_notMem (by simp [huv_ne, huw_ne]),
-        Finset.card_pair hvw_ne]
-  rcases a with u | (u | ⟨⟩) <;> rcases b with v | (v | ⟨⟩) <;> rcases c with w | (w | ⟨⟩) <;>
-    simp only [mycielski, mycielskiAdj] at hab' hac' hbc' <;>
-    first | exact hab'.elim | exact hac'.elim | exact hbc'.elim | exact htri u v w hab' hac' hbc'
+open SimpleGraph
 
-private lemma mycielski_colorable {V : Type*} {G : SimpleGraph V} {k : ℕ} (hcol : G.Colorable k) :
-    (mycielski G).Colorable (k + 1) := by
-  obtain ⟨c⟩ := hcol
-  refine ⟨SimpleGraph.Coloring.mk
-    (fun x => match x with
-      | Sum.inl u => (c u).castSucc
-      | Sum.inr (Sum.inl u) => (c u).castSucc
-      | Sum.inr (Sum.inr _) => Fin.last k) ?_⟩
-  intro a b hab
-  rcases a with u | (u | ⟨⟩) <;> rcases b with v | (v | ⟨⟩) <;>
-    simp only [mycielski, mycielskiAdj] at hab ⊢ <;>
-    first
-      | exact hab.elim
-      | exact (Fin.castSucc_injective k).ne (c.valid hab)
-      | exact Fin.castSucc_ne_last (c u)
-      | exact (Fin.castSucc_ne_last (c v)).symm
+/-! ### The defining set of `h₃` is nonempty and `h₃ k ≥ 1` -/
 
-private lemma mycielski_not_colorable {V : Type*} {G : SimpleGraph V} {k : ℕ}
-    (hncol : ¬ G.Colorable (k - 1)) : ¬ (mycielski G).Colorable k := by
-  rintro ⟨f⟩
-  let c0 : Fin k := f (Sum.inr (Sum.inr ()))
-  have hshadow_ne : ∀ u : V, f (Sum.inr (Sum.inl u)) ≠ c0 := fun u =>
-    f.valid (show (mycielski G).Adj (Sum.inr (Sum.inl u)) (Sum.inr (Sum.inr ())) by trivial)
-  let g : V → Fin k := fun u => if f (Sum.inl u) = c0 then f (Sum.inr (Sum.inl u)) else f (Sum.inl u)
-  have hg_ne : ∀ u : V, g u ≠ c0 := by
-    intro u
-    dsimp only [g]
-    split_ifs with h
-    · exact hshadow_ne u
-    · exact h
-  have hg_valid : ∀ {u v : V}, G.Adj u v → g u ≠ g v := by
-    intro u v huv
-    dsimp only [g]
-    by_cases hu : f (Sum.inl u) = c0 <;> by_cases hv : f (Sum.inl v) = c0
-    · exfalso
-      have hadj : (mycielski G).Adj (Sum.inl u) (Sum.inl v) := huv
-      exact f.valid hadj (hu.trans hv.symm)
-    · rw [if_pos hu, if_neg hv]
-      exact f.valid (show (mycielski G).Adj (Sum.inr (Sum.inl u)) (Sum.inl v) from huv)
-    · rw [if_neg hu, if_pos hv]
-      exact f.valid (show (mycielski G).Adj (Sum.inl u) (Sum.inr (Sum.inl v)) from huv)
-    · rw [if_neg hu, if_neg hv]
-      exact f.valid (show (mycielski G).Adj (Sum.inl u) (Sum.inl v) from huv)
-  have hcard : Fintype.card {x : Fin k // x ≠ c0} = k - 1 := by
-    rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_unique]
-  let e : {x : Fin k // x ≠ c0} ≃ Fin (k - 1) := Fintype.equivFinOfCardEq hcard
-  refine hncol ⟨SimpleGraph.Coloring.mk (fun u => e ⟨g u, hg_ne u⟩) ?_⟩
-  intro u v huv heq
-  have hsub := e.injective heq
-  exact hg_valid huv (congrArg Subtype.val hsub)
+/-- The set whose `sInf` defines `h₃ k` is nonempty for `k ≥ 1`. -/
+theorem h3Set_nonempty (k : ℕ) (hk : 1 ≤ k) :
+    ∃ G : SimpleGraph (Fin (h3 k)), G.CliqueFree 3 ∧ G.chromaticNumber = (k : ℕ∞) := by
+  classical
+  have hne : {n : ℕ | ∃ G : SimpleGraph (Fin n), G.CliqueFree 3 ∧
+      G.chromaticNumber = (k : ℕ∞)}.Nonempty := by
+    rcases Nat.eq_or_lt_of_le hk with hk1 | hk2
+    · refine ⟨1, ⊥, cliqueFree_bot (by norm_num), ?_⟩
+      rw [← hk1]
+      exact chromaticNumber_bot (V := Fin 1)
+    · obtain ⟨n, G, hω, hχ⟩ := exists_cliqueNum_eq_two_chromaticNumber_eq k (by omega)
+      exact ⟨n, G, fun t ht => by
+        have h1 : t.card ≤ G.cliqueNum := ht.isClique.card_le_cliqueNum
+        have h2 : t.card = 3 := ht.card_eq
+        omega, hχ⟩
+  simpa [h3] using Nat.sInf_mem hne
 
-private lemma exists_triangleFree_chromatic (k : ℕ) (hk : 1 ≤ k) :
-    ∃ n : ℕ, ∃ G : SimpleGraph (Fin n), G.CliqueFree 3 ∧ G.chromaticNumber = (k : ℕ∞) := by
-  induction k with
-  | zero => omega
-  | succ m ih =>
-    by_cases hm : m = 0
-    · subst hm
-      refine ⟨1, ⊥, SimpleGraph.cliqueFree_bot (by norm_num), ?_⟩
-      exact_mod_cast SimpleGraph.chromaticNumber_bot (V := Fin 1)
-    · obtain ⟨n, G, hcf, hchi⟩ := ih (by omega)
-      obtain ⟨hcol, hncol⟩ := (chromaticNumber_eq_nat_iff G (by omega : 1 ≤ m)).mp hchi
-      have hcard : Fintype.card (Fin n ⊕ Fin n ⊕ Unit) = 2 * n + 1 := by
-        simp [Fintype.card_sum]
-        omega
-      let e : Fin (2 * n + 1) ≃ (Fin n ⊕ Fin n ⊕ Unit) := (Fintype.equivFinOfCardEq hcard).symm
-      refine ⟨2 * n + 1, (mycielski G).comap e, comap_cliqueFree e (mycielski_cliqueFree hcf), ?_⟩
-      rw [chromaticNumber_eq_nat_iff _ (by omega : 1 ≤ m + 1),
-        comap_colorable_iff, comap_colorable_iff]
-      refine ⟨mycielski_colorable hcol, ?_⟩
-      simpa using mycielski_not_colorable hncol
-
-private lemma h3_pos {k : ℕ} (hk : 1 ≤ k) : 1 ≤ Erdos1013.h3 k := by
-  obtain ⟨n, G, hcf, hchi⟩ := exists_triangleFree_chromatic k hk
-  have hne : {m : ℕ | ∃ H : SimpleGraph (Fin m), H.CliqueFree 3 ∧ H.chromaticNumber = (k : ℕ∞)}.Nonempty :=
-    ⟨n, G, hcf, hchi⟩
-  have hmem := Nat.sInf_mem hne
-  by_contra h0
-  have hz : Erdos1013.h3 k = 0 := by omega
-  unfold Erdos1013.h3 at hz
-  rw [hz] at hmem
-  obtain ⟨H, _, hHchi⟩ := hmem
-  have hbot : H.Colorable 0 :=
-    ⟨SimpleGraph.Coloring.mk (fun v => v.elim0) (fun {v} => v.elim0)⟩
-  have hle : H.chromaticNumber ≤ (0 : ℕ∞) := hbot.chromaticNumber_le
-  rw [hHchi] at hle
-  have : k ≤ 0 := by exact_mod_cast hle
+/-- `h₃ k ≥ 1` for `k ≥ 1`. -/
+theorem h3_pos (k : ℕ) (hk : 1 ≤ k) : 1 ≤ h3 k := by
+  obtain ⟨G, -, hχ⟩ := h3Set_nonempty k hk
+  by_contra h
+  have h0 : h3 k = 0 := by omega
+  haveI : IsEmpty (Fin (h3 k)) := by rw [h0]; infer_instance
+  have hzero : G.chromaticNumber = (0 : ℕ∞) := chromaticNumber_eq_zero_of_isEmpty
+  rw [hχ] at hzero
+  have : k = 0 := ENat.natCast_inj.mp hzero
   omega
 
-private lemma h3_strict_step {k : ℕ} (hk : 1 ≤ k) :
-    Erdos1013.h3 k + 1 ≤ Erdos1013.h3 (k + 1) := by
-  obtain ⟨n0, G0, hcf0, hchi0⟩ := exists_triangleFree_chromatic (k + 1) (by omega)
-  have hne : {m : ℕ | ∃ H : SimpleGraph (Fin m), H.CliqueFree 3 ∧ H.chromaticNumber = ((k + 1 : ℕ) : ℕ∞)}.Nonempty :=
-    ⟨n0, G0, hcf0, hchi0⟩
-  set N : ℕ := Erdos1013.h3 (k + 1)
-  have hN_pos : 1 ≤ N := h3_pos (by omega : 1 ≤ k + 1)
-  have hmem : ∃ G : SimpleGraph (Fin N), G.CliqueFree 3 ∧ G.chromaticNumber = ((k + 1 : ℕ) : ℕ∞) :=
-    Nat.sInf_mem hne
-  obtain ⟨G, hGcf, hGchi⟩ := hmem
-  -- Delete vertex 0 from G to get G' on Fin (N - 1)
-  let emb : Fin (N - 1) ↪ Fin N := ⟨fun i => ⟨i.1 + 1, by omega⟩, fun a b h => by
-    ext; have hval := congrArg Fin.val h; dsimp only at hval; omega⟩
-  let G' : SimpleGraph (Fin (N - 1)) := G.comap emb
-  have hG'cf : G'.CliqueFree 3 := by
-    intro s hs
-    have hmap : G.IsNClique 3 (s.map emb) := by
-      refine ⟨?_, by rw [Finset.card_map]; exact hs.2⟩
-      intro x hx y hy hxy
-      rw [Finset.mem_coe, Finset.mem_map] at hx hy
-      obtain ⟨a, ha, rfl⟩ := hx
-      obtain ⟨b, hb, rfl⟩ := hy
-      have hab : a ≠ b := fun h => hxy (congrArg emb h)
-      exact hs.1 ha hb hab
-    exact hGcf (s.map emb) hmap
-  have hG_col : G.Colorable (k + 1) :=
-    ((chromaticNumber_eq_nat_iff G (by omega)).mp hGchi).1
-  have hG_ncol : ¬ G.Colorable k :=
-    ((chromaticNumber_eq_nat_iff G (by omega)).mp hGchi).2
-  have hG'_col_le : G'.Colorable (k + 1) := by
-    obtain ⟨c⟩ := hG_col
-    exact ⟨SimpleGraph.Coloring.mk (fun v => c (emb v)) fun h => c.valid h⟩
-  have hG'_ncol_k1 : ¬ G'.Colorable (k - 1) := by
-    rintro ⟨c⟩
-    -- Extend (k - 1)-coloring of G' to k-coloring of G by giving vertex 0 color k - 1
-    refine hG_ncol ⟨SimpleGraph.Coloring.mk
-      (fun v : Fin N =>
-        if hv : v.1 = 0 then ⟨k - 1, by omega⟩
-        else ⟨(c ⟨v.1 - 1, by omega⟩).1, by have := (c ⟨v.1 - 1, by omega⟩).2; omega⟩) ?_⟩
-    intro u v huv
-    by_cases hu : u.1 = 0 <;> by_cases hv : v.1 = 0
-    · exfalso
-      have heq : u = v := Fin.ext (hu.trans hv.symm)
-      exact G.ne_of_adj huv heq
-    · rw [dif_pos hu, dif_neg hv]
-      intro heq
-      have hval := congrArg Fin.val heq
-      dsimp only at hval
-      have hlt := (c ⟨v.1 - 1, by omega⟩).2
-      omega
-    · rw [dif_neg hu, dif_pos hv]
-      intro heq
-      have hval := congrArg Fin.val heq
-      dsimp only at hval
-      have hlt := (c ⟨u.1 - 1, by omega⟩).2
-      omega
-    · rw [dif_neg hu, dif_neg hv]
-      intro heq
-      have hval := congrArg Fin.val heq
-      have hcu : c ⟨u.1 - 1, by omega⟩ = c ⟨v.1 - 1, by omega⟩ := Fin.ext hval
-      have hadj' : G'.Adj ⟨u.1 - 1, by omega⟩ ⟨v.1 - 1, by omega⟩ := by
-        show G.Adj ⟨(u.1 - 1) + 1, _⟩ ⟨(v.1 - 1) + 1, _⟩
-        have hu' : (⟨(u.1 - 1) + 1, by omega⟩ : Fin N) = u := Fin.ext (by dsimp only; omega)
-        have hv' : (⟨(v.1 - 1) + 1, by omega⟩ : Fin N) = v := Fin.ext (by dsimp only; omega)
-        rwa [hu', hv']
-      exact c.valid hadj' hcu
-  have hG'_col_k : G'.Colorable k := by
-    by_contra hncol_k
-    have hchi' : G'.chromaticNumber = ((k + 1 : ℕ) : ℕ∞) :=
-      (chromaticNumber_eq_nat_iff G' (by omega : 1 ≤ k + 1)).mpr ⟨hG'_col_le, hncol_k⟩
-    have hle : N ≤ N - 1 := Erdos1013.h3_le G' hG'cf hchi'
-    omega
-  have hG'chi : G'.chromaticNumber = (k : ℕ∞) :=
-    (chromaticNumber_eq_nat_iff G' hk).mpr ⟨hG'_col_k, hG'_ncol_k1⟩
-  have hle : Erdos1013.h3 k ≤ N - 1 := Erdos1013.h3_le G' hG'cf hG'chi
-  omega
+/-! ### Deleting a vertex -/
 
-theorem OMA.solution : OMA.R_Erdos1013_erdos_1013_parts_ii_R2.H1 := by
-  intro h2
+variable {V : Type*}
+
+/-- Deleting one vertex lowers the chromatic number by at most one: colour the deleted vertex
+with a fresh colour. -/
+theorem chromaticNumber_induce_erase_le [DecidableEq V] (G : SimpleGraph V) (S : Finset V)
+    (v : V) :
+    (G.induce (S : Set V)).chromaticNumber ≤
+      (G.induce ((S.erase v : Finset V) : Set V)).chromaticNumber + 1 := by
+  classical
+  haveI : Fintype ↥((S.erase v : Finset V) : Set V) := by infer_instance
+  have hne : (G.induce ((S.erase v : Finset V) : Set V)).chromaticNumber ≠ ⊤ :=
+    ne_of_lt (lt_of_le_of_lt chromaticNumber_le_card (ENat.natCast_lt_top _))
+  obtain ⟨C⟩ := colorable_chromaticNumber_of_fintype
+    (G.induce ((S.erase v : Finset V) : Set V))
+  rw [← ENat.natCast_toNat hne, ← Nat.cast_one, ← Nat.cast_add,
+    chromaticNumber_le_iff_colorable]
+  refine ⟨Coloring.mk (fun x : ↥((S : Set V)) =>
+    if h : (x : V) ∈ S.erase v then Fin.succ (C ⟨x.1, h⟩) else 0) ?_⟩
+  intro x y hxy
+  have hadj : G.Adj (x : V) (y : V) := hxy
+  by_cases hx : (x : V) = v
+  · have hx' : (x : V) ∉ S.erase v := by simp [Finset.mem_erase, hx]
+    have hyv : (y : V) ≠ v := fun h => hadj.ne (hx.trans h.symm)
+    have hy' : (y : V) ∈ S.erase v := Finset.mem_erase.mpr ⟨hyv, y.2⟩
+    simp only [hx', dif_neg, not_false_eq_true, hy', dif_pos]
+    exact (Fin.succ_ne_zero _).symm
+  · have hx' : (x : V) ∈ S.erase v := Finset.mem_erase.mpr ⟨hx, x.2⟩
+    by_cases hy : (y : V) = v
+    · have hy' : (y : V) ∉ S.erase v := by simp [Finset.mem_erase, hy]
+      simp only [hx', dif_pos, hy', dif_neg, not_false_eq_true]
+      exact Fin.succ_ne_zero _
+    · have hy' : (y : V) ∈ S.erase v := Finset.mem_erase.mpr ⟨hy, y.2⟩
+      simp only [hx', dif_pos, hy', dif_neg, not_false_eq_true]
+      intro heq
+      have hadj' : (G.induce ((S.erase v : Finset V) : Set V)).Adj
+          ⟨x.1, hx'⟩ ⟨y.1, hy'⟩ := hadj
+      exact C.valid hadj' (by simpa using heq)
+
+/-- The chromatic number is monotone under passing to a larger induced subgraph. -/
+theorem chromaticNumber_induce_mono (G : SimpleGraph V) {s t : Set V} (h : s ⊆ t) :
+    (G.induce s).chromaticNumber ≤ (G.induce t).chromaticNumber :=
+  chromaticNumber_mono_of_hom (G.induceHomOfLE h)
+
+/-- A graph of chromatic number `k + 1` has an induced subgraph of chromatic number `k`:
+walk down from the whole vertex set, deleting vertices one at a time. -/
+theorem exists_induce_chromaticNumber_eq (G : SimpleGraph V) [Fintype V] {k : ℕ}
+    (h : G.chromaticNumber = ((k + 1 : ℕ) : ℕ∞)) :
+    ∃ S : Finset V, (G.induce (S : Set V)).chromaticNumber = (k : ℕ∞) := by
+  classical
+  set A : Set ℕ := {m | ∃ S : Finset V, S.card = m ∧
+    (G.induce (S : Set V)).chromaticNumber = ((k + 1 : ℕ) : ℕ∞)} with hA
+  have hne : A.Nonempty := by
+    refine ⟨Fintype.card V, Finset.univ, by simp, ?_⟩
+    rw [Finset.coe_univ, chromaticNumber_congr (induceUnivIso G)]
+    exact h
+  obtain ⟨S, hScard, hSchi⟩ := Nat.sInf_mem hne
+  have hSne : S.Nonempty := by
+    by_contra hS
+    rw [Finset.not_nonempty_iff_eq_empty] at hS
+    subst hS
+    have hzero : (G.induce ((∅ : Finset V) : Set V)).chromaticNumber = (0 : ℕ∞) := by
+      haveI : IsEmpty ↥((∅ : Finset V) : Set V) := by
+        rw [Finset.coe_empty]
+        infer_instance
+      exact chromaticNumber_eq_zero_of_isEmpty
+    rw [hzero] at hSchi
+    exact absurd hSchi.symm (by simp)
+  obtain ⟨v, hv⟩ := hSne
+  have hv1 : 1 ≤ S.card := Finset.card_pos.mpr ⟨v, hv⟩
+  have hS'card : (S.erase v).card = S.card - 1 := Finset.card_erase_of_mem hv
+  have hmono : (G.induce ((S.erase v : Finset V) : Set V)).chromaticNumber ≤
+      (G.induce (S : Set V)).chromaticNumber :=
+    chromaticNumber_induce_mono G (Finset.coe_subset.mpr (Finset.erase_subset v S))
+  have hdel := chromaticNumber_induce_erase_le G S v
+  rw [hSchi] at hmono hdel
+  have hne' : (G.induce ((S.erase v : Finset V) : Set V)).chromaticNumber ≠ ⊤ :=
+    ne_of_lt (lt_of_le_of_lt chromaticNumber_le_card (ENat.natCast_lt_top _))
+  have hchi' : (G.induce ((S.erase v : Finset V) : Set V)).chromaticNumber =
+      (((G.induce ((S.erase v : Finset V) : Set V)).chromaticNumber.toNat : ℕ) : ℕ∞) :=
+    (ENat.natCast_toNat hne').symm
+  -- read everything in `ℕ`
+  have hmono' : (G.induce ((S.erase v : Finset V) : Set V)).chromaticNumber.toNat ≤ k + 1 := by
+    have h' := hmono
+    rw [hchi'] at h'
+    exact ENat.natCast_le_natCast.mp h'
+  have hdel' : k ≤ (G.induce ((S.erase v : Finset V) : Set V)).chromaticNumber.toNat := by
+    have h' := hdel
+    rw [hchi', Nat.cast_add, Nat.cast_one] at h'
+    have h2 : (k : ℕ∞) <
+        (((G.induce ((S.erase v : Finset V) : Set V)).chromaticNumber.toNat : ℕ) : ℕ∞) + 1 :=
+      (ENat.add_one_le_iff (ENat.natCast_ne_top k)).mp h'
+    have h3 : (k : ℕ∞) ≤
+        (((G.induce ((S.erase v : Finset V) : Set V)).chromaticNumber.toNat : ℕ) : ℕ∞) :=
+      (ENat.lt_add_one_iff' (ENat.natCast_ne_top k)).mp h2
+    exact ENat.natCast_le_natCast.mp h3
+  have hc : (G.induce ((S.erase v : Finset V) : Set V)).chromaticNumber.toNat = k ∨
+      (G.induce ((S.erase v : Finset V) : Set V)).chromaticNumber.toNat = k + 1 := by omega
+  rcases hc with hc | hc
+  · refine ⟨S.erase v, ?_⟩
+    rw [hchi', hc]
+  · exfalso
+    have hmem : S.card - 1 ∈ A := by
+      refine ⟨S.erase v, hS'card, ?_⟩
+      rw [hchi', hc]
+    have := Nat.sInf_le hmem
+    rw [← hScard] at this
+    omega
+
+/-! ### Small graphs as witnesses for `h₃` -/
+
+/-- A triangle-free graph on `Fintype.card W` vertices of chromatic number `k` bounds `h₃ k`. -/
+theorem h3_le_card {k : ℕ} {W : Type*} [Fintype W] (H : SimpleGraph W) (hH : H.CliqueFree 3)
+    (hχ : H.chromaticNumber = (k : ℕ∞)) : h3 k ≤ Fintype.card W := by
+  classical
+  let e : W ≃ Fin (Fintype.card W) := Fintype.equivFin W
+  have hcf : (H.map e.toEmbedding).CliqueFree 3 := by
+    intro t ht
+    obtain ⟨s, hs, -⟩ :=
+      (isNClique_map_iff (G := H) (f := e.toEmbedding) (n := 3) (by norm_num)).mp ht
+    exact hH s hs
+  have hχ' : (H.map e.toEmbedding).chromaticNumber = (k : ℕ∞) :=
+    (chromaticNumber_map_equiv H e).trans hχ
+  exact h3_le _ hcf hχ'
+
+/-! ### Monotonicity -/
+
+theorem h3_zero : h3 0 = 0 := by
+  refine le_antisymm (Nat.sInf_le ?_) (Nat.zero_le _)
+  exact ⟨⊥, cliqueFree_bot (by norm_num), chromaticNumber_eq_zero_of_isEmpty⟩
+
+theorem h3_mono_succ (k : ℕ) : h3 k ≤ h3 (k + 1) := by
+  rcases Nat.eq_zero_or_pos k with hk | hk
+  · rw [hk, h3_zero]
+    exact Nat.zero_le _
+  · obtain ⟨G, hGcf, hGchi⟩ := h3Set_nonempty (k + 1) (by omega)
+    obtain ⟨S, hSchi⟩ := exists_induce_chromaticNumber_eq G (k := k) hGchi
+    have hcf : (G.induce (S : Set (Fin (h3 (k + 1))))).CliqueFree 3 :=
+      (cliqueFree_induce_iff G (S : Set (Fin (h3 (k + 1)))) 3).mpr hGcf.cliqueFreeOn
+    have h1 : h3 k ≤ Fintype.card ↥((S : Set (Fin (h3 (k + 1))))) := h3_le_card _ hcf hSchi
+    have h1' : h3 k ≤ S.card := by simpa using h1
+    have h2 : S.card ≤ h3 (k + 1) := by simpa using Finset.card_le_univ S
+    omega
+
+lemma ratio_tendsto_one (hpos : ∀ k : ℕ, 1 ≤ k → 1 ≤ Erdos1013.h3 k)
+    (hmono : ∀ k : ℕ, Erdos1013.h3 k ≤ Erdos1013.h3 (k + 1))
+    (h : ∀ m : ℕ, 1 ≤ m → ∃ K : ℕ, ∀ k : ℕ, K ≤ k →
+      m * Erdos1013.h3 (k + 1) ≤ (m + 1) * Erdos1013.h3 k) :
+    Tendsto (fun k : ℕ => (Erdos1013.h3 (k + 1) : ℝ) / Erdos1013.h3 k) atTop (nhds 1) := by
   rw [Metric.tendsto_atTop]
   intro ε hε
-  set m : ℕ := max 1 (⌈2 / ε⌉₊ + 1)
-  have hm1 : 1 ≤ m := le_max_left _ _
-  have hm_pos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
-  have hm_lt : 1 / (m : ℝ) < ε := by
-    have h1 : 2 / ε ≤ (⌈2 / ε⌉₊ : ℝ) := Nat.le_ceil _
-    have h2_nat : ⌈2 / ε⌉₊ + 1 ≤ m := le_max_right 1 _
-    have h2' : (⌈2 / ε⌉₊ : ℝ) + 1 ≤ (m : ℝ) := by exact_mod_cast h2_nat
-    have h12 : 1 / ε ≤ 2 / ε := div_le_div_of_nonneg_right (by norm_num) hε.le
-    have h3 : 1 / ε < (m : ℝ) := by linarith
-    rw [div_lt_iff₀ hε] at h3
-    rw [div_lt_iff₀ hm_pos]
+  -- pick m ≥ 1 with (m : ℝ) ≥ 2/ε, so that 1/m ≤ ε/2
+  have hex : ∃ m : ℕ, 1 ≤ m ∧ (2 / ε : ℝ) ≤ (m : ℝ) := by
+    obtain ⟨m₀, hm₀⟩ := exists_nat_ge (2 / ε : ℝ)
+    refine ⟨max m₀ 1, le_max_right _ _, ?_⟩
+    have hle : ((m₀ : ℕ) : ℝ) ≤ ((max m₀ 1 : ℕ) : ℝ) := by
+      exact_mod_cast le_max_left m₀ 1
     linarith
-  obtain ⟨K, hK⟩ := h2 m hm1
+  obtain ⟨m, hm1, hm2⟩ := hex
+  obtain ⟨K, hK⟩ := h m hm1
   refine ⟨max K 1, fun k hk => ?_⟩
-  have hkK : K ≤ k := (le_max_left _ _).trans hk
-  have hk1 : 1 ≤ k := (le_max_right _ _).trans hk
-  have hpos : (0 : ℝ) < (Erdos1013.h3 k : ℝ) := by exact_mod_cast h3_pos hk1
-  have hlo_nat : Erdos1013.h3 k ≤ Erdos1013.h3 (k + 1) :=
-    Nat.le_of_succ_le (h3_strict_step hk1)
-  have hlo : 1 ≤ (Erdos1013.h3 (k + 1) : ℝ) / (Erdos1013.h3 k : ℝ) := by
-    rw [one_le_div hpos]
-    exact_mod_cast hlo_nat
-  have hhi_nat : m * Erdos1013.h3 (k + 1) ≤ (m + 1) * Erdos1013.h3 k := hK k hkK
-  have hhi_r : (m : ℝ) * (Erdos1013.h3 (k + 1) : ℝ) ≤ ((m : ℝ) + 1) * (Erdos1013.h3 k : ℝ) := by
-    exact_mod_cast hhi_nat
-  have hhi : (Erdos1013.h3 (k + 1) : ℝ) / (Erdos1013.h3 k : ℝ) ≤ 1 + 1 / (m : ℝ) := by
-    have h1 : (Erdos1013.h3 (k + 1) : ℝ) / (Erdos1013.h3 k : ℝ) ≤ ((m : ℝ) + 1) / (m : ℝ) := by
-      rw [div_le_div_iff₀ hpos hm_pos]
-      linarith
-    have h2' : ((m : ℝ) + 1) / (m : ℝ) = 1 + 1 / (m : ℝ) := by field_simp
+  have hk1 : 1 ≤ k := le_trans (le_max_right K 1) hk
+  have hkK : K ≤ k := le_trans (le_max_left K 1) hk
+  -- positivity of the denominator and monotonicity of the numerator
+  have hB : (0 : ℝ) < (Erdos1013.h3 k : ℝ) := by
+    have h1 := hpos k hk1
+    exact_mod_cast lt_of_lt_of_le Nat.zero_lt_one h1
+  have hAB : (Erdos1013.h3 k : ℝ) ≤ (Erdos1013.h3 (k + 1) : ℝ) := by
+    exact_mod_cast hmono k
+  have hmpos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm1
+  -- the multiplicative hypothesis, cast to ℝ
+  have hcast : (m : ℝ) * (Erdos1013.h3 (k + 1) : ℝ) ≤
+      ((m : ℝ) + 1) * (Erdos1013.h3 k : ℝ) := by
+    have hnat : ((m * Erdos1013.h3 (k + 1) : ℕ) : ℝ) ≤
+        (((m + 1) * Erdos1013.h3 k : ℕ) : ℝ) := by
+      exact_mod_cast hK k hkK
+    push_cast at hnat
+    exact hnat
+  -- lower bound: the ratio is at least 1
+  have hlow : 1 ≤ (Erdos1013.h3 (k + 1) : ℝ) / (Erdos1013.h3 k : ℝ) := by
+    rw [le_div_iff₀ hB]
     linarith
-  rw [Real.dist_eq, abs_of_nonneg (by linarith)]
-  linarith
+  -- upper bound: the ratio is at most 1 + 1/m ≤ 1 + ε/2
+  have hm_bound : (1 : ℝ) / (m : ℝ) ≤ ε / 2 := by
+    have h2 : (2 : ℝ) ≤ (m : ℝ) * ε := (div_le_iff₀ hε).mp hm2
+    rw [div_le_iff₀ hmpos]
+    linarith
+  have hup : (Erdos1013.h3 (k + 1) : ℝ) / (Erdos1013.h3 k : ℝ) ≤ 1 + ε / 2 := by
+    have step : (Erdos1013.h3 (k + 1) : ℝ) / (Erdos1013.h3 k : ℝ) ≤
+        ((m : ℝ) + 1) / (m : ℝ) := by
+      rw [div_le_iff₀ hB, div_mul_eq_mul_div, le_div_iff₀ hmpos]
+      linarith
+    have hrewrite : ((m : ℝ) + 1) / (m : ℝ) = 1 + 1 / (m : ℝ) := by
+      rw [add_div, div_self (ne_of_gt hmpos)]
+    rw [hrewrite] at step
+    linarith
+  rw [Real.dist_eq, abs_lt]
+  constructor <;> linarith
+
+/-- The `hpos` hypothesis can be weakened to positivity at `k = 1` alone:
+monotonicity then propagates it to all `k ≥ 1`. -/
+lemma ratio_tendsto_one' (h1 : 1 ≤ Erdos1013.h3 1)
+    (hmono : ∀ k : ℕ, Erdos1013.h3 k ≤ Erdos1013.h3 (k + 1))
+    (h : ∀ m : ℕ, 1 ≤ m → ∃ K : ℕ, ∀ k : ℕ, K ≤ k →
+      m * Erdos1013.h3 (k + 1) ≤ (m + 1) * Erdos1013.h3 k) :
+    Tendsto (fun k : ℕ => (Erdos1013.h3 (k + 1) : ℝ) / Erdos1013.h3 k) atTop (nhds 1) := by
+  have key : ∀ n : ℕ, Erdos1013.h3 1 ≤ Erdos1013.h3 (1 + n) := by
+    intro n
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      have hs := hmono (1 + n)
+      have hstep : 1 + (n + 1) = (1 + n) + 1 := by omega
+      rw [hstep]
+      exact le_trans ih hs
+  refine ratio_tendsto_one (fun k hk => ?_) hmono h
+  obtain ⟨c, rfl⟩ := Nat.exists_eq_add_of_le hk
+  exact le_trans h1 (key c)
+
+
+end Erdos1013
+
+theorem OMA.solution : OMA.R_Erdos1013_erdos_1013_parts_ii_R2.H1 := by
+  intro h
+  exact Erdos1013.ratio_tendsto_one Erdos1013.h3_pos Erdos1013.h3_mono_succ h

@@ -9,10 +9,9 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H2_R2_H2_R2_H2_
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (facts)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1 (setup hK54)
 
-private theorem not_mem_five {x : ℕ} (hx : x ≠ 5) : x ∉ ({5} : Finset ℕ) := by
-  simpa using hx
+theorem not_mem_five {x : ℕ} (hx : x ≠ 5) : x ∉ ({5} : Finset ℕ) := by grind
 
-private theorem unique_three_contra {q n p : ℕ}
+theorem unique_three_contra {q n p : ℕ}
     (hq : q.Prime) (hq2 : q ≠ 2) (hq5 : q ≠ 5) (hq3 : 3 ∣ q + 1)
     (hn : Erdos1052.IsUnitaryPerfect n)
     (hrepeat : ∀ r, r.Prime ∧ r ≠ 2 ∧ r ^ 2 ∣ n ↔ r = 5)
@@ -22,8 +21,6 @@ private theorem unique_three_contra {q n p : ℕ}
   rw [he] at E
   obtain ⟨_, _, s3, _⟩ := facts hP hK54 E
   let P := (n.primeFactors.erase 2).filter (fun r => ¬ r ∈ ({5} : Finset ℕ))
-  have h5lt : 5 < p := lt_of_le_of_lt (le_max_left 5 q) hBp
-  have hqlt : q < p := lt_of_le_of_lt (le_max_right 5 q) hBp
   have hp2 : p ≠ 2 := by omega
   have hp5 : p ≠ 5 := by omega
   have hp3 : 3 ∣ p + 1 := by omega

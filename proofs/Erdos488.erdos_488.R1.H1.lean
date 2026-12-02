@@ -1,77 +1,33 @@
 import OMAReductions.R_Erdos488_erdos_488_R1
 
-/-!
-# Step H1 of the reduction Erdos488.erdos_488.R1
+/-! The least divisor of a given number that belongs to the set is primitive. -/
 
-Replace `A` by its divisibility-minimal subset `A'`: every element of `A` has a divisor in `A'`
-(strong induction), so both sets have the same multiples, `A'` is primitive, its elements are at
-least 2 and at most `max A`. Apply H2 to `A'` and clear the denominators of the rational inequality.
--/
-
-namespace Erdos488Prim
-
-lemma exists_prim_dvd (A : Finset ℕ) (h0 : 0 ∉ A) :
-    ∀ a ∈ A, ∃ b ∈ A.filter (fun a => ∀ b ∈ A, b ∣ a → b = a), b ∣ a := by
-  intro a
-  induction a using Nat.strong_induction_on with
-  | _ a ih =>
-    intro ha
-    by_cases hp : ∀ b ∈ A, b ∣ a → b = a
-    · exact ⟨a, Finset.mem_filter.mpr ⟨ha, hp⟩, dvd_rfl⟩
-    · push Not at hp
-      obtain ⟨b, hb, hba, hne⟩ := hp
-      have ha0 : a ≠ 0 := fun h => h0 (h ▸ ha)
-      have hlt : b < a := lt_of_le_of_ne (Nat.le_of_dvd (Nat.pos_of_ne_zero ha0) hba) hne
-      obtain ⟨c, hc, hcb⟩ := ih b hlt hb
-      exact ⟨c, hc, hcb.trans hba⟩
-
-end Erdos488Prim
-
-open Erdos488Prim in
 theorem OMA.solution : OMA.R_Erdos488_erdos_488_R1.H1 := by
-  intro h2 A hA h0 h1 n m hmn hmax
-  set A' := A.filter (fun a => ∀ b ∈ A, b ∣ a → b = a) with hA'
-  have hsub : A' ⊆ A := Finset.filter_subset _ _
-  have hne' : A'.Nonempty := by
-    obtain ⟨a, ha⟩ := hA
-    obtain ⟨b, hb, -⟩ := exists_prim_dvd A h0 a ha
-    exact ⟨b, hb⟩
-  have htwo : ∀ a ∈ A', 2 ≤ a := by
-    intro a ha
-    have ha' := hsub ha
-    have h0' : a ≠ 0 := fun h => h0 (h ▸ ha')
-    have h1' : a ≠ 1 := fun h => h1 (h ▸ ha')
-    omega
-  have hanti : ∀ a ∈ A', ∀ b ∈ A', a ∣ b → a = b := by
-    intro a ha b hb hab
-    exact (Finset.mem_filter.mp hb).2 a (hsub ha) hab
-  have hle : ∀ a ∈ A', a ≤ n := by
-    intro a ha
-    have h := Finset.le_max (hsub ha)
-    exact WithBot.coe_le_coe.mp (h.trans hmax)
-  have key := h2 A' hne' htwo hanti n m hmn hle
-  have hfilt : ∀ t : ℕ, (Finset.Icc 1 t).filter (· ∈ {n : ℕ | n ≥ 1 ∧ ∃ a ∈ A, a ∣ n}) =
-      (Finset.Icc 1 t).filter (fun k => ∃ a ∈ A', a ∣ k) := by
-    intro t
+  intro h A hA h0 h1 n m hnm hmax
+  let P := A.filter fun a => ∀ b ∈ A, b ∣ a → b = a
+  have sub : P ⊆ A := Finset.filter_subset _ _
+  have cover (k : ℕ) : (∃ a ∈ A, a ∣ k) ↔ ∃ p ∈ P, p ∣ k := by
+    refine ⟨fun hex => ?_, fun ⟨p,hp,hd⟩ => ⟨p, sub hp, hd⟩⟩
+    obtain ⟨ha, hd⟩ := Nat.find_spec hex
+    have pos : 0 < Nat.find hex := Nat.pos_of_ne_zero (fun e => h0 (e ▸ ha))
+    refine ⟨Nat.find hex, Finset.mem_filter.2 ⟨ha, fun b hb dv => ?_⟩, hd⟩
+    exact le_antisymm (Nat.le_of_dvd pos dv) (Nat.find_min' hex ⟨hb, dv.trans hd⟩)
+  obtain ⟨a,ha⟩ := hA
+  obtain ⟨p,hp,-⟩ := (cover a).1 ⟨a, ha, dvd_rfl⟩
+  have lower (x) (hx : x ∈ P) : 2 ≤ x := by
+    have := sub hx
+    by_contra! he
+    interval_cases x <;> contradiction
+  have upper (x) (hx : x ∈ P) : x ≤ n :=
+    WithBot.coe_le_coe.1 ((Finset.le_max (sub hx)).trans hmax)
+  have key := h P ⟨p,hp⟩ lower (fun x hx y hy => (Finset.mem_filter.1 hy).2 x (sub hx)) n m hnm upper
+  have same (t : ℕ) : (Finset.Icc 1 t).filter (· ∈ {k : ℕ | k ≥ 1 ∧ ∃ a ∈ A, a ∣ k}) =
+      (Finset.Icc 1 t).filter (fun k => ∃ p ∈ P, p ∣ k) := by
     apply Finset.filter_congr
     intro k hk
-    have hk1 : 1 ≤ k := (Finset.mem_Icc.mp hk).1
-    show (k ≥ 1 ∧ ∃ a ∈ A, a ∣ k) ↔ _
-    constructor
-    · rintro ⟨-, a, ha, hak⟩
-      obtain ⟨b, hb, hba⟩ := exists_prim_dvd A h0 a ha
-      exact ⟨b, hb, hba.trans hak⟩
-    · rintro ⟨a, ha, hak⟩
-      exact ⟨hk1, a, hsub ha, hak⟩
-  rw [hfilt m, hfilt n]
-  have hn0 : 0 < n := by
-    obtain ⟨a, ha⟩ := hne'
-    have := htwo a ha
-    have := hle a ha
-    omega
-  have hn : (0 : ℚ) < n := by exact_mod_cast hn0
-  have hm : (0 : ℚ) < m := by exact_mod_cast (by omega : 0 < m)
-  rw [div_lt_div_iff₀ hm hn]
-  have key' := (Nat.cast_lt (α := ℚ)).mpr key
-  push_cast at key'
-  linarith
+    exact (and_iff_right (Finset.mem_Icc.1 hk).1).trans (cover k)
+  have hn : 0 < n := lt_of_lt_of_le (by have := lower p hp; omega) (upper p hp)
+  have hm : 0 < m := hn.trans hnm
+  rw [same m, same n, div_lt_div_iff₀ (by exact_mod_cast hm) (by exact_mod_cast hn)]
+  exact_mod_cast (by simpa only [mul_assoc, mul_comm, mul_left_comm] using key :
+    _ * n < 2 * _ * m)

@@ -31,13 +31,13 @@ private theorem ones_double_succ (n : ℕ) : ones (2*n+1) = ones n + 1 := by
   simp
 
 private theorem ones_succ_le (n : ℕ) : ones (n+1) ≤ ones n+1 := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
-    · rw [ones_double_succ, ones_double]
-    · rw [show 2*k+1+1 = 2*(k+1) by omega, ones_double, ones_double_succ]
-      have := ih k (by omega)
-      omega
+  induction n using Nat.strong_induction_on
+  rename_i n ih
+  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
+  · rw [ones_double_succ, ones_double]
+  · rw [show 2*k+1+1 = 2*(k+1) by omega, ones_double, ones_double_succ]
+    have := ih k (by omega)
+    omega
 
 private theorem ones_transition (p b c : ℕ) (hb : b = 0 ∨ b = 1) (hc : c = 0 ∨ c = 1) :
     ones (p+b) ≤ ones (2*p+b+c) := by
@@ -90,20 +90,6 @@ theorem stream_lt (a : ℕ → ℕ) : ∀ n, ∀ y ∈ stream a n, y < 2 := by
     · exact ih y h
     · exact binary_lt _ y h
 
-theorem getD_lt : ∀ (l : List ℕ), (∀ y ∈ l, y < 2) → ∀ n, l.getD n 0 < 2
-  | [], _, n => by simp
-  | x :: l, h, 0 => by simpa using h x (by simp)
-  | x :: l, h, n + 1 => by
-    rw [List.getD_cons_succ]
-    exact getD_lt l (fun y hy => h y (by simp [hy])) n
-
-theorem take_succ' : ∀ (l : List ℕ) (n : ℕ), n < l.length → l.take (n + 1) = l.take n ++ [l.getD n 0]
-  | [], n, h => by simp at h
-  | x :: l, 0, _ => by simp
-  | x :: l, n + 1, h => by
-    rw [List.take_succ_cons, List.take_succ_cons, take_succ' l n (by simp at h; omega)]
-    simp
-
 theorem readBinary_snoc (l : List ℕ) (b : ℕ) : readBinary (l ++ [b]) = 2 * readBinary l + b := by
   unfold readBinary
   rw [List.reverse_append]
@@ -111,18 +97,19 @@ theorem readBinary_snoc (l : List ℕ) (b : ℕ) : readBinary (l ++ [b]) = 2 * r
   ring
 
 /-- The bit of index n (0-based) of the sequence. -/
-def c (a : ℕ → ℕ) (n : ℕ) : ℕ := (stream a (n + 1)).getD n 0
+def c (a : ℕ → ℕ) (n : ℕ) : ℕ :=
+  (stream a (n + 1))[n]'(Nat.lt_of_succ_le (stream_length a (n + 1)))
 
 theorem c_lt (a : ℕ → ℕ) (n : ℕ) : c a n = 0 ∨ c a n = 1 := by
-  have := getD_lt _ (stream_lt a (n + 1)) n
-  unfold c
+  have : c a n < 2 := stream_lt a _ _ (List.getElem_mem _)
   omega
 
 theorem S_succ (a : ℕ → ℕ) (h : IsA308092 a) (n : ℕ) (hn : 1 ≤ n) :
     ∑ i ∈ Finset.Icc 1 (n + 1), a i = 2 * ∑ i ∈ Finset.Icc 1 n, a i + c a n := by
   rw [h.2 (n + 1) (by omega), h.2 n hn]
   have hl := stream_length a (n + 1)
-  rw [take_succ' _ n (by omega), readBinary_snoc]
+  rw [List.take_succ_eq_append_getElem (show n < (stream a (n + 1)).length by omega),
+    readBinary_snoc]
   congr 2
   rw [stream_succ, List.take_append_of_le_length (stream_length a n)]
 

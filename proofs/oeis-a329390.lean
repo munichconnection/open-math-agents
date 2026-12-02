@@ -466,27 +466,6 @@ private lemma e_unbounded_above : ∀ M : ℤ, ∃ n : ℕ, M < e n := by
     rcases d_bounds k with h1 | h2 <;> omega
   exact e_not_bounded (-M - 3) M hL h
 
--- Control checks matching the OEIS data: 10, 14, 18, 22, 26
-private lemma state_step (n bPrev aPrev : ℕ) (U' : Finset ℕ) (bNext : ℕ)
-    (hs : state n = (bPrev, aPrev, U')) (hl : leastNew U' = bNext) :
-    state (n + 1) = (bNext, 6 * bNext - 2 * bPrev,
-      insert (6 * bNext - 2 * bPrev) (insert bNext U')) := by
-  simp only [state, hs, hl]
-
-private lemma a_controls :
-    a 0 = 10 ∧ a 1 = 14 ∧ a 2 = 18 ∧ a 3 = 22 ∧ a 4 = 26 := by
-  have l0 : leastNew {1} = 2 := leastNew_eq _ 2 (by omega) (by decide) (fun j h1 h2 => by interval_cases j; decide)
-  have s0 : state 0 = (2, 10, {10, 2, 1}) := by simp only [state, l0]
-  have s1 : state 1 = (3, 14, {14, 3, 10, 2, 1}) :=
-    state_step 0 2 10 _ 3 s0 (leastNew_eq _ 3 (by omega) (by decide) (fun j h1 h2 => by interval_cases j <;> decide))
-  have s2 : state 2 = (4, 18, {18, 4, 14, 3, 10, 2, 1}) :=
-    state_step 1 3 14 _ 4 s1 (leastNew_eq _ 4 (by omega) (by decide) (fun j h1 h2 => by interval_cases j <;> decide))
-  have s3 : state 3 = (5, 22, {22, 5, 18, 4, 14, 3, 10, 2, 1}) :=
-    state_step 2 4 18 _ 5 s2 (leastNew_eq _ 5 (by omega) (by decide) (fun j h1 h2 => by interval_cases j <;> decide))
-  have s4 : state 4 = (6, 26, {26, 6, 22, 5, 18, 4, 14, 3, 10, 2, 1}) :=
-    state_step 3 5 22 _ 6 s3 (leastNew_eq _ 6 (by omega) (by decide) (fun j h1 h2 => by interval_cases j <;> decide))
-  simp only [a, s0, s1, s2, s3, s4, and_self]
-
 private lemma main_proof :
     (∀ M : ℤ, ∃ n : ℕ, (a n : ℤ) - 5 * (n : ℤ) < M) ∧
     (∀ M : ℤ, ∃ n : ℕ, M < (a n : ℤ) - 5 * (n : ℤ)) := by

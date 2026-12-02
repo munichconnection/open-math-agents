@@ -122,33 +122,6 @@ theorem r1_h1 :
     omega
   exact ⟨hfS, hhS, z, hzS, hz3, hzlt, h2zh', h6⟩
 
-theorem r1_h2 :
-    ∀ c : ℕ, Odd c → (∀ p ∈ c.primeFactors, 2 ≤ c.factorization p) →
-      ∀ a : ℕ, ∀ S : Finset ℕ,
-        let b := 2 ^ a * c
-        let u := ∏ p ∈ b.primeFactors, (1 + p ^ b.factorization p)
-        5 ≤ a → 4 ≤ S.card → S ⊆ Finset.Icc 3 u →
-        (∀ p ∈ S, p.Prime ∧ ¬ p ∣ b) →
-        u * (∏ p ∈ S, (1 + p)) = (2 * b) * (∏ p ∈ S, p) →
-        let edge := fun (x y : ℕ) => y ∈ S ∧ y ∣ 1 + x
-        let sole := fun x y => edge x y ∧ ∀ z, edge x z → z = y
-        let largest := fun x y => edge x y ∧ ∀ z, edge x z → z ≤ y
-        ∀ t ∈ S, ∀ f h q : ℕ, q ∈ S →
-          Relation.ReflTransGen sole t f → largest f h → Relation.ReflTransGen largest h q →
-          ∀ p r : ℕ, p.Prime → r.Prime → p * r ∣ 1 + q → max 2 c < min p r →
-            p ∈ S ∧ r ∈ S ∧ 2 * (p * r) ∣ 1 + q ∧ q ≤ h ∧ f ≤ t := by
-  intro c hc _ a S b u _ _ hsub hS hbal edge sole largest t ht f h q hq htf hfh hhq p r hp hr hdiv hgt
-  have hft : f ≤ t := (reflTrans_mem_and_decay hsub hS (fun _ _ h => h.1) ht htf).2.1
-  have hqh : q ≤ h := (reflTrans_mem_and_decay hsub hS (fun _ _ h => h.1) hfh.1.1 hhq).2.1
-  have hp_gt : max 2 c < p := lt_of_lt_of_le hgt (min_le_left p r)
-  have hr_gt : max 2 c < r := lt_of_lt_of_le hgt (min_le_right p r)
-  have hpS : p ∈ S := prime_dvd_support_of_gt hc hq hp hp_gt hS hbal (dvd_trans (dvd_mul_right p r) hdiv)
-  have hrS : r ∈ S := prime_dvd_support_of_gt hc hq hr hr_gt hS hbal (dvd_trans (dvd_mul_left r p) hdiv)
-  have hq3 : 3 ≤ q := (Finset.mem_Icc.mp (hsub hq)).1
-  have h2pr : 2 * (p * r) ∣ 1 + q :=
-    two_mul_dvd_of_odd_prime_pair (hS q hq).1 hq3 hp hr (by omega) (by omega) hdiv
-  exact ⟨hpS, hrS, h2pr, hqh, hft⟩
-
 theorem r2_h1 :
     ∀ c : ℕ, Odd c → (∀ p ∈ c.primeFactors, 2 ≤ c.factorization p) →
       ∀ a : ℕ, ∀ S : Finset ℕ,
@@ -176,65 +149,6 @@ theorem r2_h1 :
     _ ≤ 2 ^ k₁ * (6 * (h - 1)) := Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ hk₂)
     _ ≤ 2 ^ k₁ * (f - 1) := Nat.mul_le_mul_left _ (by omega)
     _ ≤ t - 1 := hk₁
-
-theorem r2_h2 :
-    ∀ c : ℕ, Odd c → (∀ p ∈ c.primeFactors, 2 ≤ c.factorization p) →
-      ∀ a : ℕ, ∀ S : Finset ℕ,
-        let b := 2 ^ a * c
-        let u := ∏ p ∈ b.primeFactors, (1 + p ^ b.factorization p)
-        5 ≤ a → 4 ≤ S.card → S ⊆ Finset.Icc 3 u →
-        (∀ p ∈ S, p.Prime ∧ ¬ p ∣ b) →
-        ∀ q ∈ S, ∀ p r : ℕ, p.Prime → r.Prime → p * r ∣ 1 + q → 3 ≤ min p r →
-          p * r ∣ ordCompl[2] (1 + q) ∧ 2 * (min p r) ^ 2 ≤ 1 + q := by
-  intro c _ _ a S b u _ _ hsub hS q hq p r hp hr hdiv h3
-  have hq3 : 3 ≤ q := (Finset.mem_Icc.mp (hsub hq)).1
-  have hp3 : 3 ≤ p := le_trans h3 (min_le_left p r)
-  have hr3 : 3 ≤ r := le_trans h3 (min_le_right p r)
-  have h2pr : 2 * (p * r) ∣ 1 + q :=
-    two_mul_dvd_of_odd_prime_pair (hS q hq).1 hq3 hp hr hp3 hr3 hdiv
-  have hle : 2 * (p * r) ≤ 1 + q := Nat.le_of_dvd (by omega) h2pr
-  have hsq : 2 * (min p r) ^ 2 ≤ 1 + q := by
-    have hmul : (min p r) ^ 2 ≤ p * r := by
-      rw [sq]; exact Nat.mul_le_mul (min_le_left p r) (min_le_right p r)
-    omega
-  have hcp : Nat.Coprime (2 ^ (1 + q).factorization 2) p :=
-    ((Nat.prime_two.coprime_iff_not_dvd).mpr fun h => by
-      have := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hp).mp h
-      omega).pow_left _
-  have hcr : Nat.Coprime (2 ^ (1 + q).factorization 2) r :=
-    ((Nat.prime_two.coprime_iff_not_dvd).mpr fun h => by
-      have := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hr).mp h
-      omega).pow_left _
-  have hcop : Nat.Coprime (p * r) (2 ^ (1 + q).factorization 2) := (hcp.mul_right hcr).symm
-  have hfac : 2 ^ (1 + q).factorization 2 * ordCompl[2] (1 + q) = 1 + q :=
-    Nat.ordProj_mul_ordCompl_eq_self (1 + q) 2
-  exact ⟨by rw [← hfac] at hdiv; exact hcop.dvd_of_dvd_mul_left hdiv, hsq⟩
-
-theorem r3_h1 :
-    ∀ c : ℕ, Odd c → (∀ p ∈ c.primeFactors, 2 ≤ c.factorization p) →
-      ∀ a : ℕ, ∀ S : Finset ℕ,
-        let b := 2 ^ a * c
-        let u := ∏ p ∈ b.primeFactors, (1 + p ^ b.factorization p)
-        5 ≤ a → 4 ≤ S.card → S ⊆ Finset.Icc 3 u →
-        (∀ p ∈ S, p.Prime ∧ ¬ p ∣ b) →
-        let edge := fun (x y : ℕ) => y ∈ S ∧ y ∣ 1 + x
-        let sole := fun x y => edge x y ∧ ∀ z, edge x z → z = y
-        let largest := fun x y => edge x y ∧ ∀ z, edge x z → z ≤ y
-        ∀ t ∈ S, t ∣ 2 ^ a + 1 → ∀ f h q : ℕ, q ∈ S →
-          Relation.ReflTransGen sole t f → largest f h →
-          (∃ z, edge f z ∧ z ≠ h) → Relation.ReflTransGen largest h q →
-          5 ≤ h ∧ q ≤ h ∧ h < f ∧ f ≤ 2 ^ a + 1 ∧ 6 * q ≤ 2 ^ a + 2 := by
-  intro c hc hcore a S b u ha hcard hsub hS edge sole largest t ht htseed f h q hq htf hfh hfork hhq
-  obtain ⟨hfS, hhS, z, _, hz3, hzlt, _, h6⟩ :=
-    r1_h1 c hc hcore a S ha hcard hsub hS t ht f h htf hfh hfork
-  have hft : f ≤ t := (reflTrans_mem_and_decay hsub hS (fun _ _ h => h.1) ht htf).2.1
-  have hqh : q ≤ h := (reflTrans_mem_and_decay hsub hS (fun _ _ h => h.1) hhS hhq).2.1
-  have ht_le : t ≤ 2 ^ a + 1 := Nat.le_of_dvd (by positivity) htseed
-  have hh_prime : h.Prime := (hS h hhS).1
-  have hh5 : 5 ≤ h := by
-    have : h ≠ 4 := fun h4 => by rw [h4] at hh_prime; exact absurd hh_prime (by decide)
-    omega
-  exact ⟨hh5, hqh, by omega, le_trans hft ht_le, by omega⟩
 
 theorem r3_h2 :
     ∀ c : ℕ, Odd c → (∀ p ∈ c.primeFactors, 2 ≤ c.factorization p) →

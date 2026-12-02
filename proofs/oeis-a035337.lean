@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a035337
-import Mathlib
 
 -- Problem: A035337: Third column of Wythoff array.
 -- Upstream: formal-conjectures statements/oeis-a035337.lean:0 (declaration OMA.S_oeis_a035337.main)
@@ -19,14 +18,12 @@ theorem key (n : ℕ) (hn : 1 ≤ n) :
   set A : ℤ := ⌊(n : ℝ) * goldenRatio⌋ with hA
   have hsq : goldenRatio ^ 2 = goldenRatio + 1 := goldenRatio_sq
   have h1 : (1 : ℝ) < goldenRatio := one_lt_goldenRatio
-  have h2 : goldenRatio < 2 := goldenRatio_lt_two
   have hle : (A : ℝ) ≤ (n : ℝ) * goldenRatio := Int.floor_le _
   have hlt : (n : ℝ) * goldenRatio < (A : ℝ) + 1 := Int.lt_floor_add_one _
   have hirr : Irrational ((n : ℝ) * goldenRatio) :=
     goldenRatio_irrational.natCast_mul (by omega)
   have hne : (n : ℝ) * goldenRatio ≠ (A : ℝ) := hirr.ne_int A
   have hlt' : (A : ℝ) < (n : ℝ) * goldenRatio := lt_of_le_of_ne hle (Ne.symm hne)
-  have hn' : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
   rw [Int.floor_eq_iff]
   push_cast
   constructor
@@ -37,9 +34,7 @@ theorem formula (n : ℕ) (hn : 1 ≤ n) : a n = 3 * AA n - (n : ℤ) + 1 := by
   have hsq : goldenRatio ^ 2 = goldenRatio + 1 := goldenRatio_sq
   have hk := key n hn
   unfold a col1 col2 AA
-  have e1 : (n : ℝ) * goldenRatio ^ 2 = (n : ℝ) * goldenRatio + (n : ℝ) := by
-    rw [hsq]
-    ring
+  have e1 : (n : ℝ) * goldenRatio ^ 2 = (n : ℝ) * goldenRatio + (n : ℝ) := by grind
   have e2 : ((⌊(n : ℝ) * goldenRatio⌋ : ℤ) : ℝ) * goldenRatio ^ 2 =
       ((⌊(n : ℝ) * goldenRatio⌋ : ℤ) : ℝ) * goldenRatio + ((⌊(n : ℝ) * goldenRatio⌋ : ℤ) : ℝ) := by
     rw [hsq]

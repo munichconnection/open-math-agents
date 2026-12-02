@@ -1,12 +1,7 @@
 import OMAStatements.S_oeis_a330026
-import Mathlib
 
-open OMA.S_oeis_a330026
+-- Problem: oeis-a330026. The lower bound fails at n = 1: pr 1 + 2 = 4 but pr 2 = 3.
+-- `simp` evaluates the first two primes once `pr` is unfolded.
 
-open OMA.S_oeis_a330026 in
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a330026.main) := by
-  intro h
-  have h1 := (h 1 le_rfl).1
-  simp only [pr, Nat.sub_self, Nat.add_sub_cancel, Nat.nth_prime_zero_eq_two,
-    Nat.nth_prime_one_eq_three] at h1
-  omega
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a330026.main) :=
+  fun h => by simpa [OMA.S_oeis_a330026.pr] using h 1

@@ -27,7 +27,6 @@ theorem numer_succ (n : ℕ) :
 noncomputable def polyS (n : ℕ) : ℝ := ∑' k : ℕ, (k : ℝ) ^ n * (1 / 4 : ℝ) ^ k
 
 theorem norm_quarter : ‖(1 / 4 : ℝ)‖ < 1 := by
-  rw [Real.norm_eq_abs, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 4)]
   norm_num
 
 theorem summ (n : ℕ) : Summable (fun k : ℕ => (k : ℝ) ^ n * (1 / 4 : ℝ) ^ k) :=
@@ -87,8 +86,7 @@ theorem polyS_eq (n : ℕ) : polyS n = 4 * (numer n : ℝ) / 3 ^ (n + 1) := by
 def unitM (n : ℕ) : ℚ := (numer n : ℚ) / (n.factorial : ℚ)
 
 theorem unitM_zero : unitM 0 = 1 := by
-  rw [show unitM 0 = (numer 0 : ℚ) / ((0 : ℕ).factorial : ℚ) from rfl, numer_zero]
-  simp
+  simp [unitM, numer_zero]
 
 theorem unitM_succ (n : ℕ) :
     unitM (n + 1) = unitM n +
@@ -100,15 +98,10 @@ theorem unitM_succ (n : ℕ) :
     have hi' : i ≤ n + 1 := by
       have := Finset.mem_range.mp hi
       omega
-    have hC : ((n + 1).choose i : ℚ) ≠ 0 := by exact_mod_cast (Nat.choose_pos hi').ne'
-    have hf : ((n + 1).factorial : ℚ) =
-        ((n + 1).choose i : ℚ) * (i.factorial : ℚ) * ((n + 1 - i).factorial : ℚ) := by
-      exact_mod_cast (Nat.choose_mul_factorial_mul_factorial hi').symm
-    rw [hf, show unitM i = (numer i : ℚ) / (i.factorial : ℚ) from rfl]
     push_cast
-    first
-      | (field_simp; ring)
-      | field_simp
+    rw [Nat.cast_choose ℚ hi']
+    unfold unitM
+    field_simp <;> ring
   have hlast : (3 : ℚ) ^ (n - n) / ((n + 1 - n).factorial : ℚ) * unitM n = unitM n := by
     rw [Nat.sub_self, show n + 1 - n = 1 by omega]
     simp
@@ -208,13 +201,10 @@ theorem val_numer (n : ℕ) : padicValNat 3 (numer n) = padicValNat 3 n.factoria
 /-- If `v_3(X) ≤ k` then `X / 3^k` has reduced denominator `3^(k - v_3(X))`. -/
 theorem den_eq (X k : ℕ) (hX : X ≠ 0) (hk : padicValNat 3 X ≤ k) :
     ((X : ℚ) / (3 : ℚ) ^ k).den = 3 ^ (k - padicValNat 3 X) := by
-  have hdvd : 3 ^ padicValNat 3 X ∣ X := pow_padicValNat_dvd
-  have hndvd : ¬ 3 ^ (padicValNat 3 X + 1) ∣ X := pow_succ_padicValNat_not_dvd hX
-  generalize padicValNat 3 X = v at hk hdvd hndvd ⊢
-  obtain ⟨Y, rfl⟩ := hdvd
-  have hY3 : ¬ 3 ∣ Y := by
-    rintro ⟨Z, rfl⟩
-    exact hndvd ⟨Z, by ring⟩
+  let v := padicValNat 3 X
+  let Y := Nat.divMaxPow X 3
+  have hY3 : ¬ 3 ∣ Y := Nat.not_dvd_divMaxPow (by decide) hX
+  conv_lhs => rw [show X = 3 ^ v * Y from (Nat.pow_padicValNat_mul_divMaxPow 3 X).symm]
   have hcop : Nat.Coprime Y (3 ^ (k - v)) :=
     Nat.Coprime.pow_right _
       (Nat.coprime_comm.mp ((Nat.Prime.coprime_iff_not_dvd Nat.prime_three).mpr hY3))

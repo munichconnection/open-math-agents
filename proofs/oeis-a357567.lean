@@ -6,48 +6,11 @@ namespace Proof
 
 private lemma choose_mul_succ_left (n k : ℕ) :
     (n + 1) * n.choose k = (n + 1).choose (k + 1) * (k + 1) := by
-  by_cases hkn : k ≤ n
-  · have h1 := Nat.choose_mul_factorial_mul_factorial hkn
-    have h2 := Nat.choose_mul_factorial_mul_factorial (by omega : k + 1 ≤ n + 1)
-    rw [show n + 1 - (k + 1) = n - k by omega] at h2
-    have hfac1 : (n + 1).factorial = (n + 1) * n.factorial := Nat.factorial_succ n
-    have hfac2 : (k + 1).factorial = (k + 1) * k.factorial := Nat.factorial_succ k
-    have heq : ((n + 1) * n.choose k) * (k.factorial * (n - k).factorial) =
-        ((n + 1).choose (k + 1) * (k + 1)) * (k.factorial * (n - k).factorial) := by
-      calc ((n + 1) * n.choose k) * (k.factorial * (n - k).factorial)
-          = (n + 1) * (n.choose k * k.factorial * (n - k).factorial) := by ring
-        _ = (n + 1) * n.factorial := by rw [h1]
-        _ = (n + 1).factorial := hfac1.symm
-        _ = (n + 1).choose (k + 1) * (k + 1).factorial * (n - k).factorial := h2.symm
-        _ = (n + 1).choose (k + 1) * ((k + 1) * k.factorial) * (n - k).factorial := by rw [hfac2]
-        _ = ((n + 1).choose (k + 1) * (k + 1)) * (k.factorial * (n - k).factorial) := by ring
-    exact Nat.eq_of_mul_eq_mul_right
-      (Nat.mul_pos (Nat.factorial_pos k) (Nat.factorial_pos (n - k))) heq
-  · rw [Nat.choose_eq_zero_of_lt (by omega), Nat.choose_eq_zero_of_lt (by omega)]; simp
+  exact Nat.add_one_mul_choose_eq n k
 
 private lemma choose_succ_mul (n k : ℕ) :
     (k + 1) * n.choose (k + 1) = (n - k) * n.choose k := by
-  by_cases h : k + 1 ≤ n
-  · have h1 := Nat.choose_mul_factorial_mul_factorial h
-    have h2 := Nat.choose_mul_factorial_mul_factorial (by omega : k ≤ n)
-    have hfac1 : (k + 1).factorial = (k + 1) * k.factorial := Nat.factorial_succ k
-    have hfac2 : (n - k).factorial = (n - k) * (n - (k + 1)).factorial := by
-      have hsub : n - k = (n - (k + 1)) + 1 := by omega
-      rw [hsub, Nat.factorial_succ]
-    have heq : ((k + 1) * n.choose (k + 1)) * (k.factorial * (n - (k + 1)).factorial) =
-        ((n - k) * n.choose k) * (k.factorial * (n - (k + 1)).factorial) := by
-      calc ((k + 1) * n.choose (k + 1)) * (k.factorial * (n - (k + 1)).factorial)
-          = n.choose (k + 1) * ((k + 1) * k.factorial) * (n - (k + 1)).factorial := by ring
-        _ = n.choose (k + 1) * (k + 1).factorial * (n - (k + 1)).factorial := by rw [hfac1]
-        _ = n.factorial := h1
-        _ = n.choose k * k.factorial * (n - k).factorial := h2.symm
-        _ = n.choose k * k.factorial * ((n - k) * (n - (k + 1)).factorial) := by rw [hfac2]
-        _ = ((n - k) * n.choose k) * (k.factorial * (n - (k + 1)).factorial) := by ring
-    exact Nat.eq_of_mul_eq_mul_right
-      (Nat.mul_pos (Nat.factorial_pos k) (Nat.factorial_pos (n - (k + 1)))) heq
-  · rcases eq_or_lt_of_le (show n ≤ k by omega) with rfl | hlt
-    · rw [Nat.choose_eq_zero_of_lt (by omega), Nat.sub_self]; simp
-    · rw [Nat.choose_eq_zero_of_lt (by omega), Nat.choose_eq_zero_of_lt hlt]; simp
+  simpa only [mul_comm] using Nat.choose_succ_right_eq n k
 
 private lemma choose_mul_three_prod_eq : ∀ B A : ℕ, B ≤ A →
     (3 * A).choose (3 * B) * ∏ m ∈ Finset.range B, ((3 * m + 1) * (3 * m + 2)) =

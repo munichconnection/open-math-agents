@@ -64,9 +64,8 @@ lemma OMA.key (n : ℕ) (hsq : Squarefree n) (hodd : n % 2 = 1) (u v : ZMod n)
     have hE : n.totient + 1 = 3 + 2 * (j - 1) := by omega
     rw [hE] at hfix
     calc u = u ^ (3 + 2 * (j - 1)) := hfix.symm
-      _ = u ^ 3 * (u ^ (j - 1)) ^ 2 := by ring
-      _ = v ^ 2 * (u ^ (j - 1)) ^ 2 := by rw [h]
-      _ = v * u ^ (j - 1) * (v * u ^ (j - 1)) := by ring
+      _ = v * u ^ (j - 1) * (v * u ^ (j - 1)) := by
+        rw [pow_add, pow_mul, ← h]; ring
 
 /-- Clearing denominators: `y * x.den ^ 2` is an integer. -/
 lemma OMA.int_sq (x y : ℚ) (k : ℤ) (h : y ^ 2 = x ^ 3 + (k : ℚ)) :
@@ -77,32 +76,21 @@ lemma OMA.int_sq (x y : ℚ) (k : ℤ) (h : y ^ 2 = x ^ 3 + (k : ℚ)) :
     push_cast
     rw [← hx, mul_pow, h]
     ring
-  by_contra hc
-  have hirr : Irrational ((y * (x.den : ℚ) ^ 2 : ℚ) : ℝ) := by
-    apply irrational_nrt_of_notint_nrt 2 (x.num ^ 3 * (x.den : ℤ) + k * (x.den : ℤ) ^ 4)
-    · exact_mod_cast hr
-    · rintro ⟨c, hc'⟩
-      apply hc
-      refine ⟨c, ?_⟩
-      have e : (y * (x.den : ℚ) ^ 2 : ℚ) = (c : ℚ) := by exact_mod_cast hc'
-      rw [e] at hr
-      exact_mod_cast hr
-    · norm_num
-  exact Rat.not_irrational _ hirr
+  obtain ⟨c, hc⟩ := IsIntegrallyClosed.exists_algebraMap_eq_of_isIntegral_pow
+    (R := ℤ) (x := y * (x.den : ℚ) ^ 2) (n := 2) (by decide)
+    (by rw [hr]; exact isIntegral_algebraMap)
+  refine ⟨c, ?_⟩
+  change (c : ℚ) = _ at hc
+  rw [← hc] at hr
+  exact_mod_cast hr
 
 theorem OMA.solution : type_of% @OMA.S_mo_138446.main := by
   intro k x y hsq hmod heq hcop
   obtain ⟨c, hc⟩ := OMA.int_sq x y k heq
   have hodd : k.natAbs % 2 = 1 := by
     have h1 : k ^ 2 % 24 = 1 := hmod
-    have h2 : k ^ 2 % 2 = 1 := by omega
-    have h3 : k % 2 = 1 := by
-      by_contra hne
-      have h0 : k % 2 = 0 := by omega
-      have hd : (2 : ℤ) ∣ k := Int.dvd_of_emod_eq_zero h0
-      have hd2 : (2 : ℤ) ∣ k ^ 2 := dvd_pow hd two_ne_zero
-      omega
-    omega
+    have h : Odd (k ^ 2) := Int.odd_iff.mpr (by omega)
+    exact Nat.odd_iff.mp (((Int.odd_pow' two_ne_zero).mp h).natAbs)
   apply OMA.key k.natAbs hsq hodd _ ((c : ZMod k.natAbs) * ((x.den : ZMod k.natAbs)⁻¹) ^ 2)
   have hD : (x.den : ZMod k.natAbs) * (x.den : ZMod k.natAbs)⁻¹ = 1 :=
     ZMod.coe_mul_inv_eq_one x.den hcop

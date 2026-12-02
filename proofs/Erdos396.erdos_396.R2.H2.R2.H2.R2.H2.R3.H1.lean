@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos396_erdos_396_R2_H2_R2_H2_R2_H2_R3
-import Mathlib
 
 -- Step Erdos396.erdos_396.R2.H2.R2.H2.R2.H2.R3.H1: hypothesis H1 of reduction Erdos396.erdos_396.R2.H2.R2.H2.R2.H2.R3
 -- Credit: @futurum-dev
@@ -14,7 +13,6 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R2_H2_R2_H2_R3.H1 := by
     induction j with
     | zero => omega
     | succ j ih =>
-      have hpos : 0 < p ^ j := Nat.pow_pos (by omega)
       rw [Nat.mod_pow_succ, pow_succ] at hj
       by_cases h : 1 ≤ j ∧ p ^ j ≤ 2 * (q % p ^ j)
       · exact ih h.1 h.2
@@ -22,8 +20,7 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R2_H2_R2_H2_R3.H1 := by
         have hlt : 2 * (q % p ^ j) < p ^ j := by
           rcases Nat.eq_zero_or_pos j with rfl | hj0
           · simp [Nat.mod_one]
-          · by_contra hc
-            exact h ⟨hj0, by omega⟩
+          · omega
         by_contra hd
         have hd' : 2 * (q / p ^ j % p) + 1 ≤ p := by omega
         have h3 := Nat.mul_le_mul_left (p ^ j) hd'

@@ -18,11 +18,8 @@ theorem noAP (w : ℕ → ℕ) (hw : ∀ i j k : ℕ, i < j → j < k → w i + 
     simp at hl
     obtain ⟨⟨hij, hik⟩, hjk⟩ := hl
     rcases h with h | h
-    · simp [List.range_succ, List.map] at h
-      obtain ⟨h1, h2, h3⟩ := h
-      apply hw i j k hij hjk
-      omega
-    · simp [List.range_succ, List.map] at h
+    all_goals
+      simp [List.range_succ, List.map] at h
       obtain ⟨h1, h2, h3⟩ := h
       apply hw i j k hij hjk
       omega

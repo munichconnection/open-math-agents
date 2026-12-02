@@ -269,91 +269,80 @@ def T4 : Fin 4 → Fin 4 → Fin 4 → Fin 4 → Fin 2 → ℤ :=
 
 def tab : Fin 5 → Fin 4 → Fin 4 → Fin 4 → Fin 4 → Fin 2 → ℤ := ![T0, T1, T2, T3, T4]
 
-theorem step0_0_0 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 1 0 0 c d e =
+abbrev stepR (j : Fin 4) (a b : Fin 4) : Prop :=
+  ∀ c d : Fin 4, ∀ e : Fin 2, tab j.succ a b c d e =
     ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![0, 0, c, d], e) (![a', b', c', d'], e') then tab 0 a' b' c' d' e' else 0 := by
-  decide +kernel
+      if Rel (![a, b, c, d], e) (![a', b', c', d'], e') then tab j.castSucc a' b' c' d' e' else 0
 
-theorem step0_0_1 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 1 0 1 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![0, 1, c, d], e) (![a', b', c', d'], e') then tab 0 a' b' c' d' e' else 0 := by
-  decide +kernel
+theorem step0_0_0 : stepR 0 0 0 := by decide +kernel
+theorem step0_0_1 : stepR 0 0 1 := by decide +kernel
+theorem step0_0_2 : stepR 0 0 2 := by decide +kernel
+theorem step0_0_3 : stepR 0 0 3 := by decide +kernel
+theorem step0_1_0 : stepR 0 1 0 := by decide +kernel
+theorem step0_1_1 : stepR 0 1 1 := by decide +kernel
+theorem step0_1_2 : stepR 0 1 2 := by decide +kernel
+theorem step0_1_3 : stepR 0 1 3 := by decide +kernel
+theorem step0_2_0 : stepR 0 2 0 := by decide +kernel
+theorem step0_2_1 : stepR 0 2 1 := by decide +kernel
+theorem step0_2_2 : stepR 0 2 2 := by decide +kernel
+theorem step0_2_3 : stepR 0 2 3 := by decide +kernel
+theorem step0_3_0 : stepR 0 3 0 := by decide +kernel
+theorem step0_3_1 : stepR 0 3 1 := by decide +kernel
+theorem step0_3_2 : stepR 0 3 2 := by decide +kernel
+theorem step0_3_3 : stepR 0 3 3 := by decide +kernel
+theorem step1_0_0 : stepR 1 0 0 := by decide +kernel
+theorem step1_0_1 : stepR 1 0 1 := by decide +kernel
+theorem step1_0_2 : stepR 1 0 2 := by decide +kernel
+theorem step1_0_3 : stepR 1 0 3 := by decide +kernel
+theorem step1_1_0 : stepR 1 1 0 := by decide +kernel
+theorem step1_1_1 : stepR 1 1 1 := by decide +kernel
+theorem step1_1_2 : stepR 1 1 2 := by decide +kernel
+theorem step1_1_3 : stepR 1 1 3 := by decide +kernel
+theorem step1_2_0 : stepR 1 2 0 := by decide +kernel
+theorem step1_2_1 : stepR 1 2 1 := by decide +kernel
+theorem step1_2_2 : stepR 1 2 2 := by decide +kernel
+theorem step1_2_3 : stepR 1 2 3 := by decide +kernel
+theorem step1_3_0 : stepR 1 3 0 := by decide +kernel
+theorem step1_3_1 : stepR 1 3 1 := by decide +kernel
+theorem step1_3_2 : stepR 1 3 2 := by decide +kernel
+theorem step1_3_3 : stepR 1 3 3 := by decide +kernel
+theorem step2_0_0 : stepR 2 0 0 := by decide +kernel
+theorem step2_0_1 : stepR 2 0 1 := by decide +kernel
+theorem step2_0_2 : stepR 2 0 2 := by decide +kernel
+theorem step2_0_3 : stepR 2 0 3 := by decide +kernel
+theorem step2_1_0 : stepR 2 1 0 := by decide +kernel
+theorem step2_1_1 : stepR 2 1 1 := by decide +kernel
+theorem step2_1_2 : stepR 2 1 2 := by decide +kernel
+theorem step2_1_3 : stepR 2 1 3 := by decide +kernel
+theorem step2_2_0 : stepR 2 2 0 := by decide +kernel
+theorem step2_2_1 : stepR 2 2 1 := by decide +kernel
+theorem step2_2_2 : stepR 2 2 2 := by decide +kernel
+theorem step2_2_3 : stepR 2 2 3 := by decide +kernel
+theorem step2_3_0 : stepR 2 3 0 := by decide +kernel
+theorem step2_3_1 : stepR 2 3 1 := by decide +kernel
+theorem step2_3_2 : stepR 2 3 2 := by decide +kernel
+theorem step2_3_3 : stepR 2 3 3 := by decide +kernel
+theorem step3_0_0 : stepR 3 0 0 := by decide +kernel
+theorem step3_0_1 : stepR 3 0 1 := by decide +kernel
+theorem step3_0_2 : stepR 3 0 2 := by decide +kernel
+theorem step3_0_3 : stepR 3 0 3 := by decide +kernel
+theorem step3_1_0 : stepR 3 1 0 := by decide +kernel
+theorem step3_1_1 : stepR 3 1 1 := by decide +kernel
+theorem step3_1_2 : stepR 3 1 2 := by decide +kernel
+theorem step3_1_3 : stepR 3 1 3 := by decide +kernel
+theorem step3_2_0 : stepR 3 2 0 := by decide +kernel
+theorem step3_2_1 : stepR 3 2 1 := by decide +kernel
+theorem step3_2_2 : stepR 3 2 2 := by decide +kernel
+theorem step3_2_3 : stepR 3 2 3 := by decide +kernel
+theorem step3_3_0 : stepR 3 3 0 := by decide +kernel
+theorem step3_3_1 : stepR 3 3 1 := by decide +kernel
+theorem step3_3_2 : stepR 3 3 2 := by decide +kernel
+theorem step3_3_3 : stepR 3 3 3 := by decide +kernel
 
-theorem step0_0_2 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 1 0 2 c d e =
+theorem step (j : Fin 4) : ∀ a b c d : Fin 4, ∀ e : Fin 2, tab j.succ a b c d e =
     ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![0, 2, c, d], e) (![a', b', c', d'], e') then tab 0 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step0_0_3 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 1 0 3 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![0, 3, c, d], e) (![a', b', c', d'], e') then tab 0 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step0_1_0 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 1 1 0 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![1, 0, c, d], e) (![a', b', c', d'], e') then tab 0 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step0_1_1 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 1 1 1 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![1, 1, c, d], e) (![a', b', c', d'], e') then tab 0 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step0_1_2 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 1 1 2 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![1, 2, c, d], e) (![a', b', c', d'], e') then tab 0 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step0_1_3 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 1 1 3 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![1, 3, c, d], e) (![a', b', c', d'], e') then tab 0 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step0_2_0 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 1 2 0 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![2, 0, c, d], e) (![a', b', c', d'], e') then tab 0 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step0_2_1 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 1 2 1 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![2, 1, c, d], e) (![a', b', c', d'], e') then tab 0 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step0_2_2 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 1 2 2 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![2, 2, c, d], e) (![a', b', c', d'], e') then tab 0 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step0_2_3 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 1 2 3 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![2, 3, c, d], e) (![a', b', c', d'], e') then tab 0 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step0_3_0 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 1 3 0 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![3, 0, c, d], e) (![a', b', c', d'], e') then tab 0 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step0_3_1 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 1 3 1 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![3, 1, c, d], e) (![a', b', c', d'], e') then tab 0 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step0_3_2 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 1 3 2 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![3, 2, c, d], e) (![a', b', c', d'], e') then tab 0 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step0_3_3 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 1 3 3 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![3, 3, c, d], e) (![a', b', c', d'], e') then tab 0 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step0 : ∀ a b c d : Fin 4, ∀ e : Fin 2, tab 1 a b c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![a, b, c, d], e) (![a', b', c', d'], e') then tab 0 a' b' c' d' e' else 0 := by
-  intro a b c d e
-  fin_cases a <;> fin_cases b
+      if Rel (![a, b, c, d], e) (![a', b', c', d'], e') then tab j.castSucc a' b' c' d' e' else 0 := by
+  fin_cases j <;> intro a b c d e <;> fin_cases a <;> fin_cases b
   · exact step0_0_0 c d e
   · exact step0_0_1 c d e
   · exact step0_0_2 c d e
@@ -370,92 +359,6 @@ theorem step0 : ∀ a b c d : Fin 4, ∀ e : Fin 2, tab 1 a b c d e =
   · exact step0_3_1 c d e
   · exact step0_3_2 c d e
   · exact step0_3_3 c d e
-
-theorem step1_0_0 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 2 0 0 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![0, 0, c, d], e) (![a', b', c', d'], e') then tab 1 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step1_0_1 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 2 0 1 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![0, 1, c, d], e) (![a', b', c', d'], e') then tab 1 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step1_0_2 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 2 0 2 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![0, 2, c, d], e) (![a', b', c', d'], e') then tab 1 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step1_0_3 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 2 0 3 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![0, 3, c, d], e) (![a', b', c', d'], e') then tab 1 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step1_1_0 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 2 1 0 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![1, 0, c, d], e) (![a', b', c', d'], e') then tab 1 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step1_1_1 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 2 1 1 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![1, 1, c, d], e) (![a', b', c', d'], e') then tab 1 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step1_1_2 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 2 1 2 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![1, 2, c, d], e) (![a', b', c', d'], e') then tab 1 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step1_1_3 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 2 1 3 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![1, 3, c, d], e) (![a', b', c', d'], e') then tab 1 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step1_2_0 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 2 2 0 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![2, 0, c, d], e) (![a', b', c', d'], e') then tab 1 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step1_2_1 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 2 2 1 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![2, 1, c, d], e) (![a', b', c', d'], e') then tab 1 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step1_2_2 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 2 2 2 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![2, 2, c, d], e) (![a', b', c', d'], e') then tab 1 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step1_2_3 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 2 2 3 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![2, 3, c, d], e) (![a', b', c', d'], e') then tab 1 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step1_3_0 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 2 3 0 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![3, 0, c, d], e) (![a', b', c', d'], e') then tab 1 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step1_3_1 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 2 3 1 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![3, 1, c, d], e) (![a', b', c', d'], e') then tab 1 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step1_3_2 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 2 3 2 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![3, 2, c, d], e) (![a', b', c', d'], e') then tab 1 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step1_3_3 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 2 3 3 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![3, 3, c, d], e) (![a', b', c', d'], e') then tab 1 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step1 : ∀ a b c d : Fin 4, ∀ e : Fin 2, tab 2 a b c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![a, b, c, d], e) (![a', b', c', d'], e') then tab 1 a' b' c' d' e' else 0 := by
-  intro a b c d e
-  fin_cases a <;> fin_cases b
   · exact step1_0_0 c d e
   · exact step1_0_1 c d e
   · exact step1_0_2 c d e
@@ -472,92 +375,6 @@ theorem step1 : ∀ a b c d : Fin 4, ∀ e : Fin 2, tab 2 a b c d e =
   · exact step1_3_1 c d e
   · exact step1_3_2 c d e
   · exact step1_3_3 c d e
-
-theorem step2_0_0 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 3 0 0 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![0, 0, c, d], e) (![a', b', c', d'], e') then tab 2 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step2_0_1 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 3 0 1 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![0, 1, c, d], e) (![a', b', c', d'], e') then tab 2 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step2_0_2 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 3 0 2 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![0, 2, c, d], e) (![a', b', c', d'], e') then tab 2 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step2_0_3 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 3 0 3 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![0, 3, c, d], e) (![a', b', c', d'], e') then tab 2 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step2_1_0 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 3 1 0 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![1, 0, c, d], e) (![a', b', c', d'], e') then tab 2 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step2_1_1 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 3 1 1 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![1, 1, c, d], e) (![a', b', c', d'], e') then tab 2 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step2_1_2 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 3 1 2 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![1, 2, c, d], e) (![a', b', c', d'], e') then tab 2 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step2_1_3 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 3 1 3 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![1, 3, c, d], e) (![a', b', c', d'], e') then tab 2 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step2_2_0 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 3 2 0 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![2, 0, c, d], e) (![a', b', c', d'], e') then tab 2 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step2_2_1 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 3 2 1 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![2, 1, c, d], e) (![a', b', c', d'], e') then tab 2 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step2_2_2 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 3 2 2 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![2, 2, c, d], e) (![a', b', c', d'], e') then tab 2 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step2_2_3 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 3 2 3 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![2, 3, c, d], e) (![a', b', c', d'], e') then tab 2 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step2_3_0 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 3 3 0 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![3, 0, c, d], e) (![a', b', c', d'], e') then tab 2 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step2_3_1 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 3 3 1 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![3, 1, c, d], e) (![a', b', c', d'], e') then tab 2 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step2_3_2 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 3 3 2 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![3, 2, c, d], e) (![a', b', c', d'], e') then tab 2 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step2_3_3 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 3 3 3 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![3, 3, c, d], e) (![a', b', c', d'], e') then tab 2 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step2 : ∀ a b c d : Fin 4, ∀ e : Fin 2, tab 3 a b c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![a, b, c, d], e) (![a', b', c', d'], e') then tab 2 a' b' c' d' e' else 0 := by
-  intro a b c d e
-  fin_cases a <;> fin_cases b
   · exact step2_0_0 c d e
   · exact step2_0_1 c d e
   · exact step2_0_2 c d e
@@ -574,92 +391,6 @@ theorem step2 : ∀ a b c d : Fin 4, ∀ e : Fin 2, tab 3 a b c d e =
   · exact step2_3_1 c d e
   · exact step2_3_2 c d e
   · exact step2_3_3 c d e
-
-theorem step3_0_0 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 4 0 0 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![0, 0, c, d], e) (![a', b', c', d'], e') then tab 3 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step3_0_1 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 4 0 1 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![0, 1, c, d], e) (![a', b', c', d'], e') then tab 3 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step3_0_2 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 4 0 2 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![0, 2, c, d], e) (![a', b', c', d'], e') then tab 3 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step3_0_3 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 4 0 3 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![0, 3, c, d], e) (![a', b', c', d'], e') then tab 3 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step3_1_0 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 4 1 0 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![1, 0, c, d], e) (![a', b', c', d'], e') then tab 3 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step3_1_1 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 4 1 1 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![1, 1, c, d], e) (![a', b', c', d'], e') then tab 3 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step3_1_2 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 4 1 2 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![1, 2, c, d], e) (![a', b', c', d'], e') then tab 3 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step3_1_3 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 4 1 3 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![1, 3, c, d], e) (![a', b', c', d'], e') then tab 3 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step3_2_0 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 4 2 0 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![2, 0, c, d], e) (![a', b', c', d'], e') then tab 3 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step3_2_1 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 4 2 1 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![2, 1, c, d], e) (![a', b', c', d'], e') then tab 3 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step3_2_2 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 4 2 2 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![2, 2, c, d], e) (![a', b', c', d'], e') then tab 3 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step3_2_3 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 4 2 3 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![2, 3, c, d], e) (![a', b', c', d'], e') then tab 3 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step3_3_0 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 4 3 0 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![3, 0, c, d], e) (![a', b', c', d'], e') then tab 3 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step3_3_1 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 4 3 1 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![3, 1, c, d], e) (![a', b', c', d'], e') then tab 3 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step3_3_2 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 4 3 2 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![3, 2, c, d], e) (![a', b', c', d'], e') then tab 3 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step3_3_3 : ∀ c d : Fin 4, ∀ e : Fin 2, tab 4 3 3 c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![3, 3, c, d], e) (![a', b', c', d'], e') then tab 3 a' b' c' d' e' else 0 := by
-  decide +kernel
-
-theorem step3 : ∀ a b c d : Fin 4, ∀ e : Fin 2, tab 4 a b c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![a, b, c, d], e) (![a', b', c', d'], e') then tab 3 a' b' c' d' e' else 0 := by
-  intro a b c d e
-  fin_cases a <;> fin_cases b
   · exact step3_0_0 c d e
   · exact step3_0_1 c d e
   · exact step3_0_2 c d e
@@ -676,15 +407,6 @@ theorem step3 : ∀ a b c d : Fin 4, ∀ e : Fin 2, tab 4 a b c d e =
   · exact step3_3_1 c d e
   · exact step3_3_2 c d e
   · exact step3_3_3 c d e
-
-theorem step (j : Fin 4) : ∀ a b c d : Fin 4, ∀ e : Fin 2, tab j.succ a b c d e =
-    ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
-      if Rel (![a, b, c, d], e) (![a', b', c', d'], e') then tab j.castSucc a' b' c' d' e' else 0 := by
-  fin_cases j
-  · exact step0
-  · exact step1
-  · exact step2
-  · exact step3
 
 theorem V_tab (j : Fin 5) : ∀ s : St, (V Rel j.val s : ℤ) = tab j (s.1 0) (s.1 1) (s.1 2) (s.1 3) s.2 := by
   induction j using Fin.induction with

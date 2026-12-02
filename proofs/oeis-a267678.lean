@@ -264,51 +264,9 @@ lemma claim1 : ∀ n : ℕ, 5 < n → (a n : ℤ) = 6 * (a (n - 1) : ℤ) - 7 * 
 
 lemma claim2Tail : ∀ n : ℕ, 5 < n → (a n : ℚ) = -(-8 * (a (n - 4) : ℚ) + 6 * (a (n - 3) : ℚ) + 7 * (a (n - 2) : ℚ) + -6 * (a (n - 1) : ℚ)) := by
   intro n hn
-  by_cases small : n < 6
-  · interval_cases n
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, n = 2 * k + 6 ∨ n = 2 * k + 7 := by
-    exact ⟨(n - 6) / 2, by omega⟩
-  rcases hk with hk | hk
-  · have v0 : (a n : ℚ) = (-4 / 3) + (-32 / 3) * (4 : ℚ) ^ (k + 2) + 32 * (16 : ℚ) ^ (k + 2) := by
-      rw [show n = 2 * (k + 2) + 2 by omega]
-      exact value0 (k + 2)
-    have v1 : (a (n - 1) : ℚ) = (-8 / 3) + (-64 / 3) * (4 : ℚ) ^ (k + 1) + 128 * (16 : ℚ) ^ (k + 1) := by
-      rw [show n - 1 = 2 * (k + 1) + 3 by omega]
-      exact value1 (k + 1)
-    have v2 : (a (n - 2) : ℚ) = (-4 / 3) + (-32 / 3) * (4 : ℚ) ^ (k + 1) + 32 * (16 : ℚ) ^ (k + 1) := by
-      rw [show n - 2 = 2 * (k + 1) + 2 by omega]
-      exact value0 (k + 1)
-    have v3 : (a (n - 4) : ℚ) = (-4 / 3) + (-32 / 3) * (4 : ℚ) ^ k + 32 * (16 : ℚ) ^ k := by
-      rw [show n - 4 = 2 * k + 2 by omega]
-      exact value0 k
-    have v4 : (a (n - 3) : ℚ) = (-8 / 3) + (-64 / 3) * (4 : ℚ) ^ k + 128 * (16 : ℚ) ^ k := by
-      rw [show n - 3 = 2 * k + 3 by omega]
-      exact value1 k
-    simp only [v0, v1, v2, v3, v4]
-    try rw [hk]
-    all_goals
-      simp only [pow_succ, pow16sq]
-      ring
-  · have v0 : (a n : ℚ) = (-8 / 3) + (-64 / 3) * (4 : ℚ) ^ (k + 2) + 128 * (16 : ℚ) ^ (k + 2) := by
-      rw [show n = 2 * (k + 2) + 3 by omega]
-      exact value1 (k + 2)
-    have v1 : (a (n - 1) : ℚ) = (-4 / 3) + (-32 / 3) * (4 : ℚ) ^ (k + 2) + 32 * (16 : ℚ) ^ (k + 2) := by
-      rw [show n - 1 = 2 * (k + 2) + 2 by omega]
-      exact value0 (k + 2)
-    have v2 : (a (n - 2) : ℚ) = (-8 / 3) + (-64 / 3) * (4 : ℚ) ^ (k + 1) + 128 * (16 : ℚ) ^ (k + 1) := by
-      rw [show n - 2 = 2 * (k + 1) + 3 by omega]
-      exact value1 (k + 1)
-    have v3 : (a (n - 4) : ℚ) = (-8 / 3) + (-64 / 3) * (4 : ℚ) ^ k + 128 * (16 : ℚ) ^ k := by
-      rw [show n - 4 = 2 * k + 3 by omega]
-      exact value1 k
-    have v4 : (a (n - 3) : ℚ) = (-4 / 3) + (-32 / 3) * (4 : ℚ) ^ (k + 1) + 32 * (16 : ℚ) ^ (k + 1) := by
-      rw [show n - 3 = 2 * (k + 1) + 2 by omega]
-      exact value0 (k + 1)
-    simp only [v0, v1, v2, v3, v4]
-    try rw [hk]
-    all_goals
-      simp only [pow_succ, pow16sq]
-      ring
+  have h := congrArg (Int.cast : ℤ → ℚ) (claim1 n hn)
+  push_cast at h
+  linarith
 
 open PowerSeries in
 lemma claim2 : PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 - 4 * X)) = 1 - 4 * X + 15 * X ^ 2 + 4 * X ^ 3 - 12 * X ^ 4 - 16 * X ^ 5 := by

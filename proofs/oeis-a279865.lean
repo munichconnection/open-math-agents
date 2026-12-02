@@ -271,26 +271,8 @@ theorem closed_odd (n : ℕ) (h1 : 1 ≤ n) (ho : Odd n) :
   push_cast
   linear_combination hq / 648
 
-/-- Barker's three conjectures. -/
-theorem conjecture :
-    gf = X ^ 2 * (1 - X) ^ 3 * ((1 + X) ^ 3 * (1 - 2 * X) ^ 3)⁻¹ ∧
-    (∀ n : ℕ, 1 ≤ n → Even n → (a n : ℚ) =
-      (3 * 2 ^ n * n ^ 2 + 96 * n ^ 2 + 21 * 2 ^ n * n + 2 ^ (n + 4) - 16) / 648) ∧
-    (∀ n : ℕ, 1 ≤ n → Odd n → (a n : ℚ) =
-      (3 * 2 ^ n * n ^ 2 - 96 * n ^ 2 + 21 * 2 ^ n * n + 2 ^ (n + 4) + 16) / 648) :=
-  ⟨gf_eq, closed_even, closed_odd⟩
-
-/-- Controls: a(1..16), the entry's data. -/
-example : a 1 = 0 ∧ a 2 = 1 ∧ a 3 = 0 ∧ a 4 = 6 ∧ a 5 = 6 ∧ a 6 = 30 ∧ a 7 = 54 ∧
-    a 8 = 158 ∧ a 9 = 342 ∧ a 10 = 846 ∧ a 11 = 1910 ∧ a 12 = 4446 ∧ a 13 = 10038 ∧
-    a 14 = 22734 ∧ a 15 = 50838 ∧ a 16 = 113310 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    rw [a_succ] <;> rfl
-
-/-- Control by direct enumeration of the 81 columns of length 4. -/
-example : a 4 = 6 := by decide
-
 end OMA.S_oeis_a279865
 
+open OMA.S_oeis_a279865 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a279865.main :=
-  OMA.S_oeis_a279865.conjecture
+  ⟨gf_eq, closed_even, closed_odd⟩

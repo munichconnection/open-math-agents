@@ -7,7 +7,6 @@ import Mathlib
 open Filter
 
 theorem OMA.solution : OMA.R_Erdos463_erdos_463_R1.H1 := by
-  unfold OMA.R_Erdos463_erdos_463_R1.H1
   intro h
   choose N hN using h
   refine ⟨fun n => Nat.findGreatest (fun K => N K ≤ n) n, ?_, ?_⟩

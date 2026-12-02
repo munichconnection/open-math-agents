@@ -4,6 +4,13 @@ open OMA.S_arxiv_2611_12951
 
 namespace OMA.P_arxiv_2611_12951
 
+def p {n : ℕ} (u v : Fin n) : Prop :=
+  (u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 3) ∨
+    (u.val = 3 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0)
+
+def q {n : ℕ} (u v : Fin n) : Prop :=
+  (u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0)
+
 section DigraphBasics
 
 variable {V : Type*}
@@ -19,10 +26,6 @@ lemma walk_append {D : StrictDigraph V} {m l : ℕ} {u w v : V}
     rcases h2 with ⟨x, hwx, hxv⟩
     exact ⟨x, ih hwx, hxv⟩
 
-lemma walk_step_left {D : StrictDigraph V} {m : ℕ} {u w v : V}
-    (ha : D.adj u w) (h : WalkLen D m w v) : WalkLen D (m + 1) u v := by
-  have h1 : WalkLen D 1 u w := ⟨u, rfl, ha⟩
-  simpa [Nat.add_comm] using walk_append h1 h
 
 lemma walk_prefix {D : StrictDigraph V} {m : ℕ} {u v : V} (hw : WalkLen D m u v) :
     ∀ i ≤ m, ∃ w, WalkLen D i u w ∧ WalkLen D (m - i) w v := by
@@ -74,24 +77,6 @@ lemma dist_triangle_adj {D : StrictDigraph V} (h : IsStrong D) {u w v : V}
     (ha : D.adj w v) : dist D h u v ≤ dist D h u w + 1 :=
   dist_le_of_walk h ⟨w, dist_spec h u w, ha⟩
 
-lemma dist_eq_one_iff {D : StrictDigraph V} (h : IsStrong D) (u v : V) :
-    dist D h u v = 1 ↔ D.adj u v := by
-  constructor
-  · intro h1
-    have hw := dist_spec h u v
-    rw [h1] at hw
-    rcases hw with ⟨w, huw, hwv⟩
-    change u = w at huw
-    subst huw
-    exact hwv
-  · intro ha
-    have hle : dist D h u v ≤ 1 := dist_le_of_walk h ⟨u, rfl, ha⟩
-    have hne : dist D h u v ≠ 0 := by
-      intro h0
-      rw [dist_eq_zero_iff] at h0
-      subst h0
-      exact D.loopless u ha
-    omega
 
 lemma le_ecc {V : Type*} [Fintype V] {D : StrictDigraph V} (h : IsStrong D) (u v : V) :
     dist D h u v ≤ ecc D h u :=
@@ -259,22 +244,7 @@ lemma layer_card_pos (D : StrictDigraph V) (h : IsStrong D) (v : V)
   rcases exists_dist_eq h v hi with ⟨x, hx⟩
   exact Finset.card_pos.mpr ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_univ x, hx⟩⟩
 
-lemma layer_zero_card (D : StrictDigraph V) (h : IsStrong D) (v : V) :
-    (layer D h v 0).card = 1 := by
-  have heq : layer D h v 0 = {v} := by
-    ext x
-    simp only [layer, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
-      dist_eq_zero_iff]
-    exact eq_comm
-  rw [heq, Finset.card_singleton]
 
-lemma layer_one_card (D : StrictDigraph V) (h : IsStrong D) (v : V) :
-    (layer D h v 1).card = outDeg D v := by
-  classical
-  rw [outDeg_eq]
-  congr 1
-  ext x
-  simp [layer, dist_eq_one_iff]
 
 lemma arcCount_le_to_ge (D : StrictDigraph V) (h : IsStrong D) (v : V) {i : ℕ} (hi : 1 ≤ i) :
     arcCount D (layerLe D h v (i - 1)) (layerGe D h v i) ≤
@@ -918,8 +888,7 @@ lemma D1_outDeg {δ k : ℕ} (hδ : 2 ≤ δ) (hk : 2 ≤ k) (x : Fin k × Fin (
       rw [this, Nat.mod_self] at hv; omega
   have hdisj : ∀ j : Fin k, ∀ v : Fin (δ + 2),
       (if (D1 δ k).adj (i, u) (j, v) then (1 : ℕ) else 0) =
-      (if i = j ∧ u ≠ v ∧ ¬ ((u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 2) ∨
-          (u.val = 2 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0)) then 1 else 0) +
+      (if i = j ∧ u ≠ v ∧ ¬ q u v then 1 else 0) +
       (if j.val = (i.val + 1) % k ∧ u.val = 1 ∧ v.val = 0 then 1 else 0) := by
     intro j v
     show (if adj1 δ k (i, u) (j, v) then 1 else 0) = _
@@ -927,14 +896,12 @@ lemma D1_outDeg {δ k : ℕ} (hδ : 2 ≤ δ) (hk : 2 ≤ k) (x : Fin k × Fin (
     by_cases h1 : i = j
     · subst h1
       have h2 : ¬ (i.val = (i.val + 1) % k) := fun heq => hneq (Fin.ext heq.symm)
-      simp [h2]
-    · simp [h1]
+      simp [q.eq_def, h2]
+    · simp [q.eq_def, h1]
   simp_rw [hdisj, Finset.sum_add_distrib]
   have hintra : (∑ j : Fin k, ∑ v : Fin (δ + 2),
-      if i = j ∧ u ≠ v ∧ ¬ ((u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 2) ∨
-          (u.val = 2 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0)) then (1 : ℕ) else 0) =
-      (Finset.univ.filter fun v : Fin (δ + 2) => u ≠ v ∧ ¬ ((u.val = 0 ∧ v.val = 1) ∨
-          (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0))).card := by
+      if i = j ∧ u ≠ v ∧ ¬ q u v then (1 : ℕ) else 0) =
+      (Finset.univ.filter fun v : Fin (δ + 2) => u ≠ v ∧ ¬ q u v).card := by
     rw [Finset.sum_eq_single i]
     · rw [Finset.card_filter]
       refine Finset.sum_congr rfl fun v _ => by simp
@@ -963,35 +930,31 @@ lemma D1_outDeg {δ k : ℕ} (hδ : 2 ≤ δ) (hk : 2 ≤ k) (x : Fin k × Fin (
   set f1 : Fin (δ + 2) := ⟨1, by omega⟩
   set f2 : Fin (δ + 2) := ⟨2, by omega⟩
   by_cases hu0 : u.val = 0
-  · have hfilt : (Finset.univ.filter fun v : Fin (δ + 2) => u ≠ v ∧ ¬ ((u.val = 0 ∧ v.val = 1) ∨
-        (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0))) =
+  · have hfilt : (Finset.univ.filter fun v : Fin (δ + 2) => u ≠ v ∧ ¬ q u v) =
         Finset.univ.filter fun v : Fin (δ + 2) => v ≠ f0 ∧ v ≠ f1 := by
-      ext v; simp only [Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff, f0, f1]
+      ext v; simp only [q.eq_def, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff, f0, f1]
       omega
     rw [hfilt, card_filter_fin_compl_2 f0 f1 (by simp [f0, f1])]
     simp [hu0]
   · by_cases hu1 : u.val = 1
-    · have hfilt : (Finset.univ.filter fun v : Fin (δ + 2) => u ≠ v ∧ ¬ ((u.val = 0 ∧ v.val = 1) ∨
-          (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0))) =
+    · have hfilt : (Finset.univ.filter fun v : Fin (δ + 2) => u ≠ v ∧ ¬ q u v) =
           Finset.univ.filter fun v : Fin (δ + 2) => v ≠ f0 ∧ v ≠ f1 ∧ v ≠ f2 := by
-        ext v; simp only [Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff, f0, f1,
+        ext v; simp only [q.eq_def, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff, f0, f1,
           f2]; omega
       rw [hfilt, card_filter_fin_compl_3 f0 f1 f2 (by simp [f0, f1]) (by simp [f0, f2])
         (by simp [f1, f2])]
       simp [hu1]; omega
     · by_cases hu2 : u.val = 2
-      · have hfilt : (Finset.univ.filter fun v : Fin (δ + 2) => u ≠ v ∧ ¬ ((u.val = 0 ∧ v.val = 1) ∨
-            (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0))) =
+      · have hfilt : (Finset.univ.filter fun v : Fin (δ + 2) => u ≠ v ∧ ¬ q u v) =
             Finset.univ.filter fun v : Fin (δ + 2) => v ≠ f0 ∧ v ≠ f2 := by
-          ext v; simp only [Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff, f0,
+          ext v; simp only [q.eq_def, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff, f0,
             f2]; omega
         rw [hfilt, card_filter_fin_compl_2 f0 f2 (by simp [f0, f2])]
         simp [hu2]
       · have hge3 : ¬ (u.val < 3) := by omega
-        have hfilt : (Finset.univ.filter fun v : Fin (δ + 2) => u ≠ v ∧ ¬ ((u.val = 0 ∧ v.val = 1) ∨
-            (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0))) =
+        have hfilt : (Finset.univ.filter fun v : Fin (δ + 2) => u ≠ v ∧ ¬ q u v) =
             Finset.univ.filter fun v : Fin (δ + 2) => v ≠ u := by
-          ext v; simp only [Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff]
+          ext v; simp only [q.eq_def, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff]
           omega
         rw [hfilt, card_filter_fin_compl_1 u]
         simp [hu1, hge3]
@@ -1036,8 +999,7 @@ lemma D1_inDeg {δ k : ℕ} (hδ : 2 ≤ δ) (hk : 2 ≤ k) (y : Fin k × Fin (�
       rw [this, Nat.mod_self] at h1; omega
   have hdisj : ∀ i : Fin k, ∀ u : Fin (δ + 2),
       (if (D1 δ k).adj (i, u) (j, v) then (1 : ℕ) else 0) =
-      (if i = j ∧ u ≠ v ∧ ¬ ((u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 2) ∨
-          (u.val = 2 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0)) then 1 else 0) +
+      (if i = j ∧ u ≠ v ∧ ¬ q u v then 1 else 0) +
       (if i = iprev ∧ u.val = 1 ∧ v.val = 0 then 1 else 0) := by
     intro i u
     show (if adj1 δ k (i, u) (j, v) then 1 else 0) = _
@@ -1045,14 +1007,12 @@ lemma D1_inDeg {δ k : ℕ} (hδ : 2 ≤ δ) (hk : 2 ≤ k) (y : Fin k × Fin (�
     rw [hprev_iff i]
     by_cases h1 : i = j
     · subst h1
-      simp [Ne.symm hneq]
-    · simp [h1]
+      simp [q.eq_def, Ne.symm hneq]
+    · simp [q.eq_def, h1]
   simp_rw [hdisj, Finset.sum_add_distrib]
   have hintra : (∑ i : Fin k, ∑ u : Fin (δ + 2),
-      if i = j ∧ u ≠ v ∧ ¬ ((u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 2) ∨
-          (u.val = 2 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0)) then (1 : ℕ) else 0) =
-      (Finset.univ.filter fun u : Fin (δ + 2) => u ≠ v ∧ ¬ ((u.val = 0 ∧ v.val = 1) ∨
-          (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0))).card := by
+      if i = j ∧ u ≠ v ∧ ¬ q u v then (1 : ℕ) else 0) =
+      (Finset.univ.filter fun u : Fin (δ + 2) => u ≠ v ∧ ¬ q u v).card := by
     rw [Finset.sum_eq_single j]
     · rw [Finset.card_filter]
       refine Finset.sum_congr rfl fun u _ => by simp
@@ -1079,35 +1039,31 @@ lemma D1_inDeg {δ k : ℕ} (hδ : 2 ≤ δ) (hk : 2 ≤ k) (y : Fin k × Fin (�
   set f1 : Fin (δ + 2) := ⟨1, by omega⟩
   set f2 : Fin (δ + 2) := ⟨2, by omega⟩
   by_cases hv0 : v.val = 0
-  · have hfilt : (Finset.univ.filter fun u : Fin (δ + 2) => u ≠ v ∧ ¬ ((u.val = 0 ∧ v.val = 1) ∨
-        (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0))) =
+  · have hfilt : (Finset.univ.filter fun u : Fin (δ + 2) => u ≠ v ∧ ¬ q u v) =
         Finset.univ.filter fun u : Fin (δ + 2) => u ≠ f0 ∧ u ≠ f1 ∧ u ≠ f2 := by
-      ext u; simp only [Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff, f0, f1,
+      ext u; simp only [q.eq_def, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff, f0, f1,
         f2]; omega
     rw [hfilt, card_filter_fin_compl_3 f0 f1 f2 (by simp [f0, f1]) (by simp [f0, f2])
       (by simp [f1, f2])]
     simp [hv0]; omega
   · by_cases hv1 : v.val = 1
-    · have hfilt : (Finset.univ.filter fun u : Fin (δ + 2) => u ≠ v ∧ ¬ ((u.val = 0 ∧ v.val = 1) ∨
-          (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0))) =
+    · have hfilt : (Finset.univ.filter fun u : Fin (δ + 2) => u ≠ v ∧ ¬ q u v) =
           Finset.univ.filter fun u : Fin (δ + 2) => u ≠ f0 ∧ u ≠ f1 := by
-        ext u; simp only [Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff, f0, f1]
+        ext u; simp only [q.eq_def, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff, f0, f1]
         omega
       rw [hfilt, card_filter_fin_compl_2 f0 f1 (by simp [f0, f1])]
       simp [hv1]
     · by_cases hv2 : v.val = 2
-      · have hfilt : (Finset.univ.filter fun u : Fin (δ + 2) => u ≠ v ∧ ¬ ((u.val = 0 ∧ v.val = 1) ∨
-            (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0))) =
+      · have hfilt : (Finset.univ.filter fun u : Fin (δ + 2) => u ≠ v ∧ ¬ q u v) =
             Finset.univ.filter fun u : Fin (δ + 2) => u ≠ f1 ∧ u ≠ f2 := by
-          ext u; simp only [Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff, f1,
+          ext u; simp only [q.eq_def, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff, f1,
             f2]; omega
         rw [hfilt, card_filter_fin_compl_2 f1 f2 (by simp [f1, f2])]
         simp [hv2]
       · have hge3 : ¬ (v.val < 3) := by omega
-        have hfilt : (Finset.univ.filter fun u : Fin (δ + 2) => u ≠ v ∧ ¬ ((u.val = 0 ∧ v.val = 1) ∨
-            (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0))) =
+        have hfilt : (Finset.univ.filter fun u : Fin (δ + 2) => u ≠ v ∧ ¬ q u v) =
             Finset.univ.filter fun u : Fin (δ + 2) => u ≠ v := by
-          ext u; simp only [Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff]
+          ext u; simp only [q.eq_def, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff]
           omega
         rw [hfilt, card_filter_fin_compl_1 v]
         simp [hv0, hge3]
@@ -1551,8 +1507,7 @@ lemma D2_outDeg {δ k : ℕ} (hδ : 2 ≤ δ) (hk : 2 ≤ k) (x : Fin k × Fin (
   have hdisj : ∀ j : Fin k, ∀ v : Fin (2 * δ + 2),
       (if (D2 δ k).adj (i, u) (j, v) then (1 : ℕ) else 0) =
       (if i = j ∧ u.val % 2 ≠ v.val % 2 ∧
-          ¬ ((u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 3) ∨
-             (u.val = 3 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0)) then 1 else 0) +
+          ¬ p u v then 1 else 0) +
       (if j.val = (i.val + 1) % k ∧ u.val = 1 ∧ v.val = 0 then 1 else 0) := by
     intro j v
     show (if adj2 δ k (i, u) (j, v) then 1 else 0) = _
@@ -1560,16 +1515,14 @@ lemma D2_outDeg {δ k : ℕ} (hδ : 2 ≤ δ) (hk : 2 ≤ k) (x : Fin k × Fin (
     by_cases h1 : i = j
     · subst h1
       have h2 : ¬ (i.val = (i.val + 1) % k) := fun heq => hneq (Fin.ext heq.symm)
-      simp [h2]
-    · simp [h1]
+      simp [p.eq_def, h2]
+    · simp [p.eq_def, h1]
   simp_rw [hdisj, Finset.sum_add_distrib]
   have hintra : (∑ j : Fin k, ∑ v : Fin (2 * δ + 2),
       if i = j ∧ u.val % 2 ≠ v.val % 2 ∧
-          ¬ ((u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 3) ∨
-             (u.val = 3 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0)) then (1 : ℕ) else 0) =
+          ¬ p u v then (1 : ℕ) else 0) =
       (Finset.univ.filter fun v : Fin (2 * δ + 2) => u.val % 2 ≠ v.val % 2 ∧
-          ¬ ((u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 3) ∨
-             (u.val = 3 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0))).card := by
+          ¬ p u v).card := by
     rw [Finset.sum_eq_single i]
     · rw [Finset.card_filter]
       refine Finset.sum_congr rfl fun v _ => by simp
@@ -1604,52 +1557,46 @@ lemma D2_outDeg {δ k : ℕ} (hδ : 2 ≤ δ) (hk : 2 ≤ k) (x : Fin k × Fin (
   set f3 : Fin (2 * δ + 2) := ⟨3, by omega⟩
   by_cases hu0 : u.val = 0
   · have hfilt : (Finset.univ.filter fun v : Fin (2 * δ + 2) => u.val % 2 ≠ v.val % 2 ∧
-        ¬ ((u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 3) ∨
-           (u.val = 3 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0))) =
+        ¬ p u v) =
         O.filter (fun v => v ≠ f1) := by
-      ext v; simp only [O, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff, f1]
+      ext v; simp only [p.eq_def, O, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff, f1]
       omega
     rw [hfilt, card_sdiff_singleton (by simp [O, f1]), hOcard]
     simp [hu0]
   · by_cases hu1 : u.val = 1
     · have hfilt : (Finset.univ.filter fun v : Fin (2 * δ + 2) => u.val % 2 ≠ v.val % 2 ∧
-          ¬ ((u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 3) ∨
-             (u.val = 3 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0))) =
+          ¬ p u v) =
           E.filter (fun v => v ≠ f0 ∧ v ≠ f2) := by
-        ext v; simp only [E, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff, f0,
+        ext v; simp only [p.eq_def, E, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff, f0,
           f2]; omega
       rw [hfilt, card_sdiff_pair (by simp [E, f0]) (by simp [E, f2]) (by simp [f0, f2]), hEcard]
       simp [hu1]; omega
     · by_cases hu2 : u.val = 2
       · have hfilt : (Finset.univ.filter fun v : Fin (2 * δ + 2) => u.val % 2 ≠ v.val % 2 ∧
-            ¬ ((u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 3) ∨
-               (u.val = 3 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0))) =
+            ¬ p u v) =
             O.filter (fun v => v ≠ f3) := by
-          ext v; simp only [O, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff, f3]
+          ext v; simp only [p.eq_def, O, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff, f3]
           omega
         rw [hfilt, card_sdiff_singleton (by simp [O, f3]), hOcard]
         simp [hu2]
       · by_cases hu3 : u.val = 3
         · have hfilt : (Finset.univ.filter fun v : Fin (2 * δ + 2) => u.val % 2 ≠ v.val % 2 ∧
-              ¬ ((u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 3) ∨
-                 (u.val = 3 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0))) =
+              ¬ p u v) =
               E.filter (fun v => v ≠ f0) := by
-            ext v; simp only [E, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff,
+            ext v; simp only [p.eq_def, E, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff,
               f0]; omega
           rw [hfilt, card_sdiff_singleton (by simp [E, f0]), hEcard]
           simp [hu3]
         · have hge4 : ¬ (u.val < 4) := by omega
           by_cases hev : u.val % 2 = 0
           · have hfilt : (Finset.univ.filter fun v : Fin (2 * δ + 2) => u.val % 2 ≠ v.val % 2 ∧
-                ¬ ((u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 3) ∨
-                   (u.val = 3 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0))) = O := by
-              ext v; simp only [O, Finset.mem_filter, Finset.mem_univ, true_and]; omega
+                ¬ p u v) = O := by
+              ext v; simp only [p.eq_def, O, Finset.mem_filter, Finset.mem_univ, true_and]; omega
             rw [hfilt, hOcard]
             simp [hu1, hge4]
           · have hfilt : (Finset.univ.filter fun v : Fin (2 * δ + 2) => u.val % 2 ≠ v.val % 2 ∧
-                ¬ ((u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 3) ∨
-                   (u.val = 3 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0))) = E := by
-              ext v; simp only [E, Finset.mem_filter, Finset.mem_univ, true_and]; omega
+                ¬ p u v) = E := by
+              ext v; simp only [p.eq_def, E, Finset.mem_filter, Finset.mem_univ, true_and]; omega
             rw [hfilt, hEcard]
             simp [hu1, hge4]
 
@@ -1694,8 +1641,7 @@ lemma D2_inDeg {δ k : ℕ} (hδ : 2 ≤ δ) (hk : 2 ≤ k) (y : Fin k × Fin (2
   have hdisj : ∀ i : Fin k, ∀ u : Fin (2 * δ + 2),
       (if (D2 δ k).adj (i, u) (j, v) then (1 : ℕ) else 0) =
       (if i = j ∧ u.val % 2 ≠ v.val % 2 ∧
-          ¬ ((u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 3) ∨
-             (u.val = 3 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0)) then 1 else 0) +
+          ¬ p u v then 1 else 0) +
       (if i = iprev ∧ u.val = 1 ∧ v.val = 0 then 1 else 0) := by
     intro i u
     show (if adj2 δ k (i, u) (j, v) then 1 else 0) = _
@@ -1703,16 +1649,14 @@ lemma D2_inDeg {δ k : ℕ} (hδ : 2 ≤ δ) (hk : 2 ≤ k) (y : Fin k × Fin (2
     rw [hprev_iff i]
     by_cases h1 : i = j
     · subst h1
-      simp [Ne.symm hneq]
-    · simp [h1]
+      simp [p.eq_def, Ne.symm hneq]
+    · simp [p.eq_def, h1]
   simp_rw [hdisj, Finset.sum_add_distrib]
   have hintra : (∑ i : Fin k, ∑ u : Fin (2 * δ + 2),
       if i = j ∧ u.val % 2 ≠ v.val % 2 ∧
-          ¬ ((u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 3) ∨
-             (u.val = 3 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0)) then (1 : ℕ) else 0) =
+          ¬ p u v then (1 : ℕ) else 0) =
       (Finset.univ.filter fun u : Fin (2 * δ + 2) => u.val % 2 ≠ v.val % 2 ∧
-          ¬ ((u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 3) ∨
-             (u.val = 3 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0))).card := by
+          ¬ p u v).card := by
     rw [Finset.sum_eq_single j]
     · rw [Finset.card_filter]
       refine Finset.sum_congr rfl fun u _ => by simp
@@ -1745,52 +1689,46 @@ lemma D2_inDeg {δ k : ℕ} (hδ : 2 ≤ δ) (hk : 2 ≤ k) (y : Fin k × Fin (2
   set f3 : Fin (2 * δ + 2) := ⟨3, by omega⟩
   by_cases hv0 : v.val = 0
   · have hfilt : (Finset.univ.filter fun u : Fin (2 * δ + 2) => u.val % 2 ≠ v.val % 2 ∧
-        ¬ ((u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 3) ∨
-           (u.val = 3 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0))) =
+        ¬ p u v) =
         O.filter (fun u => u ≠ f1 ∧ u ≠ f3) := by
-      ext u; simp only [O, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff, f1,
+      ext u; simp only [p.eq_def, O, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff, f1,
         f3]; omega
     rw [hfilt, card_sdiff_pair (by simp [O, f1]) (by simp [O, f3]) (by simp [f1, f3]), hOcard]
     simp [hv0]; omega
   · by_cases hv1 : v.val = 1
     · have hfilt : (Finset.univ.filter fun u : Fin (2 * δ + 2) => u.val % 2 ≠ v.val % 2 ∧
-          ¬ ((u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 3) ∨
-             (u.val = 3 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0))) =
+          ¬ p u v) =
           E.filter (fun u => u ≠ f0) := by
-        ext u; simp only [E, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff, f0]
+        ext u; simp only [p.eq_def, E, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff, f0]
         omega
       rw [hfilt, card_sdiff_singleton (by simp [E, f0]), hEcard]
       simp [hv1]
     · by_cases hv2 : v.val = 2
       · have hfilt : (Finset.univ.filter fun u : Fin (2 * δ + 2) => u.val % 2 ≠ v.val % 2 ∧
-            ¬ ((u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 3) ∨
-               (u.val = 3 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0))) =
+            ¬ p u v) =
             O.filter (fun u => u ≠ f1) := by
-          ext u; simp only [O, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff, f1]
+          ext u; simp only [p.eq_def, O, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff, f1]
           omega
         rw [hfilt, card_sdiff_singleton (by simp [O, f1]), hOcard]
         simp [hv2]
       · by_cases hv3 : v.val = 3
         · have hfilt : (Finset.univ.filter fun u : Fin (2 * δ + 2) => u.val % 2 ≠ v.val % 2 ∧
-              ¬ ((u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 3) ∨
-                 (u.val = 3 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0))) =
+              ¬ p u v) =
               E.filter (fun u => u ≠ f2) := by
-            ext u; simp only [E, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff,
+            ext u; simp only [p.eq_def, E, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff,
               f2]; omega
           rw [hfilt, card_sdiff_singleton (by simp [E, f2]), hEcard]
           simp [hv3]
         · have hge4 : ¬ (v.val < 4) := by omega
           by_cases hev : v.val % 2 = 0
           · have hfilt : (Finset.univ.filter fun u : Fin (2 * δ + 2) => u.val % 2 ≠ v.val % 2 ∧
-                ¬ ((u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 3) ∨
-                   (u.val = 3 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0))) = O := by
-              ext u; simp only [O, Finset.mem_filter, Finset.mem_univ, true_and]; omega
+                ¬ p u v) = O := by
+              ext u; simp only [p.eq_def, O, Finset.mem_filter, Finset.mem_univ, true_and]; omega
             rw [hfilt, hOcard]
             simp [hv0, hge4]
           · have hfilt : (Finset.univ.filter fun u : Fin (2 * δ + 2) => u.val % 2 ≠ v.val % 2 ∧
-                ¬ ((u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 3) ∨
-                   (u.val = 3 ∧ v.val = 0) ∨ (u.val = 1 ∧ v.val = 0))) = E := by
-              ext u; simp only [E, Finset.mem_filter, Finset.mem_univ, true_and]; omega
+                ¬ p u v) = E := by
+              ext u; simp only [p.eq_def, E, Finset.mem_filter, Finset.mem_univ, true_and]; omega
             rw [hfilt, hEcard]
             simp [hv0, hge4]
 
@@ -1909,7 +1847,7 @@ lemma D2_sum_ecc {δ k : ℕ} (hδ : 2 ≤ δ) (hk : 2 ≤ k) (hS : IsStrong (D2
       set f0 : Fin (2 * δ + 2) := ⟨0, by omega⟩
       have hfilt : (Finset.univ.filter fun u : Fin (2 * δ + 2) => u.val % 2 = 0 ∧ u.val ≠ 0) =
           E.filter (fun u => u ≠ f0) := by
-        ext u; simp only [E, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff, f0]
+        ext u; simp only [p.eq_def, E, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, Fin.ext_iff, f0]
       rw [hfilt, card_sdiff_singleton (by simp [E, f0]), card_even_2d2 δ]
       omega
     have hblk1 : (∑ u : Fin (2 * δ + 2), ecc (D2 δ k) hS (i, u)) + 2 + δ =

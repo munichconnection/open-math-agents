@@ -1,16 +1,19 @@
 import OMAStatements.S_oeis_a006479
+import Mathlib
 
 open OMA.S_oeis_a006479 in
-set_option maxRecDepth 100000 in
-theorem OMA.solution : type_of% @OMA.S_oeis_a006479.main := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-  match n, ih with
-  | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ | 5, _ | 6, _ => simp [a, u, v, Nat.fib_add_two]
-  | m + 7, ih =>
-    rw [a, ih (m + 6) (by omega), ih (m + 5) (by omega), ih (m + 4) (by omega),
-      ih (m + 3) (by omega), ih (m + 2) (by omega), ih (m + 1) (by omega), ih m (by omega)]
-    simp only [u, v, Nat.fib_add_two, Nat.add_assoc, Nat.reduceAdd]
-    push_cast
-    ring
+theorem OMA.k : ∀ n : ℕ, a n = -3 - 2 * (u (n + 2) : ℤ) - 3 * (u (n + 1) : ℤ)
+    + 2 * (v n : ℤ) + (Nat.fib (n + 5) : ℤ)
+  | 0 | 1 | 2 | 3 | 4 | 5 | 6 => by decide
+  | n + 7 => by
+    have h0 := OMA.k n
+    have h1 := OMA.k (n+1)
+    have h2 := OMA.k (n+2)
+    have h3 := OMA.k (n+3)
+    have h4 := OMA.k (n+4)
+    have h5 := OMA.k (n+5)
+    have h6 := OMA.k (n+6)
+    simp [a, u, v, Nat.fib_add_two] at *
+    linarith
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a006479.main := OMA.k

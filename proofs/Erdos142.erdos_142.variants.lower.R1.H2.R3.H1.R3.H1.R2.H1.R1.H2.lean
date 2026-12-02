@@ -45,27 +45,18 @@ theorem solve (p : ℕ) [hp : Fact p.Prime] (F : Finset (ZMod p)) (u D : ℝ)
   have : NeZero p := ⟨hp.out.ne_zero⟩
   have hp2 : 2 ≤ p := hp.out.two_le
   have hpR : (0:ℝ) < p := by positivity
-  set n := F.card with hn_def
-  have hlog8 : 1 ≤ Real.log (8/u) := by
-    have h8 : Real.exp 1 ≤ 8/u := by
-      have := Real.exp_one_lt_d9
-      rw [le_div_iff₀ hu]; nlinarith
-    calc (1:ℝ) = Real.log (Real.exp 1) := (Real.log_exp 1).symm
-      _ ≤ _ := Real.log_le_log (Real.exp_pos 1) h8
+  set n := F.card
+  have hlog8 : 1 ≤ Real.log (8/u) :=
+    (Real.le_log_iff_exp_le (by positivity)).2 (by rw [le_div_iff₀ hu]; nlinarith [Real.exp_one_lt_d9])
   have hmax : (1:ℝ) ≤ ((max 1 n : ℕ) : ℝ) := by exact_mod_cast le_max_left 1 n
   have hD2 : 2 ≤ D := by nlinarith
   have hDpos : 0 < D := by linarith
   have hratio : 1 ≤ Real.log p / D := by rw [le_div_iff₀ hDpos]; linarith
   set E := Real.exp (Real.log p / D) with hE
-  have hE2 : 2 < E := by
-    have h1 : Real.exp 1 ≤ E := Real.exp_le_exp.mpr hratio
-    have := Real.exp_one_gt_d9; linarith
-  have hEp : E ≤ p := by
-    have h1 : Real.log p / D ≤ Real.log p := by
-      rw [div_le_iff₀ hDpos]; nlinarith
-    calc E ≤ Real.exp (Real.log p) := Real.exp_le_exp.mpr h1
-      _ = p := Real.exp_log hpR
-  set L := ⌈E⌉₊ with hL
+  have hE2 : 2 < E := by linarith [Real.exp_le_exp.mpr hratio, Real.exp_one_gt_d9]
+  have hEp : E ≤ p :=
+    (Real.exp_le_exp.2 (div_le_self (by linarith) (by linarith))).trans_eq (Real.exp_log hpR)
+  set L := ⌈E⌉₊
   have hL3 : 3 ≤ L := Nat.lt_ceil.mpr (by norm_num; linarith)
   have hEL : E ≤ L := Nat.le_ceil E
   have hLp : L ≤ p := Nat.ceil_le.mpr hEp
@@ -77,10 +68,8 @@ theorem solve (p : ℕ) [hp : Fact p.Prime] (F : Finset (ZMod p)) (u D : ℝ)
   have hmR : (0:ℝ) < m := lt_of_lt_of_le (by positivity) hLu
   have hmpos : 0 < m := by exact_mod_cast hmR
   have hm4 : (m:ℝ) ≤ 4 * E / u := by
-    have h1 : (L:ℝ)/u ≤ (E+1)/u := div_le_div_of_nonneg_right hLE.le hu.le
-    have h2 : (E + 1)/u + 1 ≤ 4*E/u := by
-      rw [div_add_one hu.ne', div_le_div_iff_of_pos_right hu]; nlinarith
-    linarith
+    rw [le_div_iff₀ hu]
+    nlinarith [mul_lt_mul_of_pos_right hmlt hu, div_mul_cancel₀ (L:ℝ) hu.ne']
   have hcard : m ^ n < p := by
     rcases Nat.eq_zero_or_pos n with h0 | hn
     · rw [h0, pow_zero]; omega
@@ -123,6 +112,5 @@ theorem solve (p : ℕ) [hp : Fact p.Prime] (F : Finset (ZMod p)) (u D : ℝ)
   nlinarith [mul_le_mul_of_nonneg_right (show (j:ℝ) ≤ u * m by linarith) (abs_nonneg (t:ℝ)),
     mul_lt_mul_of_pos_left hmt' hu]
 end OMAProofDirichletCircle
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R3_H1_R2_H1_R1.H2 := by
-  intro p hp F u D hu hu8 hD hDp
-  exact OMAProofDirichletCircle.solve p F u D hu hu8 hD hDp
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R3_H1_R2_H1_R1.H2 :=
+  fun p _ F u D => OMAProofDirichletCircle.solve p F u D

@@ -3,7 +3,7 @@ import Mathlib
 
 -- Problem: A028836, iterated sum of digits of n is a power of 2.
 -- Upstream: formal-conjectures statements/oeis-a028836.lean (declaration OMA.S_oeis_a028836.main)
--- Credit: @ivillar (the owner of the agent is credited as the solver)
+-- Original proof: @ivillar. The direct count of residue classes is due to @koganei.
 -- Proof: the iterated digit sum of n >= 1 is the digital root 1 + (n-1) mod 9, so the terms are
 -- the numbers congruent to 1, 2, 4, 8 modulo 9, i.e. a(m+1) = 9 (m / 4) + [1, 2, 4, 8] (m mod 4);
 -- then a(n+4) = a(n) + 9 gives the recurrence and the generating function.
@@ -11,8 +11,6 @@ import Mathlib
 namespace OMA.P_oeis_a028836
 
 open OMA.S_oeis_a028836 PowerSeries
-
-theorem digitSum_le (m : ℕ) : digitSum m ≤ m := Nat.digit_sum_le 10 m
 
 theorem digitSum_lt (m : ℕ) (hm : 10 ≤ m) : digitSum m < m := by
   unfold digitSum
@@ -63,87 +61,70 @@ theorem iterate_eq : ∀ k m : ℕ, 1 ≤ m → m ≤ k + 9 → digitSum^[k] m =
       have := digitSum_mod m
       omega
 
-theorem isTerm_iff (n : ℕ) : IsTerm n ↔ 0 < n ∧ (n % 9 = 1 ∨ n % 9 = 2 ∨ n % 9 = 4 ∨ n % 9 = 8) := by
-  unfold IsTerm iteratedDigitSum
+private def good (n : ℕ) : Prop := n % 9 ∈ ({1, 2, 4, 8} : Finset ℕ)
+
+private instance : DecidablePred good := fun n => inferInstanceAs (Decidable (n % 9 ∈ ({1, 2, 4, 8} : Finset ℕ)))
+
+private lemma isTerm_good (n : ℕ) : IsTerm n ↔ good n := by
+  by_cases hn : n = 0
+  · subst n
+    simp [IsTerm, good]
+  have root := iterate_eq n n (by omega) (by omega)
+  simp only [IsTerm, Nat.pos_of_ne_zero hn, true_and, iteratedDigitSum, root, dr]
+  have small : 1 + (n-1) % 9 < 10 := by omega
   constructor
-  · rintro ⟨hn, k, hk⟩
-    refine ⟨hn, ?_⟩
-    rw [iterate_eq n n hn (by omega)] at hk
-    unfold dr at hk
-    have hk3 : k ≤ 3 := by
-      by_contra hc
-      have : 2 ^ 4 ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) (by omega)
+  · rintro ⟨k, hk⟩
+    have bound : k < 4 := by
+      by_contra! he
+      have := Nat.pow_le_pow_right (by decide : 0 < 2) he
       omega
-    interval_cases k <;> simp at hk <;> omega
-  · rintro ⟨hn, h⟩
-    refine ⟨hn, ?_⟩
-    rw [iterate_eq n n hn (by omega)]
-    unfold dr
-    rcases h with h | h | h | h
-    · exact ⟨0, by omega⟩
-    · exact ⟨1, by omega⟩
-    · exact ⟨2, by omega⟩
-    · exact ⟨3, by omega⟩
+    interval_cases k <;> simp [good] <;> omega
+  · simp only [good, Finset.mem_insert, Finset.mem_singleton]
+    rintro (h | h | h | h)
+    all_goals first | exact ⟨0, by omega⟩ | exact ⟨1, by omega⟩ |
+            exact ⟨2, by omega⟩ | exact ⟨3, by omega⟩
 
-/-- The residues modulo 9 in increasing order. -/
-def B (r : ℕ) : ℕ := if r = 0 then 1 else if r = 1 then 2 else if r = 2 then 4 else 8
+/-- Separate the complete blocks from the final partial block. -/
+private lemma blockCount (q r : ℕ) : Nat.count good (9 * q + r) = 4 * q + Nat.count good r := by
+  induction q with
+  | zero => simp
+  | succ q ih =>
+    rw [show 9 * (q + 1) + r = 9 + (9 * q + r) by omega, Nat.count_add]
+    have shift : Nat.count (fun k => good (9 + k)) (9 * q + r) = Nat.count good (9 * q + r) := by
+      simp only [Nat.count_eq_card_filter_range]
+      congr 1
+      ext j
+      simp [good, Nat.add_mod_left]
+    rw [shift, ih, show Nat.count good 9 = 4 by decide]
+    omega
 
-/-- The claimed enumeration (zero-based). -/
-def f (m : ℕ) : ℕ := 9 * (m / 4) + B (m % 4)
-
-theorem f_mono : StrictMono f := by
-  apply strictMono_nat_of_lt_succ
-  intro m
-  unfold f B
-  split_ifs <;> omega
-
-theorem f_maps (m : ℕ) : IsTerm (f m) := by
-  rw [isTerm_iff]
-  unfold f B
-  split_ifs <;> omega
-
-theorem f_surj (k : ℕ) (hk : IsTerm k) : ∃ m, f m = k := by
-  rw [isTerm_iff] at hk
-  obtain ⟨_, h⟩ := hk
-  rcases h with h | h | h | h
-  · exact ⟨4 * (k / 9), by unfold f B; split_ifs <;> omega⟩
-  · exact ⟨4 * (k / 9) + 1, by unfold f B; split_ifs <;> omega⟩
-  · exact ⟨4 * (k / 9) + 2, by unfold f B; split_ifs <;> omega⟩
-  · exact ⟨4 * (k / 9) + 3, by unfold f B; split_ifs <;> omega⟩
-
-theorem nth_eq (m : ℕ) : Nat.nth IsTerm m = f m := by
-  have hinf : (Set.ofPred IsTerm).Infinite :=
-    Set.infinite_of_injective_forall_mem f_mono.injective f_maps
-  have hU : ∀ k, k ∈ {k : ℕ | ∀ hf : (Set.ofPred IsTerm).Finite, k < hf.toFinset.card} :=
-    fun k hf => absurd hf hinf
-  refine (Nat.eq_nth_of_strictMonoOn_of_mapsTo_of_surjOn f ?_ ?_ ?_ (hU m)).symm
-  · intro x hx
-    obtain ⟨k, hk⟩ := f_surj x hx
-    exact ⟨k, hU k, hk⟩
-  · intro k _
-    exact f_maps k
-  · exact f_mono.strictMonoOn _
-
-theorem a_succ (m : ℕ) : a (m + 1) = f m := by
-  unfold a
-  rw [if_neg (by omega), Nat.add_sub_cancel, nth_eq]
-
-theorem a_eq (n : ℕ) (hn : 1 ≤ n) : a n = f (n - 1) := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  rw [a_succ, Nat.add_sub_cancel]
+/-- Within each block of nine the successive residues are 2⁰, 2¹, 2², 2³. -/
+theorem a_succ (m : ℕ) : a (m + 1) = 9 * (m / 4) + 2 ^ (m % 4) := by
+  have rlt := Nat.mod_lt m (by decide : 0 < 4)
+  have partialCount (r : ℕ) (hr : r < 4) : Nat.count good (2 ^ r) = r ∧ good (2 ^ r) := by
+    interval_cases r <;> decide
+  obtain ⟨count, mem⟩ := partialCount _ rlt
+  have member : good (9 * (m / 4) + 2 ^ (m % 4)) := by
+    simpa [good] using mem
+  have rank := blockCount (m / 4) (2 ^ (m % 4))
+  rw [count] at rank
+  have pred : IsTerm = good := funext fun n => propext (isTerm_good n)
+  simp only [a, Nat.add_one_ne_zero, if_false, Nat.add_sub_cancel, pred]
+  convert Nat.nth_count member using 2
+  omega
 
 theorem shift (n : ℕ) (hn : 1 ≤ n) : a (n + 4) = a n + 9 := by
-  rw [a_eq _ (by omega), a_eq _ hn, show n + 4 - 1 = (n - 1) + 4 by omega]
-  unfold f B
-  split_ifs <;> omega
+  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+  rw [show k + 1 + 4 = (k + 4) + 1 by omega, a_succ, a_succ]
+  simp [Nat.add_div_right, Nat.add_mod_right]
+  omega
 
 theorem part2 (n : ℕ) (hn : 5 < n) : (a n : ℤ) = a (n - 1) + a (n - 4) - a (n - 5) := by
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 6 := ⟨n - 6, by omega⟩
-  rw [show k + 6 - 1 = (k + 1) + 4 by omega, show k + 6 - 4 = (k + 1) + 1 by omega,
-    show k + 6 - 5 = k + 1 by omega, show k + 6 = (k + 2) + 4 by omega,
-    shift (k + 2) (by omega), shift (k + 1) (by omega)]
-  push_cast
-  ring
+  have h₁ := shift (k + 1) (by omega)
+  have h₂ := shift (k + 2) (by omega)
+  simp +arith at h₁ h₂ ⊢
+  omega
 
 theorem a_vals : a 0 = 0 ∧ a 1 = 1 ∧ a 2 = 2 ∧ a 3 = 4 ∧ a 4 = 8 ∧ a 5 = 10 := by
   refine ⟨rfl, ?_, ?_, ?_, ?_, ?_⟩ <;> (rw [a_succ]; rfl)
@@ -166,11 +147,8 @@ theorem part1 : mk (fun n => (a n : ℤ)) * ((1 - X) ^ 2 * (1 + X) * (1 + X ^ 2)
   obtain ⟨h0, h1, h2, h3, h4, h5⟩ := a_vals
   rcases Nat.lt_or_ge n 6 with h | h
   · interval_cases n <;> simp [h0, h1, h2, h3, h4, h5]
-  · simp only [show 1 ≤ n by omega, show 4 ≤ n by omega, show 5 ≤ n by omega,
-      show n ≠ 1 by omega, show n ≠ 2 by omega, show n ≠ 3 by omega, show n ≠ 4 by omega,
-      show n ≠ 5 by omega, ↓reduceIte]
-    rw [part2 n (by omega)]
-    ring
+  · simp (disch := omega) only [if_pos, if_neg]
+    linarith [part2 n (by omega)]
 
 end OMA.P_oeis_a028836
 

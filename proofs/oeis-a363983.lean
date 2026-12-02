@@ -1330,88 +1330,12 @@ theorem negChoose_kazandzidis {p A k : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
   change _ ≤ padicValInt p Δ
   omega
 
-/-- A unit lower index exposes every prime power in an ordinary binomial top. -/
-theorem choose_unit_dvd {p e A k : ℕ} (hp : p.Prime) (hA : p ^ e ∣ A)
-    (hk : ¬p ∣ k) : (p : ℤ) ^ e ∣ (A.choose k : ℤ) := by
-  by_cases hka : k ≤ A
-  · have hk0 : 0 < k := Nat.pos_of_ne_zero (fun h => hk (h ▸ dvd_zero p))
-    have hA0 : 0 < A := lt_of_lt_of_le hk0 hka
-    have hh := Nat.add_one_mul_choose_eq (A - 1) (k - 1)
-    rw [Nat.sub_add_cancel hA0, Nat.sub_add_cancel hk0] at hh
-    have hid : (k : ℤ) * (A.choose k : ℤ) =
-        (A : ℤ) * ((A - 1).choose (k - 1) : ℤ) := by
-      have hn : k * A.choose k = A * (A - 1).choose (k - 1) := by simpa only [mul_comm] using hh.symm
-      exact_mod_cast hn
-    have hd : (p : ℤ) ^ e ∣ (A : ℤ) := by exact_mod_cast hA
-    have hm : (p : ℤ) ^ e ∣ (k : ℤ) * (A.choose k : ℤ) := by
-      rw [hid]
-      exact dvd_mul_of_dvd_left hd _
-    have hc : IsCoprime ((p : ℤ) ^ e) (k : ℤ) :=
-      (Nat.isCoprime_iff_coprime.mpr (hp.coprime_iff_not_dvd.mpr hk)).pow_left
-    exact hc.dvd_of_dvd_mul_left hm
-  · rw [Nat.choose_eq_zero_of_lt (by omega : A < k), Nat.cast_zero]
-    exact dvd_zero _
 
-/-- The same unit-index divisibility for the negative-top positive representation. -/
-theorem negChoose_unit_dvd {p e A k : ℕ} (hp : p.Prime) (hA : p ^ e ∣ A)
-    (hk : ¬p ∣ k) : (p : ℤ) ^ e ∣ (negChoose A k : ℤ) := by
-  have hk0 : 0 < k := Nat.pos_of_ne_zero (fun h => hk (h ▸ dvd_zero p))
-  have hh := Nat.choose_succ_right_eq (A + k - 1) (k - 1)
-  rw [Nat.sub_add_cancel hk0, show A + k - 1 - (k - 1) = A by omega] at hh
-  have hid : (k : ℤ) * (negChoose A k : ℤ) =
-      (A : ℤ) * ((A + k - 1).choose (k - 1) : ℤ) := by
-    exact_mod_cast (show k * negChoose A k = A * (A + k - 1).choose (k - 1) by
-      simpa only [negChoose, mul_comm] using hh)
-  have hd : (p : ℤ) ^ e ∣ (A : ℤ) := by exact_mod_cast hA
-  have hm : (p : ℤ) ^ e ∣ (k : ℤ) * (negChoose A k : ℤ) := by
-    rw [hid]
-    exact dvd_mul_of_dvd_left hd _
-  have hc : IsCoprime ((p : ℤ) ^ e) (k : ℤ) :=
-    (Nat.isCoprime_iff_coprime.mpr (hp.coprime_iff_not_dvd.mpr hk)).pow_left
-  exact hc.dvd_of_dvd_mul_left hm
 
 /-- The m=4 signed convolution, after cancellation of its negative-top sign. -/
 def term (N i j k : ℕ) : ℤ :=
   (4 * N).choose i * ((4 * N).choose j : ℤ) ^ 2 * negChoose (6 * N) k
 
-/-- The complete j-unit part is pointwise divisible by p^(3r). -/
-theorem unit_j_term {p r N i j k : ℕ} (hp : p.Prime) (hr : 1 ≤ r)
-    (hN : p ^ r ∣ N) (hsum : i + j + k = N) (hj : ¬p ∣ j) :
-    (p : ℤ) ^ (3 * r) ∣ term N i j k := by
-  have h4 : p ^ r ∣ 4 * N := dvd_mul_of_dvd_right hN _
-  have h6 : p ^ r ∣ 6 * N := dvd_mul_of_dvd_right hN _
-  have hdj := choose_unit_dvd hp h4 hj
-  have hN1 : p ∣ N := by simpa only [pow_one] using (pow_dvd_pow p hr).trans hN
-  have hu : ¬p ∣ i ∨ ¬p ∣ k := by
-    by_contra h
-    push Not at h
-    obtain ⟨hi, hk⟩ := h
-    have hNi : (p : ℤ) ∣ (N : ℤ) := by exact_mod_cast hN1
-    have hii : (p : ℤ) ∣ (i : ℤ) := by exact_mod_cast hi
-    have hki : (p : ℤ) ∣ (k : ℤ) := by exact_mod_cast hk
-    have hji : (p : ℤ) ∣ (j : ℤ) := by
-      have hh : (p : ℤ) ∣ (N : ℤ) - i - k := dvd_sub (dvd_sub hNi hii) hki
-      have he : (N : ℤ) - i - k = j := by
-        have he : (i : ℤ) + j + k = N := by exact_mod_cast hsum
-        linear_combination -he
-      rw [he] at hh
-      exact hh
-    exact hj (by exact_mod_cast hji)
-  have hjsq : (p : ℤ) ^ (2 * r) ∣ ((4 * N).choose j : ℤ) ^ 2 := by
-    have hh : ((p : ℤ) ^ r) ^ 2 ∣ ((4 * N).choose j : ℤ) ^ 2 := pow_dvd_pow_of_dvd hdj 2
-    rw [← pow_mul] at hh
-    simpa only [Nat.mul_comm r 2] using hh
-  rcases hu with hi | hk
-  · have hdi := choose_unit_dvd hp h4 hi
-    have hd := dvd_mul_of_dvd_left (mul_dvd_mul hdi hjsq) (negChoose (6 * N) k : ℤ)
-    simpa only [term, ← pow_add, show r + 2 * r = 3 * r by omega] using hd
-  · have hdk := negChoose_unit_dvd hp h6 hk
-    have hd := dvd_mul_of_dvd_left (mul_dvd_mul hjsq hdk) ((4 * N).choose i : ℤ)
-    rw [← pow_add, show 2 * r + r = 3 * r by omega] at hd
-    have he : ((4 * N).choose j : ℤ) ^ 2 * (negChoose (6 * N) k : ℤ) *
-        ((4 * N).choose i : ℤ) = term N i j k := by unfold term; ring
-    rw [he] at hd
-    exact hd
 
 /-- Uniform ordinary-binomial scaling when the top and index carry prescribed powers. -/
 theorem choose_scale_bound {p A k R t : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
@@ -1492,29 +1416,6 @@ theorem four_factor_congr (q : ℤ) (E va vb vc vd : ℕ) (a b c d A B C D : ℤ
   rw [ht]
   exact dvd_add (dvd_add (dvd_add h1 h2) h3) h4
 
-/-- Strong common-scale congruence for the complete m=4 convolution summand. -/
-theorem term_scale_strong {p M R t i j k : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
-    (hM0 : 0 < M) (hM : p ^ R ∣ M) (ht : t ≤ R)
-    (hi : p ^ t ∣ i) (hj : p ^ t ∣ j) (hk : p ^ t ∣ k) :
-    (p : ℤ) ^ (3 + R + 2 * t + padicValNat p ((4 * M).choose i) +
-      padicValNat p ((4 * M).choose j) + padicValNat p ((4 * M).choose j) +
-      padicValNat p (negChoose (6 * M) k)) ∣
-      term (M * p) (i * p) (j * p) (k * p) - term M i j k := by
-  have h4 : p ^ R ∣ 4 * M := dvd_mul_of_dvd_right hM _
-  have h6 : p ^ R ∣ 6 * M := dvd_mul_of_dvd_right hM _
-  have hiS := choose_scale_bound hp hp5 h4 hi ht
-  have hjS := choose_scale_bound hp hp5 h4 hj ht
-  have hkS := negChoose_scale_bound hp hp5 (by omega : 0 < 6 * M) h6 hk ht
-  have divNat (n : ℕ) : (p : ℤ) ^ padicValNat p n ∣ (n : ℤ) := by
-    exact_mod_cast pow_padicValNat_dvd (p := p) (n := n)
-  have hh := four_factor_congr (p : ℤ) (3 + R + 2 * t)
-    (padicValNat p ((4 * M).choose i)) (padicValNat p ((4 * M).choose j))
-    (padicValNat p ((4 * M).choose j)) (padicValNat p (negChoose (6 * M) k))
-    ((4 * M).choose i) ((4 * M).choose j) ((4 * M).choose j) (negChoose (6 * M) k)
-    (((4 * M) * p).choose (i * p)) (((4 * M) * p).choose (j * p))
-    (((4 * M) * p).choose (j * p)) (negChoose ((6 * M) * p) (k * p))
-    (divNat _) (divNat _) (divNat _) (divNat _) hiS hjS hjS hkS
-  simpa only [term, pow_two, Nat.mul_assoc, mul_assoc] using hh
 
 /-- A known exact common exponent is recovered without a convention for v_p(0). -/
 theorem valuation_eq_of_dvd_not_dvd {p k t : ℕ} (hp : p.Prime)
@@ -1554,79 +1455,8 @@ theorem choose_valuation_ge {p A k R : ℕ} (hp : p.Prime)
   have hh := padicValNat_choose_ge hp hk hka
   omega
 
-/-- The minimum common index scale forces two lower-factor valuation contributions. -/
-theorem term_valuation_mass {p M R t i j k : ℕ} (hp : p.Prime) (hM0 : 0 < M)
-    (hM : p ^ R ∣ M) (ht : t < R) (hsum : i + j + k = M)
-    (hi : p ^ t ∣ i) (hj : p ^ t ∣ j) (hk : p ^ t ∣ k)
-    (hn : ¬(p ^ (t + 1) ∣ i ∧ p ^ (t + 1) ∣ j ∧ p ^ (t + 1) ∣ k)) :
-    2 * (R - t) ≤ padicValNat p ((4 * M).choose i) +
-      padicValNat p ((4 * M).choose j) + padicValNat p ((4 * M).choose j) +
-      padicValNat p (negChoose (6 * M) k) := by
-  have h4 : p ^ R ∣ 4 * M := dvd_mul_of_dvd_right hM _
-  have h6 : p ^ R ∣ 6 * M := dvd_mul_of_dvd_right hM _
-  by_cases hjn : p ^ (t + 1) ∣ j
-  · have hMn : p ^ (t + 1) ∣ M := (pow_dvd_pow p (by omega : t + 1 ≤ R)).trans hM
-    have hin : ¬p ^ (t + 1) ∣ i := by
-      intro hin
-      have hkn : p ^ (t + 1) ∣ k := by
-        have hd := Nat.dvd_sub (Nat.dvd_sub hMn hin) hjn
-        simpa only [show M - i - j = k by omega] using hd
-      exact hn ⟨hin, hjn, hkn⟩
-    have hkn : ¬p ^ (t + 1) ∣ k := by
-      intro hkn
-      have hin : p ^ (t + 1) ∣ i := by
-        have hd := Nat.dvd_sub (Nat.dvd_sub hMn hjn) hkn
-        simpa only [show M - j - k = i by omega] using hd
-      exact hn ⟨hin, hjn, hkn⟩
-    have hiv := valuation_eq_of_dvd_not_dvd hp hi hin
-    have hkv := valuation_eq_of_dvd_not_dvd hp hk hkn
-    have hip : 0 < i := Nat.pos_of_ne_zero (fun h => hin (h ▸ dvd_zero _))
-    have hkp : 0 < k := Nat.pos_of_ne_zero (fun h => hkn (h ▸ dvd_zero _))
-    have hci := choose_valuation_ge hp hip (by omega : i ≤ 4 * M) h4
-    have hck := negChoose_valuation_ge hp (by omega : 0 < 6 * M) hkp h6
-    rw [hiv] at hci
-    rw [hkv] at hck
-    omega
-  · have hjv := valuation_eq_of_dvd_not_dvd hp hj hjn
-    have hjp : 0 < j := Nat.pos_of_ne_zero (fun h => hjn (h ▸ dvd_zero _))
-    have hcj := choose_valuation_ge hp hjp (by omega : j ≤ 4 * M) h4
-    rw [hjv] at hcj
-    omega
 
-/-- Every all-p-divisible convolution index scales with the full cubic modulus. -/
-theorem term_scale {p M R i j k : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
-    (hM0 : 0 < M) (hM : p ^ R ∣ M) (hsum : i + j + k = M) :
-    (p : ℤ) ^ (3 * (R + 1)) ∣
-      term (M * p) (i * p) (j * p) (k * p) - term M i j k := by
-  classical
-  let P : ℕ → Prop := fun t => p ^ t ∣ i ∧ p ^ t ∣ j ∧ p ^ t ∣ k
-  let t := Nat.findGreatest P R
-  have ht : t ≤ R := Nat.findGreatest_le R
-  have hP : P t := Nat.findGreatest_spec (P := P) (m := 0) (Nat.zero_le R) (by simp [P])
-  have hstrong := term_scale_strong hp hp5 hM0 hM ht hP.1 hP.2.1 hP.2.2
-  have he : 3 * (R + 1) ≤ 3 + R + 2 * t + padicValNat p ((4 * M).choose i) +
-      padicValNat p ((4 * M).choose j) + padicValNat p ((4 * M).choose j) +
-      padicValNat p (negChoose (6 * M) k) := by
-    by_cases htR : t = R
-    · omega
-    · have hlt : t < R := by omega
-      have hn : ¬P (t + 1) := Nat.findGreatest_is_greatest (by omega) (by omega : t + 1 ≤ R)
-      have hm := term_valuation_mass hp hM0 hM hlt hsum hP.1 hP.2.1 hP.2.2 hn
-      omega
-  exact (pow_dvd_pow (p : ℤ) he).trans hstrong
 
-/-- The exact n,p,r form needed to pair all-divisible summation blocks. -/
-theorem divisible_term_dvd {p n r i j k : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
-    (hn : 1 ≤ n) (hr : 1 ≤ r) (hsum : i + j + k = n * p ^ (r - 1)) :
-    (p : ℤ) ^ (3 * r) ∣ term (n * p ^ r) (p * i) (p * j) (p * k) -
-      term (n * p ^ (r - 1)) i j k := by
-  have hM : p ^ (r - 1) ∣ n * p ^ (r - 1) := dvd_mul_left _ _
-  have hM0 : 0 < n * p ^ (r - 1) := Nat.mul_pos hn (pow_pos hp.pos _)
-  have h := term_scale hp hp5 hM0 hM hsum
-  rw [Nat.sub_add_cancel hr] at h
-  have hNM : n * p ^ (r - 1) * p = n * p ^ r := by
-    rw [Nat.mul_assoc, ← pow_succ, Nat.sub_add_cancel hr]
-  simpa only [hNM, Nat.mul_comm i p, Nat.mul_comm j p, Nat.mul_comm k p] using h
 
 end A363990Valuation
 
@@ -1726,73 +1556,10 @@ theorem block_constant_of_scaled_step {p r t L i j : ℕ} (hp : p.Prime) (htr : 
   rw [Int.modEq_iff_dvd, Nat.cast_pow]
   exact cancel_from_interior hp hx.ne' htr hnot h
 
-/-- Reflection of an open interval whose endpoints are consecutive multiples of m. -/
-theorem reflect_block {m L h i j : ℕ}
-    (hdvd : m ∣ h) (hi : i < h) (hj : j < h)
-    (hi0 : L*m < i) (hi1 : i < (L+1)*m)
-    (hj0 : L*m < j) (hj1 : j < (L+1)*m) :
-    ∃ L', L'*m < h-i ∧ h-i < (L'+1)*m ∧
-      L'*m < h-j ∧ h-j < (L'+1)*m := by
-  obtain ⟨Q, hQ⟩ := hdvd
-  have hL : L < Q := Nat.lt_of_mul_lt_mul_right
-    (by rw [← Nat.mul_comm m Q, ← hQ]; exact hi0.trans hi)
-  let L' := Q-(L+1)
-  have h1 : L'+(L+1)=Q := Nat.sub_add_cancel hL
-  have h2 : (L'+1)+L=Q := by omega
-  have he1 : L'*m+(L+1)*m=h := by
-    rw [← Nat.add_mul,h1,Nat.mul_comm,← hQ]
-  have he2 : (L'+1)*m+L*m=h := by
-    rw [← Nat.add_mul,h2,Nat.mul_comm,← hQ]
-  exact ⟨L', by omega, by omega, by omega, by omega⟩
 
-/-- The product of shifted binomial factors is locally constant on every full block. -/
-theorem weight_variation {p A D h r t L i j : ℕ}
-    (hp : p.Prime) (hA : 0 < A) (hD : 0 < D)
-    (ha : (p : ℤ)^r ∣ (A : ℤ)) (hd : (p : ℤ)^r ∣ (D : ℤ))
-    (htr : t ≤ r) (hh : p^t ∣ h) (hi : i < h) (hj : j < h)
-    (hi0 : L*p^t < i) (hi1 : i < (L+1)*p^t)
-    (hj0 : L*p^t < j) (hj1 : j < (L+1)*p^t) :
-    (p : ℤ)^(r-t+1) ∣ weight A D h i - weight A D h j := by
-  have hpos := block_constant_of_scaled_step hp htr (posUnit A)
-    (Int.dvd_neg.mpr ha) (fun x hx => posUnit_step A x hA hx) hi0 hi1 hj0 hj1
-  obtain ⟨L',hi0',hi1',hj0',hj1'⟩ := reflect_block hh hi hj hi0 hi1 hj0 hj1
-  have hneg := block_constant_of_scaled_step hp htr (negUnit D) hd
-    (fun x hx => negUnit_step D x hD hx) hi0' hi1' hj0' hj1'
-  exact Int.modEq_iff_dvd.mp (hpos.mul hneg).symm
 
-theorem posChoose_scaled {A i : ℕ} (hA : 0 < A) (hi : 0 < i) :
-    (i : ℤ) * (A.choose i : ℤ) = (A : ℤ) * ((A-1).choose (i-1) : ℤ) := by
-  have h := Nat.add_one_mul_choose_eq (A-1) (i-1)
-  rw [show A-1+1=A by omega, show i-1+1=i by omega] at h
-  exact_mod_cast (Nat.mul_comm i _).trans h.symm
 
-theorem negChoose_scaled {D i : ℕ} (hi : 0 < i) :
-    (i : ℤ) * ((D+i-1).choose i : ℤ) = (D : ℤ) * negUnit D i := by
-  have h := Nat.choose_succ_right_eq (D+i-1) (i-1)
-  rw [show i-1+1=i by omega, show D+i-1-(i-1)=D by omega] at h
-  unfold negUnit
-  exact_mod_cast (Nat.mul_comm i _).trans (h.trans (Nat.mul_comm _ D))
 
-/-- Clear the unit denominator in the factorization used by cancellation. -/
-theorem weighted_pair_identity {A D h i : ℕ} (hA : 0 < A) (hi : 0 < i) (hh : i < h) :
-    (i : ℤ) * ((h-i : ℕ) : ℤ) *
-      ((A.choose i : ℤ)*((D+(h-i)-1).choose (h-i) : ℤ)) =
-    (A : ℤ)*(D : ℤ)*(-1 : ℤ)^(i-1)*weight A D h i := by
-  have hpos := posChoose_scaled hA hi
-  have hneg := negChoose_scaled (D := D) (by omega : 0 < h-i)
-  unfold weight posUnit
-  have hsign : (-1 : ℤ)^(i-1) * (-1)^(i-1) = 1 := by
-    rw [← mul_pow, show (-1 : ℤ) * (-1) = 1 by decide, one_pow]
-  calc
-    _ = ((i : ℤ)*(A.choose i : ℤ)) *
-        (((h-i : ℕ) : ℤ)*((D+(h-i)-1).choose (h-i) : ℤ)) := by ring
-    _ = (A : ℤ)*(D : ℤ)*((A-1).choose (i-1) : ℤ)*negUnit D (h-i) := by rw [hpos,hneg]; ring
-    _ = _ := by
-      symm
-      calc
-        _ = ((-1 : ℤ)^(i-1) * (-1)^(i-1)) *
-            ((A : ℤ)*(D : ℤ)*((A-1).choose (i-1) : ℤ)*negUnit D (h-i)) := by ring
-        _ = _ := by rw [hsign, one_mul]
 
 end A363990LocalVariation
 
@@ -2048,15 +1815,6 @@ lemma cleared_term (N k : ℕ) (hN:0<N) (hk:0<k) :
     ((k:ℤ)*((N+k-1).choose k:ℤ))*((2*k).choose N:ℤ) := by ring
   _ = _ := by rw [h1,h2];ring
 
-lemma term_unit_dvd (p r N k : ℕ) (hp:p.Prime) (hN:p^r∣N) (hk:¬p∣k) :
- (p:ℤ)^(2*r)∣term N k := by
- have h1 : (p:ℤ)^r∣(N.choose k:ℤ) := choose_unit_dvd hp hN hk
- have h2 : (p:ℤ)^r∣((N+k-1).choose k:ℤ) := negChoose_unit_dvd hp hN hk
- have h := mul_dvd_mul h1 h2
- rw [←pow_add,show r+r=2*r by omega] at h
- dsimp [term]
- have hh:=dvd_mul_of_dvd_left (dvd_mul_of_dvd_right h ((-1:ℤ)^(N+k))) ((2*k).choose N:ℤ)
- simpa only [mul_assoc] using hh
 end A363983
 
 end

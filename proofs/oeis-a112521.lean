@@ -436,28 +436,10 @@ private lemma middle_coeff_identity (a b : ℕ) :
 private lemma choose_prod_eq (m j : ℕ) (hj : j ≤ m) :
     ((2 * m - j).choose j) * ((2 * (m - j)).choose (m - j)) =
     ((2 * m - j).choose (m - j)) * (m.choose j) := by
-  have hnz : j.factorial * (2 * m - 2 * j).factorial * ((m - j).factorial * (m - j).factorial) *
-      m.factorial ≠ 0 := by positivity
-  apply Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hnz)
-  have h1 := Nat.choose_mul_factorial_mul_factorial (show j ≤ 2 * m - j by omega)
-  have h2 := Nat.choose_mul_factorial_mul_factorial (show m - j ≤ 2 * (m - j) by omega)
-  have h3 := Nat.choose_mul_factorial_mul_factorial (show m - j ≤ 2 * m - j by omega)
-  have h4 := Nat.choose_mul_factorial_mul_factorial hj
-  rw [show 2 * m - j - j = 2 * m - 2 * j by omega] at h1
-  rw [show 2 * (m - j) - (m - j) = m - j by omega] at h2
-  rw [show 2 * m - j - (m - j) = m by omega] at h3
-  have h2e : 2 * (m - j) = 2 * m - 2 * j := by omega
-  calc ((2 * m - j).choose j * (2 * (m - j)).choose (m - j)) *
-        (j.factorial * (2 * m - 2 * j).factorial * ((m - j).factorial * (m - j).factorial) * m.factorial)
-      = ((2 * m - j).choose j * j.factorial * (2 * m - 2 * j).factorial) *
-        ((2 * (m - j)).choose (m - j) * (m - j).factorial * (m - j).factorial) * m.factorial := by ring
-    _ = (2 * m - j).factorial * (2 * (m - j)).factorial * m.factorial := by rw [h1, h2]
-    _ = ((2 * m - j).choose (m - j) * (m - j).factorial * m.factorial) *
-        (m.choose j * j.factorial * (m - j).factorial) * (2 * m - 2 * j).factorial := by
-          rw [h3, h4, h2e]; ring
-    _ = ((2 * m - j).choose (m - j) * m.choose j) *
-        (j.factorial * (2 * m - 2 * j).factorial * ((m - j).factorial * (m - j).factorial) * m.factorial) := by
-          ring
+  have h := Nat.choose_mul (n := 2 * m - j) (k := m) (s := j) hj
+  rw [show 2 * m - j - j = 2 * (m - j) by omega,
+    Nat.choose_symm_of_eq_add (show 2 * m - j = m + (m - j) by omega)] at h
+  exact h.symm
 
 private lemma B_diag_eq_a (m : ℕ) : B (m + 1) (m + 1) = a (m + 1) := by
   unfold B a

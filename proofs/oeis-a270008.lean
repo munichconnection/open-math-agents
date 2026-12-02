@@ -1,26 +1,19 @@
 import OMAStatements.S_oeis_a270008
-import Mathlib
 
-/-!
-# A270008: the conjectured package is inconsistent
-
-The denominator of the generating function expands to
-`1 - X^1 - 3*X^2 + 3*X^3 + 3*X^4 - 3*X^5 - X^6 + X^7`,
-which is the characteristic polynomial of the claimed recurrence.
-So the coefficient of `X ^ 7` of the generating-function identity says that
-`a 7 - a 6 - 3 a 5 + 3 a 4 + 3 a 3 - 3 a 2 - a 1 + a 0 = 1`,
-while the recurrence at `n = 7` says that the same expression is `0`.
-No value of the sequence has to be computed.
--/
-
-open OMA.S_oeis_a270008 PowerSeries in
+open OMA.S_oeis_a270008 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a270008.main) := by
-  rintro ⟨-, -, -, r, h⟩
-  generalize a = f at h r
-  have h := congrArg (coeff 7) h
-  have r := r 7 (by norm_num)
-  simp [
-    show (1 - X) ^ 4 * (1 + X) ^ 3 = (1 - X^1 - 3*X^2 + 3*X^3 + 3*X^4 - 3*X^5 - X^6 + X^7 : ℤ⟦X⟧) by ring,
-    mul_add, mul_sub, ← mul_assoc, coeff_mul_X_pow', coeff_mul_C, ← map_ofNat (C : ℤ →+* _),
-    -eq_intCast] at h r
+  rintro ⟨formula, -, -, recurrence, -⟩
+  -- The closed form gives a(7) = 404, while the recurrence at 7 gives 403.
+  have f (n : ℕ) := formula (n + 1) (by omega)
+  have h0 : a 0 = 1 := by decide +kernel
+  have h1 := f 0
+  have h2 := f 1
+  have h3 := f 2
+  have h4 := f 3
+  have h5 := f 4
+  have h6 := f 5
+  have h7 := f 6
+  have hrec := recurrence 7 (by decide)
+  norm_num at h1 h2 h3 h4 h5 h6 h7 hrec
+  qify at h0 hrec
   linarith

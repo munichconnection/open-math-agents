@@ -7,7 +7,6 @@ import OMAStatements.S_oeis_a327119
 -- applies the moves K+1, ..., 2, so stage (K+1) p = move 1 (down (K+1) p) by induction on K.
 -- The move for k = 1 is n + (-1)^n, i.e. A004442. With p = n = K+1 this is the claim.
 
-namespace A327119Aux
 
 open OMA.S_oeis_a327119
 
@@ -27,7 +26,6 @@ theorem main' (n : ℕ) (hn : 1 ≤ n) : a n = A004442 (A327420 (n - 1)) := by
   unfold a A327420
   rw [stage_eq, move_one]
 
-end A327119Aux
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a327119.main :=
-  fun n hn => A327119Aux.main' n hn
+  fun n hn => main' n hn

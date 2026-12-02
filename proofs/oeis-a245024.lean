@@ -155,54 +155,37 @@ theorem c3 (i : ℕ) : ¬ (d i = 4 ∧ d (i + 1) = 4) := by
   rcases step i with ⟨a1, b1⟩ | ⟨a1, -, b1⟩ | ⟨a1, -, b1⟩ <;>
   rcases step (i + 1) with ⟨a2, b2⟩ | ⟨a2, -, b2⟩ | ⟨a2, -, b2⟩ <;> omega
 
-theorem c4 (i : ℕ) : ¬ (∀ j < 5, d (i + j) = 6) := by
-  intro h
-  have d0 : d i = 6 := h 0 (by norm_num)
-  have d1 : d (i + 1) = 6 := h 1 (by norm_num)
-  have d2 : d (i + 2) = 6 := h 2 (by norm_num)
-  have d3 : d (i + 3) = 6 := h 3 (by norm_num)
-  have d4 : d (i + 4) = 6 := h 4 (by norm_num)
-  obtain ⟨p0, q0, -⟩ := six d0
-  obtain ⟨p1, q1, -⟩ := six d1
-  obtain ⟨p2, q2, -⟩ := six d2
-  obtain ⟨p3, q3, -⟩ := six d3
-  obtain ⟨p4, q4, -⟩ := six d4
-  have e0 : a (i + 1) = a i + 6 := (six d0).2.2
-  have e1 : a (i + 2) = a (i + 1) + 6 := (six d1).2.2
-  have e2 : a (i + 3) = a (i + 2) + 6 := (six d2).2.2
-  have e3 : a (i + 4) = a (i + 3) + 6 := (six d3).2.2
-  rcases (by omega : a i % 5 = 0 ∨ a i % 5 = 1 ∨ a i % 5 = 2 ∨ a i % 5 = 3 ∨ a i % 5 = 4)
-    with h' | h' | h' | h' | h'
-  · exact q2 (term51 p2 (by omega))
-  · exact q1 (term51 p1 (by omega))
-  · exact q0 (term51 p0 (by omega))
-  · exact q4 (term51 p4 (by omega))
-  · exact q3 (term51 p3 (by omega))
+private theorem hitsModFive (f : Nat → Nat) (r : Nat) (hr : r < 5)
+    (step : ∀ j < 5, f (j + 1) = f j + 6) : ∃ j < 5, (f j + 4) % 5 = r := by
+  have eval (j : Nat) (hj : j < 5) : f j = f 0 + 6 * j := by
+    induction j with
+    | zero => simp
+    | succ j ih =>
+      rw [step j (by omega), ih (by omega)]
+      omega
+  let j := (r + 5 - (f 0 + 4) % 5) % 5
+  have hj : j < 5 := Nat.mod_lt _ (by decide)
+  refine ⟨j, hj, ?_⟩
+  rw [eval j hj]
+  dsimp [j]
+  omega
 
-theorem c6 (i : ℕ) : ¬ (∀ j < 5, d (i + 2 * j) = 4 ∧ d (i + 2 * j + 1) = 2) := by
+theorem c4 (i : Nat) : ¬ (∀ j < 5, d (i + j) = 6) := by
   intro h
-  have h0 : d i = 4 ∧ d (i + 1) = 2 := h 0 (by norm_num)
-  have h1 : d (i + 2) = 4 ∧ d (i + 3) = 2 := h 1 (by norm_num)
-  have h2 : d (i + 4) = 4 ∧ d (i + 5) = 2 := h 2 (by norm_num)
-  have h3 : d (i + 6) = 4 ∧ d (i + 7) = 2 := h 3 (by norm_num)
-  have h4 : d (i + 8) = 4 ∧ d (i + 9) = 2 := h 4 (by norm_num)
-  obtain ⟨p0, q0, -⟩ := ft h0.1 h0.2
-  obtain ⟨p1, q1, -⟩ := ft h1.1 h1.2
-  obtain ⟨p2, q2, -⟩ := ft h2.1 h2.2
-  obtain ⟨p3, q3, -⟩ := ft h3.1 h3.2
-  obtain ⟨p4, q4, -⟩ := ft h4.1 h4.2
-  have e0 : a (i + 2) = a i + 6 := (ft h0.1 h0.2).2.2
-  have e1 : a (i + 4) = a (i + 2) + 6 := (ft h1.1 h1.2).2.2
-  have e2 : a (i + 6) = a (i + 4) + 6 := (ft h2.1 h2.2).2.2
-  have e3 : a (i + 8) = a (i + 6) + 6 := (ft h3.1 h3.2).2.2
-  rcases (by omega : a i % 5 = 0 ∨ a i % 5 = 1 ∨ a i % 5 = 2 ∨ a i % 5 = 3 ∨ a i % 5 = 4)
-    with h' | h' | h' | h' | h'
-  · exact nt53 p4 (by omega) q4
-  · exact nt53 p3 (by omega) q3
-  · exact nt53 p2 (by omega) q2
-  · exact nt53 p1 (by omega) q1
-  · exact nt53 p0 (by omega) q0
+  obtain ⟨j, hj, hr⟩ := hitsModFive (fun j => a (i + j)) 1 (by decide)
+    (fun j hj => (six (h j hj)).2.2)
+  obtain ⟨h6, hno, _⟩ := six (h j hj)
+  exact hno (term51 h6 hr)
 
+theorem c6 (i : Nat) : ¬ (∀ j < 5, d (i + 2 * j) = 4 ∧ d (i + 2 * j + 1) = 2) := by
+  intro h
+  have info (j : Nat) (hj : j < 5) := ft (h j hj).1 (h j hj).2
+  obtain ⟨j, hj, hr⟩ := hitsModFive (fun j => a (i + 2 * j)) 3 (by decide) (by
+    intro j hj
+    change a (i + 2 * (j + 1)) = a (i + 2 * j) + 6
+    rw [show i + 2 * (j + 1) = i + 2 * j + 2 by omega]
+    exact (info j hj).2.2)
+  exact nt53 (info j hj).1 hr (info j hj).2.1
 theorem w6_1 : ∃ i, (i = 0 ∨ d (i - 1) ≠ 6) ∧ (∀ j < 1, d (i + j) = 6) ∧ d (i + 1) ≠ 6 := by
   obtain ⟨c, h0⟩ := exists_idx (t := 134) (yes (by norm_num) (by norm_num) (by norm_num))
   have h1 : a (c + 1) = 136 := s2 h0 (by norm_num) (by norm_num)

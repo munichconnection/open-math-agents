@@ -139,8 +139,8 @@ echo 'Passed merger queue selection, fallback and checkpoint checks.'
     pick_merger_row
     [[ ${QL[QI]} == "$failure" && $PICKED_SETTLED == 1 ]]
     # The dispatcher's settled branch only retires this exact run.
-    ID=b10-aaaaaaaaaaaa; ATT=3
-    sed -n '/^    if (( PICKED_SETTLED )); then/,/^    fi$/p' "$loop" > settled.sh
+    ID=b10-aaaaaaaaaaaa; ATT=3; i=1
+    sed -n '/^    if (( PICKED_SETTLED ))/,/^    fi$/p' "$loop" > settled.sh
     for _attempt in 1; do source settled.sh; exit 1; done
     [[ -f done/b10-aaaaaaaaaaaa.3 && $(wc -l <<< "$(ls done)") -eq 4 ]]
     rm -f done/*
@@ -148,7 +148,30 @@ echo 'Passed merger queue selection, fallback and checkpoint checks.'
   QL=("$failure"); QI=0
   rm base/.github/merger-held-batch.tsv; load_held_batch_rows
   pick_merger_row
-    [[ ${QL[QI]} == "$failure" && $PICKED_SETTLED == 0 ]]
+  [[ ${QL[QI]} == "$failure" && $PICKED_SETTLED == 0 ]]
+
+  reaches_worker() {
+    local ID SHA ATT URL UPD CONC TITLE MODE i=1 QI=1 PICKED_SETTLED=0
+    IFS=$'\t' read -r ID SHA ATT URL UPD CONC TITLE MODE <<< "$1"
+    for _attempt in 1; do source ./settled.sh; return 0; done
+    return 1
+  }
+  reaches_worker "$failure"   # restored row awaiting its first verdict
+  touch "done/pr.10.$SHA_A"
+  for candidate in "${failure/$SHA_A/${SHA_A%?}b}" "${failure//10/11}" \
+    "${failure/fixture\/repo/other\/repo}" "${failure/pr-10-/pr-11-}" "${failure/b10-/b11-}" \
+    "${failure/$'\t3\t'/$'\t1\t'}" "${failure/failure/cancelled}" "$failure"$'\textra' "$check" "$retry"; do
+    reaches_worker "$candidate" || { echo "row retired without its own receipt: $candidate"; exit 1; }
+  done
+  # If the run receipt cannot be saved the dispatcher restores the cursor.
+  IFS=$'\t' read -r ID SHA ATT URL UPD CONC TITLE MODE <<< "$failure"
+  i=1; QI=1
+  touch() { return 1; }
+  for _attempt in 1; do source ./settled.sh; exit 1; done
+  [[ $QI == 0 && ! -e "done/$ID.$ATT" ]]
+  unset -f touch
+  if reaches_worker "$failure"; then exit 1; fi
+  [[ -f "done/$ID.$ATT" ]]
 )
 
 # Compare the rank input to the unchanged sorts, including durable effects of

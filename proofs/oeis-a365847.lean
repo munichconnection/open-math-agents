@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a365847
-import Mathlib
 
 /-!
 # A365847: `A = B⁴` for `B = 1 + x B⁴ + x B⁵`
@@ -43,8 +42,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a365847.main := by
   have hA' : A * (1 - X * A) ^ 4 = (1 + X * A) ^ 4 :=
     mul_left_cancel₀ (X_ne_zero (R := ℚ)) (by rw [← mul_assoc]; exact hA)
   -- `B⁴` satisfies the same equation
-  have hB' : B * (1 - X * B ^ 4) = 1 + X * B ^ 4 := by linear_combination hB
-  have hC : B ^ 4 * (1 - X * B ^ 4) ^ 4 = (1 + X * B ^ 4) ^ 4 := by
-    calc B ^ 4 * (1 - X * B ^ 4) ^ 4 = (B * (1 - X * B ^ 4)) ^ 4 := by ring
-      _ = (1 + X * B ^ 4) ^ 4 := by rw [hB']
+  have hC : B ^ 4 * (1 - X * B ^ 4) ^ 4 = (1 + X * B ^ 4) ^ 4 := by grind
   exact uniq A (B ^ 4) hA' hC

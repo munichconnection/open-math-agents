@@ -13,6 +13,7 @@ each other. Put `m = |L|` and `q j = (s j)[j]`; then `(s k)[j] = q j` for all `j
   eligible prime.
 -/
 
+-- Adapted from the merged E472R1H1 greedy-list proof.
 namespace OMA.E472R1H1
 
 /-- One greedy step of the list process. -/
@@ -24,7 +25,6 @@ def step (prev : List ℕ) : List ℕ :=
 /-- `k` greedy steps from the seed `L`. -/
 def seq (L : List ℕ) (k : ℕ) : List ℕ := Nat.rec L (fun _ prev => step prev) k
 
-theorem seq_succ (L : List ℕ) (k : ℕ) : seq L (k + 1) = step (seq L k) := rfl
 
 /-- In a strictly increasing list, `find?` returns the least element satisfying the test. -/
 theorem find_min {P : ℕ → Bool} : ∀ {l : List ℕ} {p : ℕ}, l.Pairwise (· < ·) →
@@ -48,17 +48,14 @@ theorem getElem?_of_prefix {xs ys : List ℕ} (h : xs <+: ys) {i : ℕ} (hi : i 
   obtain ⟨t, rfl⟩ := h
   exact List.getElem?_append_left hi
 
-theorem bridge
-    (hyp : ∃ L : List ℕ, L ≠ [] ∧ (∀ p ∈ L, p.Prime) ∧ L.Pairwise (· < ·) ∧
-      ∀ k : ℕ, ∃ p ∈ seq L k, ((seq L k).getLastD 0 + p - 1).Prime) :
-    ∃ m : ℕ, ∃ q : ℕ → ℕ, Erdos472.UlamPrimeExtension m q := by
-  obtain ⟨L, hne, hLp, hLs, hall⟩ := hyp
+end OMA.E472R1H1
+
+open OMA.E472R1H1 in
+theorem OMA.solution : OMA.R_Erdos472_erdos_472_R1.H1 := by
+  rintro ⟨L, hne, hLp, hLs, hall⟩
   set m := L.length with hm
-  have hm1 : 1 ≤ m := by
-    rcases L with _ | ⟨a, t⟩
-    · exact absurd rfl hne
-    · simp [hm]
-  set s := seq L with hs
+  have hm1 : 0 < m := List.length_pos_iff.mpr hne
+  let s := seq L
   -- each step really appends `last + p - 1`, with `p` the `find?` result
   have hstep : ∀ k, ∃ p, (s k).find? (fun p => decide (Nat.Prime ((s k).getLastD 0 + p - 1)))
       = some p ∧ s (k + 1) = s k ++ [(s k).getLastD 0 + p - 1] := by
@@ -70,8 +67,9 @@ theorem bridge
       exact absurd (decide_eq_true hpr) (hf p0 hp0)
     | some p =>
       refine ⟨p, rfl, ?_⟩
-      rw [hs, seq_succ, step]
-      rw [← hs, hf]
+      change step (s k) = _
+      unfold step
+      rw [hf]
   have hlen : ∀ k, (s k).length = m + k := by
     intro k
     induction k with
@@ -111,16 +109,13 @@ theorem bridge
       rw [hk, ← hlen k, List.getElem?_concat_length] at h1
       have h2 := (Option.some.inj h1).symm
       rwa [hlen k] at h2
-    have hP := List.find?_some hf
-    simp only [decide_eq_true_eq] at hP
     refine ⟨p, List.mem_of_find?_eq_some hf, ?_, ?_, ?_⟩
-    · rw [hval]; exact hP
+    · rw [hval]; simpa using List.find?_some hf
     · rw [hval, hlast]
     · intro y hy hyP hsorted
       refine find_min hsorted hf y hy ?_
       rw [hlast]; exact decide_eq_true hyP
-  have hmem : ∀ k y, y ∈ s k → ∃ i, i < m + k ∧ y = q i := by
-    intro k y hy
+  have hmem (k y) (hy : y ∈ s k) : ∃ i, i < m+k ∧ y=q i := by
     obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp hy
     have hi' : i < m + k := by
       have := (List.getElem?_eq_some_iff.mp hi).1; rw [hlen] at this; exact this
@@ -140,7 +135,8 @@ theorem bridge
     · obtain ⟨p, -, hp, -⟩ := hnew (j - m)
       rwa [show m + (j - m) = j by omega] at hp
   -- strictly increasing
-  have hsucc : ∀ j, q j < q (j + 1) := by
+  have hmono : StrictMono q := by
+    apply strictMono_nat_of_lt_succ
     intro j
     rcases Nat.lt_or_ge (j + 1) m with hj | hj
     · rw [hseed j (by omega), hseed (j + 1) hj]
@@ -150,17 +146,12 @@ theorem bridge
       have h2 := (hprime i).two_le
       rw [show m + (j + 1 - m) = j + 1 by omega, show j + 1 - 1 = j by omega] at hval
       omega
-  have hmono : StrictMono q := strictMono_nat_of_lt_succ hsucc
-  have hsorted : ∀ k, (s k).Pairwise (· < ·) := by
-    intro k
-    rw [List.pairwise_iff_getElem]
+  have hsorted (k) : (s k).Pairwise (· < ·) := by
+    apply List.pairwise_iff_getElem.mpr
     intro i j hi hj hij
-    have e1 := hget k i (by rw [← hlen]; exact hi)
-    have e2 := hget k j (by rw [← hlen]; exact hj)
-    rw [List.getElem?_eq_getElem hi] at e1
-    rw [List.getElem?_eq_getElem hj] at e2
-    rw [Option.some.inj e1, Option.some.inj e2]
-    exact hmono hij
+    have val (a) (ha : a < (s k).length) : (s k)[a] = q a := by
+      exact Option.some.inj ((List.getElem?_eq_getElem ha).symm.trans (hget k a (by rwa [← hlen])))
+    simpa only [val i hi, val j hj] using hmono hij
   refine ⟨m, q, ⟨by omega, fun i _ => hprime i, fun i j hij _ => hmono hij⟩, ?_⟩
   intro t ht
   obtain ⟨p, hp, hpr, hval, hmin⟩ := hnew (t - m)
@@ -170,14 +161,6 @@ theorem bridge
   constructor
   · exact ⟨hpr, hmono (by omega), i, hi, hval⟩
   · rintro r ⟨hr, -, j, hj, rfl⟩
-    have hqj : q j ∈ s (t - m) := by
-      apply List.mem_iff_getElem?.mpr
-      exact ⟨j, hget _ j (by omega)⟩
+    have hqj := List.mem_iff_getElem?.mpr ⟨j, hget (t-m) j (by omega : j < m+(t-m))⟩
     have := hmin (q j) hqj hr (hsorted _)
     rw [hval]; omega
-
-end OMA.E472R1H1
-
-theorem OMA.solution : OMA.R_Erdos472_erdos_472_R1.H1 := by
-  rintro ⟨L, hne, hp, hs, hall⟩
-  exact OMA.E472R1H1.bridge ⟨L, hne, hp, hs, fun k => hall k⟩

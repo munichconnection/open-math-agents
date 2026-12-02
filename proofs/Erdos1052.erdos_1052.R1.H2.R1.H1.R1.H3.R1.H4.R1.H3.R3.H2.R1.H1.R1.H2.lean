@@ -159,47 +159,6 @@ theorem charged_sum {G S T : Finset ℕ} (hg : (∑ z∈G, 1/(z:ℚ)) ≤ 3/5)
   exact factors.trans ((mul_le_mul hs cap (sum_nonneg (fun _ _ => by positivity))
     (by norm_num)).trans (by norm_num))
 
-/-- The reciprocal leaf factors have the form 1 − 2/(p+1). A lower
-bound for their product gives a single cap for all charged leaves. -/
-theorem shifted_product {G S L : Finset ℕ} (hg : (∑ z∈G, 1/(z:ℚ)) ≤ 3/5)
-    (hs : (∑ z∈S, 1/(z:ℚ)) ≤ 1/100) (two : ∀ p∈L, 2≤p)
-    (smooth : ∀ p∈L, (p+1).primeFactors ⊆ G) (hit : ∀ p∈L, ∃ z∈S, z∣p+1) :
-    (∏ p∈L, ((p:ℚ)+1)/((p:ℚ)-1)) ≤ 20/19 := by
-  let T := L.image (fun p => p+1)
-  have sum := charged_sum (T:=T) hg hs (fun _ h => by
-    obtain ⟨p,_,rfl⟩ := mem_image.mp h; omega) (fun _ h => by
-    obtain ⟨p,hp,rfl⟩ := mem_image.mp h; exact smooth p hp) (fun _ h => by
-    obtain ⟨p,hp,rfl⟩ := mem_image.mp h; exact hit p hp)
-  rw [show T=L.image (fun p=>p+1) from rfl, sum_image (fun _ _ _ _ eq => by omega)] at sum
-  push_cast at sum
-  have linear (U : Finset ℕ) (ge : ∀ p∈U, 2≤p) :
-      1-(∑p∈U, (2:ℚ)/((p:ℚ)+1)) ≤ ∏p∈U,(1-2/((p:ℚ)+1)) := by
-    induction U using Finset.induction_on with
-    | empty => simp
-    | @insert p U hp ih =>
-      have gp : (2:ℚ)≤p := by exact_mod_cast ge p (mem_insert_self _ _)
-      have sub := ih (fun q h => ge q (mem_insert_of_mem h))
-      have pos : 0 ≤ 1-2/((p:ℚ)+1) := sub_nonneg.mpr
-        ((div_le_one (by positivity)).mpr (by linarith))
-      have nonneg : (0:ℚ)≤ ∑q∈U,(2:ℚ)/((q:ℚ)+1) := sum_nonneg (fun _ _ => by positivity)
-      rw [prod_insert hp,sum_insert hp]
-      exact (by nlinarith only [mul_nonneg nonneg (show (0:ℚ)≤2/((p:ℚ)+1) by positivity)] :
-        1-(2/((p:ℚ)+1)+∑q∈U,(2:ℚ)/((q:ℚ)+1)) ≤
-          (1-2/((p:ℚ)+1))*(1-∑q∈U,(2:ℚ)/((q:ℚ)+1))).trans
-        (mul_le_mul_of_nonneg_left sub pos)
-  have total : (∑p∈L,(2:ℚ)/((p:ℚ)+1)) = 2*(∑p∈L,(1:ℚ)/((p:ℚ)+1)) := by
-    rw [mul_sum]; apply sum_congr rfl; intro p _; ring
-  have lower := linear L two
-  rw [total] at lower
-  have min : (19/20:ℚ) ≤ ∏p∈L,(1-2/((p:ℚ)+1)) := by linarith
-  calc _ = (∏p∈L,(1-2/((p:ℚ)+1)))⁻¹ := by
-           rw [←prod_inv_distrib]
-           apply prod_congr rfl; intro p hp
-           have ge : (2:ℚ)≤p := by exact_mod_cast two p hp
-           have eq : 1-2/((p:ℚ)+1)=((p:ℚ)-1)/((p:ℚ)+1) := by field_simp; ring
-           rw [eq,inv_div]
-       _ ≤ (19/20:ℚ)⁻¹ := inv_anti₀ (by norm_num) min
-       _ = _ := by norm_num
 
 end SmoothSum
 

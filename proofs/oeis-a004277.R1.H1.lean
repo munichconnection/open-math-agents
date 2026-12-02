@@ -1,89 +1,48 @@
 import OMAReductions.R_oeis_a004277_R1
-import Mathlib.Tactic.FinCases
-import Mathlib.Data.Fintype.Fin
 
 /-!
-OEIS A004277, https://oeis.org/A004277. A sieve finds a candidate pair
-for each gap. The certificates independently check both endpoint
-primalities and every interior composite by trial division. The
-bridge to the indexed gap uses Mathlib's Nat.nth_count_eq_sInf.
+Finite substep H1 only: every positive even gap at most 100 occurs.
+The witness table is retained verbatim from the existing certificate
+`proofs/oeis-a004277.R1.H1.lean` in open-math-agents; its original
+certificate authors retain credit. Statement: @unserus. Reduction: @PieLord757.
+The independent compression removes the Boolean primeTest and its bridge:
+endpoints and every interior point are certified directly as propositions.
+The local decidability instance uses the square-root primality criterion.
 -/
 
-namespace OMA.A004277
-
-/-- The next prime after `p` is the least prime at least `p + 1`. -/
-lemma gap_of_consecutive_primes {p q : ℕ} (hp : Nat.Prime p) (hq : Nat.Prime q)
-    (hpq : p < q) (hnone : ∀ t : ℕ, p < t → t < q → ¬ Nat.Prime t) :
-    ∃ n : ℕ, Nat.nth Nat.Prime (n + 1) - Nat.nth Nat.Prime n = q - p := by
-  have hleast : IsLeast {t : ℕ | Nat.Prime t ∧ p + 1 ≤ t} q := by
-    refine ⟨⟨hq, Nat.succ_le_of_lt hpq⟩, ?_⟩
-    intro t ht
-    exact le_of_not_gt fun hlt => hnone t (Nat.lt_of_succ_le ht.2) hlt ht.1
-  refine ⟨Nat.count Nat.Prime p, ?_⟩
-  rw [Nat.nth_count hp, ← Nat.count_succ_eq_succ_count hp, Nat.nth_count_eq_sInf,
-    hleast.csInf_eq]
-
-/-- Starting prime for each positive even gap through 100, indexed by half the gap minus one. -/
-def gapStart (i : Fin 50) : ℕ :=
+private def gapStart (i : Fin 50) : ℕ :=
   (#[3, 7, 23, 89, 139, 199, 113, 1831, 523, 887,
      1129, 1669, 2477, 2971, 4297, 5591, 1327, 9551, 30593, 19333,
      16141, 15683, 81463, 28229, 31907, 19609, 35617, 82073, 44293, 43331,
      34061, 89689, 162143, 134513, 173359, 31397, 404597, 212701, 188029, 542603,
      265621, 461717, 155921, 544279, 404851, 927869, 1100977, 360653, 604073, 396733] : Array ℕ)[i.val]!
 
-def gapLength (i : Fin 50) : ℕ := 2 * (i.val + 1)
-
-/-- Test the trial divisors up to the integer square root. -/
-def primeTest (n : ℕ) : Bool :=
-  decide (2 ≤ n) &&
-    (List.range (n.sqrt + 1)).all (fun d => decide (d < 2) || decide (n % d ≠ 0))
-
-lemma primeTest_spec (n : ℕ) : primeTest n = true ↔ n.Prime := by
-  rw [Nat.prime_def_le_sqrt]
-  simp only [primeTest, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq,
-    List.all_eq_true, List.mem_range, Nat.dvd_iff_mod_eq_zero]
-  constructor
-  · rintro ⟨hn, h⟩
-    exact ⟨hn, fun m h2 hs => (h m (by omega)).resolve_left (by omega)⟩
-  · rintro ⟨hn, h⟩
-    refine ⟨hn, fun m hm => ?_⟩
-    by_cases h2 : m < 2
-    · exact Or.inl h2
-    · exact Or.inr (h m (by omega) (by omega))
+local instance (n : ℕ) : Decidable (Nat.Prime n) :=
+  decidable_of_iff' _ Nat.prime_def_le_sqrt
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 5000000 in
-lemma table_valid (i : Fin 50) :
-    primeTest (gapStart i) = true ∧ primeTest (gapStart i + gapLength i) = true ∧
-      ∀ j : Fin (gapLength i), 0 < j.val → primeTest (gapStart i + j.val) = false := by
+private lemma certificates (i : Fin 50) :
+    (gapStart i).Prime ∧ (gapStart i + (2 * i.val + 2)).Prime ∧
+      ∀ j : Fin (2 * i.val + 1), ¬ (gapStart i + j.val + 1).Prime := by
   fin_cases i <;> decide +kernel
 
-lemma table_prime_gap (i : Fin 50) :
-    (gapStart i).Prime ∧ (gapStart i + gapLength i).Prime ∧
-      ∀ r : ℕ, gapStart i < r → r < gapStart i + gapLength i → ¬ r.Prime := by
-  obtain ⟨hstart, hend, hbetween⟩ := table_valid i
-  refine ⟨(primeTest_spec _).mp hstart, (primeTest_spec _).mp hend, ?_⟩
-  intro r hs he hr
-  let j : Fin (gapLength i) := ⟨r - gapStart i, by omega⟩
-  have hj : gapStart i + j.val = r := by dsimp [j]; omega
-  have hf := hbetween j (by dsimp [j]; omega)
-  rw [hj, (primeTest_spec r).mpr hr] at hf
-  contradiction
-
-end OMA.A004277
-
-open OMA.A004277 in
 theorem OMA.solution : OMA.R_oeis_a004277_R1.H1 := by
   intro k hpos heven hle
   obtain ⟨j, hj⟩ := heven
   let i : Fin 50 := ⟨j - 1, by omega⟩
-  have hi : gapLength i = k := by
-    simp only [gapLength, i]
-    omega
-  obtain ⟨hp, hq, hnone⟩ := table_prime_gap i
-  have hlt : gapStart i < gapStart i + gapLength i :=
-    Nat.lt_add_of_pos_right (by simp [gapLength])
-  obtain ⟨n, hn⟩ := gap_of_consecutive_primes hp hq hlt hnone
-  refine ⟨n, ?_⟩
-  change Nat.nth Nat.Prime (n + 1) - Nat.nth Nat.Prime n = k
-  rw [hn, Nat.add_sub_cancel_left, hi]
+  have hk : 2 * i.val + 2 = k := by dsimp [i]; omega
+  obtain ⟨hp, hq, hbetween⟩ := certificates i
+  rw [hk] at hq
+  have hleast : IsLeast {t : ℕ | t.Prime ∧ gapStart i + 1 ≤ t} (gapStart i + k) := by
+    refine ⟨⟨hq, by omega⟩, ?_⟩
+    intro t ⟨htPrime, htLower⟩
+    apply le_of_not_gt
+    intro hlt
+    let r : Fin (2 * i.val + 1) := ⟨t - gapStart i - 1, by omega⟩
+    have hr : gapStart i + r.val + 1 = t := by dsimp [r]; omega
+    exact hbetween r (hr.symm ▸ htPrime)
+  refine ⟨Nat.count Nat.Prime (gapStart i), ?_⟩
+  change Nat.nth Nat.Prime (_ + 1) - Nat.nth Nat.Prime _ = k
+  rw [Nat.nth_count hp, ← Nat.count_succ_eq_succ_count hp,
+    Nat.nth_count_eq_sInf, hleast.csInf_eq, Nat.add_sub_cancel_left]

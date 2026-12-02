@@ -440,98 +440,9 @@ theorem pairPrime131071 : Nat.Prime 131071 := by norm_num
 
 theorem pairPrime524287 : Nat.Prime 524287 := by norm_num
 
-theorem pairPrime1015423 : Nat.Prime 1015423 := by
-  refine lucas_primality 1015423 (3 : ZMod 1015423) ?_ (fun r hr hd => ?_)
-  · norm_num only [Nat.reduceSub]
-    reduce_mod_char
-  · rw [show 1015423-1 = [2^1, 3^1, 83^1, 2039^1].prod by norm_num] at hd
-    obtain ⟨v,hv,hvdiv⟩ := (Prime.dvd_prod_iff hr.prime).mp hd
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hv
-    rcases hv with rfl|rfl|rfl|rfl
-    · have eq := (Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hvdiv)
-      subst r
-      norm_num only [Nat.reduceSub,Nat.reduceDiv]
-      reduce_mod_char
-      all_goals decide
-    · have eq := (Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hvdiv)
-      subst r
-      norm_num only [Nat.reduceSub,Nat.reduceDiv]
-      reduce_mod_char
-      all_goals decide
-    · have eq := (Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hvdiv)
-      subst r
-      norm_num only [Nat.reduceSub,Nat.reduceDiv]
-      reduce_mod_char
-      all_goals decide
-    · have eq := (Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hvdiv)
-      subst r
-      norm_num only [Nat.reduceSub,Nat.reduceDiv]
-      reduce_mod_char
-      all_goals decide
-
-theorem pairPrime8662657 : Nat.Prime 8662657 := by
-  refine lucas_primality 8662657 (7 : ZMod 8662657) ?_ (fun r hr hd => ?_)
-  · norm_num only [Nat.reduceSub]
-    reduce_mod_char
-  · rw [show 8662657-1 = [2^7, 3^1, 17^1, 1327^1].prod by norm_num] at hd
-    obtain ⟨v,hv,hvdiv⟩ := (Prime.dvd_prod_iff hr.prime).mp hd
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hv
-    rcases hv with rfl|rfl|rfl|rfl
-    · have eq := (Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hvdiv)
-      subst r
-      norm_num only [Nat.reduceSub,Nat.reduceDiv]
-      reduce_mod_char
-      all_goals decide
-    · have eq := (Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hvdiv)
-      subst r
-      norm_num only [Nat.reduceSub,Nat.reduceDiv]
-      reduce_mod_char
-      all_goals decide
-    · have eq := (Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hvdiv)
-      subst r
-      norm_num only [Nat.reduceSub,Nat.reduceDiv]
-      reduce_mod_char
-      all_goals decide
-    · have eq := (Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hvdiv)
-      subst r
-      norm_num only [Nat.reduceSub,Nat.reduceDiv]
-      reduce_mod_char
-      all_goals decide
-
-theorem pairPrime67108351 : Nat.Prime 67108351 := by
-  refine lucas_primality 67108351 (6 : ZMod 67108351) ?_ (fun r hr hd => ?_)
-  · norm_num only [Nat.reduceSub]
-    reduce_mod_char
-  · rw [show 67108351-1 = [2^1, 3^1, 5^2, 17^1, 26317^1].prod by norm_num] at hd
-    obtain ⟨v,hv,hvdiv⟩ := (Prime.dvd_prod_iff hr.prime).mp hd
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hv
-    rcases hv with rfl|rfl|rfl|rfl|rfl
-    · have eq := (Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hvdiv)
-      subst r
-      norm_num only [Nat.reduceSub,Nat.reduceDiv]
-      reduce_mod_char
-      all_goals decide
-    · have eq := (Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hvdiv)
-      subst r
-      norm_num only [Nat.reduceSub,Nat.reduceDiv]
-      reduce_mod_char
-      all_goals decide
-    · have eq := (Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hvdiv)
-      subst r
-      norm_num only [Nat.reduceSub,Nat.reduceDiv]
-      reduce_mod_char
-      all_goals decide
-    · have eq := (Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hvdiv)
-      subst r
-      norm_num only [Nat.reduceSub,Nat.reduceDiv]
-      reduce_mod_char
-      all_goals decide
-    · have eq := (Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hvdiv)
-      subst r
-      norm_num only [Nat.reduceSub,Nat.reduceDiv]
-      reduce_mod_char
-      all_goals decide
-
+theorem pairPrime1015423 : Nat.Prime 1015423 := by norm_num
+theorem pairPrime8662657 : Nat.Prime 8662657 := by norm_num
+theorem pairPrime67108351 : Nat.Prime 67108351 := by norm_num
 theorem pairOddCollision {n p q r : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (hp : p∈n.primeFactors) (hq : q∈n.primeFactors) (op : n.factorization p%2=1)
     (oq : n.factorization q%2=1) (cp : r.Coprime 2) (sq : ¬r^2∣n)
@@ -1546,224 +1457,141 @@ theorem intervalSound {k scale start count j : ℕ} (ok : intervalOK k scale sta
 
 set_option maxRecDepth 4000 in
 set_option maxHeartbeats 900000 in
-private theorem block8_0 : intervalOK 8 1024 0 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block8_512 : intervalOK 8 1024 512 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block8_1024 : intervalOK 8 1024 1024 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block8_1536 : intervalOK 8 1024 1536 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block8_2048 : intervalOK 8 1024 2048 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block8_2560 : intervalOK 8 1024 2560 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block8_3072 : intervalOK 8 1024 3072 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block8_3584 : intervalOK 8 1024 3584 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block8_4096 : intervalOK 8 1024 4096 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block8_4608 : intervalOK 8 1024 4608 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block8_5120 : intervalOK 8 1024 5120 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block8_5632 : intervalOK 8 1024 5632 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block8_6144 : intervalOK 8 1024 6144 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block8_6656 : intervalOK 8 1024 6656 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block8_7168 : intervalOK 8 1024 7168 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block8_7680 : intervalOK 8 1024 7680 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block8_8192 : intervalOK 8 1024 8192 109=true := by decide
+private theorem blocks8 :
+    intervalOK 8 1024 0 512=true ∧
+    intervalOK 8 1024 512 512=true ∧
+    intervalOK 8 1024 1024 512=true ∧
+    intervalOK 8 1024 1536 512=true ∧
+    intervalOK 8 1024 2048 512=true ∧
+    intervalOK 8 1024 2560 512=true ∧
+    intervalOK 8 1024 3072 512=true ∧
+    intervalOK 8 1024 3584 512=true ∧
+    intervalOK 8 1024 4096 512=true ∧
+    intervalOK 8 1024 4608 512=true ∧
+    intervalOK 8 1024 5120 512=true ∧
+    intervalOK 8 1024 5632 512=true ∧
+    intervalOK 8 1024 6144 512=true ∧
+    intervalOK 8 1024 6656 512=true ∧
+    intervalOK 8 1024 7168 512=true ∧
+    intervalOK 8 1024 7680 512=true ∧
+    intervalOK 8 1024 8192 109=true := by
+  decide
 
 private theorem cover8 (j : ℕ) (bound : j<8301) (h : hit 8 (1+1024*j)=true) : 1+1024*j∈options 8 := by
   by_cases h0 : j<512
-  · exact intervalSound block8_0 (by omega) (by omega) h
+  · exact intervalSound blocks8.1 (by omega) (by omega) h
   by_cases h1 : j<1024
-  · exact intervalSound block8_512 (by omega) (by omega) h
+  · exact intervalSound blocks8.2.1 (by omega) (by omega) h
   by_cases h2 : j<1536
-  · exact intervalSound block8_1024 (by omega) (by omega) h
+  · exact intervalSound blocks8.2.2.1 (by omega) (by omega) h
   by_cases h3 : j<2048
-  · exact intervalSound block8_1536 (by omega) (by omega) h
+  · exact intervalSound blocks8.2.2.2.1 (by omega) (by omega) h
   by_cases h4 : j<2560
-  · exact intervalSound block8_2048 (by omega) (by omega) h
+  · exact intervalSound blocks8.2.2.2.2.1 (by omega) (by omega) h
   by_cases h5 : j<3072
-  · exact intervalSound block8_2560 (by omega) (by omega) h
+  · exact intervalSound blocks8.2.2.2.2.2.1 (by omega) (by omega) h
   by_cases h6 : j<3584
-  · exact intervalSound block8_3072 (by omega) (by omega) h
+  · exact intervalSound blocks8.2.2.2.2.2.2.1 (by omega) (by omega) h
   by_cases h7 : j<4096
-  · exact intervalSound block8_3584 (by omega) (by omega) h
+  · exact intervalSound blocks8.2.2.2.2.2.2.2.1 (by omega) (by omega) h
   by_cases h8 : j<4608
-  · exact intervalSound block8_4096 (by omega) (by omega) h
+  · exact intervalSound blocks8.2.2.2.2.2.2.2.2.1 (by omega) (by omega) h
   by_cases h9 : j<5120
-  · exact intervalSound block8_4608 (by omega) (by omega) h
+  · exact intervalSound blocks8.2.2.2.2.2.2.2.2.2.1 (by omega) (by omega) h
   by_cases h10 : j<5632
-  · exact intervalSound block8_5120 (by omega) (by omega) h
+  · exact intervalSound blocks8.2.2.2.2.2.2.2.2.2.2.1 (by omega) (by omega) h
   by_cases h11 : j<6144
-  · exact intervalSound block8_5632 (by omega) (by omega) h
+  · exact intervalSound blocks8.2.2.2.2.2.2.2.2.2.2.2.1 (by omega) (by omega) h
   by_cases h12 : j<6656
-  · exact intervalSound block8_6144 (by omega) (by omega) h
+  · exact intervalSound blocks8.2.2.2.2.2.2.2.2.2.2.2.2.1 (by omega) (by omega) h
   by_cases h13 : j<7168
-  · exact intervalSound block8_6656 (by omega) (by omega) h
+  · exact intervalSound blocks8.2.2.2.2.2.2.2.2.2.2.2.2.2.1 (by omega) (by omega) h
   by_cases h14 : j<7680
-  · exact intervalSound block8_7168 (by omega) (by omega) h
+  · exact intervalSound blocks8.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 (by omega) (by omega) h
   by_cases h15 : j<8192
-  · exact intervalSound block8_7680 (by omega) (by omega) h
-  exact intervalSound block8_8192 (by omega) (by omega) h
+  · exact intervalSound blocks8.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 (by omega) (by omega) h
+  exact intervalSound blocks8.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2 (by omega) (by omega) h
 
 set_option maxRecDepth 4000 in
 set_option maxHeartbeats 900000 in
-private theorem block9_0 : intervalOK 9 2048 0 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block9_512 : intervalOK 9 2048 512 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block9_1024 : intervalOK 9 2048 1024 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block9_1536 : intervalOK 9 2048 1536 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block9_2048 : intervalOK 9 2048 2048 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block9_2560 : intervalOK 9 2048 2560 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block9_3072 : intervalOK 9 2048 3072 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block9_3584 : intervalOK 9 2048 3584 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block9_4096 : intervalOK 9 2048 4096 55=true := by decide
+private theorem blocks9 :
+    intervalOK 9 2048 0 512=true ∧
+    intervalOK 9 2048 512 512=true ∧
+    intervalOK 9 2048 1024 512=true ∧
+    intervalOK 9 2048 1536 512=true ∧
+    intervalOK 9 2048 2048 512=true ∧
+    intervalOK 9 2048 2560 512=true ∧
+    intervalOK 9 2048 3072 512=true ∧
+    intervalOK 9 2048 3584 512=true ∧
+    intervalOK 9 2048 4096 55=true := by
+  decide
 
 private theorem cover9 (j : ℕ) (bound : j<4151) (h : hit 9 (1+2048*j)=true) : 1+2048*j∈options 9 := by
   by_cases h0 : j<512
-  · exact intervalSound block9_0 (by omega) (by omega) h
+  · exact intervalSound blocks9.1 (by omega) (by omega) h
   by_cases h1 : j<1024
-  · exact intervalSound block9_512 (by omega) (by omega) h
+  · exact intervalSound blocks9.2.1 (by omega) (by omega) h
   by_cases h2 : j<1536
-  · exact intervalSound block9_1024 (by omega) (by omega) h
+  · exact intervalSound blocks9.2.2.1 (by omega) (by omega) h
   by_cases h3 : j<2048
-  · exact intervalSound block9_1536 (by omega) (by omega) h
+  · exact intervalSound blocks9.2.2.2.1 (by omega) (by omega) h
   by_cases h4 : j<2560
-  · exact intervalSound block9_2048 (by omega) (by omega) h
+  · exact intervalSound blocks9.2.2.2.2.1 (by omega) (by omega) h
   by_cases h5 : j<3072
-  · exact intervalSound block9_2560 (by omega) (by omega) h
+  · exact intervalSound blocks9.2.2.2.2.2.1 (by omega) (by omega) h
   by_cases h6 : j<3584
-  · exact intervalSound block9_3072 (by omega) (by omega) h
+  · exact intervalSound blocks9.2.2.2.2.2.2.1 (by omega) (by omega) h
   by_cases h7 : j<4096
-  · exact intervalSound block9_3584 (by omega) (by omega) h
-  exact intervalSound block9_4096 (by omega) (by omega) h
+  · exact intervalSound blocks9.2.2.2.2.2.2.2.1 (by omega) (by omega) h
+  exact intervalSound blocks9.2.2.2.2.2.2.2.2 (by omega) (by omega) h
 
 set_option maxRecDepth 4000 in
 set_option maxHeartbeats 900000 in
-private theorem block10_0 : intervalOK 10 4096 0 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block10_512 : intervalOK 10 4096 512 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block10_1024 : intervalOK 10 4096 1024 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block10_1536 : intervalOK 10 4096 1536 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block10_2048 : intervalOK 10 4096 2048 28=true := by decide
+private theorem blocks10 :
+    intervalOK 10 4096 0 512=true ∧
+    intervalOK 10 4096 512 512=true ∧
+    intervalOK 10 4096 1024 512=true ∧
+    intervalOK 10 4096 1536 512=true ∧
+    intervalOK 10 4096 2048 28=true := by
+  decide
 
 private theorem cover10 (j : ℕ) (bound : j<2076) (h : hit 10 (1+4096*j)=true) : 1+4096*j∈options 10 := by
   by_cases h0 : j<512
-  · exact intervalSound block10_0 (by omega) (by omega) h
+  · exact intervalSound blocks10.1 (by omega) (by omega) h
   by_cases h1 : j<1024
-  · exact intervalSound block10_512 (by omega) (by omega) h
+  · exact intervalSound blocks10.2.1 (by omega) (by omega) h
   by_cases h2 : j<1536
-  · exact intervalSound block10_1024 (by omega) (by omega) h
+  · exact intervalSound blocks10.2.2.1 (by omega) (by omega) h
   by_cases h3 : j<2048
-  · exact intervalSound block10_1536 (by omega) (by omega) h
-  exact intervalSound block10_2048 (by omega) (by omega) h
+  · exact intervalSound blocks10.2.2.2.1 (by omega) (by omega) h
+  exact intervalSound blocks10.2.2.2.2 (by omega) (by omega) h
 
 set_option maxRecDepth 4000 in
 set_option maxHeartbeats 900000 in
-private theorem block11_0 : intervalOK 11 8192 0 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block11_512 : intervalOK 11 8192 512 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block11_1024 : intervalOK 11 8192 1024 14=true := by decide
+private theorem blocks11 :
+    intervalOK 11 8192 0 512=true ∧
+    intervalOK 11 8192 512 512=true ∧
+    intervalOK 11 8192 1024 14=true := by
+  decide
 
 private theorem cover11 (j : ℕ) (bound : j<1038) (h : hit 11 (1+8192*j)=true) : 1+8192*j∈options 11 := by
   by_cases h0 : j<512
-  · exact intervalSound block11_0 (by omega) (by omega) h
+  · exact intervalSound blocks11.1 (by omega) (by omega) h
   by_cases h1 : j<1024
-  · exact intervalSound block11_512 (by omega) (by omega) h
-  exact intervalSound block11_1024 (by omega) (by omega) h
+  · exact intervalSound blocks11.2.1 (by omega) (by omega) h
+  exact intervalSound blocks11.2.2 (by omega) (by omega) h
 
 set_option maxRecDepth 4000 in
 set_option maxHeartbeats 900000 in
-private theorem block12_0 : intervalOK 12 16384 0 512=true := by decide
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 900000 in
-private theorem block12_512 : intervalOK 12 16384 512 7=true := by decide
+private theorem blocks12 :
+    intervalOK 12 16384 0 512=true ∧
+    intervalOK 12 16384 512 7=true := by
+  decide
 
 private theorem cover12 (j : ℕ) (bound : j<519) (h : hit 12 (1+16384*j)=true) : 1+16384*j∈options 12 := by
   by_cases h0 : j<512
-  · exact intervalSound block12_0 (by omega) (by omega) h
-  exact intervalSound block12_512 (by omega) (by omega) h
+  · exact intervalSound blocks12.1 (by omega) (by omega) h
+  exact intervalSound blocks12.2 (by omega) (by omega) h
 
 set_option maxRecDepth 4000 in
 set_option maxHeartbeats 900000 in

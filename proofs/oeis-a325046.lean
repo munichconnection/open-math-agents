@@ -9,65 +9,22 @@ open Finset OMA.S_oeis_a325046
 
 private lemma choose_mul_symm (i j k : ℕ) :
     (i + j).choose i * (i + j + k).choose k = (i + k).choose i * (i + k + j).choose j := by
-  have hpos : 0 < i.factorial * j.factorial * k.factorial := by positivity
-  apply Nat.eq_of_mul_eq_mul_right hpos
-  have h1 : (i + j).choose i * i.factorial * j.factorial = (i + j).factorial := by
-    simpa [Nat.add_sub_cancel_left] using
-      Nat.choose_mul_factorial_mul_factorial (Nat.le_add_right i j)
-  have h2 : (i + j + k).choose k * k.factorial * (i + j).factorial = (i + j + k).factorial := by
-    simpa [Nat.add_sub_cancel] using
-      Nat.choose_mul_factorial_mul_factorial (Nat.le_add_left k (i + j))
-  have h3 : (i + k).choose i * i.factorial * k.factorial = (i + k).factorial := by
-    simpa [Nat.add_sub_cancel_left] using
-      Nat.choose_mul_factorial_mul_factorial (Nat.le_add_right i k)
-  have h4 : (i + k + j).choose j * j.factorial * (i + k).factorial = (i + k + j).factorial := by
-    simpa [Nat.add_sub_cancel] using
-      Nat.choose_mul_factorial_mul_factorial (Nat.le_add_left j (i + k))
-  have hl : (i + j).choose i * (i + j + k).choose k * (i.factorial * j.factorial * k.factorial) =
-      (i + j + k).factorial := by
-    calc (i + j).choose i * (i + j + k).choose k * (i.factorial * j.factorial * k.factorial)
-        = (i + j + k).choose k * k.factorial * ((i + j).choose i * i.factorial * j.factorial) := by ring
-      _ = (i + j + k).choose k * k.factorial * (i + j).factorial := by rw [h1]
-      _ = (i + j + k).factorial := h2
-  have hr : (i + k).choose i * (i + k + j).choose j * (i.factorial * j.factorial * k.factorial) =
-      (i + k + j).factorial := by
-    calc (i + k).choose i * (i + k + j).choose j * (i.factorial * j.factorial * k.factorial)
-        = (i + k + j).choose j * j.factorial * ((i + k).choose i * i.factorial * k.factorial) := by ring
-      _ = (i + k + j).choose j * j.factorial * (i + k).factorial := by rw [h3]
-      _ = (i + k + j).factorial := h4
-  rw [hl, hr, Nat.add_right_comm]
+  have h1 := Nat.choose_mul (n := i + j + k) (k := i + j) (s := i) (by omega)
+  rw [Nat.choose_symm_of_eq_add (show i + j + k = (i + j) + k by rfl)] at h1
+  have h2 := Nat.choose_mul (n := i + j + k) (k := i + k) (s := i) (by omega)
+  rw [Nat.choose_symm_of_eq_add (show i + j + k = (i + k) + j by omega)] at h2
+  simp only [Nat.add_sub_cancel_left, show i + j + k - i = j + k by omega] at h1 h2
+  calc
+    _ = (i + j + k).choose i * (j + k).choose j := by simpa [mul_comm] using h1
+    _ = (i + j + k).choose i * (j + k).choose k := by rw [Nat.choose_symm_add]
+    _ = _ := by simpa [Nat.add_right_comm, mul_comm] using h2.symm
 
 private lemma choose_diag_eq (i j : ℕ) :
     (i + j).choose i * (i + j + j).choose j = (i + 2 * j).choose i * (2 * j).choose j := by
-  have hpos : 0 < i.factorial * j.factorial * j.factorial := by positivity
-  apply Nat.eq_of_mul_eq_mul_right hpos
-  have h1 : (i + j).choose i * i.factorial * j.factorial = (i + j).factorial := by
-    simpa [Nat.add_sub_cancel_left] using
-      Nat.choose_mul_factorial_mul_factorial (Nat.le_add_right i j)
-  have h2 : (i + j + j).choose j * j.factorial * (i + j).factorial = (i + j + j).factorial := by
-    simpa [Nat.add_sub_cancel] using
-      Nat.choose_mul_factorial_mul_factorial (Nat.le_add_left j (i + j))
-  have h3 : (2 * j).choose j * j.factorial * j.factorial = (2 * j).factorial := by
-    have hj : j ≤ 2 * j := by omega
-    have hsub : 2 * j - j = j := by omega
-    simpa [hsub] using Nat.choose_mul_factorial_mul_factorial hj
-  have h4 : (i + 2 * j).choose i * i.factorial * (2 * j).factorial = (i + 2 * j).factorial := by
-    simpa [Nat.add_sub_cancel_left] using
-      Nat.choose_mul_factorial_mul_factorial (Nat.le_add_right i (2 * j))
-  have hl : (i + j).choose i * (i + j + j).choose j * (i.factorial * j.factorial * j.factorial) =
-      (i + j + j).factorial := by
-    calc (i + j).choose i * (i + j + j).choose j * (i.factorial * j.factorial * j.factorial)
-        = (i + j + j).choose j * j.factorial * ((i + j).choose i * i.factorial * j.factorial) := by ring
-      _ = (i + j + j).choose j * j.factorial * (i + j).factorial := by rw [h1]
-      _ = (i + j + j).factorial := h2
-  have hr : (i + 2 * j).choose i * (2 * j).choose j * (i.factorial * j.factorial * j.factorial) =
-      (i + 2 * j).factorial := by
-    calc (i + 2 * j).choose i * (2 * j).choose j * (i.factorial * j.factorial * j.factorial)
-        = (i + 2 * j).choose i * i.factorial * ((2 * j).choose j * j.factorial * j.factorial) := by ring
-      _ = (i + 2 * j).choose i * i.factorial * (2 * j).factorial := by rw [h3]
-      _ = (i + 2 * j).factorial := h4
-  have hadd : i + j + j = i + 2 * j := by omega
-  rw [hl, hr, hadd]
+  have h := Nat.choose_mul (n := i + 2 * j) (k := i + j) (s := i) (by omega)
+  rw [Nat.choose_symm_of_eq_add (show i + 2 * j = (i + j) + j by omega)] at h
+  simpa only [show i + j + j = i + 2 * j by omega,
+    show i + 2 * j - i = 2 * j by omega, Nat.add_sub_cancel_left, mul_comm] using h
 
 private lemma even_central_choose (j : ℕ) (hj : 0 < j) : Even ((2 * j).choose j) := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj.ne'

@@ -21,20 +21,9 @@ private lemma value_eq (n : ℕ) : value n = a n := by
   have h := iterate_eq n 0
   simpa only [Nat.zero_add, a.eq_1, a.eq_2] using h
 
-private lemma witness :
-    (value 558 : ℤ) ≠ 3 * (value 557 : ℤ) - 2 * (value 556 : ℤ) + 2 * (value 555 : ℤ) -
-      (value 554 : ℤ) + (value 552 : ℤ) - (value 551 : ℤ) - (value 549 : ℤ) := by
-  decide +kernel
-
-theorem refute : ¬ (type_of% @OMA.S_oeis_a277088.main) := by
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a277088.main) := by
   intro h
-  have h558 := h.1 558 (by decide)
-  change (a 558 : ℤ) = 3 * (a 557 : ℤ) - 2 * (a 556 : ℤ) + 2 * (a 555 : ℤ) -
-    (a 554 : ℤ) + (a 552 : ℤ) - (a 551 : ℤ) - (a 549 : ℤ) at h558
-  have hbad := witness
-  rw [value_eq 558, value_eq 557, value_eq 556, value_eq 555, value_eq 554, value_eq 552,
-    value_eq 551, value_eq 549] at hbad
-  exact hbad h558
-
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a277088.main) := refute
+  have recurrence := h.1 558 (by decide)
+  simp only [← value_eq] at recurrence
+  revert recurrence
+  decide +kernel

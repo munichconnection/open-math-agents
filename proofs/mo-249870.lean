@@ -25,13 +25,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_249870.main := by
 
   have hincl (e : E) : 1 - (∑ t ∈ trees, if e ∈ t then 0 else wt t) / total =
       (∑ t ∈ trees, if e ∈ t then wt t else 0) / total := by
-    apply (eq_div_iff hpos.ne').2
-    rw [sub_mul, one_mul, div_mul_cancel₀ _ hpos.ne', sub_eq_iff_eq_add]
-    dsimp [total]
-    rw [← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
-    intro t ht
-    by_cases he : e ∈ t <;> simp [he]
+    rw [← div_self hpos.ne', ← sub_div]
+    congr 1
+    simp [total, ← Finset.sum_sub_distrib, sub_ite]
   simp_rw [hincl]
   rw [← Finset.sum_div, Finset.sum_comm]
   have hinner (t : Finset E) (ht : t ∈ trees) :

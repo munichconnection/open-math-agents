@@ -1,19 +1,13 @@
 import OMAStatements.S_oeis_a189117
 import Mathlib
 
-open OMA.S_oeis_a189117
-
+open OMA.S_oeis_a189117 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a189117.main) := by
   intro h
-  have hinj : Function.Injective (fun n : ℕ => 2 ^ (n + 2)) := by
-    intro a b he
-    have he' := Nat.pow_right_injective (by decide : 2 ≤ 2) he
-    omega
-  have hi := Set.infinite_range_of_injective hinj
-  apply hi
-  apply (h 0).subset
-  rintro m ⟨n, rfl⟩
-  simp only [Set.mem_setOf_eq, consecutiveDiff, Nat.add_zero]
-  have hp : isPerfectPower (2 ^ (n + 2)) := by
-    exact ⟨2, n+2, by omega, by omega, rfl⟩
-  exact ⟨hp, hp, by omega⟩
+  have inj : Function.Injective (fun n : ℕ => (n+1)^2) :=
+    fun _ _ e => Nat.add_right_cancel (Nat.pow_left_injective (by decide : 2 ≠ 0) e)
+  apply Set.infinite_range_of_injective inj
+  refine (h 0).subset ?_
+  rintro _ ⟨n,rfl⟩
+  have p : isPerfectPower ((n+1)^2) := ⟨n+1,2,by omega,le_rfl,rfl⟩
+  exact ⟨p,p,by omega⟩

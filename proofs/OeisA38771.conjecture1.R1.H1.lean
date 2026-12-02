@@ -23,5 +23,4 @@ theorem OMA.solution : OMA.R_OeisA38771_conjecture1_R1.H1 := by
     exact Finset.dvd_prod_of_mem _ (Finset.mem_range.mpr hi)
   have he := (Nat.prime_dvd_prime_iff_eq hmin hp).mp (dvd_add hd (Nat.minFac_dvd c))
   have hle := Nat.minFac_le (show 0 < c by omega)
-  have hQ : 0 < Q := Finset.prod_pos fun i _ => (Nat.prime_nth_prime i).pos
-  omega
+  grind

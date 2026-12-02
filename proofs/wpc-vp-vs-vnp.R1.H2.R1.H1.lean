@@ -5,12 +5,12 @@ Circuit model, Nullstellensatz descent, scalar relabeling and the table/circuit
 correspondence are adapted from OpenAI, math, lean/OAI/Computability/VPVNP
 (CircuitSize, CircuitDescent, ScalarDescent and ComparatorChallenges/VPVNP),
 commit 3344da59991ed94f9ba711217b29c1d760badfa6, Apache-2.0, Copyright OpenAI,
-https://www.apache.org/licenses/LICENSE-2.0 . Changes: concatenated, unused parts
-removed, table model taken from the statement file. -/
+https://www.apache.org/licenses/LICENSE-2.0 . Changes: concatenated, specialized
+variable projections to scalar relabeling, table model taken from the statement file. -/
 
 section
 
-/-! # Exact arithmetic circuits and projections
+/-! # Exact arithmetic circuits
 
 Gates are listed in topological order. Each operand may use any earlier gate, a variable,
 or any scalar in the coefficient ring. Only binary operations count toward the size.
@@ -50,7 +50,7 @@ structure Circuit (R σ : Type*) (n : ℕ) where
   /-- The input variable, ring constant, or previously computed gate selected as the output. -/
   output : Ref R σ n
 
-variable {R S σ τ A B : Type*} {n : ℕ}
+variable {R S σ A B : Type*} {n : ℕ}
 
 /-- Resolve an operand using the supplied interpretation of constants, inputs, and earlier gate
 values. -/
@@ -77,50 +77,30 @@ scalar is a constant polynomial. -/
 noncomputable def Circuit.polynomial [CommRing R] (c : Circuit R σ n) : MvPolynomial σ R :=
   c.eval MvPolynomial.C MvPolynomial.X
 
-/-- Substitutions allowed in a projection. A variable may become a variable or a scalar. -/
-abbrev Projection (R σ τ : Type*) := σ → τ ⊕ R
-
-/-- Apply a projection to a variable operand and the supplied scalar map to a constant operand.
-A gate reference keeps its index. -/
-def Ref.subst (φ : Projection S σ τ) (f : R → S) : Ref R σ n → Ref S τ n
-  | .var i => (φ i).elim Ref.var Ref.const
+/-- Relabel constants while keeping variables and gate references fixed. -/
+def Ref.mapConstants (f : R → S) : Ref R σ n → Ref S σ n
+  | .var i => .var i
   | .const r => .const (f r)
   | .gate i => .gate i
 
-/-- Project the variable operands and map the constants of every gate in the program. -/
-def Program.subst (φ : Projection S σ τ) (f : R → S) :
-    {n : ℕ} → Program R σ n → Program S τ n
+def Program.mapConstants (f : R → S) :
+    {n : ℕ} → Program R σ n → Program S σ n
   | _, .nil => .nil
-  | _, .snoc p op a b => .snoc (p.subst φ f) op (a.subst φ f) (b.subst φ f)
+  | _, .snoc p op a b => .snoc (p.mapConstants f) op (a.mapConstants f) (b.mapConstants f)
 
-/-- Apply the same variable projection and scalar map to the program and its designated output
-reference. -/
-def Circuit.subst (c : Circuit R σ n) (φ : Projection S σ τ) (f : R → S) : Circuit S τ n :=
-  ⟨c.program.subst φ f, c.output.subst φ f⟩
-
-/-- Specialize each scalar operand along the given map while retaining the circuit's input
-variables. -/
 def Circuit.mapConstants (c : Circuit R σ n) (f : R → S) : Circuit S σ n :=
-  c.subst Sum.inl f
+  ⟨c.program.mapConstants f, c.output.mapConstants f⟩
 
-private theorem Ref.read_subst (φ : Projection S σ τ) (f : R → S)
-    (s : S → A) (x : τ → A) (w : Fin n → A) (r : Ref R σ n) :
-    (r.subst φ f).read s x w = r.read (s ∘ f) (fun i => (φ i).elim x s) w := by
-  cases r with
-  | var i => cases h : φ i <;> simp [Ref.subst, Ref.read, h]
-  | const | gate => rfl
+private theorem Ref.read_mapConstants (f : R → S) (s : S → A) (x : σ → A)
+    (w : Fin n → A) (r : Ref R σ n) :
+    (r.mapConstants f).read s x w = r.read (s ∘ f) x w := by cases r <;> rfl
 
-private theorem Program.run_subst [Ring A] (φ : Projection S σ τ) (f : R → S)
-    (s : S → A) (x : τ → A) (p : Program R σ n) :
-    (p.subst φ f).run s x = p.run (s ∘ f) (fun i => (φ i).elim x s) := by
+private theorem Program.run_mapConstants [Ring A] (f : R → S) (s : S → A)
+    (x : σ → A) (p : Program R σ n) :
+    (p.mapConstants f).run s x = p.run (s ∘ f) x := by
   induction p with
   | nil => rfl
-  | snoc p op a b ih => simp only [Program.subst, Program.run, ih, Ref.read_subst]
-
-theorem Circuit.eval_subst [Ring A] (c : Circuit R σ n) (φ : Projection S σ τ)
-    (f : R → S) (s : S → A) (x : τ → A) :
-    (c.subst φ f).eval s x = c.eval (s ∘ f) (fun i => (φ i).elim x s) := by
-  simp only [Circuit.eval, Circuit.subst, Program.run_subst, Ref.read_subst]
+  | snoc p op a b ih => simp only [Program.mapConstants, Program.run, ih, Ref.read_mapConstants]
 
 private theorem Ref.read_hom [Ring A] [Ring B] (h : A →+* B) (s : R → A) (x : σ → A)
     (w : Fin n → A) (r : Ref R σ n) :
@@ -144,21 +124,9 @@ theorem Circuit.eval_hom [Ring A] [Ring B] (c : Circuit R σ n) (h : A →+* B)
 /-- Scalar specialization preserves every binary gate of the circuit. -/
 theorem Circuit.map_polynomial [CommRing R] [CommRing S] (c : Circuit R σ n) (f : R →+* S) :
     (c.mapConstants f).polynomial = MvPolynomial.map f c.polynomial := by
-  rw [Circuit.mapConstants, Circuit.polynomial, Circuit.eval_subst, Circuit.polynomial,
-    Circuit.eval_hom]
-  congr 1 <;> funext i <;> simp
-
-/-- The coefficient-preserving polynomial semiring homomorphism substituting each source
-variable by its prescribed target variable or scalar. -/
-noncomputable def Projection.hom [CommSemiring R] (φ : Projection R σ τ) :
-    MvPolynomial σ R →+* MvPolynomial τ R :=
-  MvPolynomial.eval₂Hom MvPolynomial.C (fun i => (φ i).elim MvPolynomial.X MvPolynomial.C)
-
-/-- Projecting a formal polynomial computed with `n` gates gives an `n`-gate circuit. -/
-theorem Circuit.project_polynomial [CommRing R] (c : Circuit R σ n) (φ : Projection R σ τ) :
-    (c.subst φ id).polynomial = φ.hom c.polynomial := by
-  rw [Circuit.polynomial, Circuit.eval_subst, Circuit.polynomial, Circuit.eval_hom]
-  congr 1 <;> funext i <;> simp [Projection.hom]
+  rw [Circuit.polynomial, Circuit.polynomial, Circuit.eval_hom]
+  simp only [Circuit.eval, Circuit.mapConstants, Program.run_mapConstants, Ref.read_mapConstants]
+  simp [Function.comp_def]
 
 end VPVNP
 end Computability
@@ -256,39 +224,39 @@ private def Program.scalarLabels : {n : ℕ} → Program R σ n → List R
 def Circuit.scalarLabels (c : Circuit R σ n) : List R :=
   c.program.scalarLabels ++ c.output.scalarLabels
 
-private theorem Ref.subst_inl_comp (r : Ref R σ n) (f : R → S) (g : S → T) :
-    (r.subst Sum.inl f).subst Sum.inl g = r.subst Sum.inl (g ∘ f) := by cases r <;> rfl
+private theorem Ref.mapConstants_comp (r : Ref R σ n) (f : R → S) (g : S → T) :
+    (r.mapConstants f).mapConstants g = r.mapConstants (g ∘ f) := by cases r <;> rfl
 
-private theorem Program.subst_inl_comp (p : Program R σ n) (f : R → S) (g : S → T) :
-    (p.subst Sum.inl f).subst Sum.inl g = p.subst Sum.inl (g ∘ f) := by
+private theorem Program.mapConstants_comp (p : Program R σ n) (f : R → S) (g : S → T) :
+    (p.mapConstants f).mapConstants g = p.mapConstants (g ∘ f) := by
   induction p with
   | nil => rfl
-  | snoc p op a b ih => simp only [Program.subst, ih, Ref.subst_inl_comp]
+  | snoc p op a b ih => simp only [Program.mapConstants, ih, Ref.mapConstants_comp]
 
 theorem Circuit.mapConstants_comp (c : Circuit R σ n) (f : R → S) (g : S → T) :
     (c.mapConstants f).mapConstants g = c.mapConstants (g ∘ f) := by
-  simp only [Circuit.mapConstants, Circuit.subst, Ref.subst_inl_comp, Program.subst_inl_comp]
+  simp only [Circuit.mapConstants, Ref.mapConstants_comp, Program.mapConstants_comp]
 
-private theorem Ref.subst_inl_self (r : Ref R σ n) (f : R → R)
-    (hf : ∀ x ∈ r.scalarLabels, f x = x) : r.subst Sum.inl f = r := by
+private theorem Ref.mapConstants_self (r : Ref R σ n) (f : R → R)
+    (hf : ∀ x ∈ r.scalarLabels, f x = x) : r.mapConstants f = r := by
   cases r with
-  | const x => simp [Ref.subst, hf x (by simp [Ref.scalarLabels])]
+  | const x => simp [Ref.mapConstants, hf x (by simp [Ref.scalarLabels])]
   | var | gate => rfl
 
-private theorem Program.subst_inl_self (p : Program R σ n) (f : R → R)
-    (hf : ∀ x ∈ p.scalarLabels, f x = x) : p.subst Sum.inl f = p := by
+private theorem Program.mapConstants_self (p : Program R σ n) (f : R → R)
+    (hf : ∀ x ∈ p.scalarLabels, f x = x) : p.mapConstants f = p := by
   induction p with
   | nil => rfl
   | snoc p op a b ih =>
-    rw [Program.subst, ih (fun x hx ↦ hf x (by simp [Program.scalarLabels, hx])),
-      a.subst_inl_self f (fun x hx ↦ hf x (by simp [Program.scalarLabels, hx])),
-      b.subst_inl_self f (fun x hx ↦ hf x (by simp [Program.scalarLabels, hx]))]
+    rw [Program.mapConstants, ih (fun x hx ↦ hf x (by simp [Program.scalarLabels, hx])),
+      a.mapConstants_self f (fun x hx ↦ hf x (by simp [Program.scalarLabels, hx])),
+      b.mapConstants_self f (fun x hx ↦ hf x (by simp [Program.scalarLabels, hx]))]
 
 theorem Circuit.mapConstants_self (c : Circuit R σ n) (f : R → R)
     (hf : ∀ x ∈ c.scalarLabels, f x = x) : c.mapConstants f = c := by
-  simp only [Circuit.mapConstants, Circuit.subst,
-    c.program.subst_inl_self f (fun x hx ↦ hf x (by simp [Circuit.scalarLabels, hx])),
-    c.output.subst_inl_self f (fun x hx ↦ hf x (by simp [Circuit.scalarLabels, hx]))]
+  simp only [Circuit.mapConstants,
+    c.program.mapConstants_self f (fun x hx ↦ hf x (by simp [Circuit.scalarLabels, hx])),
+    c.output.mapConstants_self f (fun x hx ↦ hf x (by simp [Circuit.scalarLabels, hx]))]
 
 /-- Descent of an exact circuit by changing only its scalar labels. The formal target
 polynomial is interpreted in the two fields by their respective algebra maps. -/

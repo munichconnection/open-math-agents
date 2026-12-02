@@ -61,13 +61,7 @@ def T (A : Finset (Fin n → Fin q)) (m : ℕ) : Finset (List (Fin q)) :=
 
 lemma mem_G {A : Finset (Fin n → Fin q)} {j : ℕ} {w : List (Fin q)} :
     w ∈ G A j ↔ w.length = j ∧ ∀ i, i < j → w.take (i + 1) ∉ S A (i + 1) := by
-  unfold G
-  rw [Finset.mem_filter, mem_W]
-  constructor
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, fun i hi => h2 i (Finset.mem_range.mpr hi)⟩
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, fun i hi => h2 i (Finset.mem_range.mp hi)⟩
+  simp [G, mem_W]
 
 lemma S_length {A : Finset (Fin n → Fin q)} {m : ℕ} (hm : m ≤ n) {l : List (Fin q)}
     (hl : l ∈ S A m) : l.length = m := by
@@ -94,11 +88,7 @@ lemma S_tail {A : Finset (Fin n → Fin q)} {m : ℕ} (hm1 : 1 ≤ m) (hm : m �
   omega
 
 lemma card_S_n (A : Finset (Fin n → Fin q)) : (S A n).card = A.card := by
-  unfold S
-  rw [Finset.card_image_of_injective]
-  intro a b hab
-  simp only [Nat.sub_self, List.drop_zero] at hab
-  exact List.ofFn_injective hab
+  simpa [S] using Finset.card_image_of_injective A List.ofFn_injective
 
 lemma card_T_add_card_S_le {A : Finset (Fin n → Fin q)} {m : ℕ} (hm1 : 1 ≤ m) (hm : m ≤ n) :
     (T A m).card + (S A m).card ≤ q * (S A (m - 1)).card := by
@@ -120,24 +110,11 @@ lemma card_T_add_card_S_le {A : Finset (Fin n → Fin q)} {m : ℕ} (hm1 : 1 ≤
     | cons c t =>
       exact Finset.mem_image.mpr
         ⟨(c, t), Finset.mem_product.mpr ⟨Finset.mem_univ _, ht⟩, rfl⟩
-  calc (T A m ∪ S A m).card
-      ≤ (((Finset.univ : Finset (Fin q)) ×ˢ S A (m - 1)).image (fun p => p.1 :: p.2)).card :=
-        Finset.card_le_card hsub
-    _ ≤ ((Finset.univ : Finset (Fin q)) ×ˢ S A (m - 1)).card := Finset.card_image_le
-    _ = q * (S A (m - 1)).card := by
-        rw [Finset.card_product]
-        simp
+  exact (Finset.card_le_card hsub).trans <| Finset.card_image_le.trans_eq (by simp)
 
 lemma card_G_zero (A : Finset (Fin n → Fin q)) : (G A 0).card = 1 := by
-  have h : G A 0 = {[]} := by
-    ext w
-    rw [mem_G, Finset.mem_singleton]
-    constructor
-    · rintro ⟨h1, -⟩
-      exact List.length_eq_zero_iff.mp h1
-    · rintro rfl
-      exact ⟨rfl, fun i hi => absurd hi (Nat.not_lt_zero i)⟩
-  rw [h, Finset.card_singleton]
+  have : G A 0 = {[]} := by ext w; simp [mem_G, List.length_eq_zero_iff]
+  rw [this, Finset.card_singleton]
 
 lemma card_G_succ_le (A : Finset (Fin n → Fin q)) (j : ℕ) :
     (G A (j + 1)).card ≤ q * (G A j).card := by
@@ -157,13 +134,7 @@ lemma card_G_succ_le (A : Finset (Fin n → Fin q)) (j : ℕ) :
       intro i hi
       have h := hw' i (by omega)
       rwa [List.take_append_of_le_length (by omega)] at h
-  calc (G A (j + 1)).card
-      ≤ (((G A j) ×ˢ (Finset.univ : Finset (Fin q))).image (fun p => p.1 ++ [p.2])).card :=
-        Finset.card_le_card hsub
-    _ ≤ ((G A j) ×ˢ (Finset.univ : Finset (Fin q))).card := Finset.card_image_le
-    _ = q * (G A j).card := by
-        rw [Finset.card_product]
-        simp [mul_comm]
+  exact (Finset.card_le_card hsub).trans <| Finset.card_image_le.trans_eq (by simp [mul_comm])
 
 lemma card_G_le_sum {A : Finset (Fin n → Fin q)} (hA : A.Nonempty) (j : ℕ) :
     (G A (j + 1)).card ≤
@@ -172,21 +143,15 @@ lemma card_G_le_sum {A : Finset (Fin n → Fin q)} (hA : A.Nonempty) (j : ℕ) :
       (fun i => ((G A i) ×ˢ (T A (j + 1 - i))).image (fun p => p.1 ++ p.2)) := by
     intro w hw
     obtain ⟨hl, hw'⟩ := mem_G.mp hw
-    have hex : ∃ m, 1 ≤ m ∧ w.drop (j + 1 - m) ∉ S A m := by
-      refine ⟨j + 1, by omega, ?_⟩
-      have h := hw' j (by omega)
-      rw [List.take_of_length_le (by omega)] at h
-      simpa using h
+    have hend : 1 ≤ j + 1 ∧ w.drop (j + 1 - (j + 1)) ∉ S A (j + 1) := by
+      have hj := hw' j (by omega)
+      exact ⟨by omega, by simpa [List.take_of_length_le hl.le] using hj⟩
     classical
+    have hex : ∃ m, 1 ≤ m ∧ w.drop (j + 1 - m) ∉ S A m := ⟨_, hend⟩
     have hm := Nat.find_spec hex
-    have hmin : ∀ m', m' < Nat.find hex → ¬ (1 ≤ m' ∧ w.drop (j + 1 - m') ∉ S A m') :=
-      fun m' h => Nat.find_min hex h
-    have hmle : Nat.find hex ≤ j + 1 := by
-      apply Nat.find_min' hex
-      refine ⟨by omega, ?_⟩
-      have h := hw' j (by omega)
-      rw [List.take_of_length_le (by omega)] at h
-      simpa using h
+    have hmin (m' : ℕ) (hm' : m' < Nat.find hex) :
+        ¬ (1 ≤ m' ∧ w.drop (j + 1 - m') ∉ S A m') := Nat.find_min hex hm'
+    have hmle := Nat.find_min' hex hend
     generalize Nat.find hex = m at hm hmin hmle
     obtain ⟨hm1, hm2⟩ := hm
     refine Finset.mem_biUnion.mpr ⟨j + 1 - m, Finset.mem_range.mpr (by omega),
@@ -216,19 +181,8 @@ lemma card_G_le_sum {A : Finset (Fin n → Fin q)} (hA : A.Nonempty) (j : ℕ) :
           have hidx2 : j + 1 - m + 1 = j + 1 - (m - 1) := by omega
           rw [hidx2]
           exact h3
-  calc (G A (j + 1)).card
-      ≤ ((Finset.range (j + 1)).biUnion
-          (fun i => ((G A i) ×ˢ (T A (j + 1 - i))).image (fun p => p.1 ++ p.2))).card :=
-        Finset.card_le_card hsub
-    _ ≤ ∑ i ∈ Finset.range (j + 1),
-          (((G A i) ×ˢ (T A (j + 1 - i))).image (fun p => p.1 ++ p.2)).card :=
-        Finset.card_biUnion_le
-    _ ≤ ∑ i ∈ Finset.range (j + 1), (G A i).card * (T A (j + 1 - i)).card := by
-        apply Finset.sum_le_sum
-        intro i _
-        calc (((G A i) ×ˢ (T A (j + 1 - i))).image (fun p => p.1 ++ p.2)).card
-            ≤ ((G A i) ×ˢ (T A (j + 1 - i))).card := Finset.card_image_le
-          _ = (G A i).card * (T A (j + 1 - i)).card := Finset.card_product _ _
+  refine (Finset.card_le_card hsub).trans (Finset.card_biUnion_le.trans ?_)
+  exact Finset.sum_le_sum fun i _ => Finset.card_image_le.trans_eq (Finset.card_product _ _)
 
 lemma ofFn_mem_G {A B : Finset (Fin n → Fin q)} (h : IsSuffixPrefixAvoiding A B)
     {b : Fin n → Fin q} (hb : b ∈ B) : List.ofFn b ∈ G A n := by

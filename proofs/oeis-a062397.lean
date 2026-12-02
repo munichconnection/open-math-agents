@@ -21,10 +21,9 @@ lemma OMA.a062397_not_prime_pow (n x q : ℕ) (hq : q.Prime) : 10 ^ n + 1 ≠ x 
   have hq5 := hq.five_le_of_ne_two_of_ne_three hq2 (by omega)
   have hx2 : 2 ≤ x := by rcases x with _ | _ | x <;> simp [hq.ne_zero] at h ⊢
   rcases Nat.eq_zero_or_pos n with hn | hn
-  · subst hn
-    have : 2 ^ q ≤ x ^ q := Nat.pow_le_pow_left hx2 q
-    have : 2 ^ 5 ≤ 2 ^ q := Nat.pow_le_pow_right (by norm_num) hq5
-    simp at h; omega
+  · have := Nat.pow_le_pow_left hx2 q
+    have := @Nat.lt_two_pow_self q
+    simp [hn] at h; omega
   obtain ⟨y, rfl⟩ : ∃ y, x = y + 1 := ⟨x - 1, by omega⟩
   set Φ := ∑ i ∈ Finset.range q, (y + 1) ^ i with hΦ
   have hgeom : Φ * y + 1 = (y + 1) ^ q := geom_sum_mul_add y q
@@ -43,11 +42,8 @@ lemma OMA.a062397_not_prime_pow (n x q : ℕ) (hq : q.Prime) : 10 ^ n + 1 ≠ x 
   have hΦdvd : Φ ∣ 5 ^ n * 2 ^ n := by
     rw [← mul_pow, show (5 : ℕ) * 2 = 10 by norm_num, ← hΦy]
     exact Dvd.intro y rfl
-  have hcop : Nat.Coprime Φ (2 ^ n) := by
-    apply Nat.Coprime.pow_right
-    rw [Nat.coprime_comm, Nat.Prime.coprime_iff_not_dvd Nat.prime_two]
-    omega
-  have hΦ5 : Φ ∣ 5 ^ n := hcop.dvd_of_dvd_mul_right hΦdvd
+  have hΦ5 : Φ ∣ 5 ^ n :=
+    ((Nat.coprime_two_right.2 (Nat.odd_iff.2 hΦ2)).pow_right n).dvd_of_dvd_mul_right hΦdvd
   obtain ⟨j, -, hj⟩ := (Nat.dvd_prime_pow Nat.prime_five).mp hΦ5
   have hΦbig : (y + 1) ^ (q - 1) ≤ Φ :=
     Finset.single_le_sum (f := fun i => (y + 1) ^ i) (fun _ _ => Nat.zero_le _)
@@ -68,14 +64,11 @@ lemma OMA.a062397_not_prime_pow (n x q : ℕ) (hq : q.Prime) : 10 ^ n + 1 ≠ x 
     have hX0 : X ≠ 0 := fun h0 => by simp [h0, hq.ne_zero] at hXq
     have hX4 : X ^ 4 = 1 := ZMod.pow_card_sub_one_eq_one hX0
     have hg : Nat.gcd q 4 = 1 := by
-      have : Nat.Coprime q (2 ^ 2) :=
-        Nat.Coprime.pow_right 2 ((Nat.coprime_primes hq Nat.prime_two).mpr hq2)
-      simpa using this
-    have hX1 : X = 1 := by
-      have := pow_gcd_eq_one.mpr ⟨hXq, hX4⟩
-      rwa [hg, pow_one] at this
-    have : ((y + 1 : ℕ) : ZMod 5) = ((1 : ℕ) : ZMod 5) := by rw [← hX, hX1, Nat.cast_one]
-    exact (ZMod.natCast_eq_natCast_iff' _ _ _).mp this
+      simpa using (Nat.coprime_two_right.2 (hq.odd_of_ne_two hq2)).pow_right 2
+    have := pow_gcd_eq_one.mpr ⟨hXq, hX4⟩
+    rw [hg, pow_one, hX] at this
+    exact (ZMod.natCast_eq_natCast_iff' _ 1 _).mp (by simpa using this)
+
   by_cases hq5' : q = 5
   · subst hq5'
     obtain ⟨s, hs⟩ : ∃ s, y + 1 = 5 * s + 1 := ⟨(y + 1) / 5, by omega⟩

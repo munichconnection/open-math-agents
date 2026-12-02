@@ -1,15 +1,4 @@
 import OMAStatements.S_oeis_a124380
-import Mathlib.RingTheory.PowerSeries.Basic
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
-import Mathlib.Data.Nat.Factorial.BigOperators
-import Mathlib.Tactic.Positivity
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
-import Mathlib.RingTheory.PowerSeries.PiTopology
 
 /-! # Coefficients of the series in A124380 -/
 

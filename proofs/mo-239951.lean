@@ -1,9 +1,13 @@
 import OMAStatements.S_mo_239951
 import Mathlib
 
-open OMA.S_mo_239951 in
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_239951.main) := fun h => by
-  let G : SimpleGraph (Fin 8) := { Adj i j := i.val % 2 ≠ j.val % 2 }
-  have hd : ∀ i, G.degree i = 4 := by decide
-  have := h _ G (by decide) (-3/5) (fun i => (-1)^i.val) (fun e => by simpa using congrFun e 0) (funext fun i => by fin_cases i <;> simp [transition, hd, Matrix.mulVec, dotProduct, Fin.sum_univ_eight, G] <;> norm_num)
+open OMA.S_mo_239951
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_239951.main) := by
+  intro h
+  let G : SimpleGraph (Fin 10) := { Adj i j := i.1%2 ≠ j.1%2 }
+  have d : ∀ i, G.degree i = 5 := by decide
+  have := h _ G (by decide) (-2/3) ((-1)^·.1)
+    (fun e => by simpa using congrFun e 0) (by
+      ext i
+      fin_cases i <;> norm_num [Fin.succ,transition,d,Matrix.mulVec,dotProduct,Fin.sum_univ_succ,G])
   norm_num at this

@@ -15,11 +15,7 @@ lemma altSum_even_odd (m : ℕ) :
   induction m with
   | zero => simp [altSum, a]
   | succ m ih =>
-    have h1 : altSum (2 * (m + 1)) = -(2 * ((m + 1 : ℕ) : ℤ)) := by
-      rw [show 2 * (m + 1) = (2 * m + 1) + 1 by ring, altSum_succ, ih.2,
-        pow_succ, pow_mul]
-      push_cast
-      ring
+    have h1 : altSum (2 * (m + 1)) = -(2 * ((m + 1 : ℕ) : ℤ)) := by grind [altSum_succ, ih.2, pow_succ, pow_mul]
     refine ⟨h1, ?_⟩
     rw [altSum_succ, h1, pow_mul]
     push_cast
@@ -33,13 +29,13 @@ lemma altSum_formula (n : ℕ) :
     have e1 : (2 * m + 1) / 2 = m := by omega
     simp only [A052928, A002378, A008794, e1, h]
     constructor
-    · rw [pow_succ, pow_mul]; push_cast; ring
+    · simp [pow_succ, pow_mul]
     · push_cast; ring
   · have h := (altSum_even_odd m).2
     have e1 : (2 * m + 1 + 1) / 2 = m + 1 := by omega
     simp only [A052928, A002378, A008794, e1, h]
     constructor
-    · rw [show 2 * m + 1 + 1 = 2 * (m + 1) by ring, pow_mul]; push_cast; ring
+    · grind [pow_mul]
     · push_cast; ring
 
 end OMA.P_oeis_a005843_R1_H1

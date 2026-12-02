@@ -258,32 +258,17 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a380191.main := by
     rw [PowerSeries.coeff_mk, PowerSeries.coeff_mk]
     have hbin : Nat.choose (3 * (n + 1)) (n + 1) * ((n + 1) * (2 * n + 2) * (2 * n + 1)) =
         Nat.choose (3 * n) n * ((3 * n + 3) * (3 * n + 2) * (3 * n + 1)) := by
-      have h1 := Nat.choose_mul_factorial_mul_factorial (show n ≤ 3 * n by omega)
-      have h2 := Nat.choose_mul_factorial_mul_factorial (show n + 1 ≤ 3 * (n + 1) by omega)
-      rw [show 3 * n - n = 2 * n by omega] at h1
-      rw [show 3 * (n + 1) - (n + 1) = 2 * n + 2 by omega,
-        show 3 * (n + 1) = 3 * n + 3 by omega] at h2
-      have hf1 : (3 * n + 3).factorial = (3 * n + 3) * (3 * n + 2) * (3 * n + 1) * (3 * n).factorial := by
-        rw [Nat.factorial_succ (3 * n + 2), Nat.factorial_succ (3 * n + 1),
-          Nat.factorial_succ (3 * n)]
-        ring
-      have hf2 : (n + 1).factorial = (n + 1) * n.factorial := Nat.factorial_succ n
-      have hf3 : (2 * n + 2).factorial = (2 * n + 2) * (2 * n + 1) * (2 * n).factorial := by
-        rw [Nat.factorial_succ (2 * n + 1), Nat.factorial_succ (2 * n)]
-        ring
-      have hfac_pos : 0 < n.factorial * (2 * n).factorial :=
-        Nat.mul_pos (Nat.factorial_pos n) (Nat.factorial_pos (2 * n))
-      apply Nat.eq_of_mul_eq_mul_right hfac_pos
-      calc Nat.choose (3 * (n + 1)) (n + 1) * ((n + 1) * (2 * n + 2) * (2 * n + 1)) *
-            (n.factorial * (2 * n).factorial)
-          = Nat.choose (3 * n + 3) (n + 1) * (n + 1).factorial * (2 * n + 2).factorial := by
-            rw [show 3 * (n + 1) = 3 * n + 3 by omega, hf2, hf3]; ring
-        _ = (3 * n + 3).factorial := h2
-        _ = (3 * n + 3) * (3 * n + 2) * (3 * n + 1) * (3 * n).factorial := hf1
-        _ = (3 * n + 3) * (3 * n + 2) * (3 * n + 1) *
-            (Nat.choose (3 * n) n * n.factorial * (2 * n).factorial) := by rw [← h1]
-        _ = Nat.choose (3 * n) n * ((3 * n + 3) * (3 * n + 2) * (3 * n + 1)) *
-            (n.factorial * (2 * n).factorial) := by ring
+      apply Nat.cast_injective (R := ℚ)
+      push_cast
+      rw [Nat.cast_choose ℚ (show n + 1 ≤ 3 * (n + 1) by omega),
+        Nat.cast_choose ℚ (show n ≤ 3 * n by omega),
+        show 3 * (n + 1) - (n + 1) = 2 * n + 2 by omega,
+        show 3 * n - n = 2 * n by omega, show 3 * (n + 1) = 3 * n + 3 by omega,
+        Nat.factorial_succ (3 * n + 2), Nat.factorial_succ (3 * n + 1),
+        Nat.factorial_succ (3 * n), Nat.factorial_succ n,
+        Nat.factorial_succ (2 * n + 1), Nat.factorial_succ (2 * n)]
+      push_cast
+      field_simp <;> ring
     have hbinQ : (Nat.choose (3 * (n + 1)) (n + 1) : ℚ) *
         (((n + 1 : ℕ) : ℚ) * ((2 * n + 2 : ℕ) : ℚ) * ((2 * n + 1 : ℕ) : ℚ)) =
         (Nat.choose (3 * n) n : ℚ) *
@@ -332,26 +317,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a380191.main := by
     rw [hrew, hrew2, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul]
     have hbin : Nat.choose (2 * (n + 1)) (n + 1) * (n + 1) =
         Nat.choose (2 * n) n * (4 * n + 2) := by
-      have h1 := Nat.choose_mul_factorial_mul_factorial (show n ≤ 2 * n by omega)
-      have h2 := Nat.choose_mul_factorial_mul_factorial (show n + 1 ≤ 2 * (n + 1) by omega)
-      rw [show 2 * n - n = n by omega] at h1
-      rw [show 2 * (n + 1) - (n + 1) = n + 1 by omega,
-        show 2 * (n + 1) = 2 * n + 2 by omega] at h2
-      have hf1 : (2 * n + 2).factorial = (2 * n + 2) * (2 * n + 1) * (2 * n).factorial := by
-        rw [Nat.factorial_succ (2 * n + 1), Nat.factorial_succ (2 * n)]
-        ring
-      have hf2 : (n + 1).factorial = (n + 1) * n.factorial := Nat.factorial_succ n
-      have hfac_pos : 0 < (n + 1) * (n.factorial * n.factorial) :=
-        Nat.mul_pos (by omega) (Nat.mul_pos (Nat.factorial_pos n) (Nat.factorial_pos n))
-      apply Nat.eq_of_mul_eq_mul_right hfac_pos
-      calc Nat.choose (2 * (n + 1)) (n + 1) * (n + 1) * ((n + 1) * (n.factorial * n.factorial))
-          = Nat.choose (2 * n + 2) (n + 1) * (n + 1).factorial * (n + 1).factorial := by
-            rw [show 2 * (n + 1) = 2 * n + 2 by omega, hf2]; ring
-        _ = (2 * n + 2).factorial := h2
-        _ = (2 * n + 2) * (2 * n + 1) * (2 * n).factorial := hf1
-        _ = (2 * n + 2) * (2 * n + 1) * (Nat.choose (2 * n) n * n.factorial * n.factorial) := by
-            rw [← h1]
-        _ = Nat.choose (2 * n) n * (4 * n + 2) * ((n + 1) * (n.factorial * n.factorial)) := by ring
+      have h := Nat.succ_mul_centralBinom_succ n
+      rw [Nat.centralBinom_eq_two_mul_choose, Nat.centralBinom_eq_two_mul_choose] at h
+      nlinarith only [h]
     have hbinQ : (Nat.choose (2 * (n + 1)) (n + 1) : ℚ) * ((n + 1 : ℕ) : ℚ) =
         (Nat.choose (2 * n) n : ℚ) * ((4 * n + 2 : ℕ) : ℚ) := by exact_mod_cast hbin
     cases n with

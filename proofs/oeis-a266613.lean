@@ -402,87 +402,9 @@ lemma claim2 : ∀ n : ℕ, 5 < n → (a n : ℤ) = 2 * (a (n - 1) : ℤ) + (a (
 
 lemma claim3Tail : ∀ n : ℕ, 5 < n → (a n : ℚ) = -(2 * (a (n - 3) : ℚ) + -1 * (a (n - 2) : ℚ) + -2 * (a (n - 1) : ℚ)) := by
   intro n hn
-  by_cases small : n < 8
-  · interval_cases n <;> norm_num [Nat.odd_iff, Nat.even_iff, Int.toNat, Complex.I_pow_four, Complex.I_pow_three, Complex.I_sq, initial0, initial1, initial2, initial3, initial4, initial5, initial6, initial7] at *
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, n = 4 * k + 8 ∨ n = 4 * k + 9 ∨ n = 4 * k + 10 ∨ n = 4 * k + 11 := by
-    exact ⟨(n - 8) / 4, by omega⟩
-  rcases hk with hk | hk | hk | hk
-  · have v0 : (a n : ℚ) = (-2 / 3) + (62 / 3) * (16 : ℚ) ^ (k + 1) := by
-      rw [show n = 4 * (k + 1) + 4 by omega]
-      exact value0 (k + 1)
-    have v1 : (a (n - 1) : ℚ) = (-1 / 3) + (496 / 3) * (16 : ℚ) ^ k := by
-      rw [show n - 1 = 4 * k + 7 by omega]
-      exact value3 k
-    have v2 : (a (n - 3) : ℚ) = (-1 / 3) + (124 / 3) * (16 : ℚ) ^ k := by
-      rw [show n - 3 = 4 * k + 5 by omega]
-      exact value1 k
-    have v3 : (a (n - 2) : ℚ) = (-2 / 3) + (248 / 3) * (16 : ℚ) ^ k := by
-      rw [show n - 2 = 4 * k + 6 by omega]
-      exact value2 k
-    simp only [v0, v1, v2, v3]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [pow16 k]
-      all_goals ring
-  · have v0 : (a n : ℚ) = (-1 / 3) + (124 / 3) * (16 : ℚ) ^ (k + 1) := by
-      rw [show n = 4 * (k + 1) + 5 by omega]
-      exact value1 (k + 1)
-    have v1 : (a (n - 1) : ℚ) = (-2 / 3) + (62 / 3) * (16 : ℚ) ^ (k + 1) := by
-      rw [show n - 1 = 4 * (k + 1) + 4 by omega]
-      exact value0 (k + 1)
-    have v2 : (a (n - 3) : ℚ) = (-2 / 3) + (248 / 3) * (16 : ℚ) ^ k := by
-      rw [show n - 3 = 4 * k + 6 by omega]
-      exact value2 k
-    have v3 : (a (n - 2) : ℚ) = (-1 / 3) + (496 / 3) * (16 : ℚ) ^ k := by
-      rw [show n - 2 = 4 * k + 7 by omega]
-      exact value3 k
-    simp only [v0, v1, v2, v3]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [pow16 k]
-      all_goals ring
-  · have v0 : (a n : ℚ) = (-2 / 3) + (248 / 3) * (16 : ℚ) ^ (k + 1) := by
-      rw [show n = 4 * (k + 1) + 6 by omega]
-      exact value2 (k + 1)
-    have v1 : (a (n - 1) : ℚ) = (-1 / 3) + (124 / 3) * (16 : ℚ) ^ (k + 1) := by
-      rw [show n - 1 = 4 * (k + 1) + 5 by omega]
-      exact value1 (k + 1)
-    have v2 : (a (n - 3) : ℚ) = (-1 / 3) + (496 / 3) * (16 : ℚ) ^ k := by
-      rw [show n - 3 = 4 * k + 7 by omega]
-      exact value3 k
-    have v3 : (a (n - 2) : ℚ) = (-2 / 3) + (62 / 3) * (16 : ℚ) ^ (k + 1) := by
-      rw [show n - 2 = 4 * (k + 1) + 4 by omega]
-      exact value0 (k + 1)
-    simp only [v0, v1, v2, v3]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [pow16 k]
-      all_goals ring
-  · have v0 : (a n : ℚ) = (-1 / 3) + (496 / 3) * (16 : ℚ) ^ (k + 1) := by
-      rw [show n = 4 * (k + 1) + 7 by omega]
-      exact value3 (k + 1)
-    have v1 : (a (n - 1) : ℚ) = (-2 / 3) + (248 / 3) * (16 : ℚ) ^ (k + 1) := by
-      rw [show n - 1 = 4 * (k + 1) + 6 by omega]
-      exact value2 (k + 1)
-    have v2 : (a (n - 3) : ℚ) = (-2 / 3) + (62 / 3) * (16 : ℚ) ^ (k + 1) := by
-      rw [show n - 3 = 4 * (k + 1) + 4 by omega]
-      exact value0 (k + 1)
-    have v3 : (a (n - 2) : ℚ) = (-1 / 3) + (124 / 3) * (16 : ℚ) ^ (k + 1) := by
-      rw [show n - 2 = 4 * (k + 1) + 5 by omega]
-      exact value1 (k + 1)
-    simp only [v0, v1, v2, v3]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [pow16 k]
-      all_goals ring
+  have h := congrArg (Int.cast : ℤ → ℚ) (claim2 n hn)
+  push_cast at h
+  linarith
 
 open PowerSeries in
 lemma claim3 : PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - X) * (1 + X) * (1 - 2 * X)) = 1 - X ^ 4 + X ^ 5 := by

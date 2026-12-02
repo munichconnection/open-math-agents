@@ -3,8 +3,9 @@ import { REPO } from "@/lib/site";
 
 /**
  * Verifies a GitHub Actions OIDC token: proof that a request comes from this repository's trusted verdict workflow
- * on main (it never runs pull request code). With it the site can take the pull request data the workflow read with
- * its own token, instead of asking the GitHub API anonymously (60 requests an hour, shared by every Cloudflare IP).
+ * on main (it never runs pull request code). With it the site takes the pull request data the workflow read with its
+ * own token. /api/verdict has no anonymous fallback: without this token (or the maintainer secret) it records nothing
+ * (lib/verdictcaller.ts).
  */
 const ISS = "https://token.actions.githubusercontent.com";
 export const OIDC_AUDIENCE = "lefttosolve.com";

@@ -8,13 +8,10 @@ open OMA.S_mo_428247
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_428247.main) := by
   intro h
   let μ : Measure Bool := (2 : ℝ≥0∞)⁻¹ • Measure.count
-  have hcount : (Measure.count : Measure Bool) Set.univ = 2 := by
-    simpa only [Finset.coe_univ, Finset.card_univ, Fintype.card_bool, Nat.cast_ofNat] using
-      (Measure.count_apply_finset (Finset.univ : Finset Bool))
   have hprob : IsProbabilityMeasure μ := by
     constructor
-    simp only [μ, Measure.smul_apply, smul_eq_mul, hcount]
-    exact ENNReal.inv_mul_cancel (by norm_num) (by simp)
+    simp only [μ, Measure.smul_apply, smul_eq_mul, Measure.count_univ]
+    norm_num [ENNReal.inv_mul_cancel]
   letI : IsProbabilityMeasure μ := hprob
   let a : ℕ → ℝ := fun _ => 0
   let e (t : ℤ) (ω : Bool) : ℝ := if t = 0 then (if ω then 1 else -1) else 0

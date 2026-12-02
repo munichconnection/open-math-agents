@@ -285,7 +285,7 @@ ready_review_slot() {
 # not listed, including a new file, still refreshes every slot. .github/merger-full-tools-refresh (any content) turns
 # this off: the whole tools/ tree decides again.
 REVIEW_TOOLS_EXEMPT="merger_priority.txt merger_batch_dispatch.sh requeue.tsv batch_census.sh batch_check.sh
-  batch_check_yml.py batch_routes.py batch_handover.py physics_check.py physics_claim.py physics_evidence_check.py
+  batch_check_yml.py batch_pr.sh batch_routes.py batch_handover.py physics_check.py physics_claim.py physics_evidence_check.py
   physics_record.py physics_requirements.txt physics_review_vote.py physics_run.sh proposal_check.py proposal_vote.py
   review_vote.py writeup_check.py ledger_backfill.mjs fleet.sh audit_solved.txt"
 review_tools_rev() {  # $1 a checkout of main: a digest of tools/ without the exempt files

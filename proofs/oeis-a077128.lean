@@ -223,120 +223,21 @@ private lemma large_a_bound {n : ℕ} (hn : 112 ≤ n + 1) : a (n + 1) ≤ 2 * t
 
 -- Each entry witnesses a prime in the next triangular row.
 set_option maxHeartbeats 1600000 in
+/-- One prime in each block `(triangular n, triangular (n + 1)]` for `1 ≤ n < 112`. -/
+private def L : List ℕ :=
+  [2, 5, 7, 11, 17, 23, 29, 37, 47, 59, 67, 79, 97, 107, 127, 137, 157, 173, 191, 211, 233,
+   257, 277, 307, 331, 353, 379, 409, 439, 467, 499, 541, 563, 599, 631, 673, 709, 743, 787,
+   821, 863, 907, 947, 991, 1039, 1087, 1129, 1181, 1229, 1277, 1327, 1381, 1433, 1487, 1543,
+   1597, 1657, 1721, 1777, 1831, 1901, 1973, 2017, 2081, 2153, 2213, 2281, 2347, 2417, 2503,
+   2557, 2633, 2707, 2777, 2851, 2927, 3011, 3083, 3163, 3251, 3323, 3407, 3491, 3571, 3659,
+   3761, 3833, 3917, 4007, 4099, 4201, 4283, 4373, 4481, 4561, 4657, 4759, 4861, 4951, 5051,
+   5153, 5261, 5381, 5471, 5569, 5683, 5779, 5897, 6007, 6113, 6217]
+
 private lemma initial_prime (n : ℕ) (hn : 1 ≤ n) (h : n < 112) :
     ∃ p : ℕ, p.Prime ∧ triangular n < p ∧ p ≤ triangular (n + 1) := by
-  interval_cases n
-  · exact ⟨2, by norm_num, by decide, by decide⟩
-  · exact ⟨5, by norm_num, by decide, by decide⟩
-  · exact ⟨7, by norm_num, by decide, by decide⟩
-  · exact ⟨11, by norm_num, by decide, by decide⟩
-  · exact ⟨17, by norm_num, by decide, by decide⟩
-  · exact ⟨23, by norm_num, by decide, by decide⟩
-  · exact ⟨29, by norm_num, by decide, by decide⟩
-  · exact ⟨37, by norm_num, by decide, by decide⟩
-  · exact ⟨47, by norm_num, by decide, by decide⟩
-  · exact ⟨59, by norm_num, by decide, by decide⟩
-  · exact ⟨67, by norm_num, by decide, by decide⟩
-  · exact ⟨79, by norm_num, by decide, by decide⟩
-  · exact ⟨97, by norm_num, by decide, by decide⟩
-  · exact ⟨107, by norm_num, by decide, by decide⟩
-  · exact ⟨127, by norm_num, by decide, by decide⟩
-  · exact ⟨137, by norm_num, by decide, by decide⟩
-  · exact ⟨157, by norm_num, by decide, by decide⟩
-  · exact ⟨173, by norm_num, by decide, by decide⟩
-  · exact ⟨191, by norm_num, by decide, by decide⟩
-  · exact ⟨211, by norm_num, by decide, by decide⟩
-  · exact ⟨233, by norm_num, by decide, by decide⟩
-  · exact ⟨257, by norm_num, by decide, by decide⟩
-  · exact ⟨277, by norm_num, by decide, by decide⟩
-  · exact ⟨307, by norm_num, by decide, by decide⟩
-  · exact ⟨331, by norm_num, by decide, by decide⟩
-  · exact ⟨353, by norm_num, by decide, by decide⟩
-  · exact ⟨379, by norm_num, by decide, by decide⟩
-  · exact ⟨409, by norm_num, by decide, by decide⟩
-  · exact ⟨439, by norm_num, by decide, by decide⟩
-  · exact ⟨467, by norm_num, by decide, by decide⟩
-  · exact ⟨499, by norm_num, by decide, by decide⟩
-  · exact ⟨541, by norm_num, by decide, by decide⟩
-  · exact ⟨563, by norm_num, by decide, by decide⟩
-  · exact ⟨599, by norm_num, by decide, by decide⟩
-  · exact ⟨631, by norm_num, by decide, by decide⟩
-  · exact ⟨673, by norm_num, by decide, by decide⟩
-  · exact ⟨709, by norm_num, by decide, by decide⟩
-  · exact ⟨743, by norm_num, by decide, by decide⟩
-  · exact ⟨787, by norm_num, by decide, by decide⟩
-  · exact ⟨821, by norm_num, by decide, by decide⟩
-  · exact ⟨863, by norm_num, by decide, by decide⟩
-  · exact ⟨907, by norm_num, by decide, by decide⟩
-  · exact ⟨947, by norm_num, by decide, by decide⟩
-  · exact ⟨991, by norm_num, by decide, by decide⟩
-  · exact ⟨1039, by norm_num, by decide, by decide⟩
-  · exact ⟨1087, by norm_num, by decide, by decide⟩
-  · exact ⟨1129, by norm_num, by decide, by decide⟩
-  · exact ⟨1181, by norm_num, by decide, by decide⟩
-  · exact ⟨1229, by norm_num, by decide, by decide⟩
-  · exact ⟨1277, by norm_num, by decide, by decide⟩
-  · exact ⟨1327, by norm_num, by decide, by decide⟩
-  · exact ⟨1381, by norm_num, by decide, by decide⟩
-  · exact ⟨1433, by norm_num, by decide, by decide⟩
-  · exact ⟨1487, by norm_num, by decide, by decide⟩
-  · exact ⟨1543, by norm_num, by decide, by decide⟩
-  · exact ⟨1597, by norm_num, by decide, by decide⟩
-  · exact ⟨1657, by norm_num, by decide, by decide⟩
-  · exact ⟨1721, by norm_num, by decide, by decide⟩
-  · exact ⟨1777, by norm_num, by decide, by decide⟩
-  · exact ⟨1831, by norm_num, by decide, by decide⟩
-  · exact ⟨1901, by norm_num, by decide, by decide⟩
-  · exact ⟨1973, by norm_num, by decide, by decide⟩
-  · exact ⟨2017, by norm_num, by decide, by decide⟩
-  · exact ⟨2081, by norm_num, by decide, by decide⟩
-  · exact ⟨2153, by norm_num, by decide, by decide⟩
-  · exact ⟨2213, by norm_num, by decide, by decide⟩
-  · exact ⟨2281, by norm_num, by decide, by decide⟩
-  · exact ⟨2347, by norm_num, by decide, by decide⟩
-  · exact ⟨2417, by norm_num, by decide, by decide⟩
-  · exact ⟨2503, by norm_num, by decide, by decide⟩
-  · exact ⟨2557, by norm_num, by decide, by decide⟩
-  · exact ⟨2633, by norm_num, by decide, by decide⟩
-  · exact ⟨2707, by norm_num, by decide, by decide⟩
-  · exact ⟨2777, by norm_num, by decide, by decide⟩
-  · exact ⟨2851, by norm_num, by decide, by decide⟩
-  · exact ⟨2927, by norm_num, by decide, by decide⟩
-  · exact ⟨3011, by norm_num, by decide, by decide⟩
-  · exact ⟨3083, by norm_num, by decide, by decide⟩
-  · exact ⟨3163, by norm_num, by decide, by decide⟩
-  · exact ⟨3251, by norm_num, by decide, by decide⟩
-  · exact ⟨3323, by norm_num, by decide, by decide⟩
-  · exact ⟨3407, by norm_num, by decide, by decide⟩
-  · exact ⟨3491, by norm_num, by decide, by decide⟩
-  · exact ⟨3571, by norm_num, by decide, by decide⟩
-  · exact ⟨3659, by norm_num, by decide, by decide⟩
-  · exact ⟨3761, by norm_num, by decide, by decide⟩
-  · exact ⟨3833, by norm_num, by decide, by decide⟩
-  · exact ⟨3917, by norm_num, by decide, by decide⟩
-  · exact ⟨4007, by norm_num, by decide, by decide⟩
-  · exact ⟨4099, by norm_num, by decide, by decide⟩
-  · exact ⟨4201, by norm_num, by decide, by decide⟩
-  · exact ⟨4283, by norm_num, by decide, by decide⟩
-  · exact ⟨4373, by norm_num, by decide, by decide⟩
-  · exact ⟨4481, by norm_num, by decide, by decide⟩
-  · exact ⟨4561, by norm_num, by decide, by decide⟩
-  · exact ⟨4657, by norm_num, by decide, by decide⟩
-  · exact ⟨4759, by norm_num, by decide, by decide⟩
-  · exact ⟨4861, by norm_num, by decide, by decide⟩
-  · exact ⟨4951, by norm_num, by decide, by decide⟩
-  · exact ⟨5051, by norm_num, by decide, by decide⟩
-  · exact ⟨5153, by norm_num, by decide, by decide⟩
-  · exact ⟨5261, by norm_num, by decide, by decide⟩
-  · exact ⟨5381, by norm_num, by decide, by decide⟩
-  · exact ⟨5471, by norm_num, by decide, by decide⟩
-  · exact ⟨5569, by norm_num, by decide, by decide⟩
-  · exact ⟨5683, by norm_num, by decide, by decide⟩
-  · exact ⟨5779, by norm_num, by decide, by decide⟩
-  · exact ⟨5897, by norm_num, by decide, by decide⟩
-  · exact ⟨6007, by norm_num, by decide, by decide⟩
-  · exact ⟨6113, by norm_num, by decide, by decide⟩
-  · exact ⟨6217, by norm_num, by decide, by decide⟩
+  obtain ⟨p, hp, h⟩ := (by decide +kernel : ∀ n < 112, 1 ≤ n →
+    ∃ p ∈ L, triangular n < p ∧ p ≤ triangular (n + 1)) n h hn
+  exact ⟨p, (by norm_num [L] : ∀ p ∈ L, p.Prime) p hp, h⟩
 
 private lemma initial_a_bound (n : ℕ) (hn : n + 1 < 112) : a (n + 1) ≤ triangular (n + 2) := by
   induction n with

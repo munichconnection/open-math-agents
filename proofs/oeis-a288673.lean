@@ -1,80 +1,77 @@
 import OMAStatements.S_oeis_a288673
+import Mathlib
+
+/-!
+Proof of the length formula for the binary replacement word of A288673.
+
+Call a word `u` splitting when `rewrite (u ++ v) = rewrite u ++ rewrite v` for every `v`, i.e.
+the left-to-right parse of `u` never looks past its end. Splitting words are closed under
+concatenation, and the words `word 0 = 00`, `word 1 = 0110`, `word 2 = 01000` are splitting
+(direct computation). By strong induction one gets simultaneously that every `word n` is
+splitting and that `word (n + 3) = word n ++ word n ++ word (n + 1)`: applying `rewrite` to the
+decomposition of `word (n + 3)` and splitting it gives the decomposition of `word (n + 4)`.
+Taking lengths, `|word (n + 3)| = 2 |word n| + |word (n + 1)|`, which is the recurrence of
+`reference`, and the initial values `2, 4, 5` agree.
+-/
+
+namespace OMA.Helpers
 
 open OMA.S_oeis_a288673
 
-private inductive Block
-  | A | B | C
+/-- The parse of `u` is self-contained. -/
+def Spl (u : List Bool) : Prop := ∀ v, rewrite (u ++ v) = rewrite u ++ rewrite v
 
-private def readBlock : Block → List Bool
-  | .A => [false,false]
-  | .B => [false,true,true,false]
-  | .C => [false,true,false,false,false]
+theorem spl_append {u w : List Bool} (hu : Spl u) (hw : Spl w) : Spl (u ++ w) := by
+  intro v
+  rw [List.append_assoc, hu, hw, hu w, List.append_assoc]
 
-private def stepBlock : Block → List Block
-  | .A => [.B]
-  | .B => [.C]
-  | .C => [.A,.A,.B]
+theorem word_succ (n : ℕ) : word (n + 1) = rewrite (word n) := by
+  rw [word]
 
-private def expand (bs : List Block) : List Bool := bs.flatMap readBlock
+theorem word0 : word 0 = [false, false] := by
+  rw [word]
 
-private def subst (bs : List Block) : List Block := bs.flatMap stepBlock
+theorem word1 : word 1 = [false, true, true, false] := by
+  simp [word, rewrite]
 
-private theorem rewrite_block (b : Block) (w : List Bool) :
-    rewrite (readBlock b ++ w) = expand (stepBlock b) ++ rewrite w := by
-  cases b <;> simp [readBlock,stepBlock,expand,rewrite]
+theorem word2 : word 2 = [false, true, false, false, false] := by
+  simp [word, rewrite]
 
-private theorem rewrite_expand (bs : List Block) :
-    rewrite (expand bs) = expand (subst bs) := by
-  induction bs with
-  | nil => simp [expand,subst,rewrite]
-  | cons b bs ih =>
-    change rewrite (readBlock b ++ expand bs) = expand (stepBlock b ++ subst bs)
-    rw [rewrite_block, ih]
-    simp [expand, List.flatMap_append]
+theorem spl3 (n : ℕ) (h : n < 3) : Spl (word n) := by
+  interval_cases n <;> intro v <;> simp [word, rewrite]
 
-private theorem subst_append (a b : List Block) :
-    subst (a ++ b) = subst a ++ subst b := by
-  simp [subst, List.flatMap_append]
-
-private theorem expand_length_append (a b : List Block) :
-    (expand (a ++ b)).length = (expand a).length + (expand b).length := by
-  simp [expand, List.flatMap_append]
-
-private theorem block_lengths (bs : List Block) :
-    (expand (subst (subst (subst bs)))).length =
-      (expand (subst bs)).length + 2*(expand bs).length := by
-  induction bs with
-  | nil => simp [subst,expand]
-  | cons b bs ih =>
-    have single : (expand (subst (subst (subst [b])))).length =
-        (expand (subst [b])).length + 2*(expand [b]).length := by
-      cases b <;> decide +kernel
-    change (expand (subst (subst (subst ([b]++bs))))).length =
-      (expand (subst ([b]++bs))).length + 2*(expand ([b]++bs)).length
-    simp only [subst_append, expand_length_append]
-    omega
-
-private def codes : ℕ → List Block
-  | 0 => [.A]
-  | n+1 => subst (codes n)
-
-private theorem word_eq (n : ℕ) : word n = expand (codes n) := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [word,codes,ih,rewrite_expand]
-
-private theorem word_rec (n : ℕ) :
-    (word (n+3)).length = (word (n+1)).length + 2*(word n).length := by
-  rw [word_eq,word_eq,word_eq]
-  exact block_lengths (codes n)
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a288673.main := by
-  intro n
+theorem key (n : ℕ) : Spl (word n) ∧ word (n + 3) = word n ++ word n ++ word (n + 1) := by
   induction n using Nat.strong_induction_on with
-  | h n ih =>
-    match n with
-    | 0 => decide +kernel
-    | 1 => decide +kernel
-    | 2 => decide +kernel
-    | k+3 =>
-      rw [word_rec,reference,ih (k+1) (by omega),ih k (by omega)]
+  | _ n ih =>
+    refine ⟨?_, ?_⟩
+    · match n, ih with
+      | 0, _ => exact spl3 0 (by omega)
+      | 1, _ => exact spl3 1 (by omega)
+      | 2, _ => exact spl3 2 (by omega)
+      | m + 3, ih =>
+        rw [(ih m (by omega)).2]
+        exact spl_append (spl_append (ih m (by omega)).1 (ih m (by omega)).1)
+          (ih (m + 1) (by omega)).1
+    · match n, ih with
+      | 0, _ => simp [word, rewrite]
+      | m + 1, ih =>
+        have h := (ih m (by omega)).2
+        have hs := (ih m (by omega)).1
+        rw [word_succ (m + 1 + 2), show m + 1 + 2 = m + 3 by omega, h, List.append_assoc, hs,
+          hs, ← word_succ, ← word_succ, List.append_assoc]
+
+theorem len (n : ℕ) : (word n).length = reference n := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    match n, ih with
+    | 0, _ => rw [word0]; rfl
+    | 1, _ => rw [word1]; rfl
+    | 2, _ => rw [word2]; rfl
+    | m + 3, ih =>
+      rw [(key m).2, List.length_append, List.length_append, ih m (by omega),
+        ih (m + 1) (by omega), reference]
+      ring
+
+end OMA.Helpers
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a288673.main := OMA.Helpers.len

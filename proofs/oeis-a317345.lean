@@ -312,9 +312,6 @@ lemma coeff_mul_congr_of_zero (Z G G' : Hur R) (n : ℕ) (hZ : Z.coeff 0 = 0)
   · simp [hZ]
   · rw [h (n - i) (by have := Finset.mem_range.1 hi; omega)]
 
-lemma coeff_natCast (m n : ℕ) : (m : Hur R).coeff n = if n = 0 then (m : R) else 0 := rfl
-
-/-- The constant coefficient as a ring homomorphism. -/
 def coeff0 : Hur R →+* R where
   toFun f := f.coeff 0
   map_one' := rfl
@@ -376,7 +373,6 @@ omit [CommRing R] in
 @[simp] lemma coeff_D (f : Hur R) (n : ℕ) : (D f).coeff n = f.coeff (n + 1) := rfl
 
 lemma D_add (f g : Hur R) : D (f + g) = D f + D g := rfl
-lemma D_sub (f g : Hur R) : D (f - g) = D f - D g := rfl
 lemma D_zero : D (0 : Hur R) = 0 := rfl
 lemma D_mul (f g : Hur R) : D (f * g) = D f * g + f * D g := rfl
 
@@ -787,12 +783,6 @@ lemma map_x (φ : R →+* S) : map φ (x : Hur R) = x := by
   simp only [coeff_map, x]
   split_ifs <;> simp
 
-lemma map_C (φ : R →+* S) (r : R) : map φ (C r) = C (φ r) := by
-  apply Hur.ext; funext n
-  simp only [coeff_map, coeff_C]
-  split_ifs <;> simp
-
-/-- Coefficientwise image under a ring homomorphism, as a ring homomorphism. -/
 def mapHom (φ : R →+* S) : Hur R →+* Hur S where
   toFun := map φ
   map_one' := map_one' φ
@@ -1613,11 +1603,6 @@ def acA317345 : Hur (ZMod 5) := ⟨fun k => (([1, 1, 0, 0, 0].getD k 0 : ℤ) : 
 /-- The residues modulo $5$ of the first coefficients of $A^{-1}$ for A317345. -/
 def hcA317345 : Hur (ZMod 5) := ⟨fun k => (([1, 4, 2, 4, 4].getD k 0 : ℤ) : ZMod 5)⟩
 
-/-- The residues of $a(0), \dots, a(4)$ modulo $5$ for A317343. -/
-def acA317343 : Hur (ZMod 5) := ⟨fun k => (([1, 1, 3, 3, 0].getD k 0 : ℤ) : ZMod 5)⟩
-
-/-- The residues modulo $5$ of the first coefficients of $A^{-1}$ for A317343. -/
-def hcA317343 : Hur (ZMod 5) := ⟨fun k => (([1, 4, 4, 4, 4].getD k 0 : ℤ) : ZMod 5)⟩
 
 lemma res2_eq_one : ∀ j < 2, res2.coeff j = ((1 : ℤ) : ZMod 2) := by decide
 
@@ -1625,13 +1610,10 @@ lemma res2_zero : res2.coeff 0 = 1 := by decide
 
 lemma hcA317345_zero : hcA317345.coeff 0 = 1 := by decide
 
-lemma hcA317343_zero : hcA317343.coeff 0 = 1 := by decide
 
 lemma cond2_A317345 : ∀ n : ℕ, n < 2 → 1 ≤ n →
     (Hur.ex ((n : ZMod 2) ^ 3) * res2 ^ (n ^ 2 % 2)).coeff n = 0 := by decide +kernel
 
-lemma cond2_A317343 : ∀ n : ℕ, n < 2 → 1 ≤ n →
-    (Hur.ex ((n : ZMod 2) ^ 2) * res2 ^ (n ^ 1 % 2)).coeff n = 0 := by decide +kernel
 
 lemma inv2 : ∀ k < 2, (res2 * res2).coeff k = (1 : Hur (ZMod 2)).coeff k := by decide +kernel
 
@@ -1641,14 +1623,7 @@ lemma cond5_A317345 : ∀ n : ℕ, n < 5 → 1 ≤ n →
 lemma inv5_A317345 : ∀ k < 5, (acA317345 * hcA317345).coeff k = (1 : Hur (ZMod 5)).coeff k := by
   decide +kernel
 
-lemma cond5_A317343 : ∀ n : ℕ, n < 5 → 1 ≤ n →
-    (Hur.ex ((n : ZMod 5) ^ 2) * hcA317343 ^ (n ^ 1 % 5)).coeff n = 0 := by decide +kernel
 
-lemma inv5_A317343 : ∀ k < 5, (acA317343 * hcA317343).coeff k = (1 : Hur (ZMod 5)).coeff k := by
-  decide +kernel
-
-/-- Hanna's conjecture for OEIS A317345: every $a(n)$ is an integer and
-$a(5n + k) \equiv [1, 1, 5, 5, 5](k) \pmod{10}$ for $n \ge 0$ and $0 \le k \le 4$. -/
 theorem a317345_mod_ten (A : ℚ⟦X⟧) (hA : IsSolution 3 2 A) (n k : ℕ) (hk : k < 5) :
     ∃ z : ℤ, ((5 * n + k).factorial : ℚ) * coeff (5 * n + k) A = z ∧
       z ≡ [1, 1, 5, 5, 5].getD k 0 [ZMOD 10] := by
@@ -1669,89 +1644,12 @@ theorem a317345_mod_ten (A : ℚ⟦X⟧) (hA : IsSolution 3 2 A) (n k : ℕ) (hk
   unfold Int.ModEq at e2 e5 ⊢
   interval_cases k <;> simp at e5 ⊢ <;> omega
 
-/-- The analogue for OEIS A317343: every $a(n)$ is an integer and
-$a(5n + k) \equiv [1, 1, 3, 3, 5](k) \pmod{10}$ for $n \ge 0$ and $0 \le k \le 4$. -/
-theorem a317343_mod_ten (A : ℚ⟦X⟧) (hA : IsSolution 2 1 A) (n k : ℕ) (hk : k < 5) :
-    ∃ z : ℤ, ((5 * n + k).factorial : ℚ) * coeff (5 * n + k) A = z ∧
-      z ≡ [1, 1, 3, 3, 5].getD k 0 [ZMOD 10] := by
-  obtain ⟨z, hz⟩ := integer_coefficients 2 1 (by norm_num) (by norm_num) A hA (5 * n + k)
-  refine ⟨z, hz, ?_⟩
-  have : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
-  have h2 := residue 2 1 2 (by norm_num) (by norm_num) A hA res2 res2 res2_zero
-    cond2_A317343 inv2 _ z hz
-  have h5 := residue 2 1 5 (by norm_num) (by norm_num) A hA acA317343 hcA317343 hcA317343_zero
-    cond5_A317343 inv5_A317343 _ z hz
-  rw [show (5 * n + k) % 5 = k by omega] at h5
-  have h5' : (z : ZMod 5) = (([1, 1, 3, 3, 0].getD k 0 : ℤ) : ZMod 5) := h5
-  have h2' : (z : ZMod 2) = ((1 : ℤ) : ZMod 2) := by
-    rw [h2]
-    exact res2_eq_one _ (Nat.mod_lt _ (by norm_num))
-  have e2 := (ZMod.intCast_eq_intCast_iff z 1 2).1 h2'
-  have e5 := (ZMod.intCast_eq_intCast_iff z _ 5).1 h5'
-  unfold Int.ModEq at e2 e5 ⊢
-  interval_cases k <;> simp at e5 ⊢ <;> omega
 
-/-! ### Sanity checks: the first terms agree with the OEIS data -/
 
-/-- The first terms from integer candidates $A_c$ and $H_c$ with $A_c H_c \equiv 1$ that satisfy
-the condition below `N`. -/
-lemma first_terms_of (a b : ℕ) (A : ℚ⟦X⟧) (hA : IsSolution a b A) (N : ℕ) (Ac Hc : Hur ℤ)
-    (hHc0 : Hc.coeff 0 = 1)
-    (hHc : ∀ n : ℕ, n < N → 1 ≤ n → (Hur.ex ((n : ℤ) ^ a) * Hc ^ (n ^ b)).coeff n = 0)
-    (hAc : ∀ k < N, (Ac * Hc).coeff k = (1 : Hur ℤ).coeff k) :
-    ∀ k < N, (k.factorial : ℚ) * coeff k A = Ac.coeff k := by
-  rw [isSolution_iff] at hA
-  set φ := Int.castRingHom ℚ
-  have hq0 : (Hur.map φ Hc).coeff 0 = 1 := by rw [Hur.coeff_map, hHc0, map_one]
-  have hagree := Hur.agree_below a b hA.2.1 hq0 N (fun n _ hn => hA.2.2 n hn)
-    (fun n hn hn1 => by
-      rw [show ((n : ℚ) ^ a) = φ ((n : ℤ) ^ a) by simp [φ], ← Hur.map_ex_mul_pow,
-        Hur.coeff_map, hHc n hn hn1, map_zero])
-    (fun n _ hn1 y hy => (mul_eq_zero.1 hy).resolve_left
-      (pow_ne_zero _ (Nat.cast_ne_zero.2 (by omega))))
-  have hBH : jet A * jet A⁻¹ = 1 := by
-    rw [← map_mul, PowerSeries.mul_inv_cancel A (by rw [hA.1]; exact one_ne_zero), map_one]
-  intro k hk
-  have h := Hur.eq_of_mul_eq_below hq0 N (X := jet A) (Y := Hur.map φ Ac) (fun j hj => by
-    rw [← Hur.map_mul', Hur.coeff_map, hAc j hj, ← Hur.coeff_map, Hur.map_one', ← hBH]
-    exact Hur.coeff_mul_congr _ _ _ _ j (fun _ _ => rfl) (fun i hi => (hagree i (by omega)).symm))
-    k hk
-  rw [← jet_coeff, h, Hur.coeff_map]
-  rfl
 
-/-- The first coefficients $1, -1, -3, -421, -192551$ of $A^{-1}$ for A317345. -/
-def hcZA317345 : Hur ℤ := ⟨fun k => [1, -1, -3, -421, -192551].getD k 0⟩
 
-/-- The first terms $1, 1, 5, 445, 196105$ of A317345. -/
-def acZA317345 : Hur ℤ := ⟨fun k => [1, 1, 5, 445, 196105].getD k 0⟩
 
-/-- The first coefficients $1, -1, -1, -31, -1631$ of $A^{-1}$ for A317343. -/
-def hcZA317343 : Hur ℤ := ⟨fun k => [1, -1, -1, -31, -1631].getD k 0⟩
 
-/-- The first terms $1, 1, 3, 43, 1945$ of A317343. -/
-def acZA317343 : Hur ℤ := ⟨fun k => [1, 1, 3, 43, 1945].getD k 0⟩
-
-lemma condZ_A317345 : ∀ n : ℕ, n < 5 → 1 ≤ n →
-    (Hur.ex ((n : ℤ) ^ 3) * hcZA317345 ^ (n ^ 2)).coeff n = 0 := by decide +kernel
-
-lemma invZ_A317345 : ∀ k < 5, (acZA317345 * hcZA317345).coeff k = (1 : Hur ℤ).coeff k := by
-  decide +kernel
-
-lemma condZ_A317343 : ∀ n : ℕ, n < 5 → 1 ≤ n →
-    (Hur.ex ((n : ℤ) ^ 2) * hcZA317343 ^ (n ^ 1)).coeff n = 0 := by decide +kernel
-
-lemma invZ_A317343 : ∀ k < 5, (acZA317343 * hcZA317343).coeff k = (1 : Hur ℤ).coeff k := by
-  decide +kernel
-
-/-- The first terms of OEIS A317345: $1, 1, 5, 445, 196105$. -/
-theorem a317345_first_terms (A : ℚ⟦X⟧) (hA : IsSolution 3 2 A) :
-    ∀ k < 5, (k.factorial : ℚ) * coeff k A = ([1, 1, 5, 445, 196105].getD k 0 : ℤ) :=
-  first_terms_of 3 2 A hA 5 acZA317345 hcZA317345 rfl condZ_A317345 invZ_A317345
-
-/-- The first terms of OEIS A317343: $1, 1, 3, 43, 1945$. -/
-theorem a317343_first_terms (A : ℚ⟦X⟧) (hA : IsSolution 2 1 A) :
-    ∀ k < 5, (k.factorial : ℚ) * coeff k A = ([1, 1, 3, 43, 1945].getD k 0 : ℤ) :=
-  first_terms_of 2 1 A hA 5 acZA317343 hcZA317343 rfl condZ_A317343 invZ_A317343
 
 end Bridge
 

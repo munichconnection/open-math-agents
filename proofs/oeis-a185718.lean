@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a185718
-import Mathlib
+
+/-! Original proof: caa1982 (git author); this is a shorter version of it, where `decide` fills in the
+subset and sum checks of each base case. -/
 
 open OMA.S_oeis_a185718
 
@@ -14,45 +16,18 @@ lemma ok17 : ∀ q ∈ P17, q.Prime ∧ q ≠ 2 ∧ q ≤ 17 := by
   simp only [P17, Finset.mem_insert, Finset.mem_singleton] at hq
   rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
 
+lemma r {N : ℕ} (s : Finset ℕ) (h : s ⊆ P17 := by decide) (e : s.sum id = N := by decide) : Rep 17 N :=
+  ⟨s, fun q hq => ok17 q (h hq), e⟩
+
 lemma base : ∀ N, 10 ≤ N → N ≤ 45 → Rep 17 N := by
   intro N h1 h2
   interval_cases N
-  · exact ⟨{3, 7}, fun q hq => ok17 q ((by decide : ({3, 7} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{11}, fun q hq => ok17 q ((by decide : ({11} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{5, 7}, fun q hq => ok17 q ((by decide : ({5, 7} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{13}, fun q hq => ok17 q ((by decide : ({13} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{3, 11}, fun q hq => ok17 q ((by decide : ({3, 11} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{3, 5, 7}, fun q hq => ok17 q ((by decide : ({3, 5, 7} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{5, 11}, fun q hq => ok17 q ((by decide : ({5, 11} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{17}, fun q hq => ok17 q ((by decide : ({17} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{7, 11}, fun q hq => ok17 q ((by decide : ({7, 11} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{3, 5, 11}, fun q hq => ok17 q ((by decide : ({3, 5, 11} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{7, 13}, fun q hq => ok17 q ((by decide : ({7, 13} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{3, 7, 11}, fun q hq => ok17 q ((by decide : ({3, 7, 11} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{5, 17}, fun q hq => ok17 q ((by decide : ({5, 17} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{5, 7, 11}, fun q hq => ok17 q ((by decide : ({5, 7, 11} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{11, 13}, fun q hq => ok17 q ((by decide : ({11, 13} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{5, 7, 13}, fun q hq => ok17 q ((by decide : ({5, 7, 13} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{3, 5, 7, 11}, fun q hq => ok17 q ((by decide : ({3, 5, 7, 11} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{3, 11, 13}, fun q hq => ok17 q ((by decide : ({3, 11, 13} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{3, 5, 7, 13}, fun q hq => ok17 q ((by decide : ({3, 5, 7, 13} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{5, 11, 13}, fun q hq => ok17 q ((by decide : ({5, 11, 13} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{13, 17}, fun q hq => ok17 q ((by decide : ({13, 17} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{7, 11, 13}, fun q hq => ok17 q ((by decide : ({7, 11, 13} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{3, 5, 11, 13}, fun q hq => ok17 q ((by decide : ({3, 5, 11, 13} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{5, 11, 17}, fun q hq => ok17 q ((by decide : ({5, 11, 17} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{3, 7, 11, 13}, fun q hq => ok17 q ((by decide : ({3, 7, 11, 13} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{7, 11, 17}, fun q hq => ok17 q ((by decide : ({7, 11, 17} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{5, 7, 11, 13}, fun q hq => ok17 q ((by decide : ({5, 7, 11, 13} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{7, 13, 17}, fun q hq => ok17 q ((by decide : ({7, 13, 17} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{3, 7, 11, 17}, fun q hq => ok17 q ((by decide : ({3, 7, 11, 17} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{3, 5, 7, 11, 13}, fun q hq => ok17 q ((by decide : ({3, 5, 7, 11, 13} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{5, 7, 11, 17}, fun q hq => ok17 q ((by decide : ({5, 7, 11, 17} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{11, 13, 17}, fun q hq => ok17 q ((by decide : ({11, 13, 17} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{5, 7, 13, 17}, fun q hq => ok17 q ((by decide : ({5, 7, 13, 17} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{3, 5, 7, 11, 17}, fun q hq => ok17 q ((by decide : ({3, 5, 7, 11, 17} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{3, 11, 13, 17}, fun q hq => ok17 q ((by decide : ({3, 11, 13, 17} : Finset ℕ) ⊆ P17) hq), by decide⟩
-  · exact ⟨{3, 5, 7, 13, 17}, fun q hq => ok17 q ((by decide : ({3, 5, 7, 13, 17} : Finset ℕ) ⊆ P17) hq), by decide⟩
+  exacts [r {3, 7}, r {11}, r {5, 7}, r {13}, r {3, 11}, r {3, 5, 7}, r {5, 11}, r {17}, r {7, 11},
+    r {3, 5, 11}, r {7, 13}, r {3, 7, 11}, r {5, 17}, r {5, 7, 11}, r {11, 13}, r {5, 7, 13},
+    r {3, 5, 7, 11}, r {3, 11, 13}, r {3, 5, 7, 13}, r {5, 11, 13}, r {13, 17}, r {7, 11, 13},
+    r {3, 5, 11, 13}, r {5, 11, 17}, r {3, 7, 11, 13}, r {7, 11, 17}, r {5, 7, 11, 13}, r {7, 13, 17},
+    r {3, 7, 11, 17}, r {3, 5, 7, 11, 13}, r {5, 7, 11, 17}, r {11, 13, 17}, r {5, 7, 13, 17},
+    r {3, 5, 7, 11, 17}, r {3, 11, 13, 17}, r {3, 5, 7, 13, 17}]
 
 lemma mono {x y N : ℕ} (h : Rep x N) (hxy : x ≤ y) : Rep y N := by
   obtain ⟨s, hs, hsum⟩ := h

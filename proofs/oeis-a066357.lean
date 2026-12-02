@@ -14,9 +14,7 @@ private def oddDouble : ℕ → ℕ
   | m + 1 => (2 * m + 1) * oddDouble m
 
 private lemma oddDouble_odd (m : ℕ) : Odd (oddDouble m) := by
-  induction m with
-  | zero => exact odd_one
-  | succ m ih => exact (odd_two_mul_add_one m).mul ih
+  induction m <;> simp_all [oddDouble, parity_simps]
 
 private lemma two_mul_factorial (m : ℕ) :
     (2 * m).factorial = 2 ^ m * m.factorial * oddDouble m := by
@@ -43,14 +41,11 @@ private lemma centralBinom_two_mul_eq (n : ℕ) :
   apply Nat.eq_of_mul_eq_mul_right (show 0 < 2 ^ n * n.factorial by positivity)
   linear_combination oddDouble n * h2 - 2 ^ n * oddDouble (2 * n) * h1
 
-private lemma succ_mul_catalan (m : ℕ) : (m + 1) * catalan m = m.centralBinom := by
-  rw [catalan_eq_centralBinom_div, Nat.mul_div_cancel' (Nat.succ_dvd_centralBinom m)]
-
 private lemma catalan_step_identity (n : ℕ) :
     (n + 1) * (catalan (2 * n + 1) + 2 * catalan (2 * n)) =
       3 * (2 * n).centralBinom := by
-  have hc1 := succ_mul_catalan (2 * n)
-  have hc2 := succ_mul_catalan (2 * n + 1)
+  have hc1 := succ_mul_catalan_eq_centralBinom (2 * n)
+  have hc2 := succ_mul_catalan_eq_centralBinom (2 * n + 1)
   have hcb := Nat.succ_mul_centralBinom_succ (2 * n)
   apply Nat.eq_of_mul_eq_mul_left (show 0 < 2 * (2 * n + 1) by omega)
   linear_combination (2 * n + 1) * hc2 + hcb + 4 * (n + 1) * hc1
@@ -60,7 +55,7 @@ end OMA.P_oeis_a066357
 theorem OMA.solution : type_of% @OMA.S_oeis_a066357.main := by
   intro n
   have h1 := OMA.P_oeis_a066357.catalan_step_identity n
-  have h2 := OMA.P_oeis_a066357.succ_mul_catalan n
+  have h2 := succ_mul_catalan_eq_centralBinom n
   have h3 := OMA.P_oeis_a066357.centralBinom_two_mul_eq n
   have hc : catalan n ≠ 0 := fun h => by simp [h, (Nat.centralBinom_pos n).ne] at h2
   have ho := OMA.P_oeis_a066357.oddDouble_odd n

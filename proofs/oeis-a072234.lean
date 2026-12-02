@@ -40,19 +40,8 @@ theorem prime_65407 : Nat.Prime 65407 := by
   rw [fac] at hd
   obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
   simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
+  rcases hx with rfl | rfl | rfl | rfl <;>
+    (rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 8000 in
@@ -62,22 +51,8 @@ theorem prime_133519 : Nat.Prime 133519 := by
   rw [fac] at hd
   obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
   simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl | rfl
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
+  rcases hx with rfl | rfl | rfl | rfl | rfl <;>
+    (rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 8000 in
@@ -87,22 +62,8 @@ theorem prime_388051 : Nat.Prime 388051 := by
   rw [fac] at hd
   obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
   simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl | rfl
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
+  rcases hx with rfl | rfl | rfl | rfl | rfl <;>
+    (rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 8000 in
@@ -112,13 +73,8 @@ theorem prime_6208817 : Nat.Prime 6208817 := by
   rw [fac] at hd
   obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
   simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq prime_388051).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
+  rcases hx with rfl | rfl <;>
+    (rw [(Nat.prime_dvd_prime_iff_eq hq (by first | exact prime_388051 | norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 8000 in
@@ -128,19 +84,8 @@ theorem prime_495757 : Nat.Prime 495757 := by
   rw [fac] at hd
   obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
   simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
+  rcases hx with rfl | rfl | rfl | rfl <;>
+    (rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 8000 in
@@ -150,16 +95,8 @@ theorem prime_16855739 : Nat.Prime 16855739 := by
   rw [fac] at hd
   obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
   simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq prime_495757).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
+  rcases hx with rfl | rfl | rfl <;>
+    (rw [(Nat.prime_dvd_prime_iff_eq hq (by first | exact prime_495757 | norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 8000 in
@@ -169,16 +106,8 @@ theorem prime_2764341197 : Nat.Prime 2764341197 := by
   rw [fac] at hd
   obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
   simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq prime_16855739).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
+  rcases hx with rfl | rfl | rfl <;>
+    (rw [(Nat.prime_dvd_prime_iff_eq hq (by first | exact prime_16855739 | norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 8000 in
@@ -188,19 +117,8 @@ theorem prime_275581 : Nat.Prime 275581 := by
   rw [fac] at hd
   obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
   simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
+  rcases hx with rfl | rfl | rfl | rfl <;>
+    (rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 8000 in
@@ -210,25 +128,8 @@ theorem prime_12413641 : Nat.Prime 12413641 := by
   rw [fac] at hd
   obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
   simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
+  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;>
+    (rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 8000 in
@@ -238,22 +139,8 @@ theorem prime_40960459 : Nat.Prime 40960459 := by
   rw [fac] at hd
   obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
   simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl | rfl
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
+  rcases hx with rfl | rfl | rfl | rfl | rfl <;>
+    (rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 8000 in
@@ -263,16 +150,8 @@ theorem prime_32541979726158017 : Nat.Prime 32541979726158017 := by
   rw [fac] at hd
   obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
   simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq prime_12413641).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq prime_40960459).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
+  rcases hx with rfl | rfl | rfl <;>
+    (rw [(Nat.prime_dvd_prime_iff_eq hq (by first | exact prime_12413641 | exact prime_40960459 | norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 8000 in
@@ -282,22 +161,8 @@ theorem prime_103323844576645962828599 : Nat.Prime 103323844576645962828599 := b
   rw [fac] at hd
   obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
   simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl | rfl
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq prime_32541979726158017).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
+  rcases hx with rfl | rfl | rfl | rfl | rfl <;>
+    (rw [(Nat.prime_dvd_prime_iff_eq hq (by first | exact prime_32541979726158017 | norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 8000 in
@@ -307,22 +172,8 @@ theorem prime_2264942888666135524567937009215337 : Nat.Prime 2264942888666135524
   rw [fac] at hd
   obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
   simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl | rfl
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq prime_275581).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq prime_103323844576645962828599).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
+  rcases hx with rfl | rfl | rfl | rfl | rfl <;>
+    (rw [(Nat.prime_dvd_prime_iff_eq hq (by first | exact prime_275581 | exact prime_103323844576645962828599 | norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 8000 in
@@ -332,16 +183,8 @@ theorem prime_452873 : Nat.Prime 452873 := by
   rw [fac] at hd
   obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
   simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
+  rcases hx with rfl | rfl | rfl <;>
+    (rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 8000 in
@@ -351,19 +194,8 @@ theorem prime_525332681 : Nat.Prime 525332681 := by
   rw [fac] at hd
   obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
   simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq prime_452873).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
+  rcases hx with rfl | rfl | rfl | rfl <;>
+    (rw [(Nat.prime_dvd_prime_iff_eq hq (by first | exact prime_452873 | norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 8000 in
@@ -373,22 +205,8 @@ theorem prime_62323 : Nat.Prime 62323 := by
   rw [fac] at hd
   obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
   simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl | rfl
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
+  rcases hx with rfl | rfl | rfl | rfl | rfl <;>
+    (rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 8000 in
@@ -398,19 +216,8 @@ theorem prime_12713893 : Nat.Prime 12713893 := by
   rw [fac] at hd
   obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
   simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq prime_62323).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
+  rcases hx with rfl | rfl | rfl | rfl <;>
+    (rw [(Nat.prime_dvd_prime_iff_eq hq (by first | exact prime_62323 | norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 8000 in
@@ -420,19 +227,8 @@ theorem prime_176081 : Nat.Prime 176081 := by
   rw [fac] at hd
   obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
   simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
+  rcases hx with rfl | rfl | rfl | rfl <;>
+    (rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 8000 in
@@ -442,28 +238,8 @@ theorem prime_42856354591 : Nat.Prime 42856354591 := by
   rw [fac] at hd
   obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
   simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq prime_176081).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
+  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    (rw [(Nat.prime_dvd_prime_iff_eq hq (by first | exact prime_176081 | norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 8000 in
@@ -473,22 +249,8 @@ theorem prime_1574677498189694685071 : Nat.Prime 1574677498189694685071 := by
   rw [fac] at hd
   obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
   simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl | rfl
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq prime_12713893).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq prime_42856354591).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
+  rcases hx with rfl | rfl | rfl | rfl | rfl <;>
+    (rw [(Nat.prime_dvd_prime_iff_eq hq (by first | exact prime_12713893 | exact prime_42856354591 | norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 8000 in
@@ -498,25 +260,8 @@ theorem prime_43958429104055735715866085871746186937 : Nat.Prime 439584291040557
   rw [fac] at hd
   obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
   simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq prime_525332681).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq prime_1574677498189694685071).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
+  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;>
+    (rw [(Nat.prime_dvd_prime_iff_eq hq (by first | exact prime_525332681 | exact prime_1574677498189694685071 | norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 8000 in
@@ -526,31 +271,8 @@ theorem prime_209905933078495143764825001828265340800335328144658682873747879166
   rw [fac] at hd
   obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
   simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq prime_6208817).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq prime_2764341197).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq prime_2264942888666135524567937009215337).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq prime_43958429104055735715866085871746186937).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
+  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    (rw [(Nat.prime_dvd_prime_iff_eq hq (by first | exact prime_6208817 | exact prime_2764341197 | exact prime_2264942888666135524567937009215337 | exact prime_43958429104055735715866085871746186937 | norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 8000 in
@@ -560,34 +282,8 @@ theorem prime_351490289692615395274618254975397832540690110956033296809889043966
   rw [fac] at hd
   obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
   simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq prime_65407).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq prime_133519).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
-  · rw [(Nat.prime_dvd_prime_iff_eq hq prime_209905933078495143764825001828265340800335328144658682873747879166367035391379197961915526930313).mp (hq.dvd_of_dvd_pow hqx)]
-    reduce_mod_char
-    decide
+  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    (rw [(Nat.prime_dvd_prime_iff_eq hq (by first | exact prime_65407 | exact prime_133519 | exact prime_209905933078495143764825001828265340800335328144658682873747879166367035391379197961915526930313 | norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
 
 end NosnagLucas
 

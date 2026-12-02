@@ -50,4 +50,35 @@ case_run r4
 rm -f "$ROOT/done/pr.7.$sha"; printf '../mo-2;rm\n' > "$ROOT/flaghold/7.$sha"
 case_run r5
 [[ $(wc -l < "$MARK") == 4 ]]
+
+(
+  export RUNNER_TEMP="$ROOT/runner-temp"
+  mkdir -p "$RUNNER_TEMP"
+  printf '%s\n' '{"flagged":{"community-only":{}}}' > "$ROOT/base/content/community_review.json"
+  review '"mo-2":{},"one\ntwo":{}'
+  jq() { echo parse >> "$ROOT/flag-parses"; command jq "$@"; }
+  [[ $(flagged_hold mo-2 "$ROOT/base") == *'content/open_review.json on main)' ]]
+  [[ $(flagged_hold community-only "$ROOT/base") == *'content/community_review.json on main)' ]]
+  git -C "$ROOT/base" -c user.email=t@e -c user.name=t commit --allow-empty -qm unrelated
+  if flagged_hold two "$ROOT/base"; then echo "matched part of a multiline key"; exit 1; fi
+  [[ $(flagged_hold community-only "$ROOT/base") == *'content/community_review.json on main)' ]]
+  [[ $(wc -l < "$ROOT/flag-parses") == 2 ]]
+
+  mkdir -p "$ROOT/base/proofs"
+  echo proof > "$ROOT/base/proofs/community-only.lean"
+  [[ $(flagged_hold community-only "$ROOT/base") == *'content/community_review.json on main)' ]]
+  review '"new-flag":{}'
+  if flagged_hold community-only "$ROOT/base"; then echo "held a committed proof"; exit 1; fi
+  if flagged_hold mo-2 "$ROOT/base"; then echo "held a resolved flag"; exit 1; fi
+  [[ $(flagged_hold new-flag "$ROOT/base") == *'content/open_review.json on main)' ]]
+  touch "$ROOT/unavailable-temp"
+  [[ $(RUNNER_TEMP="$ROOT/unavailable-temp" flagged_hold new-flag "$ROOT/base") == *'content/open_review.json on main)' ]]
+
+  export RUNNER_TEMP="$ROOT/parallel-temp"
+  flagged_hold new-flag "$ROOT/base" > "$ROOT/flag-a" & first=$!
+  flagged_hold new-flag "$ROOT/base" > "$ROOT/flag-b" & second=$!
+  wait "$first"; wait "$second"
+  cmp "$ROOT/flag-a" "$ROOT/flag-b"
+  grep -Fq 'held: statement new-flag' "$ROOT/flag-a"
+)
 echo 'Verified flagged-statement holds in the merger loop: saved, reused without verdict_one.sh, and released.'

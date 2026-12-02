@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_130446
 
+-- Original proof: @alireza-karimi, PR #43511; statement: @connoranderson, PR #36565.
+-- Shorter proof: @AlfredMelson; reuse Mathlib's standard geometric bounds.
+
 namespace OMA_mo_130446
 
 open MeasureTheory Finset Filter
@@ -18,13 +21,8 @@ private lemma eu_sq (x : P) : (eu x) ^ 2 = x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 := by
   simp only [Real.norm_eq_abs, sq_abs]
 
 private lemma abs_coord_le_eu (x : P) (j : Fin 3) : |x j| ≤ eu x := by
-  have hsq : |x j| ^ 2 ≤ (eu x) ^ 2 := by
-    rw [sq_abs, eu_sq]
-    fin_cases j
-    · change x 0 ^ 2 ≤ _; nlinarith [sq_nonneg (x 0), sq_nonneg (x 1), sq_nonneg (x 2)]
-    · change x 1 ^ 2 ≤ _; nlinarith [sq_nonneg (x 0), sq_nonneg (x 1), sq_nonneg (x 2)]
-    · change x 2 ^ 2 ≤ _; nlinarith [sq_nonneg (x 0), sq_nonneg (x 1), sq_nonneg (x 2)]
-  nlinarith [abs_nonneg (x j), eu_nonneg x]
+  simpa only [eu, Real.norm_eq_abs, PiLp.toLp_apply] using
+    PiLp.norm_apply_le (WithLp.toLp 2 x : EuclideanSpace ℝ (Fin 3)) j
 
 private lemma eu_le_of_coord_le {x : P} {δ : ℝ} (hδ : 0 ≤ δ) (h : ∀ j : Fin 3, |x j| ≤ δ) :
     eu x ≤ 2 * δ := by
@@ -33,11 +31,6 @@ private lemma eu_le_of_coord_le {x : P} {δ : ℝ} (hδ : 0 ≤ δ) (h : ∀ j :
   have h2 : x 2 ^ 2 ≤ δ ^ 2 := by rw [← sq_abs]; exact sq_le_sq' (by linarith [h 2, abs_nonneg (x 2)]) (h 2)
   have hsq : (eu x) ^ 2 ≤ (2 * δ) ^ 2 := by rw [eu_sq]; nlinarith
   nlinarith [eu_nonneg x]
-
-private lemma eu_add_le (x y : P) : eu (x + y) ≤ eu x + eu y := by
-  unfold eu
-  exact norm_add_le (WithLp.toLp 2 x : EuclideanSpace ℝ (Fin 3))
-    (WithLp.toLp 2 y : EuclideanSpace ℝ (Fin 3))
 
 private lemma abs_eu_sub_eu_le (x y : P) : |eu x - eu y| ≤ eu (x - y) := by
   unfold eu
@@ -58,25 +51,8 @@ private lemma xy_sub (x y : P) : xy x - xy y = xy (x - y) := by
   split_ifs <;> ring
 
 private lemma abs_max_sub_max_le (a b c d : ℝ) :
-    |max a b - max c d| ≤ max |a - c| |b - d| := by
-  have h1 := le_abs_self (a - c)
-  have h2 := neg_abs_le (a - c)
-  have h3 := le_abs_self (b - d)
-  have h4 := neg_abs_le (b - d)
-  have hm1 : |a - c| ≤ max |a - c| |b - d| := le_max_left _ _
-  have hm2 : |b - d| ≤ max |a - c| |b - d| := le_max_right _ _
-  rw [abs_le]
-  constructor
-  · rcases le_total c d with hcd | hdc
-    · rw [max_eq_right hcd]
-      linarith [le_max_right a b]
-    · rw [max_eq_left hdc]
-      linarith [le_max_left a b]
-  · rcases le_total a b with hab | hba
-    · rw [max_eq_right hab]
-      linarith [le_max_right c d]
-    · rw [max_eq_left hba]
-      linarith [le_max_left c d]
+    |max a b - max c d| ≤ max |a - c| |b - d| :=
+  abs_max_sub_max_le_max a b c d
 
 private lemma abs_score_sub_le (w : Window) (x y : P) :
     |score w x - score w y| ≤ eu (x - y) := by
@@ -86,17 +62,11 @@ private lemma abs_score_sub_le (w : Window) (x y : P) :
     exact abs_eu_sub_eu_le x y
   | box a =>
     simp only [score]
-    have h0 : |(|x 0| - a 0) - (|y 0| - a 0)| ≤ eu (x - y) := by
+    have h (j : Fin 3) : |(|x j| - a j) - (|y j| - a j)| ≤ eu (x - y) := by
       rw [sub_sub_sub_cancel_right]
-      exact le_trans (abs_abs_sub_abs_le_abs_sub (x 0) (y 0)) (abs_coord_le_eu (x - y) 0)
-    have h1 : |(|x 1| - a 1) - (|y 1| - a 1)| ≤ eu (x - y) := by
-      rw [sub_sub_sub_cancel_right]
-      exact le_trans (abs_abs_sub_abs_le_abs_sub (x 1) (y 1)) (abs_coord_le_eu (x - y) 1)
-    have h2 : |(|x 2| - a 2) - (|y 2| - a 2)| ≤ eu (x - y) := by
-      rw [sub_sub_sub_cancel_right]
-      exact le_trans (abs_abs_sub_abs_le_abs_sub (x 2) (y 2)) (abs_coord_le_eu (x - y) 2)
-    exact le_trans (abs_max_sub_max_le _ _ _ _)
-      (max_le h0 (le_trans (abs_max_sub_max_le _ _ _ _) (max_le h1 h2)))
+      exact (abs_abs_sub_abs_le_abs_sub (x j) (y j)).trans (abs_coord_le_eu (x - y) j)
+    exact (abs_max_sub_max_le _ _ _ _).trans
+      (max_le (h 0) ((abs_max_sub_max_le _ _ _ _).trans (max_le (h 1) (h 2))))
   | cylinder r h =>
     simp only [score]
     have hxy : |(eu (xy x) - r) - (eu (xy y) - r)| ≤ eu (x - y) := by
@@ -114,20 +84,10 @@ private lemma abs_edgeScore_sub_le {n : ℕ} (near : Bool) (d : ℝ) (e : Edge n
       eu (point x e.val.1 - point y e.val.1) + eu (point x e.val.2 - point y e.val.2) := by
   have heu : |eu (point x e.val.1 - point x e.val.2) - eu (point y e.val.1 - point y e.val.2)| ≤
       eu (point x e.val.1 - point y e.val.1) + eu (point x e.val.2 - point y e.val.2) := by
-    calc |eu (point x e.val.1 - point x e.val.2) - eu (point y e.val.1 - point y e.val.2)|
-        ≤ eu ((point x e.val.1 - point x e.val.2) - (point y e.val.1 - point y e.val.2)) :=
-          abs_eu_sub_eu_le _ _
-      _ = eu ((point x e.val.1 - point y e.val.1) + (point y e.val.2 - point x e.val.2)) := by
-          congr 1; ext j; simp only [Pi.sub_apply, Pi.add_apply]; ring
-      _ ≤ eu (point x e.val.1 - point y e.val.1) + eu (point y e.val.2 - point x e.val.2) :=
-          eu_add_le _ _
-      _ = eu (point x e.val.1 - point y e.val.1) + eu (point x e.val.2 - point y e.val.2) := by
-          congr 1
-          have hneg : point y e.val.2 - point x e.val.2 = -(point x e.val.2 - point y e.val.2) := by
-            ext j; simp only [Pi.sub_apply, Pi.neg_apply]; ring
-          rw [hneg]
-          unfold eu
-          exact norm_neg _
+    simpa only [eu, dist_eq_norm, Real.norm_eq_abs, WithLp.toLp_sub] using
+      dist_dist_dist_le (WithLp.toLp 2 (point x e.val.1) : EuclideanSpace ℝ (Fin 3))
+        (WithLp.toLp 2 (point x e.val.2)) (WithLp.toLp 2 (point y e.val.1))
+        (WithLp.toLp 2 (point y e.val.2))
   unfold edgeScore
   cases near
   · simp only [Bool.false_eq_true, ↓reduceIte]
@@ -143,13 +103,8 @@ private lemma abs_edgeScore_sub_le {n : ℕ} (near : Bool) (d : ℝ) (e : Edge n
 -- Continuity and measurability of domains and relaxed sets
 -- ============================================================================
 
-private lemma continuous_eu : Continuous eu := by
-  have heq : eu = fun x : P => Real.sqrt (x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2) := by
-    funext x
-    rw [← eu_sq x, Real.sqrt_sq (eu_nonneg x)]
-  rw [heq]
-  exact Real.continuous_sqrt.comp
-    ((((continuous_apply 0).pow 2).add ((continuous_apply 1).pow 2)).add ((continuous_apply 2).pow 2))
+private lemma continuous_eu : Continuous eu :=
+  (PiLp.continuous_toLp 2 (fun _ : Fin 3 => ℝ)).norm
 
 private lemma continuous_xy : Continuous xy := by
   refine continuous_pi fun i => ?_

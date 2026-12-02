@@ -10,6 +10,9 @@ export default defineConfig({
     domains: ["lefttosolve.com", "www.lefttosolve.com", "shipfastwith.me", "www.shipfastwith.me"],
     // Keep open-math-agents.openmathagents.workers.dev too (turned off by default once domains are set).
     workersDev: true,
+    // Workers Logs for 1% of requests (enough to rank the CPU-heavy routes; console.error lines are sampled too). Kept
+    // here because a deploy resets what is set in the dashboard.
+    observability: { enabled: true, headSamplingRate: 0.01 },
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",

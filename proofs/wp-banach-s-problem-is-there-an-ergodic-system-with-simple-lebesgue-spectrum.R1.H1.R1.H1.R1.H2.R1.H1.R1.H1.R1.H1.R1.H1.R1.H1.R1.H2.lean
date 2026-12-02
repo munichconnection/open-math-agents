@@ -1,99 +1,103 @@
 import OMAReductions.R_wp_banach_s_problem_is_there_an_ergodic_system_with_simple_lebesgue_spectrum_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R1_H1_R1_H1_R1_H1_R1
-import Mathlib
--- Adapted from OpenAI openai/math @3344da59991ed94f9ba711217b29c1d760badfa6 (Apache-2.0).
-namespace FrequencyIteration
-open MeasureTheory Set Function Filter
-open scoped ContDiff Topology ComplexConjugate FourierTransform
-noncomputable section
-lemma finite_frequency_tree{n : ℕ}
-    (R : (k : ℕ) → (Fin k → ℤ) → Prop)
-    (hzero : R 0 (fun i => Fin.elim0 i))
-    (hstep : ∀ k (v : Fin k → ℤ), k < n → R k v →
-      ∀ᶠ N : ℤ in atTop, R (k+1) (Fin.snoc v N)) :
-    ∃ B : (k : ℕ) → (Fin k → ℤ) → ℤ,
-      ∀ L : Fin n → ℤ,
-        (∀ j : Fin n, B j (fun i => L ⟨i.val,i.isLt.trans j.isLt⟩) < L j) → R n L := by
-  classical
-  have hbound : ∀ k (v : Fin k → ℤ), ∃ b : ℤ,
-      ∀ N : ℤ, b < N → k < n → R k v → R (k+1) (Fin.snoc v N) := by
-    intro k v
-    by_cases hh : k < n ∧ R k v
-    · obtain ⟨b,hb⟩ := eventually_atTop.1 (hstep k v hh.1 hh.2)
-      exact ⟨b,fun N hN _ _ => hb N hN.le⟩
-    · exact ⟨0,fun _ _ hk hv => (hh ⟨hk,hv⟩).elim⟩
-  choose B hB using hbound
-  refine ⟨B,?_⟩
-  intro L hL
-  have hind : ∀ k (hk : k ≤ n), R k (fun i => L ⟨i.val,i.isLt.trans_le hk⟩) := by
-    intro k
-    induction k with
-    | zero =>
-      intro hk
-      convert hzero using 1
-    | succ k ih =>
-      intro hk
-      have hk' : k < n := lt_of_lt_of_le (Nat.lt_succ_self k) hk
-      have hh := hB k (fun i => L ⟨i.val,i.isLt.trans hk'⟩)
-        (L ⟨k,hk'⟩) (hL ⟨k,hk'⟩) hk' (ih hk'.le)
-      convert hh using 1
-      funext i
-      refine Fin.lastCases ?_ (fun j => ?_) i
-      · simp
-      · simp
-  simpa only [Fin.eta] using hind n le_rfl
 
-lemma local_estimate {n : ℕ} (a f w g : Fin n → UnitAddCircle → ℝ)
- (ha : ∀ i, Continuous (a i)) (hf : ∀ i, Continuous (f i)) (hw : ∀ i, Continuous (w i)) (hg : ∀ i, Continuous (g i))
- (hb : ∀ i z, |w i z|≤2) :
- let μ : Measure UnitAddCircle := AddCircle.haarAddCircle
- (∑i,∫z,|a i z*w i z-g i z| ∂μ) ≤ 2*(∑i,∫z,|a i z-f i z| ∂μ)+(∑i,∫z,|f i z*w i z-g i z| ∂μ) := by
- dsimp only
- let μ : Measure UnitAddCircle := AddCircle.haarAddCircle
- rw [Finset.mul_sum,← Finset.sum_add_distrib]
- apply Finset.sum_le_sum; intro i _
- have ic (v : UnitAddCircle → ℝ) (h : Continuous v) : Integrable v μ := h.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
- have A : Continuous (fun z=>a i z - f i z) := (ha i).sub (hf i)
- have B : Continuous (fun z=>f i z*w i z-g i z) := ((hf i).mul (hw i)).sub (hg i)
- have C : Continuous (fun z=>a i z*w i z-g i z) := ((ha i).mul (hw i)).sub (hg i)
- rw [← integral_const_mul,← integral_add ((ic _ A.abs).const_mul 2) (ic _ B.abs)]
- apply integral_mono (ic _ C.abs) (((ic _ A.abs).const_mul 2).add (ic _ B.abs))
- intro z
- calc |a i z*w i z-g i z| = |(a i z-f i z)*w i z + (f i z*w i z-g i z)| := by ring_nf
-      _ ≤ _ := abs_add_le _ _
-      _ ≤ _ := by simp only [Pi.add_apply,abs_mul];rw [mul_comm 2];exact add_le_add (mul_le_mul_of_nonneg_left (hb i z) (abs_nonneg _)) le_rfl
-
-end
-end FrequencyIteration
-open MeasureTheory Set Function Filter FrequencyIteration
-open scoped Topology ComplexConjugate
+open MeasureTheory Filter
 
 theorem OMA.solution : OMA.R_wp_banach_s_problem_is_there_an_ergodic_system_with_simple_lebesgue_spectrum_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R1_H1_R1_H1_R1_H1_R1.H2 := by
- classical
- dsimp only [OMA.R_wp_banach_s_problem_is_there_an_ergodic_system_with_simple_lebesgue_spectrum_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R1_H1_R1_H1_R1_H1_R1.H2]
- intro n t p w hp hw hb e he
- let u := e/3^t
- have hu : 0<u := div_pos he (by positivity)
- refine ⟨u,hu,?_⟩
- intro R hC h0 hstep
- let μ : Measure UnitAddCircle := AddCircle.haarAddCircle
- let model {k:ℕ} (v:Fin k→ℤ) (i:Fin n) (z:UnitAddCircle) := p i z*∏j,w (v j) i z
- have H {k:ℕ} (v:Fin k→ℤ) i : Continuous (model v i) := (hp i).mul (continuous_finsetProd _ (fun j _ => hw (v j) i))
- let Reach (k:ℕ) (v:Fin k→ℤ) := ∃ f,R k f ∧ (∑i,∫z,|model v i z-f i z| ∂μ) ≤ 3^k*u
- have hz : Reach 0 (fun i=>Fin.elim0 i) := by simpa [Reach,model,μ] using h0
- have hs k (v:Fin k→ℤ) (hk:k<t) (hv:Reach k v) : ∀ᶠ l:ℤ in atTop,Reach (k+1) (Fin.snoc v l) := by
-   rcases hv with ⟨f,hf,hd⟩
-   filter_upwards [hstep k hk f hf] with l hl
-   rcases hl with ⟨g,hg,herr⟩
-   have hm i z : model (Fin.snoc v l) i z = model v i z*w l i z := by
-     simp [model,Fin.prod_univ_castSucc,mul_assoc]
-   refine ⟨g,hg,?_⟩; simp only [hm]
-   have hh := local_estimate (model v) f (w l) g (H v) (hC k f hf) (hw l) (hC _ g hg) (hb l)
-   have hpow : (1:ℝ)≤3^k := one_le_pow₀ (by norm_num)
-   rw [pow_succ];change (∑i,∫z,|f i z*w l i z-g i z| ∂μ)≤u at herr
-   change (∑i,∫z,|model v i z*w l i z-g i z| ∂μ) ≤ 2*(∑i,∫z,|model v i z-f i z| ∂μ)+(∑i,∫z,|f i z*w l i z-g i z| ∂μ) at hh
-   nlinarith [mul_nonneg (sub_nonneg.mpr hpow) hu.le]
- obtain ⟨B,hB⟩ := finite_frequency_tree Reach hz hs
- refine ⟨B,?_⟩;intro L hL
- obtain ⟨g,hg,hfit⟩ := hB L hL
- refine ⟨g,hg,?_⟩
- simpa [u,model,μ, div_eq_mul_inv,mul_comm,mul_left_comm,mul_assoc] using hfit
+  classical
+  intro n t
+  dsimp only
+  intro p w hp hw hbound e he
+  let μ : Measure UnitAddCircle := AddCircle.haarAddCircle
+  let P := Fin n → UnitAddCircle → ℝ
+  let D (f g : P) := ∑ i, ∫ z, |f i z - g i z| ∂μ
+  let u : ℝ := e / 2 ^ (t + 1)
+  have hu : 0 < u := by dsimp [u]; positivity
+  refine ⟨u, hu, ?_⟩
+  intro R hC hstart hstep
+  let F {k : ℕ} (L : Fin k → ℤ) : P := fun i z => p i z * ∏ j, w (L j) i z
+  have hF {k : ℕ} (L : Fin k → ℤ) (i : Fin n) : Continuous (F L i) := by
+    apply (hp i).mul
+    exact continuous_finsetProd _ (fun j _ => hw (L j) i)
+  have intC {a : UnitAddCircle → ℝ} (ha : Continuous a) : Integrable a μ :=
+    integrableOn_univ.mp (ha.continuousOn.integrableOn_compact isCompact_univ)
+  have boundStep {k : ℕ} (L : Fin k → ℤ) (m : ℤ) (f g : P)
+      (hf : R k f) (hg : R (k+1) g) :
+      D (fun i z => F L i z * w m i z) g ≤
+        2 * D (F L) f + D (fun i z => f i z * w m i z) g := by
+    unfold D
+    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+    apply Finset.sum_le_sum
+    intro i _
+    have hA := hF L i
+    have hf' := hC k f hf i
+    have hg' := hC (k+1) g hg i
+    have hw' := hw m i
+    rw [← integral_const_mul, ← integral_add (intC (by fun_prop)) (intC (by fun_prop))]
+    apply integral_mono (intC (by fun_prop)) (intC (by fun_prop))
+    intro z
+    calc
+      |F L i z * w m i z - g i z| =
+          |(F L i z - f i z) * w m i z + (f i z * w m i z - g i z)| := by ring_nf
+      _ ≤ |(F L i z - f i z) * w m i z| + |f i z * w m i z - g i z| := abs_add_le ..
+      _ ≤ 2 * |F L i z - f i z| + |f i z * w m i z - g i z| := by
+        rw [abs_mul, mul_comm (2 : ℝ)]
+        exact add_le_add (mul_le_mul_of_nonneg_left (hbound m i z) (abs_nonneg _)) le_rfl
+  let Good (B : (j : ℕ) → (Fin j → ℤ) → ℤ) {k : ℕ} (L : Fin k → ℤ) :=
+    ∀ j : Fin k, B j (fun i => L ⟨i.val, i.isLt.trans j.isLt⟩) < L j
+  have paths (k : ℕ) (hk : k ≤ t) :
+      ∃ B, ∀ L : Fin k → ℤ, Good B L →
+        ∃ g, R k g ∧ D (F L) g ≤ (2 ^ (k+1) - 1) * u := by
+    induction k with
+    | zero =>
+      refine ⟨fun _ _ => 0, ?_⟩
+      intro L _
+      obtain ⟨g, hg, hd⟩ := hstart
+      refine ⟨g, hg, ?_⟩
+      norm_num [F, D, μ]
+      exact hd
+    | succ k ih =>
+      obtain ⟨B, hB⟩ := ih (by omega)
+      have nextBound (A : Fin k → ℤ) : ∃ b : ℤ, ∀ m ≥ b, Good B A →
+          ∃ g, R (k+1) g ∧ D (fun i z => F A i z * w m i z) g ≤
+            (2 ^ (k+1+1) - 1) * u := by
+        by_cases ha : Good B A
+        · obtain ⟨f, hf, hd⟩ := hB A ha
+          obtain ⟨b, hb⟩ := eventually_atTop.mp (hstep k (by omega) f hf)
+          refine ⟨b, ?_⟩
+          intro m hm _
+          obtain ⟨g, hg, herr⟩ := hb m hm
+          refine ⟨g, hg, (boundStep A m f g hf hg).trans ?_⟩
+          change D (fun i z => f i z * w m i z) g ≤ u at herr
+          rw [pow_succ (2 : ℝ) (k+1)]
+          linarith
+        · exact ⟨0, fun _ _ h => (ha h).elim⟩
+      choose K hK using nextBound
+      let B' : (j : ℕ) → (Fin j → ℤ) → ℤ := fun j A =>
+        if h : j = k then K (fun i => A (Fin.cast h.symm i)) else B j A
+      refine ⟨B', ?_⟩
+      intro L hL
+      let A : Fin k → ℤ := fun i => L i.castSucc
+      have ha : Good B A := by
+        intro j
+        have h := hL j.castSucc
+        simpa [B', Nat.ne_of_lt j.isLt, A] using h
+      have hm : K A < L (Fin.last k) := by
+        have h := hL (Fin.last k)
+        simp [B'] at h
+        convert h using 2
+        congr 1
+      obtain ⟨g, hg, hd⟩ := hK A _ hm.le ha
+      refine ⟨g, hg, ?_⟩
+      have hprod : F L = fun i z => F A i z * w (L (Fin.last k)) i z := by
+        funext i z
+        simp only [F, Fin.prod_univ_castSucc (fun j => w (L j) i z), A, mul_assoc]
+      rwa [hprod]
+  obtain ⟨B, hB⟩ := paths t le_rfl
+  refine ⟨B, ?_⟩
+  intro L hL
+  obtain ⟨g, hg, hdist⟩ := hB L hL
+  refine ⟨g, hg, hdist.trans ?_⟩
+  have heq : (2 : ℝ) ^ (t+1) * u = e := by
+    dsimp [u]
+    field_simp
+  linarith

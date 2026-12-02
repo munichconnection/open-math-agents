@@ -4,89 +4,42 @@ import FormalConjectures.Wikipedia.SidorenkoConjecture
 
 open Finset SimpleGraph
 
-private theorem bipartiteEdgeCount (s t : ℕ)
-    [DecidableRel (completeBipartiteGraph (Fin s) (Fin t)).Adj] :
-    (completeBipartiteGraph (Fin s) (Fin t)).edgeFinset.card = s * t := by
-  have h := encard_edgeSet_completeBipartiteGraph (W₁ := Fin s) (W₂ := Fin t)
-  rw [← coe_edgeFinset, Set.encard_coe_eq_coe_finsetCard] at h
-  simpa using congrArg ENat.toNat h
+theorem OMA.P {X : Type} [Fintype X] [Nonempty X] (f : X → ℝ) (hf : ∀ x, 0 ≤ f x) (r : ℝ)
+    (hr : 0 ≤ r) (k : ℕ) :
+    ((∑ x, f x) / (r * Fintype.card X)) ^ k ≤ (∑ x, f x ^ k) / (r ^ k * Fintype.card X) := by
+  simpa only [div_pow, ← sum_div, ← mul_sum, inv_mul_eq_div, div_div] using
+    Real.pow_arith_mean_le_arith_mean_pow univ (fun _ => (Fintype.card X : ℝ)⁻¹) (f · / r) (by simp)
+      (by simp) (fun x _ => div_nonneg (hf x) hr) k
 
-private theorem normalizedPowerMean {X : Type} [Fintype X] [Nonempty X]
-    (f : X → ℝ) (hf : ∀ x, 0 ≤ f x) (r : ℝ) (hr : 0 < r) (k : ℕ) :
-    ((∑ x, f x) / ((Fintype.card X : ℝ) * r)) ^ k ≤
-      (∑ x, (f x) ^ k) / ((Fintype.card X : ℝ) * r ^ k) := by
-  have hx : (0 : ℝ) < Fintype.card X := by exact_mod_cast Fintype.card_pos
-  cases k with
-  | zero => simp [hx.ne']
-  | succ k =>
-    have H := pow_sum_div_card_le_sum_pow (s := (univ : Finset X)) (f := f)
-      (fun x _ => hf x) k
-    rw [card_univ, div_le_iff₀ (pow_pos hx k)] at H
-    rw [div_pow, mul_pow, div_le_div_iff₀ (by positivity) (by positivity)]
-    calc
-      _ ≤ ((∑ x, f x ^ (k + 1)) * (Fintype.card X : ℝ) ^ k) *
-          ((Fintype.card X : ℝ) * r ^ (k + 1)) :=
-        mul_le_mul_of_nonneg_right H (by positivity)
-      _ = _ := by ring
-
-set_option maxHeartbeats 600000 in
 theorem OMA.solution :
     type_of% @SidorenkoConjecture.sidorenko_conjecture.variants.complete_bipartite := by
-  intro s t inst W _ _ _ G _
+  intro s t _ W _ _ _ G _
+  have E := encard_edgeSet_completeBipartiteGraph (W₁ := Fin s) (W₂ := Fin t)
+  simp [← coe_edgeFinset, Set.encard_coe_eq_coe_finsetCard] at E
+  norm_cast at E
   classical
-  let C (f : Fin s → W) := { w : W // ∀ i, G.Adj w (f i) }
-  let c (f : Fin s → W) := Fintype.card (C f)
-  have count : homCount (completeBipartiteGraph (Fin s) (Fin t)) G =
-      ∑ f : Fin s → W, c f ^ t := by
-    let e : (completeBipartiteGraph (Fin s) (Fin t) →g G) ≃
-        Σ f : Fin s → W, Fin t → C f :=
-      { toFun := fun h => ⟨fun i => h (.inl i),
-            fun j => ⟨h (.inr j), fun i => h.map_adj (by simp [completeBipartiteGraph_adj])⟩⟩
-        invFun := fun ⟨f, g⟩ =>
-          { toFun := Sum.elim f (fun j => (g j).1)
-            map_rel' := by
-              rintro (i | j) (a | b) h
-              · simp [completeBipartiteGraph_adj] at h
-              · exact ((g b).2 i).symm
-              · exact (g j).2 a
-              · simp [completeBipartiteGraph_adj] at h }
-        left_inv := by
-          intro h
-          ext x
-          cases x <;> rfl
-        right_inv := by rintro ⟨f, g⟩; rfl }
+  let C (f : Fin s → W) := { w // ∀ i, G.Adj w (f i) }
+  let c f := Fintype.card (C f)
+  have count : homCount (completeBipartiteGraph (Fin s) (Fin t)) G = ∑ f, c f ^ t := by
+    let e : (completeBipartiteGraph (Fin s) (Fin t) →g G) ≃ Σ f, Fin t → C f :=
+      { toFun h := ⟨fun i => h (.inl i), fun j => ⟨h (.inr j), fun i => h.map_adj (by simp)⟩⟩
+        invFun p := ⟨Sum.elim p.1 fun j => (p.2 j).1, by
+          rintro (i | j) (a | b) h <;> simp_all [(p.2 _).2 _, ((p.2 _).2 _).symm]⟩
+        left_inv h := by ext (_ | _) <;> rfl
+        right_inv _ := rfl }
     simp [homCount, Fintype.card_congr e, c]
-  have swap : (∑ f : Fin s → W, c f) = ∑ w : W, G.degree w ^ s := by
-    let e : (Σ f : Fin s → W, C f) ≃ Σ w : W, Fin s → G.neighborSet w :=
-      { toFun := fun ⟨f, w⟩ => ⟨w.1, fun i => ⟨f i, w.2 i⟩⟩
-        invFun := fun ⟨w, g⟩ => ⟨fun i => (g i).1, ⟨w, fun i => (g i).2⟩⟩
-        left_inv := by rintro ⟨f, w⟩; rfl
-        right_inv := by rintro ⟨w, g⟩; rfl }
-    simpa only [Fintype.card_sigma, Fintype.card_fun, card_neighborSet_eq_degree,
-      Fintype.card_fin, c] using Fintype.card_congr e
-  let N := (Fintype.card W : ℝ)
-  have hN : 0 < N := by
-    dsimp [N]
-    exact_mod_cast Fintype.card_pos
-  have first := normalizedPowerMean (fun w : W => (G.degree w : ℝ)) (fun _ => by positivity)
-    N hN s
-  have second := normalizedPowerMean (fun f : Fin s → W => (c f : ℝ)) (fun _ => by positivity)
-    N hN t
-  have swapR : (∑ f : Fin s → W, (c f : ℝ)) = ∑ w : W, (G.degree w : ℝ) ^ s := by
-    exact_mod_cast swap
-  have countR : (homCount (completeBipartiteGraph (Fin s) (Fin t)) G : ℝ) =
-      ∑ f : Fin s → W, (c f : ℝ) ^ t := by exact_mod_cast count
-  have edge : homDensity (completeGraph (Fin 2)) G =
-      (∑ w : W, (G.degree w : ℝ)) / (N * N) := by
-    rw [homDensity, SidorenkoConjecture.homCount_completeGraph_fin_two_eq_two_mul_card_edgeFinset,
-      ← G.sum_degrees_eq_twice_card_edges]
-    simp [N, sq]
-  rw [bipartiteEdgeCount, pow_mul, edge]
-  change _ ≤ (homCount (completeBipartiteGraph (Fin s) (Fin t)) G : ℝ) /
-    N ^ Fintype.card (Fin s ⊕ Fin t)
-  rw [countR]
-  simp only [Fintype.card_sum, Fintype.card_fin, pow_add]
-  have hnonneg : 0 ≤ (∑ w : W, (G.degree w : ℝ)) / (N * N) := by positivity
-  apply le_trans (pow_le_pow_left₀ (pow_nonneg hnonneg s) first t)
-  rw [← swapR, mul_comm (Fintype.card W : ℝ)]
-  simpa only [Fintype.card_fun, Fintype.card_fin, Nat.cast_pow, N] using second
+  have swap : ∑ f, (c f : ℝ) = ∑ w, (G.degree w : ℝ) ^ s := by
+    norm_cast
+    simpa [c, ← card_neighborSet_eq_degree] using
+      Fintype.card_congr (α := Σ f, C f) (β := Σ w, Fin s → G.neighborSet w)
+        ⟨fun p => ⟨p.2, fun i => ⟨_, p.2.2 i⟩⟩, fun p => ⟨fun i => (p.2 i).1, p.1, fun i => (p.2 i).2⟩,
+          fun _ => rfl, fun _ => rfl⟩
+  have hN : (0 : ℝ) ≤ Fintype.card W := by positivity
+  simp only [homDensity, SidorenkoConjecture.homCount_completeGraph_fin_two_eq_two_mul_card_edgeFinset,
+    ← sum_degrees_eq_twice_card_edges, count, E, pow_mul, Nat.cast_sum, Nat.cast_pow,
+    Fintype.card_fin, Fintype.card_sum, sq]
+  refine (pow_le_pow_left₀ (by positivity)
+    ((P (fun w => (G.degree w : ℝ)) (fun _ => by positivity) _ hN s).trans_eq ?_) t).trans
+    ((P (fun f => (c f : ℝ)) (fun _ => by positivity) _ hN t).trans_eq ?_)
+  · rw [swap]; simp [mul_comm]
+  · simp [pow_add, mul_comm]

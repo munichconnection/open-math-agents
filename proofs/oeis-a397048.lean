@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a397048
+open Finset
 
 -- Problem: A397048: Triangle T(n, k) read by rows: T(n, k) = (Sum_{i=0..k} (-1)^i * binomial(k, i) * (n+i)^n) * (-1)^k / k! for 0 <= k <= n.
 -- Upstream: formal-conjectures statements/oeis-a397048.lean:0 (declaration OMA.S_oeis_a397048.main)
@@ -25,9 +26,9 @@ theorem D0 (g : ℕ → ℚ) (r : ℕ) :
   D_succ g r 0
 
 theorem DX (g : ℕ → ℚ) (r : ℕ) : (fwdDiff (1 : ℕ))^[r] g 0 =
-    ∑ i ∈ Finset.range (r + 1), (-1 : ℚ) ^ (r - i) * (((r.choose i : ℕ) : ℚ) * g i) := by
+    ∑ i ∈ range (r + 1), (-1 : ℚ) ^ (r - i) * (((r.choose i : ℕ) : ℚ) * g i) := by
   rw [fwdDiff_iter_eq_sum_shift]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i _
   have e : g (0 + i • 1) = g i := by simp
   rw [e, zsmul_eq_mul]
@@ -120,23 +121,23 @@ theorem DFsucc (x n : ℕ) :
   · rw [Nat.descFactorial_succ, Nat.cast_mul, Nat.cast_sub hx]
 
 theorem stir1_poly (x : ℕ) : ∀ n : ℕ,
-    ∑ j ∈ Finset.range (n + 1), (s n j : ℚ) * (x : ℚ) ^ j = ((x.descFactorial n : ℕ) : ℚ) := by
+    ∑ j ∈ range (n + 1), (s n j : ℚ) * (x : ℚ) ^ j = ((x.descFactorial n : ℕ) : ℚ) := by
   intro n
   induction n with
   | zero => simp [s]
   | succ n ih =>
-    rw [Finset.sum_range_succ' (fun j => (s (n + 1) j : ℚ) * (x : ℚ) ^ j) (n + 1)]
-    have h1 : ∑ j ∈ Finset.range (n + 1), (s (n + 1) (j + 1) : ℚ) * (x : ℚ) ^ (j + 1) =
-        (x : ℚ) * ∑ j ∈ Finset.range (n + 1), (s n j : ℚ) * (x : ℚ) ^ j -
-        (n : ℚ) * ∑ j ∈ Finset.range (n + 1), (s n (j + 1) : ℚ) * (x : ℚ) ^ (j + 1) := by
-      rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
-      apply Finset.sum_congr rfl
+    rw [sum_range_succ' (fun j => (s (n + 1) j : ℚ) * (x : ℚ) ^ j) (n + 1)]
+    have h1 : ∑ j ∈ range (n + 1), (s (n + 1) (j + 1) : ℚ) * (x : ℚ) ^ (j + 1) =
+        (x : ℚ) * ∑ j ∈ range (n + 1), (s n j : ℚ) * (x : ℚ) ^ j -
+        (n : ℚ) * ∑ j ∈ range (n + 1), (s n (j + 1) : ℚ) * (x : ℚ) ^ (j + 1) := by
+      rw [mul_sum, mul_sum, ← sum_sub_distrib]
+      apply sum_congr rfl
       intro j _
       rw [s_succ_succ]
       push_cast
       ring
-    have hB := Finset.sum_range_succ' (fun j => (s n j : ℚ) * (x : ℚ) ^ j) (n + 1)
-    have hC := Finset.sum_range_succ (fun j => (s n j : ℚ) * (x : ℚ) ^ j) (n + 1)
+    have hB := sum_range_succ' (fun j => (s n j : ℚ) * (x : ℚ) ^ j) (n + 1)
+    have hC := sum_range_succ (fun j => (s n j : ℚ) * (x : ℚ) ^ j) (n + 1)
     have hz : s n (n + 1) = 0 := s_zero_of_lt n (n + 1) (by omega)
     have hn0 : (n : ℚ) * (s n 0 : ℚ) = 0 := by
       cases n with
@@ -186,63 +187,63 @@ theorem desc_mul_shift (n : ℕ) : ∀ (h φ hn : ℕ → ℚ),
     linear_combination ((n : ℚ) + k + 1) * hi
 
 theorem T_mul_fact (n k : ℕ) : T n k * ((k.factorial : ℕ) : ℚ) =
-    ∑ i ∈ Finset.range (k + 1), (-1 : ℚ) ^ (k - i) * (((k.choose i : ℕ) : ℚ) * ((n : ℚ) + i) ^ n) := by
+    ∑ i ∈ range (k + 1), (-1 : ℚ) ^ (k - i) * (((k.choose i : ℕ) : ℚ) * ((n : ℚ) + i) ^ n) := by
   have hk : ((k.factorial : ℕ) : ℚ) ≠ 0 := by positivity
   unfold T
-  rw [div_mul_cancel₀ _ hk, Finset.sum_mul]
-  apply Finset.sum_congr rfl
+  rw [div_mul_cancel₀ _ hk, sum_mul]
+  apply sum_congr rfl
   intro i hi
-  have hik : i ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+  have hik : i ≤ k := Nat.lt_succ_iff.mp (mem_range.mp hi)
   obtain ⟨d, rfl⟩ : ∃ d, k = i + d := ⟨k - i, by omega⟩
   rw [show i + d - i = d by omega, pow_add]
   have hsq : ((-1 : ℚ) ^ i) ^ 2 = 1 := by
     rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
   linear_combination ((((i + d).choose i : ℕ) : ℚ) * ((n : ℚ) + i) ^ n * (-1 : ℚ) ^ d) * hsq
 
-theorem conj1 (n k : ℕ) (hk : k ≤ n) : T n k = ∑ i ∈ Finset.range (n - k + 1),
+theorem conj1 (n k : ℕ) (hk : k ≤ n) : T n k = ∑ i ∈ range (n - k + 1),
     (s n (k + i) : ℚ) * (Nat.stirlingSecond (n + k + i) (n + k) : ℚ) := by
-  have hext : ∑ i ∈ Finset.range (n - k + 1),
+  have hext : ∑ i ∈ range (n - k + 1),
       (s n (k + i) : ℚ) * (Nat.stirlingSecond (n + k + i) (n + k) : ℚ) =
-      ∑ j ∈ Finset.range (n + 1), (s n j : ℚ) * (Nat.stirlingSecond (n + j) (n + k) : ℚ) := by
+      ∑ j ∈ range (n + 1), (s n j : ℚ) * (Nat.stirlingSecond (n + j) (n + k) : ℚ) := by
     rw [show n + 1 = k + (n - k + 1) by omega,
-      Finset.sum_range_add (fun j => (s n j : ℚ) * (Nat.stirlingSecond (n + j) (n + k) : ℚ))
+      sum_range_add (fun j => (s n j : ℚ) * (Nat.stirlingSecond (n + j) (n + k) : ℚ))
         k (n - k + 1)]
-    have hz : ∑ j ∈ Finset.range k, (s n j : ℚ) * (Nat.stirlingSecond (n + j) (n + k) : ℚ) = 0 := by
-      apply Finset.sum_eq_zero
+    have hz : ∑ j ∈ range k, (s n j : ℚ) * (Nat.stirlingSecond (n + j) (n + k) : ℚ) = 0 := by
+      apply sum_eq_zero
       intro j hj
-      have hjk : j < k := Finset.mem_range.mp hj
+      have hjk : j < k := mem_range.mp hj
       simp [Nat.stirlingSecond_eq_zero_of_lt (show n + j < n + k by omega)]
     rw [hz, zero_add]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro i _
     rw [Nat.add_assoc]
   rw [hext]
   have hR : (((n + k).factorial : ℕ) : ℚ) *
-      ∑ j ∈ Finset.range (n + 1), (s n j : ℚ) * (Nat.stirlingSecond (n + j) (n + k) : ℚ) =
+      ∑ j ∈ range (n + 1), (s n j : ℚ) * (Nat.stirlingSecond (n + j) (n + k) : ℚ) =
       (fwdDiff (1 : ℕ))^[n + k] (fun x : ℕ => ((x.descFactorial n : ℕ) : ℚ) * (x : ℚ) ^ n) 0 := by
     have lhs : (((n + k).factorial : ℕ) : ℚ) *
-        ∑ j ∈ Finset.range (n + 1), (s n j : ℚ) * (Nat.stirlingSecond (n + j) (n + k) : ℚ) =
-        ∑ j ∈ Finset.range (n + 1), ∑ i ∈ Finset.range (n + k + 1),
+        ∑ j ∈ range (n + 1), (s n j : ℚ) * (Nat.stirlingSecond (n + j) (n + k) : ℚ) =
+        ∑ j ∈ range (n + 1), ∑ i ∈ range (n + k + 1),
           (s n j : ℚ) * ((-1 : ℚ) ^ (n + k - i) * ((((n + k).choose i : ℕ) : ℚ) * (i : ℚ) ^ (n + j))) := by
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      rw [mul_sum]
+      apply sum_congr rfl
       intro j _
       have h := stir2_explicit (n + j) (n + k)
       rw [DX] at h
-      rw [← Finset.mul_sum, ← h]
+      rw [← mul_sum, ← h]
       ring
     have rhs : (fwdDiff (1 : ℕ))^[n + k]
         (fun x : ℕ => ((x.descFactorial n : ℕ) : ℚ) * (x : ℚ) ^ n) 0 =
-        ∑ i ∈ Finset.range (n + k + 1), ∑ j ∈ Finset.range (n + 1),
+        ∑ i ∈ range (n + k + 1), ∑ j ∈ range (n + 1),
           (s n j : ℚ) * ((-1 : ℚ) ^ (n + k - i) * ((((n + k).choose i : ℕ) : ℚ) * (i : ℚ) ^ (n + j))) := by
       rw [DX]
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro i _
-      rw [← stir1_poly i n, Finset.sum_mul, Finset.mul_sum, Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      rw [← stir1_poly i n, sum_mul, mul_sum, mul_sum]
+      apply sum_congr rfl
       intro j _
       ring
-    rw [lhs, rhs, Finset.sum_comm]
+    rw [lhs, rhs, sum_comm]
   have hG := desc_mul_shift n (fun x : ℕ => (x : ℚ) ^ n)
     (fun x : ℕ => ((x.descFactorial n : ℕ) : ℚ) * (x : ℚ) ^ n)
     (fun x : ℕ => ((n : ℚ) + x) ^ n) (fun x => rfl) (fun x => by push_cast; ring) k
@@ -253,64 +254,64 @@ theorem conj1 (n k : ℕ) (hk : k ≤ n) : T n k = ∑ i ∈ Finset.range (n - k
   apply mul_left_cancel₀ hne
   linear_combination (((n + k).factorial : ℕ) : ℚ) * hT - hG - ((k.factorial : ℕ) : ℚ) * hR
 
-theorem T_stir (n k : ℕ) : T n k = ∑ m ∈ Finset.range (n + 1),
+theorem T_stir (n k : ℕ) : T n k = ∑ m ∈ range (n + 1),
     ((n.choose m : ℕ) : ℚ) * (n : ℚ) ^ (n - m) * (Nat.stirlingSecond m k : ℚ) := by
   have hk : ((k.factorial : ℕ) : ℚ) ≠ 0 := by positivity
   apply mul_right_cancel₀ hk
-  rw [T_mul_fact, Finset.sum_mul]
-  have e : ∀ m ∈ Finset.range (n + 1),
+  rw [T_mul_fact, sum_mul]
+  have e : ∀ m ∈ range (n + 1),
       ((n.choose m : ℕ) : ℚ) * (n : ℚ) ^ (n - m) * (Nat.stirlingSecond m k : ℚ) *
         ((k.factorial : ℕ) : ℚ) =
-      ∑ i ∈ Finset.range (k + 1), ((n.choose m : ℕ) : ℚ) * (n : ℚ) ^ (n - m) *
+      ∑ i ∈ range (k + 1), ((n.choose m : ℕ) : ℚ) * (n : ℚ) ^ (n - m) *
         ((-1 : ℚ) ^ (k - i) * (((k.choose i : ℕ) : ℚ) * (i : ℚ) ^ m)) := by
     intro m _
     have h := stir2_explicit m k
     rw [DX] at h
-    rw [← Finset.mul_sum, ← h]
+    rw [← mul_sum, ← h]
     ring
-  rw [Finset.sum_congr rfl e, Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  rw [sum_congr rfl e, sum_comm]
+  apply sum_congr rfl
   intro i _
-  rw [add_comm (n : ℚ) (i : ℚ), add_pow, Finset.mul_sum, Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  rw [add_comm (n : ℚ) (i : ℚ), add_pow, mul_sum, mul_sum]
+  apply sum_congr rfl
   intro m _
   ring
 
-theorem SE (j m : ℕ) (h : j ≤ m) : ∑ r ∈ Finset.range (m + 1), (Nat.stirlingSecond j r : ℚ) =
-    ∑ r ∈ Finset.range (j + 1), (Nat.stirlingSecond j r : ℚ) := by
+theorem SE (j m : ℕ) (h : j ≤ m) : ∑ r ∈ range (m + 1), (Nat.stirlingSecond j r : ℚ) =
+    ∑ r ∈ range (j + 1), (Nat.stirlingSecond j r : ℚ) := by
   rw [show m + 1 = j + 1 + (m - j) by omega,
-    Finset.sum_range_add (fun r => (Nat.stirlingSecond j r : ℚ)) (j + 1) (m - j)]
-  have hz : ∑ x ∈ Finset.range (m - j), (Nat.stirlingSecond j (j + 1 + x) : ℚ) = 0 := by
-    apply Finset.sum_eq_zero
+    sum_range_add (fun r => (Nat.stirlingSecond j r : ℚ)) (j + 1) (m - j)]
+  have hz : ∑ x ∈ range (m - j), (Nat.stirlingSecond j (j + 1 + x) : ℚ) = 0 := by
+    apply sum_eq_zero
     intro x _
     simp [Nat.stirlingSecond_eq_zero_of_lt (show j < j + 1 + x by omega)]
   rw [hz, add_zero]
 
 theorem SRq (m r : ℕ) : (Nat.stirlingSecond (m + 1) (r + 1) : ℚ) =
-    ∑ j ∈ Finset.range (m + 1), ((m.choose j : ℕ) : ℚ) * (Nat.stirlingSecond j r : ℚ) := by
+    ∑ j ∈ range (m + 1), ((m.choose j : ℕ) : ℚ) * (Nat.stirlingSecond j r : ℚ) := by
   have h1 := stir2_explicit (m + 1) (r + 1)
   rw [L1z (fun x : ℕ => (x : ℚ) ^ m) (fun x : ℕ => (x : ℚ) ^ (m + 1))
       (fun x => show (x : ℚ) ^ (m + 1) = (x : ℚ) * (x : ℚ) ^ m by ring) r,
     ← SH (fun x : ℕ => (x : ℚ) ^ m) (fun x : ℕ => ((x : ℚ) + 1) ^ m)
       (fun x => show ((x : ℚ) + 1) ^ m = (((x + 1 : ℕ) : ℚ)) ^ m by simp) r, DX] at h1
-  have h2 : ∑ i ∈ Finset.range (r + 1), (-1 : ℚ) ^ (r - i) * (((r.choose i : ℕ) : ℚ) * ((i : ℚ) + 1) ^ m) =
+  have h2 : ∑ i ∈ range (r + 1), (-1 : ℚ) ^ (r - i) * (((r.choose i : ℕ) : ℚ) * ((i : ℚ) + 1) ^ m) =
       ((r.factorial : ℕ) : ℚ) *
-        ∑ j ∈ Finset.range (m + 1), ((m.choose j : ℕ) : ℚ) * (Nat.stirlingSecond j r : ℚ) := by
-    rw [Finset.mul_sum]
-    have e : ∀ j ∈ Finset.range (m + 1),
+        ∑ j ∈ range (m + 1), ((m.choose j : ℕ) : ℚ) * (Nat.stirlingSecond j r : ℚ) := by
+    rw [mul_sum]
+    have e : ∀ j ∈ range (m + 1),
         ((r.factorial : ℕ) : ℚ) * (((m.choose j : ℕ) : ℚ) * (Nat.stirlingSecond j r : ℚ)) =
-        ∑ i ∈ Finset.range (r + 1), ((m.choose j : ℕ) : ℚ) *
+        ∑ i ∈ range (r + 1), ((m.choose j : ℕ) : ℚ) *
           ((-1 : ℚ) ^ (r - i) * (((r.choose i : ℕ) : ℚ) * (i : ℚ) ^ j)) := by
       intro j _
       have h := stir2_explicit j r
       rw [DX] at h
-      rw [← Finset.mul_sum, ← h]
+      rw [← mul_sum, ← h]
       ring
-    rw [Finset.sum_congr rfl e, Finset.sum_comm]
-    apply Finset.sum_congr rfl
+    rw [sum_congr rfl e, sum_comm]
+    apply sum_congr rfl
     intro i _
-    rw [add_pow, Finset.mul_sum, Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    rw [add_pow, mul_sum, mul_sum]
+    apply sum_congr rfl
     intro j _
     ring
   rw [h2, Nat.factorial_succ] at h1
@@ -321,45 +322,45 @@ theorem SRq (m r : ℕ) : (Nat.stirlingSecond (m + 1) (r + 1) : ℚ) =
   linear_combination h1
 
 theorem bellS (m : ℕ) :
-    ∑ k ∈ Finset.range (m + 1), (Nat.stirlingSecond m k : ℚ) = (Nat.bell m : ℚ) := by
+    ∑ k ∈ range (m + 1), (Nat.stirlingSecond m k : ℚ) = (Nat.bell m : ℚ) := by
   refine Nat.strong_induction_on m ?_
   rintro (_ | m) ih
   · simp
-  · have hL : ∑ k ∈ Finset.range (m + 1 + 1), (Nat.stirlingSecond (m + 1) k : ℚ) =
-        ∑ j ∈ Finset.range (m + 1), ((m.choose j : ℕ) : ℚ) * (Nat.bell j : ℚ) := by
-      rw [Finset.sum_range_succ' (fun k => (Nat.stirlingSecond (m + 1) k : ℚ)) (m + 1),
+  · have hL : ∑ k ∈ range (m + 1 + 1), (Nat.stirlingSecond (m + 1) k : ℚ) =
+        ∑ j ∈ range (m + 1), ((m.choose j : ℕ) : ℚ) * (Nat.bell j : ℚ) := by
+      rw [sum_range_succ' (fun k => (Nat.stirlingSecond (m + 1) k : ℚ)) (m + 1),
         show Nat.stirlingSecond (m + 1) 0 = 0 from rfl, Nat.cast_zero, add_zero,
-        Finset.sum_congr rfl (fun r _ => SRq m r), Finset.sum_comm]
-      apply Finset.sum_congr rfl
+        sum_congr rfl (fun r _ => SRq m r), sum_comm]
+      apply sum_congr rfl
       intro j hj
-      have hjm : j ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-      rw [← Finset.mul_sum, SE j m hjm, ih j (by omega)]
-    have hrefl : ∑ i ∈ Finset.range (m + 1), ((m.choose i : ℕ) : ℚ) * (Nat.bell (m - i) : ℚ) =
-        ∑ j ∈ Finset.range (m + 1), ((m.choose j : ℕ) : ℚ) * (Nat.bell j : ℚ) := by
-      rw [← Finset.sum_range_reflect (fun j => ((m.choose j : ℕ) : ℚ) * (Nat.bell j : ℚ)) (m + 1)]
-      apply Finset.sum_congr rfl
+      have hjm : j ≤ m := Nat.lt_succ_iff.mp (mem_range.mp hj)
+      rw [← mul_sum, SE j m hjm, ih j (by omega)]
+    have hrefl : ∑ i ∈ range (m + 1), ((m.choose i : ℕ) : ℚ) * (Nat.bell (m - i) : ℚ) =
+        ∑ j ∈ range (m + 1), ((m.choose j : ℕ) : ℚ) * (Nat.bell j : ℚ) := by
+      rw [← sum_range_reflect (fun j => ((m.choose j : ℕ) : ℚ) * (Nat.bell j : ℚ)) (m + 1)]
+      apply sum_congr rfl
       intro i hi
-      have him : i ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+      have him : i ≤ m := Nat.lt_succ_iff.mp (mem_range.mp hi)
       rw [show m + 1 - 1 - i = m - i by omega, Nat.choose_symm him]
     rw [hL, Nat.bell_succ, ← Nat.range_succ_eq_Iic]
     push_cast
     exact hrefl.symm
 
 theorem bell_ext (m n : ℕ) (h : m ≤ n) :
-    ∑ k ∈ Finset.range (n + 1), (Nat.stirlingSecond m k : ℚ) = (Nat.bell m : ℚ) := by
+    ∑ k ∈ range (n + 1), (Nat.stirlingSecond m k : ℚ) = (Nat.bell m : ℚ) := by
   rw [SE m n h, bellS m]
 
-theorem conj2 (n : ℕ) : ∑ k ∈ Finset.range (n + 1), T n k = ((a134980 n : ℕ) : ℚ) := by
-  rw [Finset.sum_congr rfl (fun k _ => T_stir n k), Finset.sum_comm]
+theorem conj2 (n : ℕ) : ∑ k ∈ range (n + 1), T n k = ((a134980 n : ℕ) : ℚ) := by
+  rw [sum_congr rfl (fun k _ => T_stir n k), sum_comm]
   unfold a134980
   push_cast
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro m hm
-  have hmn : m ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)
-  rw [← Finset.mul_sum, bell_ext m n hmn]
+  have hmn : m ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hm)
+  rw [← mul_sum, bell_ext m n hmn]
 
 theorem conj3 (n k : ℕ) :
-    ∑ i ∈ Finset.range (k + 1), T n i * (k.factorial : ℚ) / ((k - i).factorial : ℚ) =
+    ∑ i ∈ range (k + 1), T n i * (k.factorial : ℚ) / ((k - i).factorial : ℚ) =
       ((n : ℚ) + k) ^ n := by
   obtain ⟨f, hf⟩ : ∃ f : ℕ → ℚ, ∀ j, f j = ((n : ℚ) + j) ^ n := ⟨_, fun _ => rfl⟩
   have hD : ∀ i : ℕ, T n i = (fwdDiff (1 : ℕ))^[i] f 0 / (i.factorial : ℚ) := by
@@ -367,10 +368,10 @@ theorem conj3 (n k : ℕ) :
     rw [fwdDiff_iter_eq_sum_shift (1 : ℕ) f i 0]
     unfold T
     congr 1
-    rw [Finset.sum_mul]
-    apply Finset.sum_congr rfl
+    rw [sum_mul]
+    apply sum_congr rfl
     intro j hj
-    have hji : j ≤ i := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+    have hji : j ≤ i := Nat.lt_succ_iff.mp (mem_range.mp hj)
     obtain ⟨d, rfl⟩ : ∃ d, i = j + d := ⟨i - j, by omega⟩
     have hsq : ((-1 : ℚ) ^ j) ^ 2 = 1 := by
       rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
@@ -385,9 +386,9 @@ theorem conj3 (n k : ℕ) :
     rw [hf]
     simp
   rw [← hfk, hshift]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i hi
-  have hik : i ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+  have hik : i ≤ k := Nat.lt_succ_iff.mp (mem_range.mp hi)
   rw [hD i, nsmul_eq_mul]
   have hfac : ((k.choose i : ℕ) : ℚ) * (i.factorial : ℚ) * ((k - i).factorial : ℚ) =
       (k.factorial : ℚ) := by

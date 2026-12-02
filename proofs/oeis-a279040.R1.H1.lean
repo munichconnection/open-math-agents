@@ -1,17 +1,13 @@
 import OMAReductions.R_oeis_a279040_R1
-import Mathlib
 
--- Step oeis-a279040.R1.H1: hypothesis H1 of reduction oeis-a279040.R1
--- Credit: @ehsanmok (witness 251611 + 523 and the bound below); shortened by @borkchop.
-
-open OMA.S_oeis_a279040
-
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 4000000 in
 theorem OMA.solution : OMA.R_oeis_a279040_R1.H1 := by
-  show T 503222
-  refine ⟨251611, 523, by norm_num, ⟨⟨by norm_num, by norm_num⟩, ?_⟩, by norm_num⟩
-  rintro q ⟨hq, hq2⟩
-  by_contra h
-  have hq3 : q < 523 := by omega
-  have hq4 : (503222 - q).Prime := by simpa using hq2
-  interval_cases q <;> (try norm_num at hq) <;> norm_num at hq4
+  change OMA.S_oeis_a279040.T 503222
+  refine ⟨251611, 523, by decide, ⟨?_, ?_⟩, by decide⟩
+  · change Nat.Prime 523 ∧ Nat.Prime 502699
+    norm_num
+  · intro p hp
+    change Nat.Prime p ∧ Nat.Prime (503222 - p) at hp
+    change 523 ≤ p
+    by_contra! h
+    interval_cases p <;> norm_num at hp

@@ -215,74 +215,16 @@ lemma claim1 : ∀ n : ℕ, (a n : ℚ) = ((-1) ^ n * (3 - 2 * (n : ℚ)) + 4 * 
 
 lemma claim2 : ∀ n : ℕ, 3 < n → (a n : ℤ) = 2 * (a (n - 2) : ℤ) - (a (n - 4) : ℤ) := by
   intro n hn
-  suffices hq : (a n : ℚ) = 2 * (a (n - 2) : ℚ) - (a (n - 4) : ℚ) by exact_mod_cast hq
-  by_cases small : n < 6
-  · interval_cases n <;> norm_num [Nat.odd_iff, Nat.even_iff, initial0, initial1, initial2, initial3, initial4, initial5] at *
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, n = 2 * k + 6 ∨ n = 2 * k + 7 := by
-    exact ⟨(n - 6) / 2, by omega⟩
-  rcases hk with hk | hk
-  · have v0 : (a n : ℚ) = 2 + ((k + 2 : ℕ) : ℚ) := by
-      rw [show n = 2 * (k + 2) + 2 by omega]
-      exact value0 (k + 2)
-    have v1 : (a (n - 4) : ℚ) = 2 + ((k : ℕ) : ℚ) := by
-      rw [show n - 4 = 2 * k + 2 by omega]
-      exact value0 k
-    have v2 : (a (n - 2) : ℚ) = 2 + ((k + 1 : ℕ) : ℚ) := by
-      rw [show n - 2 = 2 * (k + 1) + 2 by omega]
-      exact value0 (k + 1)
-    simp only [v0, v1, v2]
-    try rw [hk]
-    push_cast
-    all_goals ring
-  · have v0 : (a n : ℚ) = 4 + 3 * ((k + 2 : ℕ) : ℚ) := by
-      rw [show n = 2 * (k + 2) + 3 by omega]
-      exact value1 (k + 2)
-    have v1 : (a (n - 4) : ℚ) = 4 + 3 * ((k : ℕ) : ℚ) := by
-      rw [show n - 4 = 2 * k + 3 by omega]
-      exact value1 k
-    have v2 : (a (n - 2) : ℚ) = 4 + 3 * ((k + 1 : ℕ) : ℚ) := by
-      rw [show n - 2 = 2 * (k + 1) + 3 by omega]
-      exact value1 (k + 1)
-    simp only [v0, v1, v2]
-    try rw [hk]
-    push_cast
-    all_goals ring
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
+  have : (a (m + 4) : ℚ) = 2 * a (m + 2) - a m := by
+    rw [claim1, claim1, claim1]; push_cast; ring
+  simpa using (by exact_mod_cast this : (a (m + 4) : ℤ) = 2 * a (m + 2) - a m)
 
 lemma claim3Tail : ∀ n : ℕ, 3 < n → (a n : ℚ) = -(1 * (a (n - 4) : ℚ) + -2 * (a (n - 2) : ℚ)) := by
   intro n hn
-  by_cases small : n < 6
-  · interval_cases n <;> norm_num [Nat.odd_iff, Nat.even_iff, initial0, initial1, initial2, initial3, initial4, initial5] at *
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, n = 2 * k + 6 ∨ n = 2 * k + 7 := by
-    exact ⟨(n - 6) / 2, by omega⟩
-  rcases hk with hk | hk
-  · have v0 : (a n : ℚ) = 2 + ((k + 2 : ℕ) : ℚ) := by
-      rw [show n = 2 * (k + 2) + 2 by omega]
-      exact value0 (k + 2)
-    have v1 : (a (n - 4) : ℚ) = 2 + ((k : ℕ) : ℚ) := by
-      rw [show n - 4 = 2 * k + 2 by omega]
-      exact value0 k
-    have v2 : (a (n - 2) : ℚ) = 2 + ((k + 1 : ℕ) : ℚ) := by
-      rw [show n - 2 = 2 * (k + 1) + 2 by omega]
-      exact value0 (k + 1)
-    simp only [v0, v1, v2]
-    try rw [hk]
-    push_cast
-    norm_num [pow_succ, pow_add, pow_mul]
-    all_goals ring
-  · have v0 : (a n : ℚ) = 4 + 3 * ((k + 2 : ℕ) : ℚ) := by
-      rw [show n = 2 * (k + 2) + 3 by omega]
-      exact value1 (k + 2)
-    have v1 : (a (n - 4) : ℚ) = 4 + 3 * ((k : ℕ) : ℚ) := by
-      rw [show n - 4 = 2 * k + 3 by omega]
-      exact value1 k
-    have v2 : (a (n - 2) : ℚ) = 4 + 3 * ((k + 1 : ℕ) : ℚ) := by
-      rw [show n - 2 = 2 * (k + 1) + 3 by omega]
-      exact value1 (k + 1)
-    simp only [v0, v1, v2]
-    try rw [hk]
-    push_cast
-    norm_num [pow_succ, pow_add, pow_mul]
-    all_goals ring
+  have := claim2 n hn
+  have : (a n : ℚ) = 2 * a (n - 2) - a (n - 4) := by exact_mod_cast this
+  linarith
 
 open PowerSeries in
 lemma claim3 : PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - X) ^ 2 * (1 + X) ^ 2) = 1 + X + 2 * X ^ 3 := by

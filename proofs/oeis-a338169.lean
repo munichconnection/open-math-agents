@@ -94,17 +94,10 @@ theorem term_eq (m j : ℕ) (hj : j < m + 1) :
     (m.choose j : ℚ) * (((j + 1).factorial : ℚ) *
         (((m + 1 : ℕ) : ℚ) + ((m + 1 : ℕ) : ℚ) * (j : ℚ) / 2)) =
       ((m + 1).factorial : ℚ) * (((j + 2).choose 2 : ℚ) / ((m + 1 + 1 - (j + 2)).factorial : ℚ)) := by
-  have hc : (m.choose j : ℚ) * (j.factorial : ℚ) * ((m - j).factorial : ℚ) = (m.factorial : ℚ) := by
-    exact_mod_cast Nat.choose_mul_factorial_mul_factorial (by omega : j ≤ m)
-  have hch : ((j + 2).choose 2 : ℚ) * 2 = ((j : ℚ) + 2) * ((j : ℚ) + 1) := by
-    have h := Nat.add_one_mul_choose_eq (j + 1) 1
-    rw [Nat.choose_one_right] at h
-    exact_mod_cast h.symm
-  rw [show m + 1 + 1 - (j + 2) = m - j by omega, Nat.factorial_succ, Nat.factorial_succ, mul_div_assoc',
-    eq_div_iff (by positivity)]
+  rw [Nat.cast_choose ℚ (by omega : j ≤ m), Nat.cast_choose_two,
+    show m + 1 + 1 - (j + 2) = m - j by omega, Nat.factorial_succ, Nat.factorial_succ]
   push_cast
-  linear_combination (((j : ℚ) + 1) * ((m : ℚ) + 1) * (1 + (j : ℚ) / 2)) * hc -
-    (((m : ℚ) + 1) * (m.factorial : ℚ) / 2) * hch
+  field_simp <;> ring
 
 theorem value_eq (n : ℕ) (hn : 1 ≤ n) :
     ∑ l ∈ (Icc 1 (n - 1)).powerset.biUnion (fun t => (insert n t).toList.permutations.toFinset), (l.sum : ℚ) = A281912 n := by

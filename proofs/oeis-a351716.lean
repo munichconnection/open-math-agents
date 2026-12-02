@@ -42,17 +42,13 @@ private theorem blockAt {n : ℕ} (hn : 3 ≤ n) :
   have hj : j+1 ≤ j := Nat.le_findGreatest (by omega : j+1 ≤ n) bad
   omega
 
-private theorem w0 : greedyWeight 0 = 0 := by rw [greedyWeight]; rfl
-private theorem w1 : greedyWeight 1 = 1 := by
-  rw [greedyWeight]; change 1 + greedyWeight 0 = 1; rw [w0]
-private theorem w2 : greedyWeight 2 = 1 := by
-  rw [greedyWeight]; change 1 + greedyWeight 0 = 1; rw [w0]
-private theorem w3 : greedyWeight 3 = 1 := by
-  rw [greedyWeight]; change 1 + greedyWeight 0 = 1; rw [w0]
-private theorem w4 : greedyWeight 4 = 1 := by
-  rw [greedyWeight]; change 1 + greedyWeight 0 = 1; rw [w0]
-private theorem w5 : greedyWeight 5 = 2 := by
-  rw [greedyWeight]; change 1 + greedyWeight 1 = 2; rw [w1]
+-- In block coordinates the greedy operation removes the leading denomination exactly.
+private theorem shiftWeight (j k : ℕ) (h : lucasTail j + k < lucasTail (j+1)) :
+    greedyWeight (lucasTail j + k) = 1 + greedyWeight k := by
+  simpa using weightInBlock (Nat.le_add_right _ _) h
+
+private theorem w1 : greedyWeight 1 = 1 := by decide +kernel
+private theorem w2 : greedyWeight 2 = 1 := by decide +kernel
 
 private theorem weightPos {n : ℕ} (h : 0 < n) : 0 < greedyWeight n := by
   rw [greedyWeight, dif_neg (by omega)]
@@ -63,17 +59,18 @@ private theorem beforeBoundary (j : ℕ) :
     greedyWeight (lucasTail j - 2) = greedyWeight (lucasTail j - 1) ∧
     (2 ≤ j → 2 ≤ greedyWeight (lucasTail j - 2)) := by
   induction j using Nat.twoStepInduction with
-  | zero => change greedyWeight 1 = greedyWeight 2 ∧ _; exact ⟨w1.trans w2.symm, by omega⟩
-  | one => change greedyWeight 2 = greedyWeight 3 ∧ _; exact ⟨w2.trans w3.symm, by omega⟩
+  | zero => decide +kernel
+  | one => decide +kernel
   | more k hk _ =>
     have h := lucasBound k
-    have b : lucasTail (k+2) = lucasTail (k+1) + lucasTail k := rfl
-    have two := weightInBlock (j := k+1) (n := lucasTail (k+2)-2) (by omega) (by change _ < lucasTail (k+2); omega)
-    have one := weightInBlock (j := k+1) (n := lucasTail (k+2)-1) (by omega) (by change _ < lucasTail (k+2); omega)
-    rw [show lucasTail (k+2)-2-lucasTail (k+1) = lucasTail k-2 by omega] at two
-    rw [show lucasTail (k+2)-1-lucasTail (k+1) = lucasTail k-1 by omega] at one
-    have := weightPos (n := lucasTail k - 2) (by omega)
-    exact ⟨by rw [two, one, hk.1], by omega⟩
+    have last (d : ℕ) (hd : 0 < d) (hd' : d ≤ 2) :
+        greedyWeight (lucasTail (k+2)-d) = 1 + greedyWeight (lucasTail k-d) := by
+      have e : lucasTail (k+2) = lucasTail (k+1) + lucasTail k := rfl
+      rw [show lucasTail (k+2)-d = lucasTail (k+1) + (lucasTail k-d) by omega]
+      exact shiftWeight _ _ (by change _ < lucasTail (k+2); omega)
+    rw [last 2 (by decide) (by decide), last 1 (by decide) (by decide), hk.1]
+    have := weightPos (n := lucasTail k - 1) (by omega)
+    omega
 
 private theorem adjacentWeights (n : ℕ) :
     ∃ t, n ≤ t ∧ t ≤ n+2 ∧ greedyWeight t = greedyWeight (t+1) ∧
@@ -81,19 +78,15 @@ private theorem adjacentWeights (n : ℕ) :
   induction n using Nat.strong_induction_on with
   | h n ih =>
     by_cases small : n < 4
-    · interval_cases n
-      · exact ⟨1, by decide, by decide, w1.trans w2.symm, by rw [w1]; decide, by omega⟩
-      · exact ⟨1, by decide, by decide, w1.trans w2.symm, by rw [w1]; decide, by omega⟩
-      · exact ⟨2, by decide, by decide, w2.trans w3.symm, by rw [w2]; decide, by omega⟩
-      · exact ⟨3, by decide, by decide, w3.trans w4.symm, by rw [w3]; decide, by omega⟩
+    · refine ⟨max 1 n, ?_⟩
+      interval_cases n <;> decide +kernel
     obtain ⟨j, lo, hi⟩ := blockAt (n := n) (by omega)
     have hL := lucasBound j
     by_cases inside : n+3 < lucasTail (j+1)
     · obtain ⟨t, tlo, thi, eq, pos, _⟩ := ih (n-lucasTail j) (by omega)
-      have left := weightInBlock (j := j) (n := lucasTail j+t) (by omega) (by omega)
-      have right := weightInBlock (j := j) (n := lucasTail j+t+1) (by omega) (by omega)
-      rw [show lucasTail j+t-lucasTail j=t by omega] at left
-      rw [show lucasTail j+t+1-lucasTail j=t+1 by omega] at right
+      have left := shiftWeight j t (by omega)
+      have right := shiftWeight j (t+1) (by omega)
+      rw [← Nat.add_assoc] at right
       exact ⟨lucasTail j+t, by omega, by omega, by omega, by omega, by omega⟩
     · have jpos : 0 < j := by
         by_contra! hj
@@ -108,10 +101,11 @@ private theorem adjacentWeights (n : ℕ) :
         refine ⟨lucasTail (j+1)-2, by omega, by omega, ?_, by omega, by omega⟩
         rwa [show lucasTail (j+1)-2+1 = lucasTail (j+1)-1 by omega]
       · have step : lucasTail (j+2) = lucasTail (j+1) + lucasTail j := rfl
-        have left := weightInBlock (j := j+1) (n := lucasTail (j+1)+1) (by omega) (by change _ < lucasTail (j+2); omega)
-        have right := weightInBlock (j := j+1) (n := lucasTail (j+1)+1+1) (by omega) (by change _ < lucasTail (j+2); omega)
-        rw [show lucasTail (j+1)+1-lucasTail (j+1)=1 by omega, w1] at left
-        rw [show lucasTail (j+1)+1+1-lucasTail (j+1)=2 by omega, w2] at right
+        have left := shiftWeight (j+1) 1 (by change _ < lucasTail (j+2); omega)
+        have right := shiftWeight (j+1) 2 (by change _ < lucasTail (j+2); omega)
+        rw [w1] at left
+        rw [w2] at right
+        change greedyWeight (lucasTail (j+1)+1+1) = _ at right
         exact ⟨lucasTail (j+1)+1, by omega, by omega, by omega, by omega, by omega⟩
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a351716.main := by
@@ -131,12 +125,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a351716.main := by
       have := lower big
       omega
     · have empty : ¬ IsLucasNiven 0 := by simp [IsLucasNiven]
-      have five : ¬ IsLucasNiven 5 := by simp [IsLucasNiven, w5]
+      have five : ¬ IsLucasNiven 5 := by unfold IsLucasNiven; decide +kernel
       interval_cases n
       · exact (empty (run 0)).elim
       · rfl
       · exact (five (run 3)).elim
       · exact (five (run 2)).elim
       · exact (five (run 1)).elim
-  · rintro rfl i
-    fin_cases i <;> norm_num [IsLucasNiven, w1, w2, w3, w4]
+  · rintro rfl
+    unfold IsLucasNiven
+    decide +kernel

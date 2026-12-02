@@ -44,10 +44,6 @@ lemma sorting_of_zero_one {n : ℕ} (L : List (Fin n × Fin n))
   have ht : t < run L v i := h
   simp [threshold, ht] at hb
 
-lemma minSize_le_of_network {n : ℕ} (L : List (Fin n × Fin n)) (h : IsSortingNetwork L) :
-    minSize n ≤ L.length :=
-  Nat.sInf_le ⟨L, h, rfl⟩
-
 /-- Bit k in wire i's mask is bit i of input index k. The top half repeats the lower
 half for earlier wires and consists entirely of ones for the new wire. -/
 def inputMask : ℕ → ℕ → ℕ
@@ -183,14 +179,6 @@ def network13 : List (Fin 13 × Fin 13) := [
   (2, 3), (4, 5), (6, 7), (8, 9),
   (3, 4), (5, 6)]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
-lemma network13_sorted : IsSortingNetwork network13 := by
-  apply sorting_of_packed
-  · decide +kernel
-  · decide +kernel
-
-lemma upper13 : minSize 13 ≤ 45 := minSize_le_of_network _ network13_sorted
 
 -- Comparator layers published by Bert Dobbelaere.
 -- https://bertdobbelaere.github.io/sorting_networks.html#N14L51D10
@@ -206,14 +194,6 @@ def network14 : List (Fin 14 × Fin 14) := [
   (3, 4), (5, 6), (7, 8), (9, 10),
   (6, 7)]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
-lemma network14_sorted : IsSortingNetwork network14 := by
-  apply sorting_of_packed
-  · decide +kernel
-  · decide +kernel
-
-lemma upper14 : minSize 14 ≤ 51 := minSize_le_of_network _ network14_sorted
 
 -- Comparator layers published by Bert Dobbelaere.
 -- https://bertdobbelaere.github.io/sorting_networks.html#N15L56D10
@@ -229,14 +209,6 @@ def network15 : List (Fin 15 × Fin 15) := [
   (2, 3), (4, 5), (6, 7), (8, 9), (10, 11),
   (5, 6), (7, 8)]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
-lemma network15_sorted : IsSortingNetwork network15 := by
-  apply sorting_of_packed
-  · decide +kernel
-  · decide +kernel
-
-lemma upper15 : minSize 15 ≤ 56 := minSize_le_of_network _ network15_sorted
 
 -- Comparator layers published by Bert Dobbelaere.
 -- https://bertdobbelaere.github.io/sorting_networks.html#N16L60D10
@@ -252,16 +224,13 @@ def network16 : List (Fin 16 × Fin 16) := [
   (3, 4), (5, 6), (7, 8), (9, 10), (11, 12),
   (6, 7), (8, 9)]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
-lemma network16_sorted : IsSortingNetwork network16 := by
-  apply sorting_of_packed
-  · decide +kernel
-  · decide +kernel
-
-lemma upper16 : minSize 16 ≤ 60 := minSize_le_of_network _ network16_sorted
 
 end OMA.A003075
 
+open OMA.A003075 in
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 16000000 in
 theorem OMA.solution : OMA.R_oeis_a003075_R1.H1 := by
-  exact ⟨OMA.A003075.upper13, OMA.A003075.upper14, OMA.A003075.upper15, OMA.A003075.upper16⟩
+  refine ⟨Nat.sInf_le ⟨network13, ?_, rfl⟩, Nat.sInf_le ⟨network14, ?_, rfl⟩,
+    Nat.sInf_le ⟨network15, ?_, rfl⟩, Nat.sInf_le ⟨network16, ?_, rfl⟩⟩
+  all_goals exact sorting_of_packed _ (by decide +kernel) (by decide +kernel)

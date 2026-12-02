@@ -25,8 +25,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_385079.main) := by
     refine ⟨(j, fun i => (k i : ZMod 2)), ?_⟩
     simp only [Nat.cast_smul_eq_nsmul]
   have hcard := Fintype.card_le_of_surjective _ hsurj
-  simp only [Fintype.card_prod, Fintype.card_pi, Fintype.card_fin, ZMod.card,
-    Finset.prod_const, Finset.card_univ] at hcard
+  simp at hcard
   have h1 : d < 2 ^ d := Nat.lt_two_pow_self
   have h2 : 2 ^ (2 * d + 1) = 2 * (2 ^ d * 2 ^ d) := by ring
   have h3 : d * 2 ^ d ≤ 2 ^ d * 2 ^ d := Nat.mul_le_mul_right _ h1.le

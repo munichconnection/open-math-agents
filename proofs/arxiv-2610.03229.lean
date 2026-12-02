@@ -1,4 +1,6 @@
 import OMAStatements.S_arxiv_2610_03229
+-- arxiv-2610.03229: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 /-!
 # Counterexamples of Hegarty, Ognissanti and Wedin to Mirtabatabaei–Bullo (arXiv:2610.03229)
@@ -292,44 +294,6 @@ theorem alternating (q c : ℝ) (hq : q < 0) (hc : c ≠ 0) (t : ℕ) :
     positivity
   nlinarith
 
-/-- Each coordinate of a pseudo-stable trajectory sits at its limit, or stays strictly below it, or
-stays strictly above it, from `τ` on. -/
-theorem pseudoStableAfter_coordinate_side {n : ℕ} (x : ℕ → Fin n → ℝ)
-    (L : Fin n → ℝ) (τ : ℕ) (hps : PseudoStableAfter x L τ) (i : Fin n) :
-    (∀ t, τ ≤ t → x t i = L i) ∨
-    (∀ t, τ ≤ t → x t i < L i) ∨ (∀ t, τ ≤ t → L i < x t i) := by
-  obtain ⟨-, F, C, -, -, -, hFC, h⟩ := hps
-  have himem : i ∈ F ∨ i ∈ C := by
-    rw [← Finset.mem_union, hFC]
-    exact Finset.mem_univ i
-  rcases himem with hi | hi
-  · exact Or.inl (fun t ht => (h t ht).1 i hi)
-  · rcases (h τ le_rfl).2 i hi with hbelow | habove
-    · right; left
-      have hs : ∀ s, x (τ + s) i < L i := by
-        intro s
-        induction s with
-        | zero => simpa using lt_trans hbelow.1 hbelow.2
-        | succ s ih =>
-          rcases (h (τ + s) (by omega)).2 i hi with hb | ha
-          · simpa [Nat.add_assoc] using hb.2
-          · exfalso; linarith [ha.1, ha.2]
-      intro t ht
-      have he : τ + (t - τ) = t := by omega
-      simpa only [he] using hs (t - τ)
-    · right; right
-      have hs : ∀ s, L i < x (τ + s) i := by
-        intro s
-        induction s with
-        | zero => simpa using lt_trans habove.2 habove.1
-        | succ s ih =>
-          rcases (h (τ + s) (by omega)).2 i hi with hb | ha
-          · exfalso; linarith [hb.1, hb.2]
-          · simpa [Nat.add_assoc] using ha.2
-      intro t ht
-      have he : τ + (t - τ) = t := by omega
-      simpa only [he] using hs (t - τ)
-
 theorem sbiRate_neg : sbiRate < 0 := by
   rw [sbiRate_eq]; linarith [Real.one_lt_goldenRatio]
 
@@ -342,14 +306,6 @@ theorem adj_mulVec (m : Model) {n : ℕ} (r y z : Fin n → ℝ) (i : Fin n) :
   simp only [adjMatrix, Matrix.mulVec, dotProduct, Matrix.of_apply, ite_mul, zero_mul]
   rw [Finset.sum_ite_mem, Finset.univ_inter, Finset.sum_div]
   exact Finset.sum_congr rfl (fun j _ => by ring)
-
-theorem neighbors_eq_of_digraph_eq (m : Model) {n : ℕ} (r y z : Fin n → ℝ)
-    (hd : proximityDigraph m r y = proximityDigraph m r z) : neighbors m r y = neighbors m r z := by
-  funext i
-  ext j
-  have := congrFun (congrFun (congrArg Digraph.Adj hd) i) j
-  simp only [proximityDigraph] at this
-  exact Iff.of_eq this
 
 /-- The SBC-7 table at an even-time offset `0 < u ≤ 1`. -/
 theorem sbc7_table_even (u : ℝ) (h0 : 0 < u) (h1 : u ≤ 1) :
@@ -500,27 +456,6 @@ theorem ref_sbc7_adj_pow (t k : ℕ) (c : ℝ) :
     congr 2
     ring
 
-/-- Each parity matrix fixes the limit and scales the offset by `−1/6`, so the final value at constant
-topology of every `x(t)` is the limit (the route of `sbc6_fvct_internal`, one table per parity). -/
-theorem sbc7_fvct (t : ℕ) : fvct .sbc sbc7_r (traj .sbc sbc7_r sbc7_x0 t) = sbc7_lim := by
-  have hx : traj .sbc sbc7_r sbc7_x0 t = sbc7_lim + ((-1 / 6 : ℝ) ^ t) • sbc7_v := by
-    rw [sbc7_closed_form_internal]; funext i; simp
-  have hq : |(-1 / 6 : ℝ)| < 1 := by rw [abs_of_neg (by norm_num)]; norm_num
-  have h1 : Tendsto (fun k : ℕ => sbc7_lim + ((-1 / 6 : ℝ) ^ k * (-1 / 6 : ℝ) ^ t) • sbc7_v)
-      atTop (𝓝 sbc7_lim) := by
-    have h0 := ((tendsto_pow_atTop_nhds_zero_of_abs_lt_one hq).mul_const
-      ((-1 / 6 : ℝ) ^ t)).smul_const sbc7_v
-    have h2 := h0.const_add sbc7_lim
-    rwa [zero_mul, zero_smul, add_zero] at h2
-  have hA := ref_sbc7_adj_pow t
-  unfold fvct
-  set A := adjMatrix .sbc sbc7_r (traj .sbc sbc7_r sbc7_x0 t) with hAdef
-  have hf : (fun k : ℕ => (A ^ k).mulVec (traj .sbc sbc7_r sbc7_x0 t)) =
-      fun k => sbc7_lim + ((-1 / 6 : ℝ) ^ k * (-1 / 6 : ℝ) ^ t) • sbc7_v := by
-    funext k; rw [hx, hA]
-  rw [hf]
-  exact h1.limUnder_eq
-
 /-- The SBI-7 table at an even-time offset `0 < w ≤ 1/2`. -/
 theorem sbi7_table_even (w : ℝ) (hw0 : 0 < w) (hw1 : w ≤ 1 / 2) :
     neighbors .sbi sbi7_r (fun i => sbi7_lim i + w * sbi_v i) =
@@ -624,11 +559,6 @@ theorem sbi7_rate_tendsto :
   have h := (tendsto_pow_atTop_nhds_zero_of_abs_lt_one sbiRate_abs_lt_one).mul_const (1 / 2 : ℝ)
   simpa using h
 
-theorem sbi7_tendsto : Tendsto (traj .sbi sbi7_r sbi7_x0) atTop (𝓝 sbi7_lim) :=
-  tendsto_of_closed_form _ _ sbi_v (fun t => sbiRate ^ t * (1 / 2))
-    sbi7_rate_tendsto
-    sbi7_closed_form_internal'
-
 theorem sbi7_not_fixedFrom (τ : ℕ) : ¬ FixedFrom (traj .sbi sbi7_r sbi7_x0) τ :=
   not_fixedFrom_of_closed_form _ _ sbi_v _ sbi7_closed_form_internal'
     (alternating _ _ sbiRate_neg (by norm_num)) 1 (by simp [sbi_v]) τ
@@ -691,26 +621,6 @@ theorem ref_sbi7_adj_pow (t k : ℕ) (c : ℝ) :
     congr 2
     ring
 
-/-- Each parity matrix fixes the limit and scales the offset by `λ`, so the final value at constant
-topology of every `x(t)` is the limit (the route of `sbi7b_fvct_internal`, one table per parity). -/
-theorem sbi7_fvct (t : ℕ) : fvct .sbi sbi7_r (traj .sbi sbi7_r sbi7_x0 t) = sbi7_lim := by
-  have hx : traj .sbi sbi7_r sbi7_x0 t = sbi7_lim + (sbiRate ^ t / 2) • sbi_v := by
-    rw [sbi7_closed_form_internal]; funext i; simp
-  have h1 : Tendsto (fun k : ℕ => sbi7_lim + (sbiRate ^ k * (sbiRate ^ t / 2)) • sbi_v)
-      atTop (𝓝 sbi7_lim) := by
-    have h0 := ((tendsto_pow_atTop_nhds_zero_of_abs_lt_one sbiRate_abs_lt_one).mul_const
-      (sbiRate ^ t / 2)).smul_const sbi_v
-    have h2 := h0.const_add sbi7_lim
-    rwa [zero_mul, zero_smul, add_zero] at h2
-  have hA := ref_sbi7_adj_pow t
-  unfold fvct
-  set A := adjMatrix .sbi sbi7_r (traj .sbi sbi7_r sbi7_x0 t) with hAdef
-  have hf : (fun k : ℕ => (A ^ k).mulVec (traj .sbi sbi7_r sbi7_x0 t)) =
-      fun k => sbi7_lim + (sbiRate ^ k * (sbiRate ^ t / 2)) • sbi_v := by
-    funext k; rw [hx, hA]
-  rw [hf]
-  exact h1.limUnder_eq
-
 /-- The SBC-6 table for every offset `-1/6 ≤ u ≤ 1`. -/
 theorem sbc6_table (u : ℝ) (h0 : -1 / 6 ≤ u) (h1 : u ≤ 1) :
     neighbors .sbc sbc6_r (fun i => sbc6_lim i + u * sbc6_v i) =
@@ -757,14 +667,6 @@ theorem sbc6_closed_form_internal' (t : ℕ) :
 theorem sbc6_r_pos : ∀ i, 0 < sbc6_r i := by
   intro i
   fin_cases i <;> simp [sbc6_r]
-
-theorem sbc6_digraph_constant_internal (t : ℕ) :
-    proximityDigraph .sbc sbc6_r (traj .sbc sbc6_r sbc6_x0 t) =
-      proximityDigraph .sbc sbc6_r sbc6_x0 := by
-  have h0 : traj .sbc sbc6_r sbc6_x0 0 = sbc6_x0 := rfl
-  have := sbc6_neighbors_internal 0
-  rw [h0] at this
-  simp only [proximityDigraph, sbc6_neighbors_internal, this]
 
 theorem sbc6_adj_lim (t : ℕ) :
     (adjMatrix .sbc sbc6_r (traj .sbc sbc6_r sbc6_x0 t)).mulVec sbc6_lim = sbc6_lim := by
@@ -816,14 +718,6 @@ theorem sbc6_perStepFactor_internal (t : ℕ) (i : Fin 6) (hi : i ∈ ({1, 2, 3,
   rw [perStepFactor, sbc6_fvct_internal, sbc6_closed_form_internal, sbc6_closed_form_internal]
   simp only [add_sub_cancel_left, pow_succ]
   field_simp
-
-theorem sbc6_perStepFactor_not_tendsto_internal (i : Fin 6) (hi : i ∈ ({1, 2, 3, 4} : Finset (Fin 6)))
-    (ρ : ℝ) (hρ : 0 ≤ ρ) :
-    ¬ Tendsto (fun t => perStepFactor .sbc sbc6_r (traj .sbc sbc6_r sbc6_x0) i t) atTop (𝓝 ρ) := by
-  intro h
-  simp only [sbc6_perStepFactor_internal _ i hi] at h
-  have := tendsto_nhds_unique h tendsto_const_nhds
-  linarith
 
 /-- The SBI-7b table for every offset `(1 − φ)/4 ≤ w ≤ 1`. -/
 theorem sbi7b_table (w : ℝ) (hw0 : (1 - Real.goldenRatio) / 4 ≤ w) (hw1 : w ≤ 1) :
@@ -947,23 +841,6 @@ theorem sbi7b_perStepFactor_internal (t : ℕ) (i : Fin 7) (hi : i ∈ ({1, 2, 4
   rw [perStepFactor, sbi7b_fvct_internal, sbi7b_closed_form_internal, sbi7b_closed_form_internal]
   simp only [add_sub_cancel_left, pow_succ]
   field_simp
-
-theorem sbi7b_perStepFactor_not_tendsto_internal (i : Fin 7) (hi : i ∈ ({1, 2, 4, 5} : Finset (Fin 7)))
-    (ρ : ℝ) (hρ : 0 ≤ ρ) :
-    ¬ Tendsto (fun t => perStepFactor .sbi sbi7b_r (traj .sbi sbi7b_r sbi7b_x0) i t) atTop
-      (𝓝 ρ) := by
-  intro h
-  simp only [sbi7b_perStepFactor_internal _ i hi] at h
-  have := tendsto_nhds_unique h tendsto_const_nhds
-  linarith [sbiRate_neg]
-
-theorem sbi7b_digraph_constant_internal (t : ℕ) :
-    proximityDigraph .sbi sbi7b_r (traj .sbi sbi7b_r sbi7b_x0 t) =
-      proximityDigraph .sbi sbi7b_r sbi7b_x0 := by
-  have h0 : traj .sbi sbi7b_r sbi7b_x0 0 = sbi7b_x0 := rfl
-  have := sbi7b_neighbors_internal 0
-  rw [h0] at this
-  simp only [proximityDigraph, sbi7b_neighbors_internal, this]
 
 /-- Conjecture 2.2 fails for SBC. -/
 theorem not_conjecture22_sbc_internal : ¬ Conjecture22For .sbc := by

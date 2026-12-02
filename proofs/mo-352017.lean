@@ -1,26 +1,24 @@
 import OMAStatements.S_mo_352017
-import Mathlib
 
-namespace OMA.P_mo_352017
+/-!
+In the basis 1, x, x² of ℤ[x]/(x³ − x − 1), products with total exponent
+below three remain monomials. The other two products are x³ = 1 + x and
+x⁴ = x + x². Negation on the basis indices modulo three exchanges x and x².
 
-/-- Structure constants of Z[x]/(x^3 - x - 1) in the basis 1, x, x^2:
-x * x = x^2, x * x^2 = x^2 * x = 1 + x, x^2 * x^2 = x + x^2. -/
-def T : Fin 3 → Fin 3 → Fin 3 → ℕ :=
-  ![![![1, 0, 0], ![0, 1, 0], ![0, 0, 1]],
-    ![![0, 1, 0], ![0, 0, 1], ![1, 1, 0]],
-    ![![0, 0, 1], ![1, 1, 0], ![0, 1, 1]]]
+The coefficient of x in x² is zero, while the coefficient of x² in x⁴ is
+one. The proposed identity therefore fails at the triple (x, x, x).
+-/
 
-/-- The inverse: 1 is self-inverse, x and x^2 are inverse to each other. -/
-def st : Fin 3 → Fin 3 := ![0, 2, 1]
+private def coeff (i j k : Fin 3) : ℕ :=
+  match i.val + j.val with
+  | 3 => if k = 2 then 0 else 1
+  | 4 => if k = 0 then 0 else 1
+  | d => if k.val = d then 1 else 0
 
-end OMA.P_mo_352017
-
-open OMA.P_mo_352017 OMA.S_mo_352017 in
+open OMA.S_mo_352017 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_352017.main) := by
   intro h
-  have hN : Neutral T := by unfold Neutral; decide
-  have hA : Assoc T := by unfold Assoc; decide
-  have hI : S_mo_352017.Invertible T st := by unfold S_mo_352017.Invertible; decide
-  have := h 2 T st hN hA hI 1 1 1
-  revert this
+  have concrete := h 2 coeff Neg.neg
+  revert concrete
+  unfold Neutral Assoc OMA.S_mo_352017.Invertible
   decide

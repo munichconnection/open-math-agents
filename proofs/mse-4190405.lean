@@ -7,6 +7,10 @@ import OMAStatements.S_mse_4190405
 open Filter Finset
 open scoped BigOperators Topology
 
+private noncomputable abbrev q : ℕ → ℝ := OMA.S_mse_4190405.ratio
+private noncomputable abbrev cc (r : ℝ) (n : ℕ) : ℝ := OMA.S_mse_4190405.correction r n
+@[simp] private lemma q_eq (n : ℕ) : q n = OMA.S_mse_4190405.ratio n := rfl
+
 section Mse4190405Proof
 
 private noncomputable def wVal : ℝ := (13 + 3 * Real.sqrt 33) / 4
@@ -168,11 +172,11 @@ private lemma gStep_mono {t y1 y2 : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1 / 2)
   nlinarith
 
 private lemma ratio_eq_gStep (n : ℕ) :
-    OMA.S_mse_4190405.ratio (n + 1) =
-      gStep (((n : ℝ) + 2)⁻¹) (OMA.S_mse_4190405.ratio n) := rfl
+    q (n + 1) =
+      gStep (((n : ℝ) + 2)⁻¹) (q n) := rfl
 
 private lemma ratio_mem_Icc (n : ℕ) :
-    1 ≤ OMA.S_mse_4190405.ratio n ∧ OMA.S_mse_4190405.ratio n ≤ 2 := by
+    1 ≤ q n ∧ q n ≤ 2 := by
   induction n with
   | zero =>
     simp [OMA.S_mse_4190405.ratio]
@@ -196,17 +200,17 @@ private lemma ratio_mem_Icc (n : ℕ) :
       (gStep_mono ht0 ht1 ih.1 ih.2 le_rfl).trans hhi⟩
 
 private lemma ratio_one_two_three_lower :
-    (6 : ℝ) / 5 ≤ OMA.S_mse_4190405.ratio 1 ∧
-      (13 : ℝ) / 10 ≤ OMA.S_mse_4190405.ratio 2 ∧
-      (23 : ℝ) / 20 ≤ OMA.S_mse_4190405.ratio 3 := by
-  have h1 : (6 : ℝ) / 5 ≤ OMA.S_mse_4190405.ratio 1 := by
-    have heq : OMA.S_mse_4190405.ratio 1 = gStep (1 / 2) 1 := by
+    (6 : ℝ) / 5 ≤ q 1 ∧
+      (13 : ℝ) / 10 ≤ q 2 ∧
+      (23 : ℝ) / 20 ≤ q 3 := by
+  have h1 : (6 : ℝ) / 5 ≤ q 1 := by
+    have heq : q 1 = gStep (1 / 2) 1 := by
       rw [ratio_eq_gStep 0]; simp [OMA.S_mse_4190405.ratio]
     rw [heq]; unfold gStep
     apply div_sqrt_ge_of_sq (by norm_num) (by norm_num) (by norm_num)
     norm_num
-  have h2 : (13 : ℝ) / 10 ≤ OMA.S_mse_4190405.ratio 2 := by
-    have heq : OMA.S_mse_4190405.ratio 2 = gStep (1 / 3) (OMA.S_mse_4190405.ratio 1) := by
+  have h2 : (13 : ℝ) / 10 ≤ q 2 := by
+    have heq : q 2 = gStep (1 / 3) (q 1) := by
       rw [ratio_eq_gStep 1]; norm_num
     rw [heq]
     have hg : (13 : ℝ) / 10 ≤ gStep (1 / 3) (6 / 5) := by
@@ -214,8 +218,8 @@ private lemma ratio_one_two_three_lower :
       apply div_sqrt_ge_of_sq (by norm_num) (by norm_num) (by norm_num)
       norm_num
     exact hg.trans (gStep_mono (by norm_num) (by norm_num) (by norm_num) h1 (ratio_mem_Icc 1).2)
-  have h3 : (23 : ℝ) / 20 ≤ OMA.S_mse_4190405.ratio 3 := by
-    have heq : OMA.S_mse_4190405.ratio 3 = gStep (1 / 4) (OMA.S_mse_4190405.ratio 2) := by
+  have h3 : (23 : ℝ) / 20 ≤ q 3 := by
+    have heq : q 3 = gStep (1 / 4) (q 2) := by
       rw [ratio_eq_gStep 2]; norm_num
     rw [heq]
     have hg : (23 : ℝ) / 20 ≤ gStep (1 / 4) (13 / 10) := by
@@ -226,8 +230,8 @@ private lemma ratio_one_two_three_lower :
   exact ⟨h1, h2, h3⟩
 
 private lemma ratio_three_bounds :
-    rVal - 2 / 5 ≤ OMA.S_mse_4190405.ratio 3 ∧
-      OMA.S_mse_4190405.ratio 3 ≤ rVal + 2 / 5 := by
+    rVal - 2 / 5 ≤ q 3 ∧
+      q 3 ≤ rVal + 2 / 5 := by
   obtain ⟨hr1, hr2, _, _⟩ := rVal_props
   have h3lo := ratio_one_two_three_lower.2.2
   have h1 : gStep (1 / 4) 2 ≤ 194 / 100 := by
@@ -236,7 +240,7 @@ private lemma ratio_three_bounds :
     norm_num
   have hmono := gStep_mono (by norm_num : (0 : ℝ) < 1 / 4) (by norm_num)
     (ratio_mem_Icc 2).1 (ratio_mem_Icc 2).2 le_rfl
-  have heq : OMA.S_mse_4190405.ratio 3 = gStep (1 / 4) (OMA.S_mse_4190405.ratio 2) := by
+  have heq : q 3 = gStep (1 / 4) (q 2) := by
     rw [ratio_eq_gStep 2]; norm_num
   exact ⟨by linarith, by linarith⟩
 
@@ -339,8 +343,8 @@ private lemma gStep_inductive_hi_aux (r : ℝ) (hr1 : (1542 : ℝ) / 1000 < r)
   linarith
 
 private lemma ratio_rate_from_three (k : ℕ) :
-    rVal - 2 / ((k : ℝ) + 5) ≤ OMA.S_mse_4190405.ratio (k + 3) ∧
-      OMA.S_mse_4190405.ratio (k + 3) ≤ rVal + 2 / ((k : ℝ) + 5) := by
+    rVal - 2 / ((k : ℝ) + 5) ≤ q (k + 3) ∧
+      q (k + 3) ≤ rVal + 2 / ((k : ℝ) + 5) := by
   obtain ⟨hr1, hr2, _, hrcub⟩ := rVal_props
   have hrc : rVal ^ 3 - 2 * rVal ^ 2 + 2 * rVal - 2 = 0 := by linear_combination hrcub
   induction k with
@@ -348,8 +352,8 @@ private lemma ratio_rate_from_three (k : ℕ) :
     simpa using ratio_three_bounds
   | succ k ih =>
     have hk_nn : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
-    have heq : OMA.S_mse_4190405.ratio (k + 1 + 3) =
-        gStep (((k : ℝ) + 5)⁻¹) (OMA.S_mse_4190405.ratio (k + 3)) := by
+    have heq : q (k + 1 + 3) =
+        gStep (((k : ℝ) + 5)⁻¹) (q (k + 3)) := by
       have : k + 1 + 3 = (k + 3) + 1 := by omega
       rw [this, ratio_eq_gStep]
       congr 1
@@ -377,7 +381,7 @@ private lemma ratio_rate_from_three (k : ℕ) :
     exact ⟨hlo, hhi⟩
 
 private lemma ratio_abs_sub_le (n : ℕ) :
-    |OMA.S_mse_4190405.ratio n - rVal| ≤ 2 / ((n : ℝ) + 2) := by
+    |q n - rVal| ≤ 2 / ((n : ℝ) + 2) := by
   obtain ⟨hr1, hr2, _, _⟩ := rVal_props
   obtain ⟨h1lo, h2lo, _⟩ := ratio_one_two_three_lower
   rcases lt_or_ge n 3 with hn | hn
@@ -397,7 +401,7 @@ private lemma ratio_abs_sub_le (n : ℕ) :
     rw [hcast, hadd, abs_le]
     constructor <;> linarith
 
-private lemma ratio_tendsto : Tendsto OMA.S_mse_4190405.ratio atTop (𝓝 rVal) := by
+private lemma ratio_tendsto : Tendsto q atTop (𝓝 rVal) := by
   rw [tendsto_iff_norm_sub_tendsto_zero]
   refine squeeze_zero (fun _ => norm_nonneg _) (fun n => ratio_abs_sub_le n) ?_
   have h1 : Tendsto (fun n : ℕ => (((n + 2 : ℕ) : ℝ))⁻¹) atTop (𝓝 0) :=
@@ -422,11 +426,11 @@ private lemma log_one_add_bounds {u : ℝ} (hu : 0 ≤ u) :
   exact ⟨hlo, hhi⟩
 
 private lemma abs_correction_le (n : ℕ) :
-    |OMA.S_mse_4190405.correction rVal n| ≤ 4 / (((n + 1 : ℕ) : ℝ) ^ 2) := by
+    |cc rVal n| ≤ 4 / (((n + 1 : ℕ) : ℝ) ^ 2) := by
   obtain ⟨hr1, hr2, _, _⟩ := rVal_props
   have hr_pos : 0 < rVal := by linarith
   have hrat := ratio_mem_Icc n
-  have hrat_pos : 0 < OMA.S_mse_4190405.ratio n := by linarith
+  have hrat_pos : 0 < q n := by linarith
   set t : ℝ := ((n : ℝ) + 2)⁻¹
   have ht_pos : 0 < t := by positivity
   have hb1 := log_one_add_bounds (div_nonneg ht_pos.le hrat_pos.le)
@@ -434,37 +438,37 @@ private lemma abs_correction_le (n : ℕ) :
   have hr_inv_pos : 0 < rVal⁻¹ := inv_pos.mpr hr_pos
   have hr_inv_lt1 : rVal⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith)
   have hdiff_le :
-      |OMA.S_mse_4190405.correction rVal n| ≤
-        |t / OMA.S_mse_4190405.ratio n - rVal⁻¹ * t| +
-          (t / OMA.S_mse_4190405.ratio n) ^ 2 + rVal⁻¹ * t ^ 2 := by
-    unfold OMA.S_mse_4190405.correction
+      |cc rVal n| ≤
+        |t / q n - rVal⁻¹ * t| +
+          (t / q n) ^ 2 + rVal⁻¹ * t ^ 2 := by
+    unfold cc OMA.S_mse_4190405.correction
     dsimp only []
-    change |Real.log (1 + t / OMA.S_mse_4190405.ratio n) - rVal⁻¹ * Real.log (1 + t)| ≤ _
+    change |Real.log (1 + t / q n) - rVal⁻¹ * Real.log (1 + t)| ≤ _
     have h2lo : rVal⁻¹ * (t - t ^ 2) ≤ rVal⁻¹ * Real.log (1 + t) :=
       mul_le_mul_of_nonneg_left hb2.1 hr_inv_pos.le
     have h2hi : rVal⁻¹ * Real.log (1 + t) ≤ rVal⁻¹ * t :=
       mul_le_mul_of_nonneg_left hb2.2 hr_inv_pos.le
     rw [abs_le]
     constructor
-    · linarith [le_abs_self (rVal⁻¹ * t - t / OMA.S_mse_4190405.ratio n),
-        abs_sub_comm (t / OMA.S_mse_4190405.ratio n) (rVal⁻¹ * t)]
-    · linarith [le_abs_self (t / OMA.S_mse_4190405.ratio n - rVal⁻¹ * t)]
-  have hlin : |t / OMA.S_mse_4190405.ratio n - rVal⁻¹ * t| ≤ 2 * t ^ 2 := by
-    have heq : t / OMA.S_mse_4190405.ratio n - rVal⁻¹ * t =
-        t * (rVal - OMA.S_mse_4190405.ratio n) / (OMA.S_mse_4190405.ratio n * rVal) := by
+    · linarith [le_abs_self (rVal⁻¹ * t - t / q n),
+        abs_sub_comm (t / q n) (rVal⁻¹ * t)]
+    · linarith [le_abs_self (t / q n - rVal⁻¹ * t)]
+  have hlin : |t / q n - rVal⁻¹ * t| ≤ 2 * t ^ 2 := by
+    have heq : t / q n - rVal⁻¹ * t =
+        t * (rVal - q n) / (q n * rVal) := by
       field_simp [hrat_pos.ne', hr_pos.ne']
     rw [heq, abs_div, abs_mul, abs_of_pos ht_pos, abs_of_pos (mul_pos hrat_pos hr_pos),
       abs_sub_comm]
-    have habs : |OMA.S_mse_4190405.ratio n - rVal| ≤ 2 * t := by
+    have habs : |q n - rVal| ≤ 2 * t := by
       simpa [t, div_eq_mul_inv] using ratio_abs_sub_le n
-    have hden : 1 ≤ OMA.S_mse_4190405.ratio n * rVal := by nlinarith
+    have hden : 1 ≤ q n * rVal := by nlinarith
     rw [div_le_iff₀ (mul_pos hrat_pos hr_pos)]
     nlinarith
-  have hsq1 : (t / OMA.S_mse_4190405.ratio n) ^ 2 ≤ t ^ 2 := by
-    have : t / OMA.S_mse_4190405.ratio n ≤ t := div_le_self ht_pos.le hrat.1
+  have hsq1 : (t / q n) ^ 2 ≤ t ^ 2 := by
+    have : t / q n ≤ t := div_le_self ht_pos.le hrat.1
     nlinarith [div_nonneg ht_pos.le hrat_pos.le]
   have hsq2 : rVal⁻¹ * t ^ 2 ≤ t ^ 2 := by nlinarith [sq_nonneg t]
-  have h4t2 : |OMA.S_mse_4190405.correction rVal n| ≤ 4 * t ^ 2 := by linarith
+  have h4t2 : |cc rVal n| ≤ 4 * t ^ 2 := by linarith
   have ht2_le : 4 * t ^ 2 ≤ 4 / (((n + 1 : ℕ) : ℝ) ^ 2) := by
     dsimp [t]
     rw [inv_pow, ← div_eq_mul_inv]
@@ -474,7 +478,7 @@ private lemma abs_correction_le (n : ℕ) :
   exact h4t2.trans ht2_le
 
 private lemma summable_abs_correction :
-    Summable (fun n => |OMA.S_mse_4190405.correction rVal n|) := by
+    Summable (fun n => |cc rVal n|) := by
   have hp : Summable (fun n : ℕ => (1 : ℝ) / ((n + 1 : ℕ) : ℝ) ^ 2) := by
     exact (summable_nat_add_iff 1).mpr (Real.summable_one_div_nat_pow.mpr one_lt_two)
   have hp4 : Summable (fun n : ℕ => 4 / (((n + 1 : ℕ) : ℝ) ^ 2)) := by
@@ -484,7 +488,7 @@ private lemma summable_abs_correction :
 private lemma welford_invariants {x : ℕ → ℝ} (hx0 : 0 < x 0) (hev : OMA.S_mse_4190405.evolves x) :
     x 1 = 0 ∧ x 2 = x 0 / 2 ∧
       ∀ k : ℕ, 0 < x (k + 2) ∧
-        (∑ j ∈ range (k + 2), x j) = ((k : ℝ) + 2) * OMA.S_mse_4190405.ratio k * x (k + 2) := by
+        (∑ j ∈ range (k + 2), x j) = ((k : ℝ) + 2) * q k * x (k + 2) := by
   have hx1 : x 1 = 0 := by
     simpa using hev 0
   have hx2 : x 2 = x 0 / 2 := by
@@ -505,7 +509,7 @@ private lemma welford_invariants {x : ℕ → ℝ} (hx0 : 0 < x 0) (hev : OMA.S_
     obtain ⟨hk_pos, hk_sum⟩ := ih
     set m : ℝ := (k : ℝ) + 2
     have hm_pos : 0 < m := by positivity
-    have hrat_pos : 0 < OMA.S_mse_4190405.ratio k := by linarith [(ratio_mem_Icc k).1]
+    have hrat_pos : 0 < q k := by linarith [(ratio_mem_Icc k).1]
     have hev_prev := hev (k + 1)
     have hsq_prev : x (k + 2) ^ 2 =
         (∑ j ∈ range (k + 2), x j ^ 2) / m - ((∑ j ∈ range (k + 2), x j) / m) ^ 2 := by
@@ -522,7 +526,7 @@ private lemma welford_invariants {x : ℕ → ℝ} (hx0 : 0 < x 0) (hev : OMA.S_
         linarith
       rw [hev_sq, Real.sq_sqrt harg_nn]
     have hQ : ∑ j ∈ range (k + 2), x j ^ 2 =
-        m * x (k + 2) ^ 2 * (1 + OMA.S_mse_4190405.ratio k ^ 2) := by
+        m * x (k + 2) ^ 2 * (1 + q k ^ 2) := by
       rw [hk_sum] at hsq_prev
       field_simp [hm_pos.ne'] at hsq_prev ⊢
       linear_combination -hsq_prev
@@ -530,7 +534,7 @@ private lemma welford_invariants {x : ℕ → ℝ} (hx0 : 0 < x 0) (hev : OMA.S_
     have hm1_eq : ((k + 2 : ℕ) : ℝ) + 1 = m + 1 := by dsimp [m]; push_cast; ring
     have hm1_pos : 0 < m + 1 := by positivity
     set t : ℝ := m⁻¹
-    set D : ℝ := 1 + t * (1 + (OMA.S_mse_4190405.ratio k - 1) ^ 2)
+    set D : ℝ := 1 + t * (1 + (q k - 1) ^ 2)
     have hD_pos : 0 < D := by dsimp [D, t]; positivity
     have hsum_q3 : ∑ j ∈ range (k + 3), x j ^ 2 =
         (∑ j ∈ range (k + 2), x j ^ 2) + x (k + 2) ^ 2 :=
@@ -559,8 +563,8 @@ private lemma welford_invariants {x : ℕ → ℝ} (hx0 : 0 < x 0) (hev : OMA.S_
     have hm1_cast : ((k + 1 : ℕ) : ℝ) + 2 = m + 1 := by dsimp [m]; push_cast; ring
     rw [hsum_s3, hk_sum, hm1_cast, ratio_eq_gStep, hx_next]
     unfold gStep
-    change m * OMA.S_mse_4190405.ratio k * x (k + 2) + x (k + 2) =
-      (m + 1) * ((OMA.S_mse_4190405.ratio k + t) / Real.sqrt D) *
+    change m * q k * x (k + 2) + x (k + 2) =
+      (m + 1) * ((q k + t) / Real.sqrt D) *
         (m / (m + 1) * x (k + 2) * Real.sqrt D)
     have hsD_ne : Real.sqrt D ≠ 0 := (Real.sqrt_pos.mpr hD_pos).ne'
     dsimp [t]
@@ -568,7 +572,7 @@ private lemma welford_invariants {x : ℕ → ℝ} (hx0 : 0 < x 0) (hev : OMA.S_
 
 private lemma correction_sum_eq {x : ℕ → ℝ} (hx0 : 0 < x 0) (hev : OMA.S_mse_4190405.evolves x)
     (k : ℕ) :
-    ∑ j ∈ range k, OMA.S_mse_4190405.correction rVal j =
+    ∑ j ∈ range k, cc rVal j =
       Real.log ((∑ i ∈ range (k + 2), x i) / x 0) - rVal⁻¹ * Real.log (((k : ℝ) + 2) / 2) := by
   obtain ⟨hx1, _, hinv⟩ := welford_invariants hx0 hev
   induction k with
@@ -578,19 +582,19 @@ private lemma correction_sum_eq {x : ℕ → ℝ} (hx0 : 0 < x 0) (hev : OMA.S_m
     rw [Finset.sum_range_succ, ih]
     set m : ℝ := (k : ℝ) + 2
     have hm_pos : 0 < m := by positivity
-    have hrat_pos : 0 < OMA.S_mse_4190405.ratio k := by linarith [(ratio_mem_Icc k).1]
+    have hrat_pos : 0 < q k := by linarith [(ratio_mem_Icc k).1]
     obtain ⟨hk_pos, hk_sum⟩ := hinv k
     have hsum_pos : 0 < ∑ i ∈ range (k + 2), x i := by rw [hk_sum]; positivity
     have hsum_next : ∑ i ∈ range (k + 3), x i =
-        (∑ i ∈ range (k + 2), x i) * (1 + m⁻¹ / OMA.S_mse_4190405.ratio k) := by
+        (∑ i ∈ range (k + 2), x i) * (1 + m⁻¹ / q k) := by
       rw [Finset.sum_range_succ _ (k + 2), hk_sum]
       field_simp [hm_pos.ne', hrat_pos.ne']
       ring
-    have hfac_pos : 0 < 1 + m⁻¹ / OMA.S_mse_4190405.ratio k := by positivity
+    have hfac_pos : 0 < 1 + m⁻¹ / q k := by positivity
     have hlog1 :
         Real.log ((∑ i ∈ range (k + 3), x i) / x 0) =
           Real.log ((∑ i ∈ range (k + 2), x i) / x 0) +
-            Real.log (1 + m⁻¹ / OMA.S_mse_4190405.ratio k) := by
+            Real.log (1 + m⁻¹ / q k) := by
       rw [hsum_next, mul_div_right_comm, Real.log_mul (div_pos hsum_pos hx0).ne' hfac_pos.ne']
     have hlog2 :
         Real.log ((((k + 1 : ℕ) : ℝ) + 2) / 2) =
@@ -598,9 +602,9 @@ private lemma correction_sum_eq {x : ℕ → ℝ} (hx0 : 0 < x 0) (hev : OMA.S_m
       have hrew : (((k + 1 : ℕ) : ℝ) + 2) / 2 = (m / 2) * (1 + m⁻¹) := by
         dsimp [m]; push_cast; field_simp [hm_pos.ne']; ring
       rw [hrew, Real.log_mul (by positivity) (by positivity)]
-    unfold OMA.S_mse_4190405.correction
+    unfold cc OMA.S_mse_4190405.correction
     dsimp only []
-    change _ + (Real.log (1 + m⁻¹ / OMA.S_mse_4190405.ratio k) - rVal⁻¹ * Real.log (1 + m⁻¹)) = _
+    change _ + (Real.log (1 + m⁻¹ / q k) - rVal⁻¹ * Real.log (1 + m⁻¹)) = _
     rw [hlog1, hlog2]
     dsimp [m]
     ring
@@ -609,18 +613,18 @@ private lemma scaled_term_formula {x : ℕ → ℝ} (hx0 : 0 < x 0) (hev : OMA.S
     (k : ℕ) :
     (((k + 2 : ℕ) : ℝ) + 1) ^ (1 - rVal⁻¹) * x (k + 2) / x 0 =
       ((((k : ℝ) + 3) / ((k : ℝ) + 2)) ^ (1 - rVal⁻¹)) *
-        (Real.exp (∑ j ∈ range k, OMA.S_mse_4190405.correction rVal j) /
-          (OMA.S_mse_4190405.ratio k * (2 : ℝ) ^ rVal⁻¹)) := by
+        (Real.exp (∑ j ∈ range k, cc rVal j) /
+          (q k * (2 : ℝ) ^ rVal⁻¹)) := by
   obtain ⟨_, _, hinv⟩ := welford_invariants hx0 hev
   obtain ⟨hk_pos, hk_sum⟩ := hinv k
   set m : ℝ := (k : ℝ) + 2
   have hm_pos : 0 < m := by positivity
   have hm1_pos : 0 < (k : ℝ) + 3 := by positivity
-  have hrat_pos : 0 < OMA.S_mse_4190405.ratio k := by linarith [(ratio_mem_Icc k).1]
+  have hrat_pos : 0 < q k := by linarith [(ratio_mem_Icc k).1]
   have hsum_pos : 0 < ∑ i ∈ range (k + 2), x i := by rw [hk_sum]; positivity
   have hcs := correction_sum_eq hx0 hev k
   have hexp :
-      Real.exp (∑ j ∈ range k, OMA.S_mse_4190405.correction rVal j) =
+      Real.exp (∑ j ∈ range k, cc rVal j) =
         ((∑ i ∈ range (k + 2), x i) / x 0) / ((m / 2) ^ rVal⁻¹) := by
     rw [hcs, Real.exp_sub, Real.exp_log (div_pos hsum_pos hx0)]
     congr 1
@@ -650,9 +654,9 @@ theorem OMA.solution : type_of% @OMA.S_mse_4190405.main := by
   have hr_mem : rVal ∈ Set.Ioo (1 : ℝ) 2 := ⟨by linarith, by linarith⟩
   have hexp_mem : OMA.S_mse_4190405.exponent ∈ Set.Ioo (0 : ℝ) (1 / 2) :=
     ⟨by linarith, by linarith⟩
-  have hsum_abs : Summable (fun n => |OMA.S_mse_4190405.correction rVal n|) :=
+  have hsum_abs : Summable (fun n => |cc rVal n|) :=
     summable_abs_correction
-  have hsum : Summable (fun n => OMA.S_mse_4190405.correction rVal n) := hsum_abs.of_abs
+  have hsum : Summable (fun n => cc rVal n) := hsum_abs.of_abs
   have hamp_pos : 0 < OMA.S_mse_4190405.amplitude rVal := by
     unfold OMA.S_mse_4190405.amplitude
     have hr_pos : 0 < rVal := by linarith
@@ -669,8 +673,8 @@ theorem OMA.solution : type_of% @OMA.S_mse_4190405.main := by
         (fun k : ℕ => (((k + 2 : ℕ) : ℝ) + 1) ^ (1 - rVal⁻¹) * x (k + 2) / x 0) =
           fun k : ℕ =>
             ((((k : ℝ) + 3) / ((k : ℝ) + 2)) ^ (1 - rVal⁻¹)) *
-              (Real.exp (∑ j ∈ range k, OMA.S_mse_4190405.correction rVal j) /
-                (OMA.S_mse_4190405.ratio k * (2 : ℝ) ^ rVal⁻¹)) := by
+              (Real.exp (∑ j ∈ range k, cc rVal j) /
+                (q k * (2 : ℝ) ^ rVal⁻¹)) := by
       ext k
       exact scaled_term_formula hx0 hev k
     rw [hfun]
@@ -694,22 +698,22 @@ theorem OMA.solution : type_of% @OMA.S_mse_4190405.main := by
       rw [Real.one_rpow] at hc
       exact hc
     have hexp_lim :
-        Tendsto (fun k : ℕ => Real.exp (∑ j ∈ range k, OMA.S_mse_4190405.correction rVal j))
-          atTop (𝓝 (Real.exp (∑' n, OMA.S_mse_4190405.correction rVal n))) :=
+        Tendsto (fun k : ℕ => Real.exp (∑ j ∈ range k, cc rVal j))
+          atTop (𝓝 (Real.exp (∑' n, cc rVal n))) :=
       (Real.continuous_exp.tendsto _).comp hsum.hasSum.tendsto_sum_nat
     have hden_ne : rVal * (2 : ℝ) ^ rVal⁻¹ ≠ 0 := by
       have hr_pos : 0 < rVal := by linarith
       have h2_pos : 0 < (2 : ℝ) ^ rVal⁻¹ := Real.rpow_pos_of_pos (by norm_num) _
       positivity
     have hden_lim :
-        Tendsto (fun k : ℕ => OMA.S_mse_4190405.ratio k * (2 : ℝ) ^ rVal⁻¹)
+        Tendsto (fun k : ℕ => q k * (2 : ℝ) ^ rVal⁻¹)
           atTop (𝓝 (rVal * (2 : ℝ) ^ rVal⁻¹)) :=
       ratio_tendsto.mul tendsto_const_nhds
     have hfac2 :
         Tendsto
           (fun k : ℕ =>
-            Real.exp (∑ j ∈ range k, OMA.S_mse_4190405.correction rVal j) /
-              (OMA.S_mse_4190405.ratio k * (2 : ℝ) ^ rVal⁻¹))
+            Real.exp (∑ j ∈ range k, cc rVal j) /
+              (q k * (2 : ℝ) ^ rVal⁻¹))
           atTop (𝓝 (OMA.S_mse_4190405.amplitude rVal)) := by
       unfold OMA.S_mse_4190405.amplitude
       exact hexp_lim.div hden_lim hden_ne

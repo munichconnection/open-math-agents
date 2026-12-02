@@ -185,14 +185,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a270089.main := by
     rcases Nat.lt_or_ge n 11 with hlt | hge
     · interval_cases n <;> simp [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10] <;> norm_num
     · obtain ⟨m, rfl⟩ : ∃ m, n = m + 11 := ⟨n - 11, by omega⟩
-      have e1 : m + 11 - 1 = m + 10 := by omega
-      have e2 : m + 11 - 2 = m + 9 := by omega
-      have e3 : m + 11 - 3 = m + 8 := by omega
-      have e4 : m + 11 - 4 = m + 7 := by omega
-      have e5 : m + 11 - 5 = m + 6 := by omega
-      have e6 : m + 11 - 6 = m + 5 := by omega
-      have e7 : m + 11 - 7 = m + 4 := by omega
-      rw [e1, e2, e3, e4, e5, e6, e7]
+      simp only [Nat.reduceSubDiff]
       rw [OMA.a270089_cf (m + 11) (by omega), OMA.a270089_cf (m + 10) (by omega), OMA.a270089_cf (m + 9) (by omega), OMA.a270089_cf (m + 8) (by omega), OMA.a270089_cf (m + 7) (by omega), OMA.a270089_cf (m + 6) (by omega), OMA.a270089_cf (m + 5) (by omega), OMA.a270089_cf (m + 4) (by omega)]
       push_cast
       ring
@@ -230,38 +223,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a270089.main := by
     | 10 => simp [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10] <;> norm_num
     | (m + 11) =>
       have hq := hgf m
-      have s1 : m + 11 - 1 = m + 10 := by omega
-      have c1 : (1 : ℕ) ≤ m + 11 := by omega
-      have t1 : ¬ (m + 10 = 0) := by omega
-      have s2 : m + 11 - 2 = m + 9 := by omega
-      have c2 : (2 : ℕ) ≤ m + 11 := by omega
-      have t2 : ¬ (m + 9 = 0) := by omega
-      have s3 : m + 11 - 3 = m + 8 := by omega
-      have c3 : (3 : ℕ) ≤ m + 11 := by omega
-      have t3 : ¬ (m + 8 = 0) := by omega
-      have s4 : m + 11 - 4 = m + 7 := by omega
-      have c4 : (4 : ℕ) ≤ m + 11 := by omega
-      have t4 : ¬ (m + 7 = 0) := by omega
-      have s5 : m + 11 - 5 = m + 6 := by omega
-      have c5 : (5 : ℕ) ≤ m + 11 := by omega
-      have t5 : ¬ (m + 6 = 0) := by omega
-      have s6 : m + 11 - 6 = m + 5 := by omega
-      have c6 : (6 : ℕ) ≤ m + 11 := by omega
-      have t6 : ¬ (m + 5 = 0) := by omega
-      have s7 : m + 11 - 7 = m + 4 := by omega
-      have c7 : (7 : ℕ) ≤ m + 11 := by omega
-      have t7 : ¬ (m + 4 = 0) := by omega
-      have s8 : m + 11 - 8 = m + 3 := by omega
-      have c8 : (8 : ℕ) ≤ m + 11 := by omega
-      have t8 : ¬ (m + 3 = 0) := by omega
-      have s9 : m + 11 - 9 = m + 2 := by omega
-      have c9 : (9 : ℕ) ≤ m + 11 := by omega
-      have t9 : ¬ (m + 2 = 0) := by omega
-      have s10 : m + 11 - 10 = m + 1 := by omega
-      have c10 : (10 : ℕ) ≤ m + 11 := by omega
-      have t10 : ¬ (m + 1 = 0) := by omega
-      have s11 : m + 11 - 11 = m := by omega
-      have c11 : (11 : ℕ) ≤ m + 11 := by omega
-      have t0 : ¬ (m + 11 = 0) := by omega
-      simp only [s1, c1, t1, s2, c2, t2, s3, c3, t3, s4, c4, t4, s5, c5, t5, s6, c6, t6, s7, c7, t7, s8, c8, t8, s9, c9, t9, s10, c10, t10, s11, c11, t0, if_true, zero_le, if_false, Nat.sub_zero]
-      rw [hq]; ring
+      simp
+      linear_combination hq

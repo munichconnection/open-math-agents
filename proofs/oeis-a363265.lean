@@ -455,66 +455,6 @@ private theorem cert_bound {t : Bool} {l keys : List ℕ} (h : Certified t l key
     (Finset.card_le_card sub)
 
 
-private theorem entry6_0 : Certified false [5,5,4,3,2,1] [5356,675,4259,5155,4771,90,4634,5219,4186,538] := by decide
-
-private theorem entry6_1 : Certified false [6,4,4,3,2,1] [5405,724,4308,5400,4820,139,4816,5401,4305,720] := by decide
-
-private theorem entry6_2 : Certified false [4,4,4,3,2,1] [5475,794,4378,5400,4890,209,4816,5401,4305,720] := by decide
-
-private theorem entry6_3 : Certified false [6,5,3,3,2,1] [5797,1116,5764,5792,5772,1091,5768,5793,5761,1112] := by decide
-
-private theorem entry6_4 : Certified false [5,5,3,3,2,1] [5155,5792,5219,538,4634,5793,1112,5768,5283,602] := by decide
-
-private theorem entry6_5 : Certified false [6,3,3,3,2,1] [6357,1676,5764,6352,5772,1091,5768,6353,5761,1672] := by decide
-
-private theorem entry6_6 : Certified false [3,3,3,3,2,1] [6938,2257,6352,6353,1672,5768,6426,1745,5760,5769] := by decide
-
-private theorem entry6_7 : Certified false [6,5,4,2,2,1] [8933,8732,8900,8928,8924,8707,8920,8931,8899,8728] := by decide
-
-private theorem entry6_8 : Certified false [5,5,4,2,2,1] [4259,8928,4771,90,4634,8867,4186,4122,4698,17] := by decide
-
-private theorem entry6_9 : Certified false [6,4,4,2,2,1] [4308,8900,4820,139,4816,8986,4305,4304,8843,8840] := by decide
-
-private theorem entry6_10 : Certified false [4,4,4,2,2,1] [9059,4378,4890,209,4816,8986,4305,4304,4817,136] := by decide
-
-private theorem entry6_11 : Certified false [6,5,2,2,2,1] [13413,8732,13380,13408,13404,8707,13400,13411,13379,8728] := by decide
-
-private theorem entry6_12 : Certified false [5,5,2,2,2,1] [13420,13408,9315,4122,4634,13411,8728,13400,4698,17] := by decide
-
-private theorem entry6_13 : Certified false [6,2,2,2,2,1] [18061,13380,18056,13964,8707,13960,18060,13379,13376,9291] := by decide
-
-private theorem entry6_14 : Certified false [2,2,2,2,2,1] [22737,18056,18641,13376,13960,14033,8704,13969,9288,0] := by decide
-
-private theorem entry6_15 : Certified false [6,5,4,3,1,1] [34021,33948,34004,34018,34012,33939,34010,34019,34003,33946] := by decide
-
-private theorem entry6_16 : Certified false [5,5,4,3,1,1] [675,33443,33891,90,32858,538,33992,602,33370,17] := by decide
-
-private theorem entry6_17 : Certified false [6,4,4,3,1,1] [724,33492,34073,139,32977,33859,720,34004,721,33489] := by decide
-
-private theorem entry6_18 : Certified false [4,4,4,3,1,1] [34147,794,33562,34073,209,32977,720,33992,721,33489] := by decide
-
-private theorem entry6_19 : Certified false [6,5,3,3,1,1] [1116,34444,34465,33299,1091,34433,1112,33948,34460,34467] := by decide
-
-private theorem entry6_20 : Certified false [5,5,3,3,1,1] [33891,34465,538,1112,602,33370,17,33928,34467,33946] := by decide
-
-private theorem entry6_21 : Certified false [6,3,3,3,1,1] [35029,1676,34444,35025,1091,33859,34433,1672,34516,1675] := by decide
-
-private theorem entry6_22 : Certified false [3,3,3,3,1,1] [35610,2257,35025,1672,1745,34441,1088,33928,34522,1161] := by decide
-
-private theorem entry6_23 : Certified false [6,5,4,1,1,1] [69861,69788,69844,69858,69852,69779,69850,69859,69843,69786] := by decide
-
-private theorem entry6_24 : Certified false [5,5,4,1,1,1] [69868,37027,69858,90,32858,36954,69841,17,69649,69859] := by decide
-
-private theorem entry6_25 : Certified false [6,4,4,1,1,1] [69917,37076,69844,139,32977,69771,37073,69698,136,69852] := by decide
-
-private theorem entry6_26 : Certified false [4,4,4,1,1,1] [37146,209,32977,37073,69841,136,69768,69923,69842,69850] := by decide
-
-private theorem entry6_27 : Certified false [6,5,1,1,1,1] [107045,74268,107036,107043,36883,74259,107027,74266,107044,74267] := by decide
-
-private theorem entry6_28 : Certified false [5,5,1,1,1,1] [107052,107043,37402,74266,17,69649,36872,107044,74267,107035] := by decide
-
-private theorem entry6_29 : Certified false [6,1,1,1,1,1] [144453,111684,144452,74819,74307,107587,111683,70146,74818,0] := by decide
-
 private def table6 : List (List ℕ × List ℕ) := [
   ([5,5,4,3,2,1],[5356,675,4259,5155,4771,90,4634,5219,4186,538]),
   ([6,4,4,3,2,1],[5405,724,4308,5400,4820,139,4816,5401,4305,720]),
@@ -547,138 +487,7 @@ private def table6 : List (List ℕ × List ℕ) := [
   ([5,5,1,1,1,1],[107052,107043,37402,74266,17,69649,36872,107044,74267,107035]),
   ([6,1,1,1,1,1],[144453,111684,144452,74819,74307,107587,111683,70146,74818,0])]
 
-
-private theorem audited6 : ∀ r ∈ table6, Certified false r.1 r.2 := by
-
-  simp only [table6, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-
-  exact ⟨entry6_0, entry6_1, entry6_2, entry6_3, entry6_4, entry6_5, entry6_6, entry6_7, entry6_8, entry6_9, entry6_10, entry6_11, entry6_12, entry6_13, entry6_14, entry6_15, entry6_16, entry6_17, entry6_18, entry6_19, entry6_20, entry6_21, entry6_22, entry6_23, entry6_24, entry6_25, entry6_26, entry6_27, entry6_28, entry6_29⟩
-
-private theorem entry7_0 : Certified true [6,6,5,4,3,2,1] [42805,5356,34028,41196,42540,38124,675,37027,37923,41708] := by decide
-
-private theorem entry7_1 : Certified true [7,5,5,4,3,2,1] [42854,5405,34077,41245,42848,38173,724,37076,38168,41757] := by decide
-
-private theorem entry7_2 : Certified true [5,5,5,4,3,2,1] [42924,5475,34147,41315,42848,38243,794,37146,38168,41827] := by decide
-
-private theorem entry7_3 : Certified true [7,6,4,4,3,2,1] [43246,5797,34469,43205,43240,38565,1116,38532,38560,43213] := by decide
-
-private theorem entry7_4 : Certified true [6,6,4,4,3,2,1] [42540,43240,37923,38560,42604,33891,5155,41507,43241,34465] := by decide
-
-private theorem entry7_5 : Certified true [7,4,4,4,3,2,1] [43806,6357,35029,43205,43800,39125,1676,38532,39120,43213] := by decide
-
-private theorem entry7_6 : Certified true [4,4,4,4,3,2,1] [44387,6938,35610,43800,39706,2257,39120,43801,35025,6352] := by decide
-
-private theorem entry7_7 : Certified true [7,6,5,3,3,2,1] [46382,8933,46117,46341,46376,46181,8732,46148,46176,46349] := by decide
-
-private theorem entry7_8 : Certified true [6,6,5,3,3,2,1] [41196,46376,41708,4259,37027,41507,41059,46176,46377,46113] := by decide
-
-private theorem entry7_9 : Certified true [7,5,5,3,3,2,1] [41245,46341,41757,4308,37076,41752,46349,8900,46148,46344] := by decide
-
-private theorem entry7_10 : Certified true [5,5,5,3,3,2,1] [46508,9059,41315,41827,4378,37146,41752,41241,46344,42339] := by decide
-
-private theorem entry7_11 : Certified true [7,6,3,3,3,2,1] [50862,13413,46117,50821,50856,46181,8732,46148,46176,50829] := by decide
-
-private theorem entry7_12 : Certified true [6,6,3,3,3,2,1] [50869,13420,50856,41507,46176,50857,46113,13408,50824,46764] := by decide
-
-private theorem entry7_13 : Certified true [7,3,3,3,3,2,1] [55510,18061,50821,55504,50829,13380,46148,50824,55505,50817] := by decide
-
-private theorem entry7_14 : Certified true [3,3,3,3,3,2,1] [60186,22737,55504,55505,18056,50824,56090,18641,50816,51408] := by decide
-
-private theorem entry7_15 : Certified true [7,6,5,4,2,2,1] [71470,69861,71205,71429,71464,71397,69660,71364,71392,71453] := by decide
-
-private theorem entry7_16 : Certified true [6,6,5,4,2,2,1] [34028,71464,38124,675,37027,37923,70892,33443,32931,70691] := by decide
-
-private theorem entry7_17 : Certified true [7,5,5,4,2,2,1] [34077,71429,38173,724,37076,38168,70941,33492,32980,70936] := by decide
-
-private theorem entry7_18 : Certified true [5,5,5,4,2,2,1] [71596,34147,69987,38243,794,37146,38168,71011,33562,33050] := by decide
-
-private theorem entry7_19 : Certified true [7,6,4,4,2,2,1] [34469,71205,38565,1116,38532,38560,71893,34444,34436,71888] := by decide
-
-private theorem entry7_20 : Certified true [6,6,4,4,2,2,1] [37923,38560,71340,33891,33827,70691,71914,34465,34464,71888] := by decide
-
-private theorem entry7_21 : Certified true [7,4,4,4,2,2,1] [72478,35029,72472,39125,1676,38532,39120,71893,34444,34436] := by decide
-
-private theorem entry7_22 : Certified true [4,4,4,4,2,2,1] [73059,35610,72472,39706,2257,39120,72474,35025,35024,71888] := by decide
-
-private theorem entry7_23 : Certified true [7,6,5,2,2,2,1] [107310,69861,107045,107269,107304,107237,69660,107204,107232,107293] := by decide
-
-private theorem entry7_24 : Certified true [6,6,5,2,2,2,1] [107317,107052,107304,74476,32931,37027,74275,69795,107232,107307] := by decide
-
-private theorem entry7_25 : Certified true [7,5,5,2,2,2,1] [107366,107269,107360,74525,32980,37076,74520,107293,69828,107204] := by decide
-
-private theorem entry7_26 : Certified true [5,5,5,2,2,2,1] [69987,107360,74595,33050,37146,74520,69914,107288,37658,209] := by decide
-
-private theorem entry7_27 : Certified true [7,6,2,2,2,2,1] [144494,107045,144453,144488,111717,69660,111684,111712,144485,107036] := by decide
-
-private theorem entry7_28 : Certified true [6,6,2,2,2,2,1] [144501,107052,144488,74275,111712,144492,107043,107040,144480,74851] := by decide
-
-private theorem entry7_29 : Certified true [7,2,2,2,2,2,1] [181902,144453,181896,149133,107012,111684,149128,181901,144452,144448] := by decide
-
-private theorem entry7_30 : Certified true [2,2,2,2,2,2,1] [219345,181896,186577,144448,149128,149713,107008,112264,111680,111752] := by decide
-
-private theorem entry7_31 : Certified true [7,6,5,4,3,1,1] [272174,271589,272037,272149,272170,272101,271516,272084,272098,272157] := by decide
-
-private theorem entry7_32 : Certified true [6,6,5,4,3,1,1] [5356,267500,271084,271980,675,262819,263267,4259,270435,5155] := by decide
-
-private theorem entry7_33 : Certified true [7,5,5,4,3,1,1] [5405,267549,271133,272225,724,262868,263449,4308,270617,5400] := by decide
-
-private theorem entry7_34 : Certified true [5,5,5,4,3,1,1] [272300,5475,267619,271203,272225,794,262938,263449,4378,270617] := by decide
-
-private theorem entry7_35 : Certified true [7,6,4,4,3,1,1] [5797,267941,272589,272617,1116,263820,263841,5764,272577,5792] := by decide
-
-private theorem entry7_36 : Certified true [6,6,4,4,3,1,1] [271980,272617,263267,263841,5155,5792,5219,267363,271459,538] := by decide
-
-private theorem entry7_37 : Certified true [7,4,4,4,3,1,1] [273182,6357,268501,272589,273177,1676,263820,264401,5764,272577] := by decide
-
-private theorem entry7_38 : Certified true [4,4,4,4,3,1,1] [273763,6938,269082,273177,2257,264401,6352,273178,6353,268497] := by decide
-
-private theorem entry7_39 : Certified true [7,6,5,3,3,1,1] [8933,275557,275725,275753,8732,275468,275489,8900,275713,8928] := by decide
-
-private theorem entry7_40 : Certified true [6,6,5,3,3,1,1] [271084,275753,4259,270435,275489,8928,4771,266915,271459,90] := by decide
-
-private theorem entry7_41 : Certified true [7,5,5,3,3,1,1] [271133,275725,4308,270617,8900,275713,4820,266964,271641,139] := by decide
-
-private theorem entry7_42 : Certified true [5,5,5,3,3,1,1] [275884,9059,271203,4378,266522,270617,271715,4890,267034,271641] := by decide
-
-private theorem entry7_43 : Certified true [7,6,3,3,3,1,1] [280238,13413,275557,280205,280233,8732,275468,275489,13380,280193] := by decide
-
-private theorem entry7_44 : Certified true [6,6,3,3,3,1,1] [280245,13420,280233,275489,13408,280200,9315,270947,271459,4122] := by decide
-
-private theorem entry7_45 : Certified true [7,3,3,3,3,1,1] [284886,18061,280205,284881,13380,280193,18056,13964,275532,280785] := by decide
-
-private theorem entry7_46 : Certified true [3,3,3,3,3,1,1] [289562,22737,284881,18056,280200,285466,18641,280201,280785,13376] := by decide
-
-private theorem entry7_47 : Certified true [7,6,5,4,1,1,1] [558894,558309,558757,558869,558890,558821,558236,558804,558818,558877] := by decide
-
-private theorem entry7_48 : Certified true [6,6,5,4,1,1,1] [558901,296172,558890,675,262819,263267,295587,557731,296035,90] := by decide
-
-private theorem entry7_49 : Certified true [7,5,5,4,1,1,1] [558950,296221,558869,724,262868,263449,295636,557850,296217,139] := by decide
-
-private theorem entry7_50 : Certified true [5,5,5,4,1,1,1] [296291,558435,794,262938,263449,295706,557850,296217,209,262353] := by decide
-
-private theorem entry7_51 : Certified true [7,6,4,4,1,1,1] [559342,296613,558757,1116,263820,263841,296588,559306,296609,557587] := by decide
-
-private theorem entry7_52 : Certified true [6,6,4,4,1,1,1] [559349,263267,263841,296035,296609,538,262682,557594,558609,1112] := by decide
-
-private theorem entry7_53 : Certified true [7,4,4,4,1,1,1] [297173,559898,1676,263820,264401,296588,559306,297169,1091,263809] := by decide
-
-private theorem entry7_54 : Certified true [4,4,4,4,1,1,1] [560483,297754,559898,2257,264401,297169,1672,263816,558728,559971] := by decide
-
-private theorem entry7_55 : Certified true [7,6,5,1,1,1,1] [856366,594149,856293,856349,856363,594076,856220,856227,594132,856339] := by decide
-
-private theorem entry7_56 : Certified true [6,6,5,1,1,1,1] [856373,856300,856363,299171,561315,856227,594146,90,262234,295002] := by decide
-
-private theorem entry7_57 : Certified true [7,5,5,1,1,1,1] [856422,856349,856419,299220,561434,594132,856339,139,262353,557195] := by decide
-
-private theorem entry7_58 : Certified true [5,5,5,1,1,1,1] [856492,594275,856419,299290,295194,561434,209,262353,295121,557265] := by decide
-
-private theorem entry7_59 : Certified true [7,6,1,1,1,1,1] [1155630,893477,1155621,1155628,598556,860700,860707,893468,1155612,893475] := by decide
-
-private theorem entry7_60 : Certified true [6,6,1,1,1,1,1] [1155637,893484,1155628,860707,893475,1155619,299546,299034,561178,856602] := by decide
-
-private theorem entry7_61 : Certified true [7,1,1,1,1,1,1] [1455174,1193029,1455173,898116,1160260,1193028,599107,861251,594435,860739] := by decide
-
-private theorem entry7_62 : Certified true [1,1,1,1,1,1,1] [1754760,1492616,1197704,1193608,898696,898184,894024,599176,598592,0] := by decide
+private theorem audited6 : ∀ r ∈ table6, Certified false r.1 r.2 := by decide +kernel
 
 private def table7 : List (List ℕ × List ℕ) := [
   ([6,6,5,4,3,2,1],[42805,5356,34028,41196,42540,38124,675,37027,37923,41708]),
@@ -745,13 +554,7 @@ private def table7 : List (List ℕ × List ℕ) := [
   ([7,1,1,1,1,1,1],[1455174,1193029,1455173,898116,1160260,1193028,599107,861251,594435,860739]),
   ([1,1,1,1,1,1,1],[1754760,1492616,1197704,1193608,898696,898184,894024,599176,598592,0])]
 
-
-private theorem audited7 : ∀ r ∈ table7, Certified true r.1 r.2 := by
-
-  simp only [table7, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-
-  exact ⟨entry7_0, entry7_1, entry7_2, entry7_3, entry7_4, entry7_5, entry7_6, entry7_7, entry7_8, entry7_9, entry7_10, entry7_11, entry7_12, entry7_13, entry7_14, entry7_15, entry7_16, entry7_17, entry7_18, entry7_19, entry7_20, entry7_21, entry7_22, entry7_23, entry7_24, entry7_25, entry7_26, entry7_27, entry7_28, entry7_29, entry7_30, entry7_31, entry7_32, entry7_33, entry7_34, entry7_35, entry7_36, entry7_37, entry7_38, entry7_39, entry7_40, entry7_41, entry7_42, entry7_43, entry7_44, entry7_45, entry7_46, entry7_47, entry7_48, entry7_49, entry7_50, entry7_51, entry7_52, entry7_53, entry7_54, entry7_55, entry7_56, entry7_57, entry7_58, entry7_59, entry7_60, entry7_61, entry7_62⟩
-
+private theorem audited7 : ∀ r ∈ table7, Certified true r.1 r.2 := by decide +kernel
 
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 2000000 in

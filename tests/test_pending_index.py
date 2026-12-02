@@ -176,6 +176,26 @@ class PendingIndexTest(unittest.TestCase):
         self.assertEqual(published[3], "proof: renamed")
         self.assertEqual(published[7], "A new submission")
 
+    def test_review_label_reads_the_issue_not_the_pull_request(self):
+        # pulls/<n> would make GitHub compute the pull request's mergeability (a test merge): the issue's labels instead
+        api = index.GitHub("example/test", Path(self.temp.name))
+        calls = []
+
+        def run(cmd, **_):
+            calls.append(cmd[4:])
+            return Mock(returncode=0, stdout=self.reply, stderr="")
+        with unittest.mock.patch.object(index.subprocess, "run", side_effect=run):
+            self.reply = "false\ntrue\n"
+            self.assertIs(api.review_label(9), True)
+            self.reply = "false\n"
+            self.assertIs(api.review_label(9), False)
+            for reply in ("", "false\n{}\n"):
+                self.reply = reply
+                with self.assertRaises(index.Deferred):
+                    api.review_label(9)
+        self.assertEqual(calls[0][:3], ["api", "repos/example/test/issues/9/labels?per_page=100", "--paginate"])
+        self.assertFalse(any("pulls/" in arg for call in calls for arg in call))
+
 
 if __name__ == "__main__":
     unittest.main()

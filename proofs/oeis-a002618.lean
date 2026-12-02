@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a002618
-import Mathlib
 
 /-! The merged statement puts the coprimality hypotheses inside the existential, so every
 function satisfies `IsAPPermutation` (take `c = 0`, which is not coprime to `4`). The set is
@@ -11,8 +10,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a002618.main) := by
   have hall : ∀ f : Fin 4 → Fin 4, OMA.S_oeis_a002618.IsAPPermutation f := by
     intro f
     refine ⟨0, 0, ?_⟩
-    intro hc
-    exact absurd hc (by decide)
+    simp
   have hset : { f : Fin 4 → Fin 4 | Function.Bijective f ∧ OMA.S_oeis_a002618.IsAPPermutation f }
       = { f | Function.Bijective f } := by
     ext f; simp [hall f]

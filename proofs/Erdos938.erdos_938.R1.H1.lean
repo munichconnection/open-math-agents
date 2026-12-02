@@ -1,88 +1,67 @@
 import OMAReductions.R_Erdos938_erdos_938_R1
-import Mathlib
 
-namespace OMA.Aux_Erdos938_erdos_938_R1_H1
+/-! Parity of prime exponents gives the square-times-cube description of powerful numbers. -/
 
 open Nat
 
-/-- Every number of the form `u^2 * v^3` is powerful. -/
-lemma powerful_sq_mul_cube (u v : ℕ) : Nat.Powerful (u ^ 2 * v ^ 3) := by
+private theorem powerful_form (u v : ℕ) : Powerful (u^2 * v^3) := by
   intro p hp
-  have hpp : p.Prime := Nat.prime_of_mem_primeFactors hp
-  have hd : p ∣ u ^ 2 * v ^ 3 := Nat.dvd_of_mem_primeFactors hp
-  rcases (Nat.Prime.dvd_mul hpp).mp hd with h | h
-  · have h1 : p ∣ u := hpp.dvd_of_dvd_pow h
-    exact Dvd.dvd.mul_right (pow_dvd_pow_of_dvd h1 2) _
-  · have h1 : p ∣ v := hpp.dvd_of_dvd_pow h
-    exact Dvd.dvd.mul_left
-      ((pow_dvd_pow p (by norm_num : 2 ≤ 3)).trans (pow_dvd_pow_of_dvd h1 3)) _
+  have prime := prime_of_mem_primeFactors hp
+  rcases prime.dvd_mul.mp (dvd_of_mem_primeFactors hp) with h | h
+  · exact (pow_dvd_pow_of_dvd (prime.dvd_of_dvd_pow h) 2).mul_right _
+  · exact ((pow_dvd_pow p (by decide : 2 ≤ 3)).trans
+      (pow_dvd_pow_of_dvd (prime.dvd_of_dvd_pow h) 3)).mul_left _
 
-/-- Golomb's representation: every powerful number is `u^2 * v^3`. -/
-lemma golomb (n : ℕ) (h : Nat.Powerful n) : ∃ u v : ℕ, u ^ 2 * v ^ 3 = n := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · exact ⟨0, 0, by norm_num⟩
-  have hn0 : n ≠ 0 := by omega
-  refine ⟨∏ p ∈ n.primeFactors, p ^ ((n.factorization p - 3 * (n.factorization p % 2)) / 2),
-    ∏ p ∈ n.primeFactors, p ^ (n.factorization p % 2), ?_⟩
-  rw [← Finset.prod_pow, ← Finset.prod_pow, ← Finset.prod_mul_distrib]
-  conv_rhs => rw [← Nat.factorization_prod_pow_eq_self hn0]
-  rw [Finsupp.prod, Nat.support_factorization]
+private theorem representation (n : ℕ) (hn : Powerful n) : ∃ u v : ℕ, u^2 * v^3 = n := by
+  rcases eq_or_ne n 0 with rfl | h
+  · exact ⟨0, 0, by decide⟩
+  let e := n.factorization
+  refine ⟨∏ p ∈ n.primeFactors, p ^ ((e p - 3 * (e p % 2))/2),
+    ∏ p ∈ n.primeFactors, p ^ (e p % 2), ?_⟩
+  conv_rhs => rw [← prod_factorization_pow_eq_self h]
+  rw [← Finset.prod_pow, ← Finset.prod_pow, ← Finset.prod_mul_distrib,
+    Finsupp.prod, support_factorization]
   apply Finset.prod_congr rfl
   intro p hp
-  have hpp : p.Prime := Nat.prime_of_mem_primeFactors hp
-  have h2 : 2 ≤ n.factorization p := (hpp.pow_dvd_iff_le_factorization hn0).mp (h p hp)
+  have : 2 ≤ e p := ((prime_of_mem_primeFactors hp).pow_dvd_iff_le_factorization h).mp (hn p hp)
   rw [← pow_mul, ← pow_mul, ← pow_add]
   congr 1
+  change _ = e p
   omega
 
-lemma powerful_infinite : (setOf Nat.Powerful).Infinite := by
-  apply Set.infinite_of_forall_exists_gt
-  intro n
-  refine ⟨(n + 1) ^ 2 * 1 ^ 3, powerful_sq_mul_cube _ _, ?_⟩
-  nlinarith
-
-end OMA.Aux_Erdos938_erdos_938_R1_H1
-
-open Nat OMA.Aux_Erdos938_erdos_938_R1_H1 in
 theorem OMA.solution : OMA.R_Erdos938_erdos_938_R1.H1 := by
-  rintro ⟨B, hB⟩
-  apply Set.Finite.subset (Finset.finite_toSet (Finset.range (B + 1)).powerset)
-  rintro P ⟨hAP, k, rfl⟩
-  have hinf := powerful_infinite
-  have hmono : StrictMono (nth Powerful) := Nat.nth_strictMono hinf
-  have hab : nth Powerful k < nth Powerful (k + 1) := hmono (by omega)
-  have hbc : nth Powerful (k + 1) < nth Powerful (k + 2) := hmono (by omega)
-  have hpa : Powerful (nth Powerful k) := Nat.nth_mem_of_infinite hinf k
-  have hpb : Powerful (nth Powerful (k + 1)) := Nat.nth_mem_of_infinite hinf (k + 1)
-  have hpc : Powerful (nth Powerful (k + 2)) := Nat.nth_mem_of_infinite hinf (k + 2)
-  obtain ⟨a0, d, -, hset⟩ := hAP
-  have hsum : nth Powerful k + nth Powerful (k + 2) = 2 * nth Powerful (k + 1) := by
-    have ma : nth Powerful k ∈ {x | ∃ n : ℕ, ∃ _ : (n : ℕ∞) < 3, a0 + n • d = x} := by
-      rw [← hset]; simp
-    have mb : nth Powerful (k + 1) ∈ {x | ∃ n : ℕ, ∃ _ : (n : ℕ∞) < 3, a0 + n • d = x} := by
-      rw [← hset]; simp
-    have mc : nth Powerful (k + 2) ∈ {x | ∃ n : ℕ, ∃ _ : (n : ℕ∞) < 3, a0 + n • d = x} := by
-      rw [← hset]; simp
-    obtain ⟨i, hi, hia⟩ := ma
-    obtain ⟨j, hj, hjb⟩ := mb
-    obtain ⟨l, hl, hlc⟩ := mc
-    have hi' : i < 3 := by exact_mod_cast hi
-    have hj' : j < 3 := by exact_mod_cast hj
-    have hl' : l < 3 := by exact_mod_cast hl
-    simp only [smul_eq_mul] at hia hjb hlc
+  rintro ⟨B, bound⟩
+  apply Set.Finite.subset (Finset.finite_toSet (Finset.range (B+1)).powerset)
+  rintro P ⟨⟨s,d,-,hs⟩,k,rfl⟩
+  have inf : (Set.ofPred Powerful).Infinite := Set.infinite_of_forall_exists_gt fun n =>
+    ⟨(n+1)^2 * 1^3, powerful_form _ _, by nlinarith⟩
+  let f := nth Powerful
+  have mono : StrictMono f := nth_strictMono inf
+  have rep (i) := representation (f i) (nth_mem_of_infinite inf i)
+  have ab : f k < f (k+1) := mono (by omega)
+  have bc : f (k+1) < f (k+2) := mono (by omega)
+  have idx (x : ℕ) (hx : x ∈ ({f k, f (k+1), f (k+2)} : Finset ℕ)) :
+      ∃ j < 3, s + j*d = x := by
+    have hx' : x ∈ (↑({f k, f (k+1), f (k+2)} : Finset ℕ) : Set ℕ) := hx
+    rw [hs] at hx'
+    obtain ⟨j, hj, e⟩ := hx'
+    exact ⟨j, by exact_mod_cast hj, e⟩
+  have sum : f k + f (k+2) = 2*f (k+1) := by
+    obtain ⟨i,hi,ei⟩ := idx (f k) (by simp)
+    obtain ⟨j,hj,ej⟩ := idx (f (k+1)) (by simp)
+    obtain ⟨l,hl,el⟩ := idx (f (k+2)) (by simp)
     interval_cases i <;> interval_cases j <;> interval_cases l <;> omega
-  have hc : nth Powerful (k + 2) ≤ B :=
-    hB _ _ _ hab hbc hsum (golomb _ hpa) (golomb _ hpb) (golomb _ hpc) (by
-      intro m ham hmc hmb u v huv
-      have hpm : Powerful m := huv ▸ powerful_sq_mul_cube u v
-      have hm : nth Powerful (count Powerful m) = m := Nat.nth_count hpm
-      have h1 : k < count Powerful m := hmono.lt_iff_lt.mp (by rw [hm]; exact ham)
-      have h2 : count Powerful m < k + 2 := hmono.lt_iff_lt.mp (by rw [hm]; exact hmc)
-      have h3 : count Powerful m = k + 1 := by omega
-      rw [h3] at hm
-      exact hmb hm.symm)
-  rw [Finset.mem_coe, Finset.mem_powerset]
+  have last := bound _ _ _ ab bc sum (rep _) (rep _) (rep _) (by
+    rintro m ha hc hne u v rfl
+    have eqn : f (count Powerful (u^2*v^3)) = u^2*v^3 := nth_count (powerful_form u v)
+    rw [← eqn] at ha hc
+    have := mono.lt_iff_lt.mp ha
+    have := mono.lt_iff_lt.mp hc
+    rw [show count Powerful (u^2*v^3) = k+1 by omega] at eqn
+    exact hne eqn.symm)
+  apply Finset.mem_powerset.2
   intro x hx
+  change x ∈ ({f k, f (k+1), f (k+2)} : Finset ℕ) at hx
   simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-  rw [Finset.mem_range]
-  rcases hx with rfl | rfl | rfl <;> omega
+  apply Finset.mem_range.2
+  omega

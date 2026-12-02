@@ -496,137 +496,10 @@ def rowCheck (c : ℕ) : Bool :=
   (List.range 64).all fun i =>
     certOK (4+c/16) (c%16) (2*i+1) ((data c)[i]?.getD 0)
 
-theorem checked0 : rowCheck 0 = true := by decide +kernel
-theorem checked1 : rowCheck 1 = true := by decide +kernel
-theorem checked2 : rowCheck 2 = true := by decide +kernel
-theorem checked3 : rowCheck 3 = true := by decide +kernel
-theorem checked4 : rowCheck 4 = true := by decide +kernel
-theorem checked5 : rowCheck 5 = true := by decide +kernel
-theorem checked6 : rowCheck 6 = true := by decide +kernel
-theorem checked7 : rowCheck 7 = true := by decide +kernel
-theorem checked8 : rowCheck 8 = true := by decide +kernel
-theorem checked9 : rowCheck 9 = true := by decide +kernel
-theorem checked10 : rowCheck 10 = true := by decide +kernel
-theorem checked11 : rowCheck 11 = true := by decide +kernel
-theorem checked12 : rowCheck 12 = true := by decide +kernel
-theorem checked13 : rowCheck 13 = true := by decide +kernel
-theorem checked14 : rowCheck 14 = true := by decide +kernel
-theorem checked15 : rowCheck 15 = true := by decide +kernel
-theorem checked16 : rowCheck 16 = true := by decide +kernel
-theorem checked17 : rowCheck 17 = true := by decide +kernel
-theorem checked18 : rowCheck 18 = true := by decide +kernel
-theorem checked19 : rowCheck 19 = true := by decide +kernel
-theorem checked20 : rowCheck 20 = true := by decide +kernel
-theorem checked21 : rowCheck 21 = true := by decide +kernel
-theorem checked22 : rowCheck 22 = true := by decide +kernel
-theorem checked23 : rowCheck 23 = true := by decide +kernel
-theorem checked24 : rowCheck 24 = true := by decide +kernel
-theorem checked25 : rowCheck 25 = true := by decide +kernel
-theorem checked26 : rowCheck 26 = true := by decide +kernel
-theorem checked27 : rowCheck 27 = true := by decide +kernel
-theorem checked28 : rowCheck 28 = true := by decide +kernel
-theorem checked29 : rowCheck 29 = true := by decide +kernel
-theorem checked30 : rowCheck 30 = true := by decide +kernel
-theorem checked31 : rowCheck 31 = true := by decide +kernel
-theorem checked32 : rowCheck 32 = true := by decide +kernel
-theorem checked33 : rowCheck 33 = true := by decide +kernel
-theorem checked34 : rowCheck 34 = true := by decide +kernel
-theorem checked35 : rowCheck 35 = true := by decide +kernel
-theorem checked36 : rowCheck 36 = true := by decide +kernel
-theorem checked37 : rowCheck 37 = true := by decide +kernel
-theorem checked38 : rowCheck 38 = true := by decide +kernel
-theorem checked39 : rowCheck 39 = true := by decide +kernel
-theorem checked40 : rowCheck 40 = true := by decide +kernel
-theorem checked41 : rowCheck 41 = true := by decide +kernel
-theorem checked42 : rowCheck 42 = true := by decide +kernel
-theorem checked43 : rowCheck 43 = true := by decide +kernel
-theorem checked44 : rowCheck 44 = true := by decide +kernel
-theorem checked45 : rowCheck 45 = true := by decide +kernel
-theorem checked46 : rowCheck 46 = true := by decide +kernel
-theorem checked47 : rowCheck 47 = true := by decide +kernel
-theorem checked48 : rowCheck 48 = true := by decide +kernel
-theorem checked49 : rowCheck 49 = true := by decide +kernel
-theorem checked50 : rowCheck 50 = true := by decide +kernel
-theorem checked51 : rowCheck 51 = true := by decide +kernel
-theorem checked52 : rowCheck 52 = true := by decide +kernel
-theorem checked53 : rowCheck 53 = true := by decide +kernel
-theorem checked54 : rowCheck 54 = true := by decide +kernel
-theorem checked55 : rowCheck 55 = true := by decide +kernel
-theorem checked56 : rowCheck 56 = true := by decide +kernel
-theorem checked57 : rowCheck 57 = true := by decide +kernel
-theorem checked58 : rowCheck 58 = true := by decide +kernel
-theorem checked59 : rowCheck 59 = true := by decide +kernel
-theorem checked60 : rowCheck 60 = true := by decide +kernel
-theorem checked61 : rowCheck 61 = true := by decide +kernel
-theorem checked62 : rowCheck 62 = true := by decide +kernel
-theorem checked63 : rowCheck 63 = true := by decide +kernel
-
+set_option maxHeartbeats 0 in
 theorem all_checked (c : ℕ) (hc : c < 64) : rowCheck c = true := by
-  interval_cases c
-  · exact checked0
-  · exact checked1
-  · exact checked2
-  · exact checked3
-  · exact checked4
-  · exact checked5
-  · exact checked6
-  · exact checked7
-  · exact checked8
-  · exact checked9
-  · exact checked10
-  · exact checked11
-  · exact checked12
-  · exact checked13
-  · exact checked14
-  · exact checked15
-  · exact checked16
-  · exact checked17
-  · exact checked18
-  · exact checked19
-  · exact checked20
-  · exact checked21
-  · exact checked22
-  · exact checked23
-  · exact checked24
-  · exact checked25
-  · exact checked26
-  · exact checked27
-  · exact checked28
-  · exact checked29
-  · exact checked30
-  · exact checked31
-  · exact checked32
-  · exact checked33
-  · exact checked34
-  · exact checked35
-  · exact checked36
-  · exact checked37
-  · exact checked38
-  · exact checked39
-  · exact checked40
-  · exact checked41
-  · exact checked42
-  · exact checked43
-  · exact checked44
-  · exact checked45
-  · exact checked46
-  · exact checked47
-  · exact checked48
-  · exact checked49
-  · exact checked50
-  · exact checked51
-  · exact checked52
-  · exact checked53
-  · exact checked54
-  · exact checked55
-  · exact checked56
-  · exact checked57
-  · exact checked58
-  · exact checked59
-  · exact checked60
-  · exact checked61
-  · exact checked62
-  · exact checked63
+  have h : ∀ c : Fin 64, rowCheck c.val = true := by decide +kernel
+  exact h ⟨c, hc⟩
 
 theorem covered {h t r : ℕ} (hh : 4 ≤ h) (hh' : h < 8) (ht : t < 16) (hr : r < 128)
     (hr' : r % 2 = 1) : ∃ k l, k < l ∧ l < 32 ∧ Hit h t r k ∧ Hit h t r l := by
@@ -748,73 +621,10 @@ def unitCheck (m : ℕ) : Bool :=
 
 def blockCheck (b : ℕ) : Bool :=
   (List.range 8).all fun i => unitCheck (8*b+i)
-theorem block0 : blockCheck 0 = true := by decide +kernel
-theorem block1 : blockCheck 1 = true := by decide +kernel
-theorem block2 : blockCheck 2 = true := by decide +kernel
-theorem block3 : blockCheck 3 = true := by decide +kernel
-theorem block4 : blockCheck 4 = true := by decide +kernel
-theorem block5 : blockCheck 5 = true := by decide +kernel
-theorem block6 : blockCheck 6 = true := by decide +kernel
-theorem block7 : blockCheck 7 = true := by decide +kernel
-theorem block8 : blockCheck 8 = true := by decide +kernel
-theorem block9 : blockCheck 9 = true := by decide +kernel
-theorem block10 : blockCheck 10 = true := by decide +kernel
-theorem block11 : blockCheck 11 = true := by decide +kernel
-theorem block12 : blockCheck 12 = true := by decide +kernel
-theorem block13 : blockCheck 13 = true := by decide +kernel
-theorem block14 : blockCheck 14 = true := by decide +kernel
-theorem block15 : blockCheck 15 = true := by decide +kernel
-theorem block16 : blockCheck 16 = true := by decide +kernel
-theorem block17 : blockCheck 17 = true := by decide +kernel
-theorem block18 : blockCheck 18 = true := by decide +kernel
-theorem block19 : blockCheck 19 = true := by decide +kernel
-theorem block20 : blockCheck 20 = true := by decide +kernel
-theorem block21 : blockCheck 21 = true := by decide +kernel
-theorem block22 : blockCheck 22 = true := by decide +kernel
-theorem block23 : blockCheck 23 = true := by decide +kernel
-theorem block24 : blockCheck 24 = true := by decide +kernel
-theorem block25 : blockCheck 25 = true := by decide +kernel
-theorem block26 : blockCheck 26 = true := by decide +kernel
-theorem block27 : blockCheck 27 = true := by decide +kernel
-theorem block28 : blockCheck 28 = true := by decide +kernel
-theorem block29 : blockCheck 29 = true := by decide +kernel
-theorem block30 : blockCheck 30 = true := by decide +kernel
-theorem block31 : blockCheck 31 = true := by decide +kernel
-
+set_option maxHeartbeats 0 in
 theorem checked_block (b : ℕ) (hb : b < 32) : blockCheck b = true := by
-  interval_cases b
-  · exact block0
-  · exact block1
-  · exact block2
-  · exact block3
-  · exact block4
-  · exact block5
-  · exact block6
-  · exact block7
-  · exact block8
-  · exact block9
-  · exact block10
-  · exact block11
-  · exact block12
-  · exact block13
-  · exact block14
-  · exact block15
-  · exact block16
-  · exact block17
-  · exact block18
-  · exact block19
-  · exact block20
-  · exact block21
-  · exact block22
-  · exact block23
-  · exact block24
-  · exact block25
-  · exact block26
-  · exact block27
-  · exact block28
-  · exact block29
-  · exact block30
-  · exact block31
+  have h : ∀ b : Fin 32, blockCheck b.val = true := by decide +kernel
+  exact h ⟨b, hb⟩
 
 theorem finite_singular {n : ℕ} (hn : n < 512) (ho : n%2 = 1)
     (he : n ∉ ({1,2,5,11,13,19,23,61,67} : Finset ℕ)) :

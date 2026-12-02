@@ -177,85 +177,9 @@ private lemma dfaMask_empty_iff : ∀ s : Fin 14,
 private lemma dfaMask_init : ∀ q : Fin 32,
     (dfaMask ⟨0, by omega⟩).testBit q.1 = true ↔ colUpd 0 ⟨q.1 / 4, by have := q.2; omega⟩ = some (q.1 % 4) := by decide
 
-private lemma dfaTrans_spec_bit_0 : ∀ s : Fin 14, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans s ⟨0, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨0, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_1 : ∀ s : Fin 14, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans s ⟨1, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨1, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_2 : ∀ s : Fin 14, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans s ⟨2, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨2, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_3 : ∀ s : Fin 14, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans s ⟨3, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨3, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_4 : ∀ s : Fin 14, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans s ⟨4, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨4, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_5 : ∀ s : Fin 14, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans s ⟨5, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨5, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_6 : ∀ s : Fin 14, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans s ⟨6, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨6, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_7 : ∀ s : Fin 14, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans s ⟨7, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨7, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_8 : ∀ s : Fin 14, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans s ⟨8, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨8, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_9 : ∀ s : Fin 14, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans s ⟨9, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨9, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_10 : ∀ s : Fin 14, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans s ⟨10, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨10, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_11 : ∀ s : Fin 14, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans s ⟨11, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨11, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_12 : ∀ s : Fin 14, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans s ⟨12, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨12, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_13 : ∀ s : Fin 14, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans s ⟨13, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨13, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_14 : ∀ s : Fin 14, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans s ⟨14, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨14, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_15 : ∀ s : Fin 14, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans s ⟨15, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨15, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_16 : ∀ s : Fin 14, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans s ⟨16, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨16, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_17 : ∀ s : Fin 14, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans s ⟨17, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨17, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_18 : ∀ s : Fin 14, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans s ⟨18, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨18, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_19 : ∀ s : Fin 14, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans s ⟨19, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨19, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_20 : ∀ s : Fin 14, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans s ⟨20, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨20, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_21 : ∀ s : Fin 14, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans s ⟨21, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨21, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_22 : ∀ s : Fin 14, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans s ⟨22, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨22, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_23 : ∀ s : Fin 14, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans s ⟨23, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨23, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_24 : ∀ s : Fin 14, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans s ⟨24, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨24, by omega⟩ q') != 0) := by decide
 
-private lemma dfaTrans_spec_bit (s : Fin 14) (sym : Fin 25) (q' : Fin 32) :
-    (dfaMask (dfaTrans s sym)).testBit q'.1 = ((dfaMask s &&& nfaPre sym q') != 0) := by
-  fin_cases sym
-  · exact dfaTrans_spec_bit_0 s q'
-  · exact dfaTrans_spec_bit_1 s q'
-  · exact dfaTrans_spec_bit_2 s q'
-  · exact dfaTrans_spec_bit_3 s q'
-  · exact dfaTrans_spec_bit_4 s q'
-  · exact dfaTrans_spec_bit_5 s q'
-  · exact dfaTrans_spec_bit_6 s q'
-  · exact dfaTrans_spec_bit_7 s q'
-  · exact dfaTrans_spec_bit_8 s q'
-  · exact dfaTrans_spec_bit_9 s q'
-  · exact dfaTrans_spec_bit_10 s q'
-  · exact dfaTrans_spec_bit_11 s q'
-  · exact dfaTrans_spec_bit_12 s q'
-  · exact dfaTrans_spec_bit_13 s q'
-  · exact dfaTrans_spec_bit_14 s q'
-  · exact dfaTrans_spec_bit_15 s q'
-  · exact dfaTrans_spec_bit_16 s q'
-  · exact dfaTrans_spec_bit_17 s q'
-  · exact dfaTrans_spec_bit_18 s q'
-  · exact dfaTrans_spec_bit_19 s q'
-  · exact dfaTrans_spec_bit_20 s q'
-  · exact dfaTrans_spec_bit_21 s q'
-  · exact dfaTrans_spec_bit_22 s q'
-  · exact dfaTrans_spec_bit_23 s q'
-  · exact dfaTrans_spec_bit_24 s q'
+private lemma dfaTrans_spec_bit : ∀ (sym : Fin 25) (s : Fin 14) (q' : Fin 32),
+    (dfaMask (dfaTrans s sym)).testBit q'.1 = ((dfaMask s &&& nfaPre sym q') != 0) := by decide
 
 private lemma dfaMask_lt : ∀ s : Fin 14, dfaMask s < 2 ^ 32 := by decide
 

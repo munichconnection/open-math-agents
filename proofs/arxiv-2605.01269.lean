@@ -1,4 +1,6 @@
 import OMAStatements.S_arxiv_2605_01269
+-- arxiv-2605.01269: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 /-!
 # Proof of arXiv:2605.01269 — Extremal Problems for the Family of $k$-Strongly Connected Digraphs
@@ -21,21 +23,11 @@ private lemma mem_arcSet [Fintype V] {D : StrictDigraph V} {e : V × V} :
     e ∈ arcSet D ↔ D.adj e.1 e.2 := by
   unfold arcSet; simp
 
-private lemma reachIn_mono {D : StrictDigraph V} {U₁ U₂ : Finset V} (hsub : U₁ ⊆ U₂)
-    {u v : V} (h : ReachIn D U₁ u v) : ReachIn D U₂ u v := by
-  induction h with
-  | refl => exact Relation.ReflTransGen.refl
-  | @tail b c _ hbc ih => exact ih.tail ⟨hsub hbc.1, hsub hbc.2.1, hbc.2.2⟩
-
 private lemma reachIn_mono_adj {D₁ D₂ : StrictDigraph V} (hsub : ∀ x y, D₁.adj x y → D₂.adj x y)
     {U : Finset V} {u v : V} (h : ReachIn D₁ U u v) : ReachIn D₂ U u v := by
   induction h with
   | refl => exact Relation.ReflTransGen.refl
   | @tail b c _ hbc ih => exact ih.tail ⟨hbc.1, hbc.2.1, hsub _ _ hbc.2.2⟩
-
-private lemma reachIn_addArc {D : StrictDigraph V} {a b : V} (hab : a ≠ b)
-    {U : Finset V} {u v : V} (h : ReachIn D U u v) : ReachIn (addArc D a b hab) U u v :=
-  reachIn_mono_adj (fun _ _ hadj => Or.inl hadj) h
 
 private lemma isStronglyConnectedOn_mono_adj {D₁ D₂ : StrictDigraph V}
     (hsub : ∀ x y, D₁.adj x y → D₂.adj x y) {U : Finset V}
@@ -564,134 +556,6 @@ private lemma sat_k1_lower (n : ℕ) (D : StrictDigraph (Fin n)) (hsat : IsDkSat
     · exfalso; rcases heq with ⟨rfl, rfl⟩; exact lt_asymm h1 h2
     · exfalso; rcases heq with ⟨rfl, rfl⟩; exact lt_asymm h1 h2
     · exact Prod.ext heq.2 heq.1
-
-/-- Lemma 2.2: If `k ≥ 2`, `n ≥ k + 1`, and `D` is `D_k`-saturated on `Fin n`, then `D` has no
-    separator of size `≤ k - 2` (i.e., `κ(D) = k - 1`). -/
-private lemma sat_min_sep_ge {n k : ℕ} (hk : 2 ≤ k) (hn : k + 1 ≤ n)
-    (D : StrictDigraph (Fin n)) (hsat : IsDkSaturated D k) :
-    ∀ S : Finset (Fin n), S.card ≤ k - 2 → IsStronglyConnectedOn D (Finset.univ \ S) := by
-  intro S hScard
-  by_contra hnot
-  have hWne : (Finset.univ \ S).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]; intro hemp
-    have hsub : (Finset.univ : Finset (Fin n)) ⊆ S := Finset.sdiff_eq_empty_iff_subset.mp hemp
-    have := Finset.card_le_card hsub; rw [Finset.card_univ, Fintype.card_fin] at this; omega
-  obtain ⟨B₁, hB₁sub, hB₁ne, hB₂ne, _, hno⟩ := exists_source_cut D hWne hnot
-  let B₂ := (Finset.univ \ S) \ B₁
-  obtain ⟨v₁, hv₁⟩ := hB₁ne
-  obtain ⟨v₂, hv₂⟩ := hB₂ne
-  have hv₁notS : v₁ ∉ S := (Finset.mem_sdiff.mp (hB₁sub hv₁)).2
-  have hv₂notS : v₂ ∉ S := (Finset.mem_sdiff.mp (Finset.mem_sdiff.mp hv₂).1).2
-  have hv₂notB₁ : v₂ ∉ B₁ := (Finset.mem_sdiff.mp hv₂).2
-  have hv₂₁_ne : v₂ ≠ v₁ := fun h => hv₂notB₁ (h ▸ hv₁)
-  have hnot_adj : ¬ D.adj v₂ v₁ := hno v₂ hv₂ v₁ hv₁
-  obtain ⟨U, hU⟩ := hsat.2 v₂ v₁ hv₂₁_ne hnot_adj
-  have hv_in := added_arc_in_kStrong hsat.1 hv₂₁_ne hU
-  -- Partition `U`: every vertex of `U` is in `S`, `B₁`, or `B₂`!
-  have hpart : ∀ v ∈ U, v ∈ S ∨ v ∈ B₁ ∨ v ∈ B₂ := by
-    intro v _
-    by_cases hvS : v ∈ S
-    · exact Or.inl hvS
-    · by_cases hv1 : v ∈ B₁
-      · exact Or.inr (Or.inl hv1)
-      · exact Or.inr (Or.inr (Finset.mem_sdiff.mpr ⟨Finset.mem_sdiff.mpr ⟨Finset.mem_univ v, hvS⟩, hv1⟩))
-  have hU_sub : U ⊆ S ∪ (U ∩ B₁) ∪ (U ∩ B₂) := by
-    intro v hv
-    rcases hpart v hv with h | h | h
-    · exact Finset.mem_union_left _ (Finset.mem_union_left _ h)
-    · exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_inter.mpr ⟨hv, h⟩))
-    · exact Finset.mem_union_right _ (Finset.mem_inter.mpr ⟨hv, h⟩)
-  have hcard_le : U.card ≤ S.card + (U ∩ B₁).card + (U ∩ B₂).card :=
-    le_trans (Finset.card_le_card hU_sub) (le_trans (Finset.card_union_le _ _)
-      (Nat.add_le_add_right (Finset.card_union_le _ _) _))
-  have hUcard : k + 1 ≤ U.card := hU.1
-  have hgt : 2 ≤ (U ∩ B₁).card ∨ 2 ≤ (U ∩ B₂).card := by omega
-  rcases hgt with hbig1 | hbig2
-  · -- `S' := (U ∩ S) ∪ {v₁}` has size `≤ k - 1 < k`, removes `v₁` so `(v₂, v₁)` is gone,
-    -- yet `(U \ S')` still intersects BOTH `B₁` and `B₂` (at `v₂`)!
-    let S' := (U ∩ S) ∪ {v₁}
-    have hS'sub : S' ⊆ U := Finset.union_subset Finset.inter_subset_left (Finset.singleton_subset_iff.mpr hv_in.2)
-    have hS'card : S'.card < k := by
-      have hle : S'.card ≤ (U ∩ S).card + ({v₁} : Finset (Fin n)).card := Finset.card_union_le (U ∩ S) {v₁}
-      have h1 : (U ∩ S).card ≤ S.card := Finset.card_le_card Finset.inter_subset_right
-      simp only [Finset.card_singleton] at hle; omega
-    have hsc := hU.2 S' hS'sub hS'card
-    have h1ne : ((U \ S') ∩ B₁).Nonempty := by
-      have hne_sub : ((U ∩ B₁) \ {v₁}).Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]; intro hemp
-        have := Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hemp)
-        simp only [Finset.card_singleton] at this; omega
-      obtain ⟨w, hw⟩ := hne_sub
-      rw [Finset.mem_sdiff, Finset.mem_inter, Finset.mem_singleton] at hw
-      refine ⟨w, Finset.mem_inter.mpr ⟨Finset.mem_sdiff.mpr ⟨hw.1.1, ?_⟩, hw.1.2⟩⟩
-      simp only [S', Finset.mem_union, Finset.mem_inter, Finset.mem_singleton]
-      rintro (⟨_, hwS⟩ | rfl)
-      · exact (Finset.mem_sdiff.mp (hB₁sub hw.1.2)).2 hwS
-      · exact hw.2 rfl
-    have h2ne : ((U \ S') \ ((U \ S') ∩ B₁)).Nonempty := by
-      refine ⟨v₂, Finset.mem_sdiff.mpr ⟨Finset.mem_sdiff.mpr ⟨hv_in.1, ?_⟩, ?_⟩⟩
-      · simp only [S', Finset.mem_union, Finset.mem_inter, Finset.mem_singleton]
-        rintro (⟨_, hS'⟩ | hEq)
-        · exact hv₂notS hS'
-        · exact hv₂₁_ne hEq
-      · simp only [Finset.mem_inter]; rintro ⟨_, h⟩; exact hv₂notB₁ h
-    apply not_stronglyConnected_of_cut Finset.inter_subset_left h1ne h2ne _ hsc
-    intro x hx y hy hadj
-    have hxU : x ∈ U := (Finset.mem_sdiff.mp (Finset.mem_sdiff.mp hx).1).1
-    have hxNotS' : x ∉ S' := (Finset.mem_sdiff.mp (Finset.mem_sdiff.mp hx).1).2
-    have hxNotB₁ : x ∉ B₁ := fun h => (Finset.mem_sdiff.mp hx).2 (Finset.mem_inter.mpr ⟨(Finset.mem_sdiff.mp hx).1, h⟩)
-    have hyB₁ : y ∈ B₁ := (Finset.mem_inter.mp hy).2
-    have hyNotS' : y ∉ S' := (Finset.mem_sdiff.mp (Finset.mem_inter.mp hy).1).2
-    have hxB₂ : x ∈ B₂ := by
-      rcases hpart x hxU with h | h | h
-      · exact absurd (Finset.mem_union_left _ (Finset.mem_inter.mpr ⟨hxU, h⟩)) hxNotS'
-      · exact absurd h hxNotB₁
-      · exact h
-    rcases hadj with h | ⟨rfl, rfl⟩
-    · exact hno x hxB₂ y hyB₁ h
-    · exact hyNotS' (Finset.mem_union_right _ (Finset.mem_singleton.mpr rfl))
-  · -- Symmetric: `S' := (U ∩ S) ∪ {v₂}` removes `v₂`, leaves `v₁ ∈ B₁` and some `w ∈ B₂ \ {v₂}`!
-    let S' := (U ∩ S) ∪ {v₂}
-    have hS'sub : S' ⊆ U := Finset.union_subset Finset.inter_subset_left (Finset.singleton_subset_iff.mpr hv_in.1)
-    have hS'card : S'.card < k := by
-      have hle : S'.card ≤ (U ∩ S).card + ({v₂} : Finset (Fin n)).card := Finset.card_union_le (U ∩ S) {v₂}
-      have h1 : (U ∩ S).card ≤ S.card := Finset.card_le_card Finset.inter_subset_right
-      simp only [Finset.card_singleton] at hle; omega
-    have hsc := hU.2 S' hS'sub hS'card
-    have h1ne : ((U \ S') ∩ B₁).Nonempty := by
-      refine ⟨v₁, Finset.mem_inter.mpr ⟨Finset.mem_sdiff.mpr ⟨hv_in.2, ?_⟩, hv₁⟩⟩
-      simp only [S', Finset.mem_union, Finset.mem_inter, Finset.mem_singleton]
-      rintro (⟨_, hS'⟩ | hEq)
-      · exact hv₁notS hS'
-      · exact hv₂₁_ne hEq.symm
-    have h2ne : ((U \ S') \ ((U \ S') ∩ B₁)).Nonempty := by
-      have hne_sub : ((U ∩ B₂) \ {v₂}).Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]; intro hemp
-        have := Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hemp)
-        simp only [Finset.card_singleton] at this; omega
-      obtain ⟨w, hw⟩ := hne_sub
-      rw [Finset.mem_sdiff, Finset.mem_inter, Finset.mem_singleton] at hw
-      refine ⟨w, Finset.mem_sdiff.mpr ⟨Finset.mem_sdiff.mpr ⟨hw.1.1, ?_⟩, ?_⟩⟩
-      · simp only [S', Finset.mem_union, Finset.mem_inter, Finset.mem_singleton]
-        rintro (⟨_, hwS⟩ | rfl)
-        · exact (Finset.mem_sdiff.mp (Finset.mem_sdiff.mp hw.1.2).1).2 hwS
-        · exact hw.2 rfl
-      · simp only [Finset.mem_inter]; rintro ⟨_, h⟩
-        exact (Finset.mem_sdiff.mp hw.1.2).2 h
-    apply not_stronglyConnected_of_cut Finset.inter_subset_left h1ne h2ne _ hsc
-    intro x hx y hy hadj
-    have hxU : x ∈ U := (Finset.mem_sdiff.mp (Finset.mem_sdiff.mp hx).1).1
-    have hxNotS' : x ∉ S' := (Finset.mem_sdiff.mp (Finset.mem_sdiff.mp hx).1).2
-    have hxNotB₁ : x ∉ B₁ := fun h => (Finset.mem_sdiff.mp hx).2 (Finset.mem_inter.mpr ⟨(Finset.mem_sdiff.mp hx).1, h⟩)
-    have hyB₁ : y ∈ B₁ := (Finset.mem_inter.mp hy).2
-    have hxB₂ : x ∈ B₂ := by
-      rcases hpart x hxU with h | h | h
-      · exact absurd (Finset.mem_union_left _ (Finset.mem_inter.mpr ⟨hxU, h⟩)) hxNotS'
-      · exact absurd h hxNotB₁
-      · exact h
-    rcases hadj with h | ⟨rfl, rfl⟩
-    · exact hno x hxB₂ y hyB₁ h
-    · exact hxNotS' (Finset.mem_union_right _ (Finset.mem_singleton.mpr rfl))
 
 /-- Every `D_k`-free digraph on `n ≥ k + 1` vertices has a separator `S` of exact size `k - 1`
     and a source cut `B₁, B₂` of `V \ S` (both nonempty, no arcs `B₂ → B₁`). -/

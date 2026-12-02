@@ -22,13 +22,11 @@ private lemma G_succ (n : ℕ) (s : State) :
     G (n + 1) s = G n (stp s true) + G n (stp s false) := by
   rw [← Fintype.sum_bool (fun b => G n (stp s b))]
   unfold G
-  rw [← Fintype.sum_prod_type (fun p : Bool × (Fin n → Bool) =>
-    if run (List.ofFn p.2) (stp s p.1) = (0, 0) then (1 : ℤ) else 0)]
+  rw [← Fintype.sum_prod_type']
   symm
-  apply Fintype.sum_equiv (Fin.consEquiv (fun _ : Fin (n + 1) => Bool))
-  rintro ⟨b, w⟩
-  change _ = if run (List.ofFn (Fin.cons b w)) s = (0, 0) then 1 else 0
-  rw [List.ofFn_cons]
+  apply Fintype.sum_equiv (Fin.consEquiv fun _ => Bool)
+  intro p
+  simp only [Fin.consEquiv, Equiv.coe_fn_mk, List.ofFn_cons]
   rfl
 
 private lemma cond_iff (l : List Bool) :

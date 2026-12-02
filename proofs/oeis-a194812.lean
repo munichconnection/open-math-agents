@@ -17,11 +17,7 @@ open OMA.S_oeis_a194812
 /-- Adjoin a part `k`. -/
 def addPart (k m : ℕ) (hk : 0 < k) (ν : Nat.Partition m) : Nat.Partition (m + k) where
   parts := k ::ₘ ν.parts
-  parts_pos := by
-    intro i hi
-    rcases Multiset.mem_cons.1 hi with rfl | h
-    · exact hk
-    · exact ν.parts_pos h
+  parts_pos := fun hi => (Multiset.mem_cons.mp hi).elim (by rintro rfl; exact hk) ν.parts_pos
   parts_sum := by rw [Multiset.sum_cons, ν.parts_sum, Nat.add_comm]
 
 /-- Remove one part `k`. -/
@@ -44,17 +40,16 @@ theorem key (k m : ℕ) (hk : 0 < k) :
     (fun μ h => Finset.mem_univ _)
     (fun ν _ => by simp [addPart])
     (fun μ h => by
-      apply Nat.Partition.ext
+      ext1
       simp [addPart, remPart, Multiset.cons_erase (Finset.mem_filter.1 h).2])
     (fun ν _ => by
-      apply Nat.Partition.ext
+      ext1
       simp [addPart, remPart])
     (fun μ h => by
-      have hm := (Finset.mem_filter.1 h).2
-      have : μ.parts = k ::ₘ μ.parts.erase k := (Multiset.cons_erase hm).symm
-      simp only [remPart]
-      conv_lhs => rw [this]
-      rw [Multiset.count_cons_self])
+      simp only [remPart, Multiset.count_erase_self]
+      have := Multiset.count_pos.mpr (Finset.mem_filter.mp h).2
+      omega)
+
 
 theorem telescope (g : ℕ → ℤ) (n k : ℕ) :
     ∑ j ∈ Finset.Icc 1 k, (g (n + j) - g (n + j - 1)) = g (n + k) - g n := by
@@ -71,5 +66,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a194812.main := by
   simp only [OMA.S_oeis_a194812.T]
   rw [OMA.P_oeis_a194812.telescope (fun m => (OMA.S_oeis_a194812.F k m : ℤ)) n k,
     OMA.P_oeis_a194812.key k n hk]
-  push_cast
-  ring
+  simp

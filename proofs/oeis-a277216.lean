@@ -1,257 +1,206 @@
 import OMAStatements.S_oeis_a277216
 
-/-!
-# Fixed points of the decimal digit product of the divisor sum
-
-For a positive fixed point, the nonzero decimal digits give a factorization
-over 2, 3, 5, and 7. The geometric prime-power divisor sums give a uniform
-upper bound on the ratio of the divisor sum to the fixed point. Retaining
-the leading digit in the product estimate bounds the divisor sum to fifteen
-digits. Each digit contributes at most six units to a weighted exponent
-budget, so a kernel-checked finite calculation completes the classification.
--/
-
 namespace OMA.A277216
 
-open scoped ArithmeticFunction.sigma
-open ArithmeticFunction
+structure Prefix where
+  val : ℕ
+  a : ℕ
+  b : ℕ
+  c : ℕ
+  d : ℕ
 
-private def geometric (p i : ℕ) : ℕ := (p ^ (i + 1) - 1) / (p - 1)
+def start : Prefix := ⟨0, 0, 0, 0, 0⟩
 
-private theorem sigmaPrimePower (p e : ℕ) (hp : p.Prime) : σ 1 (p ^ e) = geometric p e := by
-  rw [sigma_one_apply_prime_pow hp, geometric, ← geom_sum_mul_of_one_le hp.one_lt.le]
-  exact (Nat.mul_div_cancel _ (Nat.sub_pos_of_lt hp.one_lt)).symm
+def product (s : Prefix) : ℕ := 2^s.a * 3^s.b * 5^s.c * 7^s.d
 
-private theorem coprimePowers {p q : ℕ} (hpq : p.Coprime q) (i j : ℕ) :
-    (p ^ i).Coprime (q ^ j) :=
-  (hpq.pow_left i).pow_right j
+def push (s : Prefix) (x : ℕ) : Prefix :=
+  ⟨10 * s.val + x,
+   s.a + (if x = 8 then 3 else if x = 4 then 2 else if x = 2 ∨ x = 6 then 1 else 0),
+   s.b + (if x = 9 then 2 else if x = 3 ∨ x = 6 then 1 else 0),
+   s.c + (if x = 5 then 1 else 0), s.d + (if x = 7 then 1 else 0)⟩
 
-private theorem sigmaSmooth (i j k l : ℕ) :
-    σ 1 (2 ^ i * 3 ^ j * 5 ^ k * 7 ^ l) =
-      geometric 2 i * geometric 3 j * geometric 5 k * geometric 7 l := by
-  have h23 := coprimePowers (by decide : Nat.Coprime 2 3) i j
-  have h25 := coprimePowers (by decide : Nat.Coprime 2 5) i k
-  have h27 := coprimePowers (by decide : Nat.Coprime 2 7) i l
-  have h35 := coprimePowers (by decide : Nat.Coprime 3 5) j k
-  have h37 := coprimePowers (by decide : Nat.Coprime 3 7) j l
-  have h57 := coprimePowers (by decide : Nat.Coprime 5 7) k l
-  rw [isMultiplicative_sigma.map_mul_of_coprime ((h27.mul_left h37).mul_left h57),
-    isMultiplicative_sigma.map_mul_of_coprime (h25.mul_left h35),
-    isMultiplicative_sigma.map_mul_of_coprime h23,
-    sigmaPrimePower 2 i Nat.prime_two, sigmaPrimePower 3 j Nat.prime_three,
-    sigmaPrimePower 5 k Nat.prime_five, sigmaPrimePower 7 l Nat.prime_seven]
+def scaledSigma (s : Prefix) : ℕ :=
+  (2 * 2^s.a - 1) * (3 * 3^s.b - 1) * (5 * 5^s.c - 1) * (7 * 7^s.d - 1)
 
-private theorem geometricBound {p : ℕ} (hp : p.Prime) (e : ℕ) :
-    (p - 1) * geometric p e ≤ p * p ^ e := by
-  rw [← sigmaPrimePower p e hp, sigma_one_apply_prime_pow hp, mul_comm (p - 1),
-    geom_sum_mul_of_one_le hp.one_lt.le, pow_succ, mul_comm (p ^ e)]
-  exact Nat.sub_le _ _
+lemma product_push (s : Prefix) (x : ℕ) (h₁ : 1 ≤ x) (h₉ : x ≤ 9) :
+    product (push s x) = product s * x := by
+  interval_cases x <;> simp [push, product, pow_add] <;> ring
 
-private theorem sigmaSmoothBound (i j k l : ℕ) :
-    48 * σ 1 (2 ^ i * 3 ^ j * 5 ^ k * 7 ^ l) ≤ 210 * (2 ^ i * 3 ^ j * 5 ^ k * 7 ^ l) := by
-  have h2 : 1 * geometric 2 i ≤ 2 * 2 ^ i := geometricBound Nat.prime_two i
-  have h3 : 2 * geometric 3 j ≤ 3 * 3 ^ j := geometricBound Nat.prime_three j
-  have h5 : 4 * geometric 5 k ≤ 5 * 5 ^ k := geometricBound Nat.prime_five k
-  have h7 : 6 * geometric 7 l ≤ 7 * 7 ^ l := geometricBound Nat.prime_seven l
-  rw [sigmaSmooth]
-  calc
-    _ = (1 * geometric 2 i) * (2 * geometric 3 j) *
-          (4 * geometric 5 k) * (6 * geometric 7 l) := by ring
-    _ ≤ (2 * 2 ^ i) * (3 * 3 ^ j) * (5 * 5 ^ k) * (7 * 7 ^ l) :=
-      Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul h2 h3) h5) h7
-    _ = _ := by ring
+lemma sigma_factor (p e : ℕ) (hp : p.Prime) :
+    (p - 1) * ArithmeticFunction.sigma 1 (p^e) = p * p^e - 1 := by
+  rw [ArithmeticFunction.sigma_one_apply_prime_pow hp, Nat.geomSum_eq hp.two_le]
+  have h := geom_sum_mul_of_one_le (R := ℕ) hp.one_le (e+1)
+  rw [Nat.geomSum_eq hp.two_le] at h
+  simpa [mul_comm, pow_succ] using h
 
-private def smoothN (a b c d : ℕ) : ℕ := 2 ^ a * 3 ^ b * 5 ^ c * 7 ^ d
+lemma scaled_correct (s : Prefix) : 48 * ArithmeticFunction.sigma 1 (product s) = scaledSigma s := by
+  let σ := ArithmeticFunction.sigma 1
+  have mul {x y : ℕ} (h : Nat.Coprime x y) : σ (x*y) = σ x * σ y :=
+    ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime h
+  have cop {p q i j : ℕ} (h : Nat.Coprime p q) : Nat.Coprime (p^i) (q^j) := (h.pow_left i).pow_right j
+  have c23 : Nat.Coprime (2^s.a) (3^s.b) := cop (by decide : Nat.Coprime 2 3)
+  have c5 : Nat.Coprime (2^s.a * 3^s.b) (5^s.c) :=
+    (cop (by decide : Nat.Coprime 2 5)).mul_left (cop (by decide : Nat.Coprime 3 5))
+  have c7 : Nat.Coprime (2^s.a * 3^s.b * 5^s.c) (7^s.d) :=
+    ((cop (by decide : Nat.Coprime 2 7)).mul_left (cop (by decide : Nat.Coprime 3 7))).mul_left
+      (cop (by decide : Nat.Coprime 5 7))
+  change 48 * σ (2^s.a * 3^s.b * 5^s.c * 7^s.d) = _
+  rw [mul c7, mul c5, mul c23]
+  dsimp [σ, scaledSigma]
+  rw [← sigma_factor 2 s.a (by decide), ← sigma_factor 3 s.b (by decide),
+      ← sigma_factor 5 s.c (by decide), ← sigma_factor 7 s.d (by decide)]
+  norm_num; ring
 
-private theorem digit_factorization (e : ℕ) (hp : 0 < e) (hlt : e < 10) :
-    ∃ a b c d : ℕ, e = smoothN a b c d ∧ 2*a + 3*b + 6*c + 6*d ≤ 6 := by
-  interval_cases e
-  · exact ⟨0,0,0,0,by decide,by decide⟩
-  · exact ⟨1,0,0,0,by decide,by decide⟩
-  · exact ⟨0,1,0,0,by decide,by decide⟩
-  · exact ⟨2,0,0,0,by decide,by decide⟩
-  · exact ⟨0,0,1,0,by decide,by decide⟩
-  · exact ⟨1,1,0,0,by decide,by decide⟩
-  · exact ⟨0,0,0,1,by decide,by decide⟩
-  · exact ⟨3,0,0,0,by decide,by decide⟩
-  · exact ⟨0,2,0,0,by decide,by decide⟩
+lemma bound (s : Prefix) : 8 * ArithmeticFunction.sigma 1 (product s) ≤ 35 * product s := by
+  have h : scaledSigma s ≤ (2*2^s.a) * (3*3^s.b) * (5*5^s.c) * (7*7^s.d) := by
+    unfold scaledSigma; gcongr <;> omega
+  rw [← scaled_correct] at h
+  change _ ≤ 35 * (2^s.a * 3^s.b * 5^s.c * 7^s.d)
+  nlinarith only [h]
 
-/-- Each decimal digit uses at most six units of the weighted exponent budget. -/
-private theorem product_factorization (digits : List ℕ)
-    (hd : ∀ x ∈ digits, x < 10) (hp : 0 < digits.prod) :
-    ∃ a b c d : ℕ, digits.prod = smoothN a b c d ∧
-      2*a + 3*b + 6*c + 6*d ≤ 6*digits.length := by
-  induction digits with
-  | nil => exact ⟨0,0,0,0,by decide,by decide⟩
-  | cons e digits ih =>
-    rw [List.prod_cons] at hp
-    have hep : 0 < e := Nat.pos_of_mul_pos_right hp
-    have hdp : 0 < digits.prod := Nat.pos_of_mul_pos_left hp
-    obtain ⟨i,j,k,l,he,heb⟩ := digit_factorization e hep (hd e List.mem_cons_self)
-    obtain ⟨a,b,c,d,ht,htb⟩ :=
-      ih (fun x hx => hd x (List.mem_cons_of_mem _ hx)) hdp
-    refine ⟨i+a,j+b,k+c,l+d,?_,?_⟩
-    · rw [List.prod_cons, he, ht]
-      simp only [smoothN, pow_add]
-      ring
-    · simp only [List.length_cons]
-      omega
+lemma run_product (xs : List ℕ) (hs : ∀ x ∈ xs, 1 ≤ x ∧ x ≤ 9) (s : Prefix) :
+    product (xs.foldl push s) = product s * xs.prod := by
+  induction xs generalizing s with
+  | nil => simp
+  | cons x xs ih =>
+    have hx := hs x (by simp)
+    simp [List.foldl_cons, ih (fun y hy => hs y (by simp [hy])), product_push s x hx.1 hx.2, Nat.mul_assoc]
 
-/-- Keep the leading digit on both sides of the digit-product estimate. -/
-private theorem leading_digit_bound (digits : List ℕ)
-    (hn : digits ≠ []) (hd : ∀ x ∈ digits, x < 10) :
-    10 ^ (digits.length - 1) * digits.prod ≤
-      9 ^ (digits.length - 1) * Nat.ofDigits 10 digits := by
-  induction digits with
-  | nil => contradiction
-  | cons e digits ih =>
-    cases digits with
-    | nil => simp
-    | cons x xs =>
-      let tail := x :: xs
-      have hb := ih (by simp) (fun y hy => hd y (List.mem_cons_of_mem _ hy))
-      change 10 ^ (tail.length - 1) * tail.prod ≤
-        9 ^ (tail.length - 1) * Nat.ofDigits 10 tail at hb
-      have he : e ≤ 9 := by
-        have := hd e List.mem_cons_self
-        omega
-      have hlen : tail.length = tail.length - 1 + 1 := by simp [tail]
-      change 10 ^ tail.length * (e * tail.prod) ≤
-        9 ^ tail.length * Nat.ofDigits 10 (e :: tail)
-      calc
-        _ = (10 * e) * (10 ^ (tail.length - 1) * tail.prod) := by
-          rw [show 10 ^ tail.length = 10 ^ (tail.length - 1) * 10 by rw [← pow_succ, ← hlen]]
-          ring
-        _ ≤ (10 * 9) * (9 ^ (tail.length - 1) * Nat.ofDigits 10 tail) :=
-          Nat.mul_le_mul (Nat.mul_le_mul_left 10 he) hb
-        _ = 9 ^ tail.length * (10 * Nat.ofDigits 10 tail) := by
-          rw [show 9 ^ tail.length = 9 ^ (tail.length - 1) * 9 by rw [← pow_succ, ← hlen]]
-          ring
-        _ ≤ _ := by
-          rw [Nat.ofDigits_cons]
-          exact Nat.mul_le_mul_left _ (Nat.le_add_left _ _)
+lemma run_val (xs : List ℕ) (s : Prefix) :
+    (xs.reverse.foldl push s).val = Nat.ofDigits 10 xs + 10^xs.length * s.val := by
+  induction xs with
+  | nil => simp [Nat.ofDigits]
+  | cons x xs ih =>
+    simp only [List.reverse_cons, List.foldl_append, List.foldl_cons, List.foldl_nil,
+      List.length_cons, Nat.ofDigits_cons, pow_succ]
+    change 10 * (xs.reverse.foldl push s).val + x = _
+    rw [ih]; ring
 
-private theorem powers_separate (k : ℕ) (hk : 15 ≤ k) : 210 * 9 ^ k < 48 * 10 ^ k := by
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
-  have h₁ : 210 * 9 ^ 15 < 48 * 10 ^ 15 := by decide +kernel
-  have h₂ : 9 ^ j ≤ 10 ^ j := Nat.pow_le_pow_left (by decide) _
-  rw [pow_add, pow_add, ← mul_assoc, ← mul_assoc]
-  exact (Nat.mul_lt_mul_of_pos_right h₁ (by positivity)).trans_le (Nat.mul_le_mul_left _ h₂)
+lemma branch_dead (xs : List ℕ) (hs : ∀ x ∈ xs, 1 ≤ x ∧ x ≤ 9) (s : Prefix)
+    (h : 35 * product s < 8 * s.val) :
+    35 * product (xs.foldl push s) < 8 * (xs.foldl push s).val := by
+  induction xs generalizing s with
+  | nil => exact h
+  | cons x xs ih =>
+    have hx := hs x (by simp)
+    apply ih (fun y hy => hs y (by simp [hy]))
+    rw [product_push _ _ hx.1 hx.2]
+    change 35 * (product s * x) < 8 * (10 * s.val + x)
+    have := Nat.mul_le_mul_left (product s) (show x ≤ 10 by omega)
+    omega
 
-private theorem digit_length_bound (n s : ℕ) (hp : 0 < n)
-    (hs : 48*s ≤ 210*n) (hfix : (Nat.digits 10 s).prod = n)
-    (hne : Nat.digits 10 s ≠ []) : (Nat.digits 10 s).length ≤ 15 := by
-  let k := (Nat.digits 10 s).length - 1
-  have hd := leading_digit_bound (Nat.digits 10 s) hne
-    (fun _ hx => Nat.digits_lt_base (by decide) hx)
-  rw [Nat.ofDigits_digits, hfix] at hd
-  change 10^k * n ≤ 9^k * s at hd
-  have hcancel : (48 * 10^k) * n ≤ (210 * 9^k) * n := by
-    calc
-      _ = 48 * (10^k*n) := by ring
-      _ ≤ 48 * (9^k*s) := Nat.mul_le_mul_left _ hd
-      _ = 9^k * (48*s) := by ring
-      _ ≤ 9^k * (210*n) := Nat.mul_le_mul_left _ hs
-      _ = _ := by ring
-  have hpow := Nat.le_of_mul_le_mul_right hcancel hp
-  by_contra! hh
-  have hk : 15 ≤ k := by dsimp [k]; omega
-  exact (not_lt_of_ge hpow) (powers_separate k hk)
+lemma ofDigits_orderedInsert_le (x : ℕ) (ys : List ℕ) :
+    Nat.ofDigits 10 (List.orderedInsert (· ≥ ·) x ys) ≤ x + 10 * Nat.ofDigits 10 ys := by
+  induction ys with
+  | nil => simp [Nat.ofDigits]
+  | cons y ys ih =>
+    simp only [List.orderedInsert, Nat.ofDigits_cons]
+    split_ifs <;> simp only [Nat.ofDigits_cons] <;> omega
 
-/-- A fuel bound keeps the certificate's digit calculation transparent to the kernel. -/
-private def digitProduct : ℕ → ℕ → ℕ
+lemma ofDigits_insertionSort_le (xs : List ℕ) :
+    Nat.ofDigits 10 (List.insertionSort (· ≥ ·) xs) ≤ Nat.ofDigits 10 xs := by
+  induction xs with
+  | nil => simp [Nat.ofDigits]
+  | cons x xs ih =>
+    rw [List.insertionSort_cons, Nat.ofDigits_cons]
+    exact le_trans (ofDigits_orderedInsert_le x _) (by omega)
+
+def digProd : ℕ → ℕ → ℕ
   | 0, _ => 1
-  | f+1, n => if n = 0 then 1 else (n % 10) * digitProduct f (n / 10)
+  | _ + 1, 0 => 1
+  | k + 1, m + 1 => ((m + 1) % 10) * digProd k ((m + 1) / 10)
 
-private theorem digitProduct_correct (f n : ℕ) (h : n < 10^f) :
-    digitProduct f n = (Nat.digits 10 n).prod := by
-  induction f generalizing n with
+lemma digProd_eq (k m : ℕ) (h : m < 10 ^ k) : digProd k m = (Nat.digits 10 m).prod := by
+  induction k generalizing m with
+  | zero => have : m = 0 := by omega
+            subst this; simp [digProd]
+  | succ k ih =>
+    cases m with
+    | zero => simp [digProd]
+    | succ m =>
+      rw [digProd, Nat.digits_of_two_le_of_pos (by decide : 2 ≤ 10) (Nat.succ_pos m), List.prod_cons, ih]
+      have := Nat.mul_div_le (m + 1) 10
+      rw [pow_succ'] at h; omega
+
+def audit : ℕ → ℕ → Prefix → Bool
+  | 0, _, s => decide (35 * product s < 8 * s.val)
+  | fuel + 1, lo, s =>
+    if 35 * product s < 8 * s.val then true else
+      let ss := scaledSigma s
+      let p := product s
+      decide (ss < 48 * s.val ∨ (ss < 48 * 10^10 ∧ (digProd 10 (ss / 48) ≠ p ∨ p = 1 ∨ p = 210))) &&
+      (List.range' lo (10 - lo)).all (fun x => audit fuel x (push s x))
+
+lemma audit_sound (fuel lo : ℕ) (hlo : 1 ≤ lo) (s : Prefix) (h : audit fuel lo s = true)
+    (xs : List ℕ) (hpw : xs.Pairwise (· ≤ ·)) (hxs : ∀ x ∈ xs, lo ≤ x ∧ x ≤ 9) :
+    8 * (xs.foldl push s).val ≤ 35 * product (xs.foldl push s) →
+    48 * (xs.foldl push s).val ≤ scaledSigma (xs.foldl push s) →
+    (Nat.digits 10 (scaledSigma (xs.foldl push s) / 48)).prod = product (xs.foldl push s) →
+    product (xs.foldl push s) = 1 ∨ product (xs.foldl push s) = 210 := by
+  intro hb hv hdp
+  induction fuel generalizing lo s xs with
   | zero =>
-    have hn : n = 0 := by simpa using h
-    simp [hn, digitProduct]
-  | succ f ih =>
-    by_cases h0 : n = 0
-    · simp [h0, digitProduct]
-    · have hn : 0 < n := Nat.pos_of_ne_zero h0
-      rw [digitProduct, if_neg h0, Nat.digits_of_two_le_of_pos (by decide) hn, List.prod_cons]
-      rw [ih]
-      apply Nat.div_lt_of_lt_mul
-      simpa [pow_succ, Nat.mul_comm] using h
+    exact False.elim ((Nat.not_lt_of_ge hb)
+      (branch_dead xs (fun x hx => ⟨le_trans hlo (hxs x hx).1, (hxs x hx).2⟩) s (of_decide_eq_true h)))
+  | succ fuel ih =>
+    by_cases hd : 35 * product s < 8 * s.val
+    · exact False.elim ((Nat.not_lt_of_ge hb)
+        (branch_dead xs (fun x hx => ⟨le_trans hlo (hxs x hx).1, (hxs x hx).2⟩) s hd))
+    simp only [audit, if_neg hd, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
+    cases xs with
+    | nil =>
+      simp only [List.foldl_nil] at hv hdp ⊢
+      rcases h.1 with hlt | ⟨hbound, hres⟩
+      · omega
+      · rw [digProd_eq 10 _ (by omega)] at hres
+        exact hres.resolve_left (not_not_intro hdp)
+    | cons x xs =>
+      obtain ⟨hxle, hpw'⟩ := List.pairwise_cons.mp hpw
+      have hx := hxs x (by simp)
+      have hm : x ∈ List.range' lo (10 - lo) := by simp only [List.mem_range']; exact ⟨x - lo, by omega, by omega⟩
+      exact ih x (by omega) (push s x) (h.2 x hm) xs hpw'
+        (fun y hy => ⟨hxle y hy, (hxs y (by simp [hy])).2⟩) hb hv hdp
 
-private def smoothSigma (a b c d : ℕ) : ℕ :=
-  geometric 2 a * geometric 3 b * geometric 5 c * geometric 7 d
+set_option maxRecDepth 4000 in
+set_option maxHeartbeats 4000000 in
+lemma checked : audit 15 1 start = true := by decide +kernel
 
-private def testTuple (a b c d : ℕ) : Bool :=
-  let n := smoothN a b c d
-  (n == 1) || (n == 210) || (digitProduct 15 (smoothSigma a b c d) != n)
-
-private def testChunk (a : ℕ) : Bool :=
-  (List.range ((90 - 2*a)/3 + 1)).all fun b =>
-    (List.range ((90 - 2*a - 3*b)/6 + 1)).all fun c =>
-      (List.range ((90 - 2*a - 3*b - 6*c)/6 + 1)).all fun d =>
-        testTuple a b c d
-
-set_option maxHeartbeats 0 in
-private theorem chunk_correct (a : ℕ) (ha : a ≤ 45) : testChunk a = true := by
-  interval_cases a <;> decide +kernel
-
-private theorem tuple_correct (a b c d : ℕ) (h : 2*a + 3*b + 6*c + 6*d ≤ 90)
-    (hf : digitProduct 15 (smoothSigma a b c d) = smoothN a b c d) :
-    smoothN a b c d = 1 ∨ smoothN a b c d = 210 := by
-  have ha : a ≤ 45 := by omega
-  have hb : b ∈ List.range ((90 - 2*a)/3 + 1) := by rw [List.mem_range]; omega
-  have hc : c ∈ List.range ((90 - 2*a - 3*b)/6 + 1) := by rw [List.mem_range]; omega
-  have hd : d ∈ List.range ((90 - 2*a - 3*b - 6*c)/6 + 1) := by rw [List.mem_range]; omega
-  have ht := chunk_correct a ha
-  unfold testChunk at ht
-  have hfirst := (List.all_eq_true.mp ht) _ hb
-  have hsecond := (List.all_eq_true.mp hfirst) _ hc
-  have hthird := (List.all_eq_true.mp hsecond) _ hd
-  simpa [testTuple, hf] using hthird
-
-private theorem fixedPoints (n : ℕ) (hn : 0 < n) :
-    (Nat.digits 10 (σ 1 n)).prod = n ↔ n = 1 ∨ n = 210 := by
+theorem fixed (n : ℕ) (hn : 0 < n) :
+    (Nat.digits 10 (ArithmeticFunction.sigma 1 n)).prod = n ↔ n = 1 ∨ n = 210 := by
   constructor
-  · intro hfix
-    let s := σ 1 n
-    let ds := Nat.digits 10 s
-    change ds.prod = n at hfix
-    have hd : ∀ x ∈ ds, x < 10 := fun _ hx => Nat.digits_lt_base (by decide) hx
-    by_cases hne : ds = []
-    · left
-      simpa only [hne, List.prod_nil] using hfix.symm
-    have hp : 0 < ds.prod := hfix.symm ▸ hn
-    obtain ⟨a, b, c, d, hN, hbudget⟩ := product_factorization ds hd hp
-    have hnN : n = smoothN a b c d := hfix.symm.trans hN
-    have hsComp : s = smoothSigma a b c d := by
-      dsimp [s]
-      rw [hnN]
-      exact sigmaSmooth a b c d
-    have hsBound : 48 * s ≤ 210 * n := by
-      dsimp [s]
-      rw [hnN]
-      exact sigmaSmoothBound a b c d
-    have hlen : ds.length ≤ 15 := digit_length_bound n s hn hsBound hfix hne
-    have hsl : s < 10 ^ 15 := (Nat.lt_base_pow_length_digits (by decide : 1 < 10)).trans_le
-      (Nat.pow_le_pow_right (by decide) hlen)
-    have hchecked : digitProduct 15 (smoothSigma a b c d) = smoothN a b c d := by
-      calc
-        _ = digitProduct 15 s := congrArg _ hsComp.symm
-        _ = ds.prod := digitProduct_correct 15 s hsl
-        _ = _ := hN
-    simpa only [hnN] using tuple_correct a b c d (by omega) hchecked
-  · rintro (rfl | rfl)
-    · have hs : σ 1 1 = 1 := by
-        simpa only [pow_zero, one_mul] using (sigmaSmooth 0 0 0 0).trans (by decide)
-      rw [hs, ← digitProduct_correct 15 _ (by decide)]
-      decide
-    · have hs : σ 1 210 = 576 := by
-        calc
-          σ 1 210 = σ 1 (2 ^ 1 * 3 ^ 1 * 5 ^ 1 * 7 ^ 1) := by congr 1
-          _ = 576 := (sigmaSmooth 1 1 1 1).trans (by decide)
-      rw [hs, ← digitProduct_correct 15 _ (by decide)]
-      decide
+  · intro h
+    let v := ArithmeticFunction.sigma 1 n
+    let ds := Nat.digits 10 v
+    let sd := List.insertionSort (· ≥ ·) ds
+    have hperm : sd.Perm ds := List.perm_insertionSort (· ≥ ·) ds
+    have hmem : ∀ y ∈ sd.reverse, 1 ≤ y ∧ y ≤ 9 := by
+      intro y hy
+      have hyd := hperm.mem_iff.mp (List.mem_reverse.mp hy)
+      have hlt := Nat.digits_lt_base (by decide : 1 < 10) hyd
+      have hnz : y ≠ 0 := by rintro rfl; exact hn.ne' (h.symm.trans (List.prod_eq_zero hyd))
+      omega
+    have hpw : sd.reverse.Pairwise (· ≤ ·) :=
+      List.pairwise_reverse.mpr (List.pairwise_insertionSort (· ≥ ·) ds)
+    let t := sd.reverse.foldl push start
+    have hp : product t = n := by
+      change product (sd.reverse.foldl push start) = n
+      rw [run_product sd.reverse hmem start, show product start = 1 by decide, one_mul,
+        List.prod_reverse, hperm.prod_eq]; exact h
+    have hv_le : t.val ≤ v := by
+      change (sd.reverse.foldl push start).val ≤ v
+      rw [run_val, show start.val = 0 by rfl, mul_zero, add_zero]
+      exact le_trans (ofDigits_insertionSort_le ds) (le_of_eq (Nat.ofDigits_digits 10 v))
+    have hsc : 48 * v = scaledSigma t := by
+      show 48 * ArithmeticFunction.sigma 1 n = scaledSigma t
+      rw [← hp]; exact scaled_correct t
+    have hv_eq : scaledSigma t / 48 = v := by omega
+    have hb : 8 * t.val ≤ 35 * product t := by have := bound t; rw [hp] at this; omega
+    have h48 : 48 * t.val ≤ scaledSigma t := by omega
+    have hr := audit_sound 15 1 (le_refl 1) start checked sd.reverse hpw hmem hb h48
+      (by change (Nat.digits 10 (scaledSigma t / 48)).prod = product t; rw [hv_eq, hp]; exact h)
+    rwa [hp] at hr
+  · rintro (rfl | rfl) <;> decide +kernel
 
 end OMA.A277216
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a277216.main := OMA.A277216.fixedPoints
+theorem OMA.solution : type_of% @OMA.S_oeis_a277216.main := OMA.A277216.fixed

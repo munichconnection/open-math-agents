@@ -7,6 +7,14 @@ import subprocess
 import sys
 import time
 
+# Failed tries carried over a hand-over: "COUNT RECORD" lines, written by `snapshot TRIES_OUT` into the merger-state
+# checkpoint and restored next to the inbox by state_load (tools/merger_loop.sh). Without them every new runner
+# started with an empty attempt journal and retried the same lowest-numbered records first: the ~900 oldest records,
+# which keep failing (mostly step_not_registered_yet), took every pass of every job, and the rest of the list was
+# never retried at all (12,600 records on 1 Dec, nothing above #55,000 ever reached).
+TRIES = "credit_tries.txt"
+ERROR_RE = re.compile(rb'"error":"([a-z_]{1,40})"')
+
 
 def records(path):
     try:
@@ -51,10 +59,17 @@ def pending(root):
                 del waiting[record]
             elif kind == b"try":
                 tries[record] = tries.get(record, 0) + 1
+    # Failed tries of earlier runners (the checkpoint's credit_tries.txt, see TRIES). They only order the list:
+    # a count never adds, removes or confirms a record, and an unreadable or malformed line is simply ignored.
+    for line in records(root / TRIES):
+        count, _, record = line.partition(b" ")
+        if record in waiting and re.fullmatch(rb"[1-9][0-9]{0,5}", count):
+            tries[record] = tries.get(record, 0) + int(count)
     # Fewest failed tries first (a failed or interrupted retry gives other PRs a turn), then parents first: a
     # reduction's children are merged after it (higher PR number), and their credit fails with
     # step_not_registered_yet until the parent's is recorded, so one pass in this order settles a whole chain.
-    return dict.fromkeys(sorted(waiting, key=lambda r: (tries.get(r, 0), int(r.split(b" ")[0]))))
+    order = sorted(waiting, key=lambda r: (tries.get(r, 0), int(r.split(b" ")[0])))
+    return {record: tries.get(record, 0) for record in order}
 
 
 def batch_limit(root):
@@ -157,6 +172,32 @@ def retry(root, waiting):
             if len(exact) == 5:
                 break
     numbers = [*exact, *(record for record in waiting if record.isdigit())][:max(30, limit)]
+    outcomes = {}
+    try:
+        attempt(root, work, limit, exact, numbers, outcomes)
+    finally:
+        # One line per pass, whatever ended it: what the retries cost and why they failed (the site's error code,
+        # "no_answer" when credit.sh stopped before the site answered, e.g. a GitHub read).
+        summary = " ".join(f"{k}={v}" for k, v in sorted(outcomes.items(), key=lambda kv: (-kv[1], kv[0])))
+        try:
+            with (root / "merger_out.txt").open("a") as log:
+                print(f"{time.strftime('%H:%M:%S', time.gmtime())} credit retry pass: {len(waiting)} waiting, "
+                      f"{sum(outcomes.values())} attempted: {summary or 'nothing'}", file=log)
+        except OSError:
+            pass
+
+
+def outcome(result, confirmed, exact):
+    if confirmed:
+        return "ok"
+    if result.returncode == 0:
+        # An exact receipt stays until the site acknowledges it; a one-number record is done (final refusal).
+        return "unconfirmed" if exact else "final"
+    found = ERROR_RE.search(result.stdout or b"")
+    return found.group(1).decode("ascii") if found else "no_answer"
+
+
+def attempt(root, work, limit, exact, numbers, outcomes):
     confirmations = 0
     attempts = 0
     env = {**os.environ, "CREDIT_RETRY_FILE": os.devnull}
@@ -170,7 +211,7 @@ def retry(root, waiting):
             for number in chunk:
                 extra = attempts >= 30
                 if extra and (number not in inputs or batch_limit(root) <= attempts):
-                    return
+                    return attempts
                 call_env = env
                 record = number
                 if number in exact:
@@ -186,10 +227,11 @@ def retry(root, waiting):
                 started = time.monotonic()
                 journal.write(b"try " + record + b"\n")
                 result = subprocess.run(["bash", root / "base/tools/credit.sh", number], cwd=work,
-                                        env=call_env, stdout=subprocess.PIPE if active_limit or number in exact else subprocess.DEVNULL,
-                                        stderr=subprocess.DEVNULL)
+                                        env=call_env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
                 attempts += 1
                 confirmed = credit_acknowledged(result)
+                kind = outcome(result, confirmed, number in exact)
+                outcomes[kind] = outcomes.get(kind, 0) + 1
                 if confirmed or (number not in exact and result.returncode == 0):
                     journal.write(b"done " + record + b"\n")
                 # credit.sh also returns zero for a final refusal. Only a site
@@ -197,13 +239,14 @@ def retry(root, waiting):
                 if active_limit:
                     confirmations += int(confirmed)
                     if extra and not confirmed:
-                        return
+                        return attempts
                 if number in inputs:
                     time.sleep(max(0, 1 - (time.monotonic() - started)))
             if active_limit:
                 with (root / "merger_out.txt").open("a") as log:
                     print(f"credit retries: {attempts} attempted, {confirmations} acknowledged, "
                           f"{len(inputs)}/{len(chunk)} batched inputs in this group", file=log)
+    return attempts
 
 
 def main():
@@ -211,6 +254,14 @@ def main():
     root = Path(os.environ["CREDIT_RETRY_FILE"]).parent
     waiting = pending(root)
     if mode == "snapshot":
+        # snapshot [TRIES_OUT]: the records still waiting, in retry order, on stdout (the checkpoint's
+        # credit_retry.txt, unchanged format), and their failed tries so far in TRIES_OUT for the next runner.
+        if len(sys.argv) > 2:
+            try:
+                with open(sys.argv[2], "wb") as out:
+                    out.writelines(b"%d %s\n" % (count, record) for record, count in waiting.items() if count)
+            except OSError:
+                pass  # the counts only order retries; the list itself below is what must be complete
         for number in waiting:
             print(number.decode("ascii"))
         return

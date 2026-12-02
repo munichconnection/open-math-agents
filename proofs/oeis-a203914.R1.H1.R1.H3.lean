@@ -30,138 +30,12 @@ abbrev Clause := Vector Literal 3
 
 def Clause.eval (clause : Clause) (assignment : Nat → Bool) : Bool :=
   (clause[0].eval assignment || clause[1].eval assignment) || clause[2].eval assignment
-
-/-- An ordinary conjunction of three-slot clauses with sparse variable names.
-Repeated names and repeated literals are permitted in every clause. -/
-structure Formula where
-  clauses : List Clause
-
-def Formula.Satisfiable (F : Formula) : Prop :=
-  ∃ assignment : Nat → Bool, ∀ clause ∈ F.clauses, clause.eval assignment = true
-
 end MaxCutGames.BinaryFormula
 
 namespace MaxCutGames.BinaryEncoding
-
-open BinaryFormula
-
-def bitsValue : List Bool → Nat
-  | [] => 0
-  | b :: bits => Nat.bit b (bitsValue bits)
-
-/-- Prefix-free framing on the two-symbol input alphabet. -/
-def frame : List Bool → List Bool
-  | [] => [false]
-  | b :: bits => true :: b :: frame bits
-
-def parseFrame : List Bool → Option (List Bool × List Bool)
-  | false :: rest => some ([], rest)
-  | true :: b :: rest => do
-      let (bits, trailing) ← parseFrame rest
-      return (b :: bits, trailing)
-  | _ => none
-
-def nameBits (name : Nat) : List Bool := frame name.bits
-
-/-- Equality with the canonical digits rejects alternate padded encodings. -/
-def parseName (input : List Bool) : Option (Nat × List Bool) := do
-  let (digits, rest) ← parseFrame input
-  let name := bitsValue digits
-  if digits = name.bits then some (name, rest) else none
-
-def parseLiteral : List Bool → Option (Literal × List Bool)
-  | sign :: input => do
-      let (name, rest) ← parseName input
-      return (⟨name, sign⟩, rest)
-  | [] => none
-
-def parseClause (input : List Bool) : Option (Clause × List Bool) := do
-  let (a, input) ← parseLiteral input
-  let (b, input) ← parseLiteral input
-  let (c, rest) ← parseLiteral input
-  return (#v[a, b, c], rest)
-
-/-- Fuel bounds the number of clause iterations, not the size of any name. -/
-def parseClauses : Nat → List Bool → Option (List Clause × List Bool)
-  | 0, _ => none
-  | _ + 1, false :: rest => some ([], rest)
-  | fuel + 1, true :: input => do
-      let (clause, input) ← parseClause input
-      let (clauses, rest) ← parseClauses fuel input
-      return (clause :: clauses, rest)
-  | _ + 1, [] => none
-
-def decodeFormula (input : List Bool) : Option Formula := do
-  let (clauses, rest) ← parseClauses (input.length + 1) input
-  if rest = [] then some ⟨clauses⟩ else none
-
 end MaxCutGames.BinaryEncoding
 
 namespace OptimalMaxCut
-
-open scoped BigOperators
-
-/-- The exact Goemans–Williamson ratio, as an infimum over -1 ≤ ρ < 1. -/
-noncomputable def alphaGW : ℝ :=
-  sInf ((fun ρ : ℝ => 2 * Real.arccos ρ / (Real.pi * (1 - ρ))) ''
-    Set.Ico (-1 : ℝ) 1)
-
-/-- The ordinary binary 3SAT language, including rejection of malformed words. -/
-def binary3SAT (input : List Bool) : Prop :=
-  ∃ formula, MaxCutGames.BinaryEncoding.decodeFormula input = some formula ∧
-    formula.Satisfiable
-
-/-- A finite simple unweighted graph with its full Boolean adjacency table. -/
-structure Graph where
-  vertices : ℕ
-  adj : Fin vertices → Fin vertices → Bool
-  symmetric : ∀ u v, adj u v = adj v u
-  loopless : ∀ u, adj u u = false
-
-/-- Each unordered distinct edge crossing the cut is counted exactly once. -/
-def Graph.cutSize (G : Graph) (cut : Fin G.vertices → Bool) : ℕ :=
-  ∑ u : Fin G.vertices, ∑ v : Fin G.vertices,
-    if u < v ∧ G.adj u v = true ∧ cut u ≠ cut v then 1 else 0
-
-/-- The maximum over all Boolean cuts of the finite vertex set. -/
-def Graph.maxCut (G : Graph) : ℕ :=
-  (Finset.univ.image G.cutSize).sup id
-
-/-- The positive integer scale Q is part of the output. It need not equal the
-number of graph edges. -/
-structure ScaledGraph where
-  graph : Graph
-  scale : ℕ
-  scale_pos : 0 < scale
-
-/-- Canonical delimited binary vertex count and scale, followed by the full
-adjacency table in lexicographic order. -/
-def ScaledGraph.bits (G : ScaledGraph) : List Bool :=
-  MaxCutGames.BinaryEncoding.nameBits G.graph.vertices ++
-  MaxCutGames.BinaryEncoding.nameBits G.scale ++
-  (List.finRange G.graph.vertices).flatMap (fun u =>
-    (List.finRange G.graph.vertices).map (fun v => G.graph.adj u v))
-
-/-- The rational gap bounds and the finite machine are fixed before the input.
-The bounds compare the maximum cut divided by the positive output scale. -/
-structure GapReduction (α : ℝ) where
-  yesBound : ℚ
-  noBound : ℚ
-  yes_pos : 0 < yesBound
-  no_nonneg : 0 ≤ noBound
-  gap : (noBound : ℝ) < α * (yesBound : ℝ)
-  construct : List Bool → ScaledGraph
-  computation : Turing.TM2ComputableInPolyTime (id : List Bool → List Bool)
-    ScaledGraph.bits construct
-  finiteAlphabet : ∀ k, Finite (computation.tm.Γ k)
-  completeness : ∀ input, binary3SAT input →
-    (yesBound : ℝ) ≤ ((construct input).graph.maxCut : ℝ) / (construct input).scale
-  soundness : ∀ input, ¬ binary3SAT input →
-    ((construct input).graph.maxCut : ℝ) / (construct input).scale ≤ (noBound : ℝ)
-
-def MainStatement : Prop :=
-  ∀ α : ℝ, alphaGW < α → α ≤ 1 → Nonempty (GapReduction α)
-
 end OptimalMaxCut
 
 end OAI
@@ -442,59 +316,11 @@ theorem stepAux_simulation (haltTarget : Option (Λ ⊕ Λextra))
     | true => simpa only [statement, stepAux, h, Bool.cond_true] using ihYes state source
   | goto f => rfl
   | halt => cases haltTarget <;> rfl
-
-theorem stepAux_preserves_extra_state (haltTarget : Option (Λ ⊕ Λextra))
-    (extraState : τ) (extraTapes : ∀ e, List (Δ e))
-    (q : Stmt Γ Λ σ) (state : σ) (source : ∀ k, List (Γ k)) :
-    (stepAux (statement haltTarget q) (state, extraState)
-      (tapes source extraTapes)).var.2 = extraState := by
-  rw [stepAux_simulation]
-  rfl
-
-theorem stepAux_preserves_extra_tape (haltTarget : Option (Λ ⊕ Λextra))
-    (extraState : τ) (extraTapes : ∀ e, List (Δ e))
-    (q : Stmt Γ Λ σ) (state : σ) (source : ∀ k, List (Γ k)) (e : E) :
-    (stepAux (statement haltTarget q) (state, extraState)
-      (tapes source extraTapes)).stk (.inr e) = extraTapes e := by
-  rw [stepAux_simulation]
-  rfl
-
 def program (haltTarget : Option (Λ ⊕ Λextra)) (source : Λ → Stmt Γ Λ σ)
     (extra : Λextra → Stmt (Alphabet Γ Δ) (Λ ⊕ Λextra) (σ × τ)) :
     Λ ⊕ Λextra → Stmt (Alphabet Γ Δ) (Λ ⊕ Λextra) (σ × τ)
   | .inl l => statement haltTarget (source l)
   | .inr l => extra l
-
-theorem step_running (haltTarget : Option (Λ ⊕ Λextra))
-    (extraState : τ) (extraTapes : ∀ e, List (Δ e))
-    (source : Λ → Stmt Γ Λ σ)
-    (extra : Λextra → Stmt (Alphabet Γ Δ) (Λ ⊕ Λextra) (σ × τ))
-    (l : Λ) (state : σ) (sourceTapes : ∀ k, List (Γ k)) :
-    step (program haltTarget source extra)
-      (configuration haltTarget extraState extraTapes ⟨some l, state, sourceTapes⟩) =
-      some (configuration haltTarget extraState extraTapes
-        (stepAux (source l) state sourceTapes)) := by
-  change some (stepAux (statement haltTarget (source l)) (state, extraState)
-    (tapes sourceTapes extraTapes)) = _
-  rw [stepAux_simulation]
-
-theorem step_simulation (haltTarget : Option (Λ ⊕ Λextra))
-    (extraState : τ) (extraTapes : ∀ e, List (Δ e))
-    (source : Λ → Stmt Γ Λ σ)
-    (extra : Λextra → Stmt (Alphabet Γ Δ) (Λ ⊕ Λextra) (σ × τ))
-    (a b : Cfg Γ Λ σ) (h : step source a = some b) :
-    step (program haltTarget source extra)
-      (configuration haltTarget extraState extraTapes a) =
-      some (configuration haltTarget extraState extraTapes b) := by
-  cases a with
-  | mk l state sourceTapes =>
-    cases l with
-    | none => simp [step] at h
-    | some l =>
-      have hb : stepAux (source l) state sourceTapes = b := Option.some.inj h
-      rw [← hb]
-      exact step_running haltTarget extraState extraTapes source extra l state sourceTapes
-
 end MaxCutGames.Foundations.Complexity.MachineEmbedding
 
 /-!
@@ -565,27 +391,6 @@ def liftExecutionInTime {σ τ : Type} (source : σ → Option σ)
     {start finish : σ} {budget : Nat}
     (execution : StateTransition.EvalsToInTime source start (some finish) budget) :
     (liftExecutionInTime source target embed simulation execution).steps = execution.steps := rfl
-
-/-- The checked disjoint-stack embedding transports a complete successful run
-with no additional transitions, including its final jump to a bridge label. -/
-def embeddedExecution {K E Λ Λextra σ τ : Type} {Γ : K → Type} {Δ : E → Type}
-    [DecidableEq K] [DecidableEq E]
-    (haltTarget : Option (Λ ⊕ Λextra)) (extraState : τ)
-    (extraTapes : ∀ e, List (Δ e))
-    (source : Λ → Turing.TM2.Stmt Γ Λ σ)
-    (extra : Λextra → Turing.TM2.Stmt (MachineEmbedding.Alphabet Γ Δ)
-      (Λ ⊕ Λextra) (σ × τ))
-    {start finish : Turing.TM2.Cfg Γ Λ σ} {budget : Nat}
-    (execution : StateTransition.EvalsToInTime (Turing.TM2.step source)
-      start (some finish) budget) :
-    StateTransition.EvalsToInTime (Turing.TM2.step (MachineEmbedding.program haltTarget source extra))
-      (MachineEmbedding.configuration haltTarget extraState extraTapes start)
-      (some (MachineEmbedding.configuration haltTarget extraState extraTapes finish)) budget :=
-  liftExecutionInTime (Turing.TM2.step source)
-    (Turing.TM2.step (MachineEmbedding.program haltTarget source extra))
-    (MachineEmbedding.configuration haltTarget extraState extraTapes)
-    (MachineEmbedding.step_simulation haltTarget extraState extraTapes source extra) execution
-
 theorem natPolynomial_eval_mono (p : Polynomial Nat) {a b : Nat} (h : a ≤ b) :
     p.eval a ≤ p.eval b := by
   induction p using Polynomial.induction_on' with
@@ -609,34 +414,6 @@ theorem compositionBudget_le (first second intermediate : Polynomial Nat)
   simp only [compositionPolynomial, Polynomial.eval_add, Polynomial.eval_mul,
     Polynomial.eval_C, Polynomial.eval_one, Polynomial.eval_comp]
   omega
-
-def fourPhaseExecution {σ : Type} (step : σ → Option σ)
-    (start afterFirst afterTransfer₁ afterTransfer₂ : σ) (finish : Option σ)
-    (first second intermediate : Polynomial Nat) (inputLength intermediateLength : Nat)
-    (intermediateBound : intermediateLength ≤ intermediate.eval inputLength)
-    (runFirst : StateTransition.EvalsToInTime step start (some afterFirst) (first.eval inputLength))
-    (transfer₁ : StateTransition.EvalsToInTime step afterFirst (some afterTransfer₁)
-      (intermediateLength + 1))
-    (transfer₂ : StateTransition.EvalsToInTime step afterTransfer₁ (some afterTransfer₂)
-      (intermediateLength + 1))
-    (runSecond : StateTransition.EvalsToInTime step afterTransfer₂ finish
-      (second.eval intermediateLength)) :
-    StateTransition.EvalsToInTime step start finish
-      ((compositionPolynomial first second intermediate).eval inputLength) := by
-  let firstTwo := StateTransition.EvalsToInTime.trans step _ _ start afterFirst
-    (some afterTransfer₁) runFirst transfer₁
-  let firstThree := StateTransition.EvalsToInTime.trans step _ _ start afterTransfer₁
-    (some afterTransfer₂) firstTwo transfer₂
-  let allFour := StateTransition.EvalsToInTime.trans step _ _ start afterTransfer₂
-    finish firstThree runSecond
-  refine {
-    toEvalsTo := allFour.toEvalsTo
-    steps_le_m := Nat.le_trans allFour.steps_le_m ?_
-  }
-  have bounded := compositionBudget_le first second intermediate inputLength intermediateLength
-    intermediateBound
-  omega
-
 end MaxCutGames.Foundations.Complexity.MachineComposition
 
 /-!
@@ -818,12 +595,6 @@ def tapesAt (src dst : K) (base : (k : K) → List (Γ k))
     (base : (k : K) → List (Γ k)) (input : List (Γ src)) (output : List (Γ dst)) :
     tapesAt src dst base input output dst = output := by
   simp [tapesAt]
-
-theorem tapesAt_other (src dst k : K) (notSrc : k ≠ src) (notDst : k ≠ dst)
-    (base : (k : K) → List (Γ k)) (input : List (Γ src)) (output : List (Γ dst)) :
-    tapesAt src dst base input output k = base k := by
-  simp [tapesAt, notSrc, notDst]
-
 @[simp] theorem tapesAt_self (src dst : K) (base : (k : K) → List (Γ k)) :
     tapesAt src dst base (base src) (base dst) = base := by
   simp [tapesAt]
@@ -964,16 +735,6 @@ open Turing
 variable {K Λ σ β : Type} [DecidableEq K]
 
 abbrev Alphabet (β : Type) (_ : K) := β
-
-/-- Drain one tape into two reverse-order accumulators. -/
-def forkLoop (source left right : K) (fallback : β) (loopLabel : Λ) (exit : Option Λ) :
-    TM2.Stmt (Alphabet (K := K) β) Λ (σ × Option β) :=
-  .pop source (fun state head => (state.1, head))
-    (.branch (fun state => state.2.isSome)
-      (.push left (fun state => state.2.getD fallback)
-        (.push right (fun state => state.2.getD fallback) (.goto fun _ => loopLabel)))
-      (Reduction.MachineTransfer.exitAt right exit))
-
 def forkTapes (source left right : K) (base : K → List β)
     (input leftOutput rightOutput : List β) : K → List β :=
   Function.update (Function.update (Function.update base source input) left leftOutput)
@@ -998,204 +759,6 @@ def forkTapes (source left right : K) (base : K → List β)
 @[simp] theorem forkTapes_self (source left right : K) (base : K → List β) :
     forkTapes source left right base (base source) (base left) (base right) = base := by
   simp [forkTapes]
-
-private theorem update_fork_source_inline_MachineCopy (source left right : K)
-    (sourceLeft : source ≠ left) (sourceRight : source ≠ right) (leftRight : left ≠ right)
-    (base : K → List β) (input leftOutput rightOutput replacement : List β) :
-    Function.update (forkTapes source left right base input leftOutput rightOutput)
-      source replacement = forkTapes source left right base replacement leftOutput rightOutput := by
-  funext k
-  by_cases hs : k = source
-  · subst k; simp [forkTapes, sourceLeft, sourceRight]
-  · by_cases hl : k = left
-    · subst k; simp [forkTapes, Ne.symm sourceLeft, leftRight]
-    · by_cases hr : k = right
-      · subst k; simp [forkTapes, Ne.symm sourceRight]
-      · simp [forkTapes, hs, hl, hr]
-
-private theorem update_fork_left_inline_MachineCopy (source left right : K) (leftRight : left ≠ right)
-    (base : K → List β) (input leftOutput rightOutput replacement : List β) :
-    Function.update (forkTapes source left right base input leftOutput rightOutput)
-      left replacement = forkTapes source left right base input replacement rightOutput := by
-  funext k
-  by_cases hl : k = left
-  · subst k; simp [forkTapes, leftRight]
-  · by_cases hr : k = right
-    · subst k; simp [forkTapes, Ne.symm leftRight]
-    · simp [forkTapes, hl, hr]
-
-private theorem update_fork_right_inline_MachineCopy (source left right : K)
-    (base : K → List β) (input leftOutput rightOutput replacement : List β) :
-    Function.update (forkTapes source left right base input leftOutput rightOutput)
-      right replacement = forkTapes source left right base input leftOutput replacement := by
-  simp [forkTapes]
-
-theorem forkStep_empty (source left right : K)
-    (sourceLeft : source ≠ left) (sourceRight : source ≠ right) (leftRight : left ≠ right)
-    (fallback : β) (loopLabel : Λ) (exit : Option Λ)
-    (program : Λ → TM2.Stmt (Alphabet (K := K) β) Λ (σ × Option β))
-    (atLoop : program loopLabel = forkLoop source left right fallback loopLabel exit)
-    (base : K → List β) (leftOutput rightOutput : List β) (ambient : σ) (register : Option β) :
-    TM2.step program
-      ⟨some loopLabel, (ambient, register), forkTapes source left right base [] leftOutput rightOutput⟩ =
-        some ⟨exit, (ambient, none), forkTapes source left right base [] leftOutput rightOutput⟩ := by
-  change some (TM2.stepAux (program loopLabel) (ambient, register)
-    (forkTapes source left right base [] leftOutput rightOutput)) = _
-  rw [atLoop]
-  cases exit <;>
-    simp [forkLoop, Reduction.MachineTransfer.exitAt, TM2.stepAux, sourceLeft, sourceRight,
-      leftRight, update_fork_source_inline_MachineCopy]
-
-theorem forkStep_cons (source left right : K)
-    (sourceLeft : source ≠ left) (sourceRight : source ≠ right) (leftRight : left ≠ right)
-    (fallback : β) (loopLabel : Λ) (exit : Option Λ)
-    (program : Λ → TM2.Stmt (Alphabet (K := K) β) Λ (σ × Option β))
-    (atLoop : program loopLabel = forkLoop source left right fallback loopLabel exit)
-    (base : K → List β) (head : β) (input leftOutput rightOutput : List β)
-    (ambient : σ) (register : Option β) :
-    TM2.step program
-      ⟨some loopLabel, (ambient, register),
-        forkTapes source left right base (head :: input) leftOutput rightOutput⟩ =
-      some ⟨some loopLabel, (ambient, some head),
-        forkTapes source left right base input (head :: leftOutput) (head :: rightOutput)⟩ := by
-  change some (TM2.stepAux (program loopLabel) (ambient, register)
-    (forkTapes source left right base (head :: input) leftOutput rightOutput)) = _
-  rw [atLoop]
-  simp [forkLoop, TM2.stepAux, sourceLeft, sourceRight, leftRight,
-    update_fork_source_inline_MachineCopy, update_fork_left_inline_MachineCopy, update_fork_right_inline_MachineCopy]
-
-/-- Each symbol and the final empty test take one actual transition. -/
-theorem forkTrace (source left right : K)
-    (sourceLeft : source ≠ left) (sourceRight : source ≠ right) (leftRight : left ≠ right)
-    (fallback : β) (loopLabel : Λ) (exit : Option Λ)
-    (program : Λ → TM2.Stmt (Alphabet (K := K) β) Λ (σ × Option β))
-    (atLoop : program loopLabel = forkLoop source left right fallback loopLabel exit)
-    (base : K → List β) (input leftOutput rightOutput : List β)
-    (ambient : σ) (register : Option β) :
-    (MachineComposition.advance (TM2.step program))^[input.length + 1]
-      (some ⟨some loopLabel, (ambient, register),
-        forkTapes source left right base input leftOutput rightOutput⟩) =
-      some ⟨exit, (ambient, none), forkTapes source left right base []
-        (input.reverse ++ leftOutput) (input.reverse ++ rightOutput)⟩ := by
-  induction input generalizing leftOutput rightOutput register with
-  | nil =>
-    simpa only [List.length_nil, Nat.zero_add, Function.iterate_one,
-      MachineComposition.advance_some, List.reverse_nil, List.nil_append] using
-        forkStep_empty source left right sourceLeft sourceRight leftRight fallback loopLabel exit
-          program atLoop base leftOutput rightOutput ambient register
-  | cons head input ih =>
-    rw [List.length_cons, Function.iterate_succ_apply]
-    change (MachineComposition.advance (TM2.step program))^[input.length + 1]
-      (TM2.step program ⟨some loopLabel, (ambient, register),
-        forkTapes source left right base (head :: input) leftOutput rightOutput⟩) = _
-    rw [forkStep_cons source left right sourceLeft sourceRight leftRight fallback loopLabel exit
-      program atLoop base head input leftOutput rightOutput ambient register, ih]
-    simp only [List.reverse_cons, List.append_assoc, List.singleton_append]
-
-def forkInTime (source left right : K)
-    (sourceLeft : source ≠ left) (sourceRight : source ≠ right) (leftRight : left ≠ right)
-    (fallback : β) (loopLabel : Λ) (exit : Option Λ)
-    (program : Λ → TM2.Stmt (Alphabet (K := K) β) Λ (σ × Option β))
-    (atLoop : program loopLabel = forkLoop source left right fallback loopLabel exit)
-    (base : K → List β) (ambient : σ) (register : Option β) :
-    StateTransition.EvalsToInTime (TM2.step program)
-      ⟨some loopLabel, (ambient, register), base⟩
-      (some ⟨exit, (ambient, none), forkTapes source left right base []
-        ((base source).reverse ++ base left) ((base source).reverse ++ base right)⟩)
-      ((base source).length + 1) where
-  steps := (base source).length + 1
-  evals_in_steps := by
-    change (MachineComposition.advance (TM2.step program))^[(base source).length + 1]
-      (some ⟨some loopLabel, (ambient, register), base⟩) = _
-    simpa only [forkTapes_self] using
-      forkTrace source left right sourceLeft sourceRight leftRight fallback loopLabel exit
-        program atLoop base (base source) (base left) (base right) ambient register
-  steps_le_m := Nat.le_refl _
-
-def drainedTapes (source scratch : K) (base : K → List β) : K → List β :=
-  Reduction.MachineTransfer.tapesAt source scratch base [] (base source).reverse
-
-theorem restoredTapes (source destination scratch : K)
-    (sourceDestination : source ≠ destination) (sourceScratch : source ≠ scratch)
-    (destinationScratch : destination ≠ scratch) (base : K → List β)
-    (scratchEmpty : base scratch = []) :
-    forkTapes scratch source destination (drainedTapes source scratch base) []
-      (base source) (base source ++ base destination) =
-        Function.update base destination (base source ++ base destination) := by
-  funext k
-  by_cases hs : k = source
-  · subst k
-    simp [forkTapes, sourceDestination]
-  · by_cases hd : k = destination
-    · subst k; simp [forkTapes]
-    · by_cases ht : k = scratch
-      · subst k
-        simp [forkTapes, Ne.symm sourceScratch, Ne.symm destinationScratch, scratchEmpty]
-      · simp [forkTapes, drainedTapes, Reduction.MachineTransfer.tapesAt, hs, hd, ht]
-
-theorem copyTrace (source destination scratch : K)
-    (sourceDestination : source ≠ destination) (sourceScratch : source ≠ scratch)
-    (destinationScratch : destination ≠ scratch)
-    (fallback : β) (firstLabel secondLabel : Λ) (exit : Option Λ)
-    (program : Λ → TM2.Stmt (Alphabet (K := K) β) Λ (σ × Option β))
-    (atFirst : program firstLabel =
-      Reduction.MachineTransfer.loopAt source scratch id fallback firstLabel (some secondLabel))
-    (atSecond : program secondLabel = forkLoop scratch source destination fallback secondLabel exit)
-    (base : K → List β) (scratchEmpty : base scratch = [])
-    (ambient : σ) (register : Option β) :
-    (MachineComposition.advance (TM2.step program))^[2 * ((base source).length + 1)]
-      (some ⟨some firstLabel, (ambient, register), base⟩) =
-      some ⟨exit, (ambient, none),
-        Function.update base destination (base source ++ base destination)⟩ := by
-  have first := Reduction.MachineTransfer.transferAt_fromTapes source scratch sourceScratch
-    id fallback firstLabel (some secondLabel) program atFirst base ambient register
-  change (MachineComposition.advance (TM2.step program))^[(base source).length + 1]
-    (some ⟨some firstLabel, (ambient, register), base⟩) = _ at first
-  simp only [List.map_id, scratchEmpty, List.append_nil] at first
-  have second := forkTrace scratch source destination (Ne.symm sourceScratch)
-    (Ne.symm destinationScratch) sourceDestination fallback secondLabel exit program atSecond
-    (drainedTapes source scratch base)
-    (drainedTapes source scratch base scratch) (drainedTapes source scratch base source)
-    (drainedTapes source scratch base destination) ambient none
-  simp only [forkTapes_self] at second
-  have scratchWord : drainedTapes source scratch base scratch = (base source).reverse := by
-    simp [drainedTapes]
-  have sourceWord : drainedTapes source scratch base source = [] := by
-    simp [drainedTapes, sourceScratch]
-  have destinationWord : drainedTapes source scratch base destination = base destination := by
-    simp [drainedTapes, Reduction.MachineTransfer.tapesAt, Ne.symm sourceDestination,
-      destinationScratch]
-  rw [scratchWord, sourceWord, destinationWord] at second
-  simp only [List.reverse_reverse, List.append_nil, List.length_reverse] at second
-  rw [restoredTapes source destination scratch sourceDestination sourceScratch destinationScratch
-    base scratchEmpty] at second
-  rw [show 2 * ((base source).length + 1) =
-    ((base source).length + 1) + ((base source).length + 1) by omega,
-    Function.iterate_add_apply, first]
-  exact second
-
-/-- A timed witness whose stored step count is the exact two-loop trace length. -/
-def copyInTime (source destination scratch : K)
-    (sourceDestination : source ≠ destination) (sourceScratch : source ≠ scratch)
-    (destinationScratch : destination ≠ scratch)
-    (fallback : β) (firstLabel secondLabel : Λ) (exit : Option Λ)
-    (program : Λ → TM2.Stmt (Alphabet (K := K) β) Λ (σ × Option β))
-    (atFirst : program firstLabel =
-      Reduction.MachineTransfer.loopAt source scratch id fallback firstLabel (some secondLabel))
-    (atSecond : program secondLabel = forkLoop scratch source destination fallback secondLabel exit)
-    (base : K → List β) (scratchEmpty : base scratch = [])
-    (ambient : σ) (register : Option β) :
-    StateTransition.EvalsToInTime (TM2.step program)
-      ⟨some firstLabel, (ambient, register), base⟩
-      (some ⟨exit, (ambient, none),
-        Function.update base destination (base source ++ base destination)⟩)
-      (2 * ((base source).length + 1)) where
-  steps := 2 * ((base source).length + 1)
-  evals_in_steps := copyTrace source destination scratch sourceDestination sourceScratch
-    destinationScratch fallback firstLabel secondLabel exit program atFirst atSecond base
-    scratchEmpty ambient register
-  steps_le_m := Nat.le_refl _
-
 end MaxCutGames.Foundations.Complexity.MachineCopy
 
 /-!
@@ -1274,31 +837,6 @@ def machine (emit : Bool → List Bool) : FinTM2 where
   σ := Option Bool
   initialState := none
   m := program emit
-
-/-- The fixed maximum word length bounds pushes in each emitted statement. -/
-def maxEmission (emit : Bool → List Bool) : Nat :=
-  max (emit false).length (emit true).length
-
-theorem statementPushBound_le (emit : Bool → List Bool) (label : Option Bool) :
-    Runtime.statementPushBound (program emit label) ≤ maxEmission emit := by
-  cases label with
-  | none => simp [program, loop, Runtime.statementPushBound]
-  | some symbol =>
-    simp only [program, statementPushBound_pushWord, Runtime.statementPushBound, Nat.add_zero]
-    cases symbol
-    · exact Nat.le_max_left _ _
-    · exact Nat.le_max_right _ _
-
-theorem programPushBound_le (emit : Bool → List Bool) :
-    Runtime.programPushBound (machine emit) ≤ maxEmission emit := by
-  have allLabels (labels : List (Option Bool)) :
-      Runtime.maxLabelPushes (program emit) labels ≤ maxEmission emit := by
-    induction labels with
-    | nil => exact Nat.zero_le _
-    | cons label rest ih =>
-      exact max_le (statementPushBound_le emit label) ih
-  exact allLabels (machine emit).ΛFin.elems.toList
-
 def tapeStacks (input output : List Bool) : Bool → List Bool :=
   fun side => if side then output else input
 
@@ -1610,23 +1148,6 @@ theorem stepAux_simulation (labels : Λ → Λ') (states : σ ≃ σ')
 
 def program (labels : Λ ≃ Λ') (states : σ ≃ σ') (source : Λ → Stmt Γ Λ σ) :
     Λ' → Stmt Γ Λ' σ' := fun l => statement labels states (source (labels.symm l))
-
-/-- The renamed program is conjugate to the original transition function,
-including the halted configuration. -/
-theorem step_simulation (labels : Λ ≃ Λ') (states : σ ≃ σ')
-    (source : Λ → Stmt Γ Λ σ) (c : Cfg Γ Λ σ) :
-    step (program labels states source) (configuration labels states c) =
-      (step source c).map (configuration labels states) := by
-  cases c with
-  | mk l state tapes =>
-    cases l with
-    | none => rfl
-    | some l =>
-      change some (stepAux (statement labels states (source (labels.symm (labels l))))
-        (states state) tapes) = _
-      rw [Equiv.symm_apply_apply, stepAux_simulation]
-      rfl
-
 end MaxCutGames.Foundations.Complexity.MachineControl
 
 /-! Static exchange of the first two groups of stacks. Symbol types and stack
@@ -1655,12 +1176,6 @@ def tapes (source : ∀ k, List (Alphabet ΓA ΓB ΓC k)) :
     tapes source (.inl b) = source (.inr (.inl b)) := rfl
 @[simp] theorem tapes_third (source : ∀ k, List (Alphabet ΓA ΓB ΓC k)) (c : C) :
     tapes source (.inr (.inr c)) = source (.inr (.inr c)) := rfl
-
-theorem tapes_involutive (source : ∀ k, List (Alphabet ΓA ΓB ΓC k)) :
-    tapes (tapes source) = source := by
-  funext k
-  rcases k with a | b | c <;> rfl
-
 def configuration (c : Cfg (Alphabet ΓA ΓB ΓC) Λ σ) :
     Cfg (Alphabet ΓB ΓA ΓC) Λ σ where
   l := c.l
@@ -1770,19 +1285,6 @@ theorem stepAux_simulation (q : Stmt (Alphabet ΓA ΓB ΓC) Λ σ)
 
 def program (source : Λ → Stmt (Alphabet ΓA ΓB ΓC) Λ σ) :
     Λ → Stmt (Alphabet ΓB ΓA ΓC) Λ σ := fun l => statement (source l)
-
-theorem step_simulation (source : Λ → Stmt (Alphabet ΓA ΓB ΓC) Λ σ)
-    (c : Cfg (Alphabet ΓA ΓB ΓC) Λ σ) :
-    step (program source) (configuration c) = (step source c).map configuration := by
-  cases c with
-  | mk l state sourceTapes =>
-    cases l with
-    | none => rfl
-    | some l =>
-      change some (stepAux (statement (source l)) state (tapes sourceTapes)) = _
-      rw [stepAux_simulation]
-      rfl
-
 end MaxCutGames.Foundations.Complexity.MachineStackSwap
 
 end OAI
@@ -2232,36 +1734,6 @@ def machine (initial : Q) (transition : Q → Bool → Q) (emit : Q → Bool →
   σ := Q × Option Bool
   initialState := (initial, none)
   m := program initial transition emit
-
-/-- A finite maximum depending only on the fixed emission table. -/
-noncomputable def maxEmission (emit : Q → Bool → List Bool) : Nat :=
-  Finset.univ.sup (fun pair : Q × Bool => (emit pair.1 pair.2).length)
-
-theorem emission_le (emit : Q → Bool → List Bool) (state : Q) (symbol : Bool) :
-    (emit state symbol).length ≤ maxEmission emit := by
-  exact Finset.le_sup (f := fun pair : Q × Bool => (emit pair.1 pair.2).length)
-    (Finset.mem_univ (state, symbol))
-
-theorem statementPushBound_le (initial : Q) (transition : Q → Bool → Q)
-    (emit : Q → Bool → List Bool) (label : Option (Q × Bool)) :
-    Runtime.statementPushBound (program initial transition emit label) ≤ maxEmission emit := by
-  cases label with
-  | none => simp [program, loop, Runtime.statementPushBound]
-  | some pair =>
-    simpa only [program, Runtime.statementPushBound, statementPushBound_pushWord,
-      Nat.add_zero] using emission_le emit pair.1 pair.2
-
-theorem programPushBound_le (initial : Q) (transition : Q → Bool → Q)
-    (emit : Q → Bool → List Bool) :
-    Runtime.programPushBound (machine initial transition emit) ≤ maxEmission emit := by
-  have allLabels (labels : List (Option (Q × Bool))) :
-      Runtime.maxLabelPushes (program initial transition emit) labels ≤ maxEmission emit := by
-    induction labels with
-    | nil => exact Nat.zero_le _
-    | cons label rest ih =>
-      exact max_le (statementPushBound_le initial transition emit label) ih
-  exact allLabels (machine initial transition emit).ΛFin.elems.toList
-
 def running (initial : Q) (transition : Q → Bool → Q) (emit : Q → Bool → List Bool)
     (state : Q) (input accumulator : List Bool) (register : Option Bool) :
     (machine initial transition emit).Cfg :=
@@ -2432,279 +1904,9 @@ variable {K Λ σ Q : Type} [DecidableEq K]
 
 abbrev Alphabet (K : Type) (_ : K) := Bool
 abbrev State (σ Q : Type) := (σ × Q) × Option Bool
-
-def scanLoop (source scratch : K) (initial : Q)
-    (emitterLabel : Q → Bool → Λ) (restoreLabel : Λ) :
-    TM2.Stmt (Alphabet K) Λ (State σ Q) :=
-  .pop source (fun state head => (state.1, head))
-    (.branch (fun state => state.2.isSome)
-      (.push scratch (fun state => state.2.getD false)
-        (.goto fun state => emitterLabel state.1.2 (state.2.getD false)))
-      (.load (fun state => ((state.1.1, initial), none)) (.goto fun _ => restoreLabel)))
-
-def emitter (destination : K) (transition : Q → Bool → Q)
-    (emit : Q → Bool → List Bool) (scanLabel : Λ) (control : Q) (symbol : Bool) :
-    TM2.Stmt (Alphabet K) Λ (State σ Q) :=
-  .load (fun state => ((state.1.1, transition control symbol), state.2))
-    (pushWord destination (emit control symbol) (.goto fun _ => scanLabel))
-
 abbrev tapes (source scratch destination : K) (base : K → List Bool)
     (input scratchWord outputWord : List Bool) : K → List Bool :=
   MachineCopy.forkTapes source scratch destination base input scratchWord outputWord
-
-private theorem update_source_inline_MachineTransducerCopy (source scratch destination : K)
-    (sourceScratch : source ≠ scratch) (sourceDestination : source ≠ destination)
-    (scratchDestination : scratch ≠ destination) (base : K → List Bool)
-    (input scratchWord outputWord replacement : List Bool) :
-    Function.update (tapes source scratch destination base input scratchWord outputWord)
-      source replacement = tapes source scratch destination base replacement scratchWord outputWord := by
-  funext k
-  by_cases hs : k = source
-  · subst k; simp [tapes, MachineCopy.forkTapes, sourceScratch, sourceDestination]
-  · by_cases ht : k = scratch
-    · subst k; simp [tapes, MachineCopy.forkTapes, Ne.symm sourceScratch, scratchDestination]
-    · by_cases hd : k = destination
-      · subst k; simp [tapes, MachineCopy.forkTapes, Ne.symm sourceDestination]
-      · simp [tapes, MachineCopy.forkTapes, hs, ht, hd]
-
-private theorem update_scratch_inline_MachineTransducerCopy (source scratch destination : K)
-    (scratchDestination : scratch ≠ destination) (base : K → List Bool)
-    (input scratchWord outputWord replacement : List Bool) :
-    Function.update (tapes source scratch destination base input scratchWord outputWord)
-      scratch replacement = tapes source scratch destination base input replacement outputWord := by
-  funext k
-  by_cases ht : k = scratch
-  · subst k; simp [tapes, MachineCopy.forkTapes, scratchDestination]
-  · by_cases hd : k = destination
-    · subst k; simp [tapes, MachineCopy.forkTapes, Ne.symm scratchDestination]
-    · simp [tapes, MachineCopy.forkTapes, ht, hd]
-
-private theorem update_output_inline_MachineTransducerCopy (source scratch destination : K) (base : K → List Bool)
-    (input scratchWord outputWord replacement : List Bool) :
-    Function.update (tapes source scratch destination base input scratchWord outputWord)
-      destination replacement = tapes source scratch destination base input scratchWord replacement := by
-  simp [tapes, MachineCopy.forkTapes]
-
-theorem scanStep_empty (source scratch destination : K)
-    (sourceScratch : source ≠ scratch) (sourceDestination : source ≠ destination)
-    (scratchDestination : scratch ≠ destination)
-    (initial : Q) (scanLabel restoreLabel : Λ) (emitterLabel : Q → Bool → Λ)
-    (program : Λ → TM2.Stmt (Alphabet K) Λ (State σ Q))
-    (atScan : program scanLabel = scanLoop source scratch initial emitterLabel restoreLabel)
-    (base : K → List Bool) (scratchWord outputWord : List Bool)
-    (ambient : σ) (control : Q) (register : Option Bool) :
-    TM2.step program ⟨some scanLabel, ((ambient, control), register),
-      tapes source scratch destination base [] scratchWord outputWord⟩ =
-      some ⟨some restoreLabel, ((ambient, initial), none),
-        tapes source scratch destination base [] scratchWord outputWord⟩ := by
-  change some (TM2.stepAux (program scanLabel) ((ambient, control), register)
-    (tapes source scratch destination base [] scratchWord outputWord)) = _
-  rw [atScan]
-  simp [scanLoop, TM2.stepAux, sourceScratch, sourceDestination, scratchDestination,
-    update_source_inline_MachineTransducerCopy]
-
-theorem scanStep_cons (source scratch destination : K)
-    (sourceScratch : source ≠ scratch) (sourceDestination : source ≠ destination)
-    (scratchDestination : scratch ≠ destination)
-    (initial : Q) (scanLabel restoreLabel : Λ) (emitterLabel : Q → Bool → Λ)
-    (program : Λ → TM2.Stmt (Alphabet K) Λ (State σ Q))
-    (atScan : program scanLabel = scanLoop source scratch initial emitterLabel restoreLabel)
-    (base : K → List Bool) (symbol : Bool) (input scratchWord outputWord : List Bool)
-    (ambient : σ) (control : Q) (register : Option Bool) :
-    TM2.step program ⟨some scanLabel, ((ambient, control), register),
-      tapes source scratch destination base (symbol :: input) scratchWord outputWord⟩ =
-      some ⟨some (emitterLabel control symbol), ((ambient, control), some symbol),
-        tapes source scratch destination base input (symbol :: scratchWord) outputWord⟩ := by
-  change some (TM2.stepAux (program scanLabel) ((ambient, control), register)
-    (tapes source scratch destination base (symbol :: input) scratchWord outputWord)) = _
-  rw [atScan]
-  simp [scanLoop, TM2.stepAux, sourceScratch, sourceDestination, scratchDestination,
-    update_source_inline_MachineTransducerCopy, update_scratch_inline_MachineTransducerCopy]
-
-theorem emitterStep (source scratch destination : K)
-    (transition : Q → Bool → Q) (emit : Q → Bool → List Bool)
-    (scanLabel : Λ) (emitterLabel : Q → Bool → Λ)
-    (program : Λ → TM2.Stmt (Alphabet K) Λ (State σ Q))
-    (atEmitter : ∀ control symbol, program (emitterLabel control symbol) =
-      emitter destination transition emit scanLabel control symbol)
-    (base : K → List Bool) (input scratchWord outputWord : List Bool)
-    (ambient : σ) (control : Q) (symbol : Bool) :
-    TM2.step program ⟨some (emitterLabel control symbol), ((ambient, control), some symbol),
-      tapes source scratch destination base input scratchWord outputWord⟩ =
-      some ⟨some scanLabel, ((ambient, transition control symbol), some symbol),
-        tapes source scratch destination base input scratchWord
-          ((emit control symbol).reverse ++ outputWord)⟩ := by
-  change some (TM2.stepAux (program (emitterLabel control symbol)) ((ambient, control), some symbol)
-    (tapes source scratch destination base input scratchWord outputWord)) = _
-  rw [atEmitter]
-  simp only [emitter, TM2.stepAux]
-  rw [stepAux_pushWord]
-  simp only [TM2.stepAux, MachineCopy.forkTapes_right]
-  rw [update_output_inline_MachineTransducerCopy]
-
-theorem twoSteps_cons (source scratch destination : K)
-    (sourceScratch : source ≠ scratch) (sourceDestination : source ≠ destination)
-    (scratchDestination : scratch ≠ destination)
-    (initial : Q) (transition : Q → Bool → Q) (emit : Q → Bool → List Bool)
-    (scanLabel restoreLabel : Λ) (emitterLabel : Q → Bool → Λ)
-    (program : Λ → TM2.Stmt (Alphabet K) Λ (State σ Q))
-    (atScan : program scanLabel = scanLoop source scratch initial emitterLabel restoreLabel)
-    (atEmitter : ∀ control symbol, program (emitterLabel control symbol) =
-      emitter destination transition emit scanLabel control symbol)
-    (base : K → List Bool) (symbol : Bool) (input scratchWord outputWord : List Bool)
-    (ambient : σ) (control : Q) (register : Option Bool) :
-    (MachineComposition.advance (TM2.step program))^[2]
-      (some ⟨some scanLabel, ((ambient, control), register),
-        tapes source scratch destination base (symbol :: input) scratchWord outputWord⟩) =
-      some ⟨some scanLabel, ((ambient, transition control symbol), some symbol),
-        tapes source scratch destination base input (symbol :: scratchWord)
-          ((emit control symbol).reverse ++ outputWord)⟩ := by
-  change (TM2.step program ⟨some scanLabel, ((ambient, control), register),
-    tapes source scratch destination base (symbol :: input) scratchWord outputWord⟩).bind
-      (TM2.step program) = _
-  rw [scanStep_cons source scratch destination sourceScratch sourceDestination scratchDestination
-    initial scanLabel restoreLabel emitterLabel program atScan base symbol input scratchWord
-    outputWord ambient control register]
-  exact emitterStep source scratch destination transition emit scanLabel emitterLabel program
-    atEmitter base input (symbol :: scratchWord) outputWord ambient control symbol
-
-theorem scanTrace (source scratch destination : K)
-    (sourceScratch : source ≠ scratch) (sourceDestination : source ≠ destination)
-    (scratchDestination : scratch ≠ destination)
-    (initial : Q) (transition : Q → Bool → Q) (emit : Q → Bool → List Bool)
-    (scanLabel restoreLabel : Λ) (emitterLabel : Q → Bool → Λ)
-    (program : Λ → TM2.Stmt (Alphabet K) Λ (State σ Q))
-    (atScan : program scanLabel = scanLoop source scratch initial emitterLabel restoreLabel)
-    (atEmitter : ∀ control symbol, program (emitterLabel control symbol) =
-      emitter destination transition emit scanLabel control symbol)
-    (base : K → List Bool) (input scratchWord outputWord : List Bool)
-    (ambient : σ) (control : Q) (register : Option Bool) :
-    (MachineComposition.advance (TM2.step program))^[2 * input.length + 1]
-      (some ⟨some scanLabel, ((ambient, control), register),
-        tapes source scratch destination base input scratchWord outputWord⟩) =
-      some ⟨some restoreLabel, ((ambient, initial), none),
-        tapes source scratch destination base [] (input.reverse ++ scratchWord)
-          ((Reduction.MachineTransducer.output transition emit control input).reverse ++ outputWord)⟩ := by
-  induction input generalizing control scratchWord outputWord register with
-  | nil =>
-    simpa only [List.length_nil, Nat.mul_zero, Nat.zero_add, Function.iterate_one,
-      MachineComposition.advance_some, Reduction.MachineTransducer.output, List.reverse_nil,
-      List.nil_append] using
-      scanStep_empty source scratch destination sourceScratch sourceDestination scratchDestination
-        initial scanLabel restoreLabel emitterLabel program atScan base scratchWord outputWord
-        ambient control register
-  | cons symbol input ih =>
-    rw [List.length_cons, show 2 * (input.length + 1) + 1 = (2 * input.length + 1) + 2 by omega,
-      Function.iterate_add_apply]
-    rw [twoSteps_cons source scratch destination sourceScratch sourceDestination scratchDestination
-      initial transition emit scanLabel restoreLabel emitterLabel program atScan atEmitter base
-      symbol input scratchWord outputWord ambient control register, ih]
-    simp only [Reduction.MachineTransducer.output, List.reverse_append, List.reverse_cons,
-      List.append_assoc, List.singleton_append]
-
-theorem restoreTapes (source scratch destination : K)
-    (sourceScratch : source ≠ scratch) (sourceDestination : source ≠ destination)
-    (scratchDestination : scratch ≠ destination)
-    (base : K → List Bool) (scratchEmpty : base scratch = []) (outputWord : List Bool) :
-    Reduction.MachineTransfer.tapesAt scratch source
-      (tapes source scratch destination base [] (base source).reverse outputWord)
-      [] (base source) = Function.update base destination outputWord := by
-  funext k
-  by_cases hs : k = source
-  · subst k; simp [Reduction.MachineTransfer.tapesAt, sourceDestination]
-  · by_cases ht : k = scratch
-    · subst k
-      simp [Reduction.MachineTransfer.tapesAt, Ne.symm sourceScratch, scratchDestination, scratchEmpty]
-    · by_cases hd : k = destination
-      · subst k
-        simp [Reduction.MachineTransfer.tapesAt, tapes, MachineCopy.forkTapes,
-          Ne.symm sourceDestination, Ne.symm scratchDestination]
-      · simp [Reduction.MachineTransfer.tapesAt, tapes, MachineCopy.forkTapes, hs, ht, hd]
-
-theorem transduceCopyTrace (source scratch destination : K)
-    (sourceScratch : source ≠ scratch) (sourceDestination : source ≠ destination)
-    (scratchDestination : scratch ≠ destination)
-    (initial : Q) (transition : Q → Bool → Q) (emit : Q → Bool → List Bool)
-    (scanLabel restoreLabel : Λ) (emitterLabel : Q → Bool → Λ) (exit : Option Λ)
-    (program : Λ → TM2.Stmt (Alphabet K) Λ (State σ Q))
-    (atScan : program scanLabel = scanLoop source scratch initial emitterLabel restoreLabel)
-    (atEmitter : ∀ control symbol, program (emitterLabel control symbol) =
-      emitter destination transition emit scanLabel control symbol)
-    (atRestore : program restoreLabel =
-      Reduction.MachineTransfer.loopAt scratch source id false restoreLabel exit)
-    (base : K → List Bool) (scratchEmpty : base scratch = [])
-    (ambient : σ) (control : Q) (register : Option Bool) :
-    (MachineComposition.advance (TM2.step program))^[3 * (base source).length + 2]
-      (some ⟨some scanLabel, ((ambient, control), register), base⟩) =
-      some ⟨exit, ((ambient, initial), none),
-        Function.update base destination
-          ((Reduction.MachineTransducer.output transition emit control (base source)).reverse ++
-            base destination)⟩ := by
-  have scan := scanTrace source scratch destination sourceScratch sourceDestination scratchDestination
-    initial transition emit scanLabel restoreLabel emitterLabel program atScan atEmitter base
-    (base source) (base scratch) (base destination) ambient control register
-  have tapesSelf : tapes source scratch destination base (base source) (base scratch)
-      (base destination) = base := MachineCopy.forkTapes_self source scratch destination base
-  rw [tapesSelf] at scan
-  simp only [scratchEmpty, List.append_nil] at scan
-  let outputWord :=
-    (Reduction.MachineTransducer.output transition emit control (base source)).reverse ++ base destination
-  let scanned := tapes source scratch destination base [] (base source).reverse outputWord
-  have restore := Reduction.MachineTransfer.transferAt_fromTapes scratch source (Ne.symm sourceScratch)
-    id false restoreLabel exit program atRestore scanned (ambient, initial) none
-  change (MachineComposition.advance (TM2.step program))^[(scanned scratch).length + 1]
-    (some ⟨some restoreLabel, ((ambient, initial), none), scanned⟩) = _ at restore
-  have scratchWord : scanned scratch = (base source).reverse := by
-    simp [scanned, scratchDestination]
-  have sourceWord : scanned source = [] := by
-    simp [scanned, sourceScratch, sourceDestination]
-  rw [scratchWord, sourceWord] at restore
-  simp only [List.map_id, List.reverse_reverse, List.append_nil, List.length_reverse] at restore
-  rw [restoreTapes source scratch destination sourceScratch sourceDestination scratchDestination
-    base scratchEmpty outputWord] at restore
-  rw [show 3 * (base source).length + 2 =
-    ((base source).length + 1) + (2 * (base source).length + 1) by omega,
-    Function.iterate_add_apply, scan]
-  exact restore
-
-def transduceCopyInTime (source scratch destination : K)
-    (sourceScratch : source ≠ scratch) (sourceDestination : source ≠ destination)
-    (scratchDestination : scratch ≠ destination)
-    (initial : Q) (transition : Q → Bool → Q) (emit : Q → Bool → List Bool)
-    (scanLabel restoreLabel : Λ) (emitterLabel : Q → Bool → Λ) (exit : Option Λ)
-    (program : Λ → TM2.Stmt (Alphabet K) Λ (State σ Q))
-    (atScan : program scanLabel = scanLoop source scratch initial emitterLabel restoreLabel)
-    (atEmitter : ∀ control symbol, program (emitterLabel control symbol) =
-      emitter destination transition emit scanLabel control symbol)
-    (atRestore : program restoreLabel =
-      Reduction.MachineTransfer.loopAt scratch source id false restoreLabel exit)
-    (base : K → List Bool) (scratchEmpty : base scratch = [])
-    (ambient : σ) (control : Q) (register : Option Bool) :
-    StateTransition.EvalsToInTime (TM2.step program)
-      ⟨some scanLabel, ((ambient, control), register), base⟩
-      (some ⟨exit, ((ambient, initial), none), Function.update base destination
-        ((Reduction.MachineTransducer.output transition emit control (base source)).reverse ++
-          base destination)⟩)
-      (3 * (base source).length + 2) where
-  steps := 3 * (base source).length + 2
-  evals_in_steps := transduceCopyTrace source scratch destination sourceScratch sourceDestination
-    scratchDestination initial transition emit scanLabel restoreLabel emitterLabel exit program
-    atScan atEmitter atRestore base scratchEmpty ambient control register
-  steps_le_m := Nat.le_refl _
-
-omit [DecidableEq K] in
-theorem scanLoop_pushBound (source scratch : K) (initial : Q)
-    (emitterLabel : Q → Bool → Λ) (restoreLabel : Λ) :
-    Runtime.statementPushBound (scanLoop (σ := σ) source scratch initial emitterLabel restoreLabel) = 1 := by
-  simp [scanLoop, Runtime.statementPushBound]
-
-omit [DecidableEq K] in
-theorem emitter_pushBound (destination : K) (transition : Q → Bool → Q)
-    (emit : Q → Bool → List Bool) (scanLabel : Λ) (control : Q) (symbol : Bool) :
-    Runtime.statementPushBound (emitter (σ := σ) destination transition emit scanLabel control symbol) =
-      (emit control symbol).length := by
-  simp [emitter, Runtime.statementPushBound, Reduction.MachineSubstitution.statementPushBound_pushWord]
-
 end MaxCutGames.Foundations.Complexity.MachineTransducerCopy
 
 end OAI

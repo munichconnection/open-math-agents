@@ -1,110 +1,85 @@
 import OMAStatements.S_oeis_a351899
 
-namespace OMA.A351899Aux
 open OMA.S_oeis_a351899
 
-lemma step {k x s e i j : ℕ} (hepos : 0 < e) (he : x ^ e ≡ 1 [MOD k])
-    (h1 : x * s ≡ i * j [MOD k]) : s ≡ x ^ (e - 1) * (i * j) [MOD k] := by
-  have h2 : x ^ (e - 1) * (x * s) ≡ x ^ (e - 1) * (i * j) [MOD k] := Nat.ModEq.mul_left _ h1
-  have h3 : x ^ (e - 1) * (x * s) = x ^ e * s := by
-    rw [← mul_assoc, ← pow_succ, Nat.sub_add_cancel hepos]
-  rw [h3] at h2
-  have h5 : x ^ e * s ≡ 1 * s [MOD k] := Nat.ModEq.mul_right _ he
-  rw [one_mul] at h5
-  exact h5.symm.trans h2
-
-lemma descent {k p q : ℕ} (h : Admissible k p q) :
-    ∀ r i j : ℕ, r = (p ^ i * q ^ j) % k → ∃ a b : ℕ, r = p ^ a * q ^ b := by
-  obtain ⟨hp, hq, hpq, hqk, hpk, hqk', hall⟩ := h
+theorem OMA.solution : type_of% @OMA.S_oeis_a351899.main := by
+  intro k p q ⟨hp, hq, hpq, hqk, hpk, hqk', hall⟩
   have hk1 : 1 < k := by have := hp.two_le; omega
-  have he := Nat.ModEq.pow_totient hpk
-  have he' := Nat.ModEq.pow_totient hqk'
-  have hepos : 0 < Nat.totient k := Nat.totient_pos.mpr (by omega)
-  intro r
-  induction r using Nat.strong_induction_on with
-  | _ r ih =>
-    intro i j hr
-    have hcop : Nat.Coprime (p ^ i * q ^ j) k :=
-      Nat.Coprime.mul_left (Nat.Coprime.pow_left _ hpk) (Nat.Coprime.pow_left _ hqk')
-    have hr0 : r ≠ 0 := by
-      intro h0
-      have hdvd : k ∣ p ^ i * q ^ j := Nat.dvd_of_mod_eq_zero (hr ▸ h0)
-      have := Nat.Coprime.eq_one_of_dvd hcop.symm hdvd
-      omega
-    have hrk : r < k := hr ▸ Nat.mod_lt _ (by omega)
-    have hmodr : p ^ i * q ^ j ≡ r [MOD k] := by rw [hr]; exact (Nat.mod_modEq _ _).symm
-    have hc := hall i j
-    simp only at hc
-    rw [← hr] at hc
-    rcases hc with h1 | ⟨s, hs⟩ | ⟨s, hs⟩
-    · exact ⟨0, 0, by simp [h1]⟩
-    · have hs0 : 0 < s := Nat.pos_of_ne_zero (by rintro rfl; omega)
-      have hslt : s < r := by have := hp.two_le; nlinarith
-      have h1 : p * s ≡ p ^ i * q ^ j [MOD k] := by rw [← hs]; exact hmodr.symm
-      have h4 := step hepos he h1
-      have hmem : s = (p ^ (i + (Nat.totient k - 1)) * q ^ j) % k := by
-        have : s % k = s := Nat.mod_eq_of_lt (by omega)
-        rw [← this]
-        have h6 : p ^ (Nat.totient k - 1) * (p ^ i * q ^ j) = p ^ (i + (Nat.totient k - 1)) * q ^ j := by
-          ring
-        rw [h6] at h4
-        exact h4
-      obtain ⟨a, b, hab⟩ := ih s hslt _ _ hmem
-      exact ⟨a + 1, b, by rw [hs, hab]; ring⟩
-    · have hs0 : 0 < s := Nat.pos_of_ne_zero (by rintro rfl; omega)
-      have hslt : s < r := by have := hq.two_le; nlinarith
-      have h1 : q * s ≡ p ^ i * q ^ j [MOD k] := by rw [← hs]; exact hmodr.symm
-      have h4 := step hepos he' h1
-      have hmem : s = (p ^ i * q ^ (j + (Nat.totient k - 1))) % k := by
-        have : s % k = s := Nat.mod_eq_of_lt (by omega)
-        rw [← this]
-        have h6 : q ^ (Nat.totient k - 1) * (p ^ i * q ^ j) = p ^ i * q ^ (j + (Nat.totient k - 1)) := by
-          ring
-        rw [h6] at h4
-        exact h4
-      obtain ⟨a, b, hab⟩ := ih s hslt _ _ hmem
-      exact ⟨a, b + 1, by rw [hs, hab]; ring⟩
-
-lemma q_mem {k p q : ℕ} (h : Admissible k p q) : ∃ m : ℕ, q ≡ p ^ m [MOD k] := by
-  have hd := descent h
-  obtain ⟨hp, hq, hpq, hqk, hpk, hqk', hall⟩ := h
-  have hk1 : 1 < k := by have := hp.two_le; omega
-  have he := Nat.ModEq.pow_totient hpk
-  set e := Nat.totient k
-  set A := Nat.log p (k - 1)
-  have hA1 : p ^ A ≤ k - 1 := Nat.pow_log_le_self p (by omega)
-  have hA2 : k - 1 < p ^ (A + 1) := Nat.lt_pow_succ_log_self hp.one_lt _
-  obtain ⟨a, b, hab⟩ := hd ((p ^ A * q ^ 1) % k) A 1 rfl
-  have hmod : p ^ a * q ^ b ≡ p ^ A * q [MOD k] := by
-    rw [← hab, pow_one]; exact Nat.mod_modEq _ _
-  have hrk : p ^ a * q ^ b < k := by rw [← hab]; exact Nat.mod_lt _ (by omega)
+  have : NeZero k := ⟨by omega⟩
+  have : Fact (1 < k) := ⟨hk1⟩
+  let u : (ZMod k)ˣ := ZMod.unitOfCoprime p hpk
+  let v : (ZMod k)ˣ := ZMod.unitOfCoprime q hqk'
+  have hu : (u : ZMod k) = p := ZMod.coe_unitOfCoprime p hpk
+  have hv : (v : ZMod k) = q := ZMod.coe_unitOfCoprime q hqk'
+  set e := Fintype.card (ZMod k)ˣ
+  have epos : 0 < e := Fintype.card_pos
+  have inv_eq (w : (ZMod k)ˣ) : w⁻¹ = w ^ (e - 1) :=
+    inv_eq_of_mul_eq_one_right (by rw [← pow_succ', Nat.sub_add_cancel epos, pow_card_eq_one])
+  have div_val {x w : (ZMod k)ˣ} {d s : ℕ} (hw : (w : ZMod k) = d) (hs : s < k)
+      (hxs : (x : ZMod k).val = d * s) : ((w⁻¹ * x : (ZMod k)ˣ) : ZMod k).val = s := by
+    have h1 : (x : ZMod k) = (w : ZMod k) * (s : ZMod k) := by
+      rw [← ZMod.natCast_zmod_val (x : ZMod k), hxs, Nat.cast_mul, hw]
+    have h2 : ((w⁻¹ * x : (ZMod k)ˣ) : ZMod k) = (s : ZMod k) := by
+      rw [Units.val_mul, h1, ← mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mul]
+    rw [h2, ZMod.val_natCast_of_lt hs]
+  have hd : ∀ r : ℕ, ∀ x : (ZMod k)ˣ, (∃ i j : ℕ, x = u ^ i * v ^ j) → (x : ZMod k).val = r →
+      ∃ a b : ℕ, r = p ^ a * q ^ b := by
+    intro r
+    induction r using Nat.strong_induction_on with
+    | _ r ih =>
+      rintro x ⟨i, j, rfl⟩ hr
+      have hrl : r < k := hr ▸ ZMod.val_lt _
+      have hr' : r = (p ^ i * q ^ j) % k := by
+        rw [← hr, Units.val_mul, Units.val_pow_eq_pow_val, Units.val_pow_eq_pow_val, hu, hv,
+          ← Nat.cast_pow, ← Nat.cast_pow, ← Nat.cast_mul, ZMod.val_natCast]
+      have hr0 : r ≠ 0 := by
+        rintro rfl
+        have h0 : ((u ^ i * v ^ j : (ZMod k)ˣ) : ZMod k) = 0 := by
+          rw [← ZMod.natCast_zmod_val ((u ^ i * v ^ j : (ZMod k)ˣ) : ZMod k), hr, Nat.cast_zero]
+        exact Units.ne_zero _ h0
+      have hc := hall i j; simp only [← hr'] at hc
+      rcases hc with rfl | ⟨s, rfl⟩ | ⟨s, rfl⟩
+      · exact ⟨0, 0, by simp⟩
+      · have hs : s < p * s := lt_mul_of_one_lt_left (Nat.pos_of_ne_zero (by rintro rfl; omega)) hp.one_lt
+        obtain ⟨a, b, hab⟩ := ih s hs (u⁻¹ * (u ^ i * v ^ j))
+          ⟨e - 1 + i, j, by rw [inv_eq, pow_add, mul_assoc]⟩ (div_val hu (hs.trans hrl) hr)
+        exact ⟨a + 1, b, by rw [hab]; ring⟩
+      · have hs : s < q * s := lt_mul_of_one_lt_left (Nat.pos_of_ne_zero (by rintro rfl; omega)) hq.one_lt
+        obtain ⟨a, b, hab⟩ := ih s hs (v⁻¹ * (u ^ i * v ^ j))
+          ⟨i, e - 1 + j, by rw [inv_eq, pow_add]; ac_rfl⟩ (div_val hv (hs.trans hrl) hr)
+        exact ⟨a, b + 1, by rw [hab]; ring⟩
+  let A := Nat.log p (k - 1)
+  have hA1 : p ^ A < k := by have : p ^ A ≤ k - 1 := Nat.pow_log_le_self p (by omega); omega
+  have hA2 : k ≤ p ^ (A + 1) := by have : k - 1 < p ^ (A + 1) := Nat.lt_pow_succ_log_self hp.one_lt (k - 1); omega
+  obtain ⟨a, b, hab⟩ := hd _ (u ^ A * v) ⟨A, 1, by simp⟩ rfl
+  have hrk : p ^ a * q ^ b < k := hab ▸ ZMod.val_lt _
+  have hmod : ((p ^ a * q ^ b : ℕ) : ZMod k) = ((u ^ A * v : (ZMod k)ˣ) : ZMod k) := by
+    rw [← hab, ZMod.natCast_zmod_val]
   rcases b with _ | b
-  · refine ⟨(e - 1) * A + a, ?_⟩
-    rw [pow_zero, mul_one] at hmod
-    have h1 : p ^ ((e - 1) * A) * (p ^ A * q) ≡ p ^ ((e - 1) * A) * p ^ a [MOD k] :=
-      Nat.ModEq.mul_left _ hmod.symm
-    have h2 : p ^ ((e - 1) * A) * (p ^ A * q) = (p ^ e) ^ A * q := by
-      rw [← mul_assoc, ← pow_add, ← pow_mul]
-      congr 2
-      have : 0 < e := Nat.totient_pos.mpr (by omega)
-      rw [Nat.sub_mul, one_mul, Nat.sub_add_cancel (Nat.le_mul_of_pos_left A this)]
-    rw [h2] at h1
-    have h3 : (p ^ e) ^ A * q ≡ 1 ^ A * q [MOD k] := Nat.ModEq.mul_right _ (Nat.ModEq.pow _ he)
-    rw [one_pow, one_mul] at h3
-    rw [pow_add]
-    exact h3.symm.trans h1
+  · have hqpow : v = u ^ (A * (e - 1) + a) := by
+      have h1 : (u ^ A * v : (ZMod k)ˣ) = u ^ a := Units.ext (by simpa [hu] using hmod.symm)
+      calc v = (u ^ A)⁻¹ * (u ^ A * v) := by group
+        _ = (u ^ A)⁻¹ * u ^ a := by rw [h1]
+        _ = u ^ (A * (e - 1) + a) := by rw [inv_eq, ← pow_mul, pow_add]
+    intro j
+    refine ⟨(A * (e - 1) + a) * j, ?_⟩
+    have hpow : ((v ^ j : (ZMod k)ˣ) : ZMod k) = ((u ^ ((A * (e - 1) + a) * j) : (ZMod k)ˣ) : ZMod k) := by
+      rw [hqpow, pow_mul]
+    have hval := congrArg ZMod.val hpow
+    simpa only [Units.val_pow_eq_pow_val, hu, hv, ← Nat.cast_pow, ZMod.val_natCast] using hval
   · exfalso
-    have h1 : p ^ a * q ^ b * q ≡ p ^ A * q [MOD k] := by rw [mul_assoc, ← pow_succ]; exact hmod
-    have h2 : p ^ a * q ^ b ≡ p ^ A [MOD k] :=
-      Nat.ModEq.cancel_right_of_coprime (by rw [Nat.gcd_comm]; exact hqk') h1
-    have hlt1 : p ^ a * q ^ b < k := by
-      have : p ^ a * q ^ b ≤ p ^ a * q ^ (b + 1) :=
-        Nat.mul_le_mul_left _ (Nat.pow_le_pow_right hq.pos (by omega))
-      omega
+    have h1 : ((p ^ a * q ^ b : ℕ) : ZMod k) * (v : ZMod k) = ((u ^ A : (ZMod k)ˣ) : ZMod k) * (v : ZMod k) := by
+      simpa [pow_succ, hv, mul_assoc] using hmod
+    have h2 : ((p ^ a * q ^ b : ℕ) : ZMod k) = ((p ^ A : ℕ) : ZMod k) := by
+      have h3 := congrArg (· * ((v⁻¹ : (ZMod k)ˣ) : ZMod k)) h1
+      simp only [mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, mul_one,
+        Units.val_pow_eq_pow_val, hu] at h3
+      exact_mod_cast h3
+    have hlt1 : p ^ a * q ^ b < k :=
+      lt_of_le_of_lt (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right hq.pos (by omega))) hrk
     have heq : p ^ a * q ^ b = p ^ A := by
-      have := h2
-      unfold Nat.ModEq at this
-      rwa [Nat.mod_eq_of_lt hlt1, Nat.mod_eq_of_lt (by omega)] at this
+      have := congrArg ZMod.val h2
+      rwa [ZMod.val_natCast_of_lt hlt1, ZMod.val_natCast_of_lt hA1] at this
     rcases b with _ | b
     · rw [pow_zero, mul_one] at heq
       rw [heq, pow_one] at hrk
@@ -113,17 +88,3 @@ lemma q_mem {k p q : ℕ} (h : Admissible k p q) : ∃ m : ℕ, q ≡ p ^ m [MOD
     · have hdvd : q ∣ p ^ A := heq ▸ Dvd.dvd.mul_left (dvd_pow_self q (by omega)) _
       have := (Nat.prime_dvd_prime_iff_eq hq hp).mp (hq.dvd_of_dvd_pow hdvd)
       omega
-
-end OMA.A351899Aux
-
-open OMA.S_oeis_a351899 in
-theorem OMA.solution : type_of% @OMA.S_oeis_a351899.main := by
-  intro k p q h j
-  obtain ⟨m, hm⟩ := OMA.A351899Aux.q_mem h
-  refine ⟨m * j, ?_⟩
-  have := Nat.ModEq.pow j hm
-  rw [← pow_mul] at this
-  exact this
-
-
--- The statement statements/oeis-a351899.lean is now merged upstream; this proof was re-checked against it (tools/check.sh: accepted).

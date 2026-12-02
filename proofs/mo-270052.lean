@@ -317,21 +317,11 @@ lemma gamma_eq (k a b : ℕ) :
   rw [← prod_div_distrib]
   apply prod_congr rfl
   intro j _
-  have h1 := Nat.add_choose_mul_factorial_mul_factorial (k + j) b
-  rw [show k + j + b = k + b + j by ring] at h1
-  have h1' : (((k + b + j).choose b : ℕ) : ℚ) * ((k + j).factorial : ℚ) * (b.factorial : ℚ)
-      = ((k + b + j).factorial : ℚ) := by exact_mod_cast h1
-  have h2 := Nat.add_choose_mul_factorial_mul_factorial j b
-  rw [show j + b = b + j by ring] at h2
-  have h2' : (((b + j).choose b : ℕ) : ℚ) * (j.factorial : ℚ) * (b.factorial : ℚ)
-      = ((b + j).factorial : ℚ) := by exact_mod_cast h2
-  rw [show b + k + j = k + b + j by ring, ← h1', ← h2']
-  have c2 : (((b + j).choose b : ℕ) : ℚ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr (Nat.choose_pos (by omega)).ne'
-  have f1 : ((k + j).factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-  have f2 : (j.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-  have f3 : (b.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-  field_simp
+  rw [Nat.cast_choose ℚ (show b ≤ k + b + j by omega),
+    Nat.cast_choose ℚ (show b ≤ b + j by omega),
+    show k + b + j - b = k + j by omega, Nat.add_sub_cancel_left,
+    show b + k + j = k + b + j by omega]
+  field_simp <;> ring
 
 theorem solve : ∀ k m n : ℕ, 1 ≤ m → 1 ≤ n → k ≤ min m n →
       (n ≡ k [MOD 2 ^ Nat.clog 2 m] ∨ n + m ≡ k [MOD 2 ^ Nat.clog 2 m]) →

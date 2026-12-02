@@ -54,26 +54,19 @@ lemma tau1 : tau 1 = 1 := by rw [tau_eq 0 (by norm_num)]; decide +kernel
 
 lemma tau7 : tau 7 = -16744 := by rw [tau_eq 6 (by norm_num)]; decide +kernel
 
-lemma app1 (g : ℕ → ℤ) : app g 1 = g 1 := by
-  simp [app, T]
-
-lemma app7 (g : ℕ → ℤ) : app g 7 = 7 * g 1 + g 7 := by
-  simp [app, T, Finset.sum_Icc_succ_top]
-  try ring
-
 lemma iter (k : ℕ) : (app^[k] tau) 1 = 1 ∧ (app^[k] tau) 7 = 7 * k + tau 7 := by
   induction k with
   | zero => simp [tau1]
   | succ k ih =>
     obtain ⟨h1, h7⟩ := ih
-    rw [Function.iterate_succ_apply', app1, app7, h1, h7]
-    refine ⟨rfl, ?_⟩
+    simp [Function.iterate_succ_apply', app, T, Finset.sum_Icc_succ_top, h1, h7]
     push_cast; ring
 
 end OMA.S_oeis_a128392
 
+open OMA.S_oeis_a128392 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a128392.main) := by
   intro h
   have h1 := (h 2392 (by norm_num)).mp ⟨7, by norm_num, by
-    rw [(OMA.S_oeis_a128392.iter 2392).2, OMA.S_oeis_a128392.tau7]; norm_num⟩
+    rw [(iter 2392).2, tau7]; norm_num⟩
   norm_num at h1

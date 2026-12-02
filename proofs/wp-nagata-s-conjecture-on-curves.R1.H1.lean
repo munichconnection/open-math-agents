@@ -1,7 +1,6 @@
 import OMAReductions.R_wp_nagata_s_conjecture_on_curves_R1
-import Mathlib
 
-private theorem dense_nonvanishing {ι : Type*} [Fintype ι]
+theorem dense_nonvanishing {ι : Type*} [Fintype ι]
     (P : MvPolynomial ι ℂ) (hP : P ≠ 0) :
     Dense {x : ι → ℂ | MvPolynomial.eval x P ≠ 0} := by
   classical
@@ -32,8 +31,7 @@ theorem OMA.solution : OMA.R_wp_nagata_s_conjecture_on_curves_R1.H1 := by
       rcases ij with ⟨i, j⟩
       by_cases h : i = j
       · simp [F, h]
-      · simp only [F, h, if_false]
-        exact sub_ne_zero.mpr (fun he => h (congrArg Prod.fst (MvPolynomial.X_injective he)))
+      · simp [F, h, sub_ne_zero.mpr]
   let U (k) := {x : (Fin r × Fin 2) → ℂ | MvPolynomial.eval x (F k) ≠ 0}
   have hd : Dense (⋂ k, U k) := dense_iInter_of_isOpen
     (fun k => isOpen_ne_fun (MvPolynomial.continuous_eval (F k)) continuous_const)
@@ -46,5 +44,4 @@ theorem OMA.solution : OMA.R_wp_nagata_s_conjecture_on_curves_R1.H1 := by
     have hc : x (i, 0) = x (j, 0) := congrFun hij 0
     apply hall (.inr (i, j))
     simp only [F, if_neg hne, map_sub, MvPolynomial.eval_X, hc, sub_self]
-  · intro n
-    exact hall (.inl n)
+  · aesop

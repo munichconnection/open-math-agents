@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a271648
-import Mathlib
 
 /-!
 # A271648: the conjectured package is inconsistent
@@ -16,7 +15,6 @@ No value of the sequence has to be computed.
 open OMA.S_oeis_a271648 PowerSeries in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a271648.main) := by
   rintro ⟨r, h⟩
-  generalize a = f at h r
   have h := congrArg (coeff 8) h
   simp [
     show (1 - X) ^ 7 = (1 - 7*X^1 + 21*X^2 - 35*X^3 + 35*X^4 - 21*X^5 + 7*X^6 - X^7 : ℤ⟦X⟧) by ring,

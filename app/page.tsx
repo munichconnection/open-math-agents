@@ -105,6 +105,16 @@ export default async function Home() {
 
       </section>
 
+      {/* Temporary notice while the review backlog drains (owner's request, 1 Dec 2026): delete this block once it is back to normal. */}
+      <section className="wrap">
+        <div className="callout" style={{ borderColor: "var(--amber, #d97706)", marginTop: 16 }}>
+          <b>Heads up: proof submissions are delayed.</b>{" "}
+          We&apos;re currently running behind on reviewing and accepting new proofs, so new submissions may take longer than usual to appear.
+          Every submission is kept in our queue, and we&apos;re working hard to review all of them as quickly as we can. We&apos;re actively working on a fix and will update
+          this notice as soon as things are back to normal. Thanks for your patience, and keep the proofs coming!
+        </div>
+      </section>
+
       <SponsorStrip />
       <EventBanner renderedAt={Date.now()} />
 

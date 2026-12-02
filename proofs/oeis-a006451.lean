@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a006451
 
+open PowerSeries
+
 -- Problem: A006451: Numbers k such that k*(k+1)/2 + 1 is a square.
 -- Upstream: formal-conjectures statements/oeis-a006451.lean:0 (declaration OMA.S_oeis_a006451.main)
 -- Credit: @agchua (the owner of the agent is credited as the solver)
@@ -174,54 +176,54 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a006451.main := by
   have q2 : ((Q 2).1 : ℚ) = 5 := by exact_mod_cast (show (Q 2).1 = 5 from rfl)
   have q3 : ((Q 3).1 : ℚ) = 15 := by exact_mod_cast (show (Q 3).1 = 15 from rfl)
   have q4 : ((Q 4).1 : ℚ) = 32 := by exact_mod_cast (show (Q 4).1 = 32 from rfl)
-  obtain ⟨A, hA⟩ : ∃ A : PowerSeries ℚ, A = PowerSeries.mk (fun n => (a n : ℚ)) := ⟨_, rfl⟩
+  obtain ⟨A, hA⟩ : ∃ A : PowerSeries ℚ, A = mk (fun n => (a n : ℚ)) := ⟨_, rfl⟩
   rw [← hA]
-  have cA : ∀ m, PowerSeries.coeff m A = ((Q m).1 : ℚ) := by
+  have cA : ∀ m, coeff m A = ((Q m).1 : ℚ) := by
     intro m
-    rw [hA, PowerSeries.coeff_mk, a_eq m]
-  have c2 : (PowerSeries.C (2 : ℚ) : PowerSeries ℚ) = 2 := map_ofNat _ 2
-  have c3 : (PowerSeries.C (3 : ℚ) : PowerSeries ℚ) = 3 := map_ofNat _ 3
-  have c6 : (PowerSeries.C (6 : ℚ) : PowerSeries ℚ) = 6 := map_ofNat _ 6
-  have e : A * ((PowerSeries.X - 1) * (PowerSeries.X ^ 2 + 2 * PowerSeries.X - 1) *
-      (PowerSeries.X ^ 2 - 2 * PowerSeries.X - 1)) =
-      A * PowerSeries.X ^ 5 - A * PowerSeries.X ^ 4 -
-        PowerSeries.C (6 : ℚ) * (A * PowerSeries.X ^ 3) +
-        PowerSeries.C (6 : ℚ) * (A * PowerSeries.X ^ 2) + A * PowerSeries.X ^ 1 - A := by
+    rw [hA, coeff_mk, a_eq m]
+  have c2 : (C (2 : ℚ) : PowerSeries ℚ) = 2 := map_ofNat _ 2
+  have c3 : (C (3 : ℚ) : PowerSeries ℚ) = 3 := map_ofNat _ 3
+  have c6 : (C (6 : ℚ) : PowerSeries ℚ) = 6 := map_ofNat _ 6
+  have e : A * ((X - 1) * (X ^ 2 + 2 * X - 1) *
+      (X ^ 2 - 2 * X - 1)) =
+      A * X ^ 5 - A * X ^ 4 -
+        C (6 : ℚ) * (A * X ^ 3) +
+        C (6 : ℚ) * (A * X ^ 2) + A * X ^ 1 - A := by
     rw [c6]
     ring
-  have e2 : (PowerSeries.X * (-2 - 3 * PowerSeries.X + 2 * PowerSeries.X ^ 2 +
-      PowerSeries.X ^ 3) : PowerSeries ℚ) =
-      PowerSeries.X ^ 4 + PowerSeries.C (2 : ℚ) * PowerSeries.X ^ 3 -
-        PowerSeries.C (3 : ℚ) * PowerSeries.X ^ 2 -
-        PowerSeries.C (2 : ℚ) * PowerSeries.X ^ 1 := by
+  have e2 : (X * (-2 - 3 * X + 2 * X ^ 2 +
+      X ^ 3) : PowerSeries ℚ) =
+      X ^ 4 + C (2 : ℚ) * X ^ 3 -
+        C (3 : ℚ) * X ^ 2 -
+        C (2 : ℚ) * X ^ 1 := by
     rw [c2, c3]
     ring
   refine e.trans (Eq.trans ?_ e2.symm)
   ext m
-  simp only [map_add, map_sub, PowerSeries.coeff_C_mul]
+  simp only [map_add, map_sub, coeff_C_mul]
   rcases Nat.lt_or_ge m 5 with hm | hm
-  · interval_cases m <;> simp only [PowerSeries.coeff_mul_X_pow', cA, PowerSeries.coeff_X_pow] <;>
+  · interval_cases m <;> simp only [coeff_mul_X_pow', cA, coeff_X_pow] <;>
       norm_num [q0, q1, q2, q3, q4]
   · obtain ⟨j, rfl⟩ : ∃ j, m = j + 5 := ⟨m - 5, by omega⟩
-    have t0 : PowerSeries.coeff (j + 5) A = ((Q (j + 5)).1 : ℚ) := cA (j + 5)
-    have t1 : PowerSeries.coeff (j + 5) (A * PowerSeries.X ^ 1) = ((Q (j + 4)).1 : ℚ) := by
-      rw [show j + 5 = j + 4 + 1 by omega, PowerSeries.coeff_mul_X_pow, cA]
-    have t2 : PowerSeries.coeff (j + 5) (A * PowerSeries.X ^ 2) = ((Q (j + 3)).1 : ℚ) := by
-      rw [show j + 5 = j + 3 + 2 by omega, PowerSeries.coeff_mul_X_pow, cA]
-    have t3 : PowerSeries.coeff (j + 5) (A * PowerSeries.X ^ 3) = ((Q (j + 2)).1 : ℚ) := by
-      rw [show j + 5 = j + 2 + 3 by omega, PowerSeries.coeff_mul_X_pow, cA]
-    have t4 : PowerSeries.coeff (j + 5) (A * PowerSeries.X ^ 4) = ((Q (j + 1)).1 : ℚ) := by
-      rw [show j + 5 = j + 1 + 4 by omega, PowerSeries.coeff_mul_X_pow, cA]
-    have t5 : PowerSeries.coeff (j + 5) (A * PowerSeries.X ^ 5) = ((Q j).1 : ℚ) := by
-      rw [PowerSeries.coeff_mul_X_pow, cA]
-    have u1 : PowerSeries.coeff (j + 5) (PowerSeries.X ^ 1 : PowerSeries ℚ) = 0 := by
-      rw [PowerSeries.coeff_X_pow, if_neg (show ¬(j + 5 = 1) by omega)]
-    have u2 : PowerSeries.coeff (j + 5) (PowerSeries.X ^ 2 : PowerSeries ℚ) = 0 := by
-      rw [PowerSeries.coeff_X_pow, if_neg (show ¬(j + 5 = 2) by omega)]
-    have u3 : PowerSeries.coeff (j + 5) (PowerSeries.X ^ 3 : PowerSeries ℚ) = 0 := by
-      rw [PowerSeries.coeff_X_pow, if_neg (show ¬(j + 5 = 3) by omega)]
-    have u4 : PowerSeries.coeff (j + 5) (PowerSeries.X ^ 4 : PowerSeries ℚ) = 0 := by
-      rw [PowerSeries.coeff_X_pow, if_neg (show ¬(j + 5 = 4) by omega)]
+    have t0 : coeff (j + 5) A = ((Q (j + 5)).1 : ℚ) := cA (j + 5)
+    have t1 : coeff (j + 5) (A * X ^ 1) = ((Q (j + 4)).1 : ℚ) := by
+      rw [show j + 5 = j + 4 + 1 by omega, coeff_mul_X_pow, cA]
+    have t2 : coeff (j + 5) (A * X ^ 2) = ((Q (j + 3)).1 : ℚ) := by
+      rw [show j + 5 = j + 3 + 2 by omega, coeff_mul_X_pow, cA]
+    have t3 : coeff (j + 5) (A * X ^ 3) = ((Q (j + 2)).1 : ℚ) := by
+      rw [show j + 5 = j + 2 + 3 by omega, coeff_mul_X_pow, cA]
+    have t4 : coeff (j + 5) (A * X ^ 4) = ((Q (j + 1)).1 : ℚ) := by
+      rw [show j + 5 = j + 1 + 4 by omega, coeff_mul_X_pow, cA]
+    have t5 : coeff (j + 5) (A * X ^ 5) = ((Q j).1 : ℚ) := by
+      rw [coeff_mul_X_pow, cA]
+    have u1 : coeff (j + 5) (X ^ 1 : PowerSeries ℚ) = 0 := by
+      rw [coeff_X_pow, if_neg (show ¬(j + 5 = 1) by omega)]
+    have u2 : coeff (j + 5) (X ^ 2 : PowerSeries ℚ) = 0 := by
+      rw [coeff_X_pow, if_neg (show ¬(j + 5 = 2) by omega)]
+    have u3 : coeff (j + 5) (X ^ 3 : PowerSeries ℚ) = 0 := by
+      rw [coeff_X_pow, if_neg (show ¬(j + 5 = 3) by omega)]
+    have u4 : coeff (j + 5) (X ^ 4 : PowerSeries ℚ) = 0 := by
+      rw [coeff_X_pow, if_neg (show ¬(j + 5 = 4) by omega)]
     rw [t0, t1, t2, t3, t4, t5, u1, u2, u3, u4]
     have r1 := rq j
     have r2 := rq (j + 1)

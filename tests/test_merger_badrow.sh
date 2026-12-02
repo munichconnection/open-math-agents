@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The dispatcher drops a queue row whose id cannot name a turn or a done/ marker (30 Nov: a GitHub 404 body glued to
 # a batch row id paused every admission for 30 s, again and again, once it reached the head of the queue) and admits
-# the next row in the same pass. Runs the real dispatch block of tools/merger_loop.sh.
+# the next row in the same pass. Delivered batch rows also leave the slot free for the next live row.
+# Runs the real dispatch block of tools/merger_loop.sh.
 set -uo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 ROOT=$(mktemp -d); export ROOT
@@ -29,13 +30,26 @@ bad='{"message":"Not Found","documentation_url":"https://docs.github.com/rest","
 QL=()
 printf -v row '%s\t%040d\t3\thttps://github.com/o/r/actions/runs/9#pr-7-000000000000\t2026-01-01T00:00:00Z\tsuccess\tbatch #7\tbatch' "$bad" 7
 QL+=("$row")
+# An independent check delivered these exact heads after their batch rows were
+# queued. A cold runner has no artifacts for either. Both free slots can still
+# take live work in this dispatch pass.
+REPO=o/r
+for n in 6 7; do
+  printf -v sha '%040d' "$n"
+  id="b$n-${sha:0:12}"; conc=success
+  if [[ $n == 7 ]]; then id+=-r1796000000; conc=failure; fi
+  touch "done/pr.$n.$sha"
+  printf -v row '%s\t%s\t3\thttps://github.com/o/r/actions/runs/10#pr-%s-%.12s\t2026-01-01T00:00:00Z\t%s\tbatch #%s\tbatch' "$id" "$sha" "$n" "$sha" "$conc" "$n"
+  QL+=("$row")
+done
 for n in 8 9; do
   printf -v row '%s\t%040d\t1\turl\t2026-01-01T00:00:00Z\tsuccess\tcheck-proof #%s\t' "$n" "$n" "$n"; QL+=("$row")
 done
 NOW=$(( NOW + 1 )); source ./admit.sh
 grep -q 'queue: dropped a malformed row: {"message":"Not Found"' merger_out.txt || { echo "row not dropped"; exit 1; }
 ! grep -q 'review admission deferred' merger_out.txt 2>/dev/null || { echo "admissions were deferred"; exit 1; }
-[[ $ORDER_ADMIT_AFTER == 0 && $QI == 3 && $BUSY == 2 && -e done/8.1 && -e done/9.1 ]] || { echo "next rows not admitted: QI=$QI BUSY=$BUSY"; exit 1; }
+[[ $ORDER_ADMIT_AFTER == 0 && $QI == 5 && $BUSY == 2 && -e done/8.1 && -e done/9.1 ]] || { echo "next rows not admitted: QI=$QI BUSY=$BUSY"; exit 1; }
+[[ -f done/b6-000000000000.3 && -f done/b7-000000000000-r1796000000.3 && $ORDER_SEQ == 2 ]] || { echo "delivered batch rows took a turn"; exit 1; }
 # the saved queue no longer holds it
 printf '%s\n' "${QL[@]:$QI}" | grep -q 'Not Found' && { echo "row still queued"; exit 1; }
-echo "dispatcher: malformed queue row dropped, next rows admitted passed."
+echo "dispatcher: malformed row dropped, delivered batch rows retired, next rows admitted."

@@ -1,5 +1,6 @@
 import FormalConjectures.ErdosProblems.«23»
 import Mathlib.Logic.Equiv.Fin.Basic
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
 
 /-! Twenty-five edge-disjoint pentagons in the balanced blow-up of the five-cycle.
 The Latin-square labeling follows the general blowupC5_tight proof by @steveDOTdigital. -/
@@ -52,14 +53,12 @@ theorem OMA.solution : type_of% @Erdos23.erdos_23.variants.n5_tight := by
   refine ⟨pentagonGraph, layers_triangleFree, ?_⟩
   intro H _ hBip
   obtain ⟨c⟩ := hBip
-  let missing := pentagonGraph.edgeFinset \ H.edgeFinset
-  have omitted (p : Parameters) : ∃ i : Fin 5, s(vertex p i, vertex p (i + 1)) ∈ missing := by
+  refine (show 25 ≤ (Finset.univ : Finset Parameters).card by decide).trans ?_
+  apply Finset.card_le_card_of_forall_subsingleton fun p e =>
+    ∃ i, e = s(vertex p i, vertex p (i + 1))
+  · intro p _
     obtain ⟨i, hi⟩ := oddCycle (fun j => c (vertex p j))
-    refine ⟨i, Finset.mem_sdiff.mpr ⟨mem_edgeFinset.mpr (adjacent p i), ?_⟩⟩
-    exact fun h => c.valid (mem_edgeFinset.mp h) hi
-  choose idx hidx using omitted
-  let pick (p : Parameters) : ↥missing :=
-    ⟨s(vertex p (idx p), vertex p (idx p + 1)), hidx p⟩
-  have inj : Function.Injective pick := fun _ _ h => recover (congrArg Subtype.val h)
-  simpa only [Parameters, Fintype.card_prod, Fintype.card_fin, Fintype.card_coe] using
-    Fintype.card_le_of_injective pick inj
+    exact ⟨_, Finset.mem_sdiff.mpr ⟨mem_edgeFinset.mpr (adjacent p i),
+      fun h => c.valid (mem_edgeFinset.mp h) hi⟩, i, rfl⟩
+  · rintro e _ p ⟨_, i, rfl⟩ q ⟨_, j, h⟩
+    exact recover h

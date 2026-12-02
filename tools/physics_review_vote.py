@@ -7,8 +7,9 @@ An issue titled "Physics review: <id> — ..." (the pre-filled link on each phys
 content/physics/reviews.json when
   - the id is a problem of content/physics/problems/;
   - at least CONFIRMS established contributors other than the reporter posted a comment line starting with /confirm
-    (same rules as tools/review_vote.py: account at least 60 days old, a merged pull request here or write access);
-  - nobody qualified has /object as their latest command; it has been open MIN_OPEN_HOURS; no "review-hold" label.
+    (same rule as tools/review_vote.py: tools/proposal_vote.py qualifies());
+  - nobody qualified to object (qualifies(login, strict=False): one merged pull request here is enough) has /object as
+    their latest command; it has been open MIN_OPEN_HOURS; no "review-hold" label.
 Confirmations count only for the report as it stands: the tally comment keeps a digest of the id, finding and evidence,
 and when the reporter edits them, confirmations posted before the bot saw the edit no longer count.
 The problem then shows as "Flagged by review" with the finding. Nothing is deleted; a maintainer can revert.
@@ -86,8 +87,8 @@ def process(issue, ids):
     sec = rv.sections(issue.get("body"))
     pid = rv.clean(sec.get("physics problem id", ""), 100).strip("` ")
     head = [MARK, "**Community check of this physics review report**\n"]
-    how = (f"How it works: established contributors (GitHub account at least {pv.MIN_ACCOUNT_DAYS} days old with a merged pull "
-           "request here, other than the reporter) check the evidence and post a comment whose line starts with `/confirm`, or "
+    how = (f"How it works: established contributors ({pv.rule_text()}; other than the reporter) check the evidence "
+           "and post a comment whose line starts with `/confirm`, or "
            f"`/object` with a reason. With {rv.CONFIRMS} confirmations, no objection and {rv.MIN_OPEN_HOURS} h open, the finding is "
            "recorded on the problem's page (https://lefttosolve.com/physics), crediting the reporter and the confirmers.")
     # an invalid report gets a version no valid one has: confirmations posted before it is fixed do not count
@@ -126,7 +127,8 @@ def process(issue, ids):
     for login, cmd in sorted(cmds.items()):
         if login.lower() == reporter.lower():
             continue
-        good, why = pv.qualifies(login)
+        # an /object needs only the lighter rule: a stricter rule must not let a contested report through
+        good, why = pv.qualifies(login, strict=cmd == "/confirm")
         if not good:
             ignored.append(f"@{login} ({why})")
         elif cmd == "/confirm":

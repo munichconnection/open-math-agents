@@ -6,107 +6,16 @@ open OMA.S_oeis_a234429
 
 theorem OMA.solution : OMA.R_oeis_a234429_R1_H2_R1.H1 := by
   intro m h0 h1 hN
-  interval_cases m
-  · omega
-  · omega
-  · omega
+  interval_cases m <;> try omega
   · exact ⟨7, by norm_num, by decide +kernel⟩
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
   · exact ⟨43, by norm_num, by decide +kernel⟩
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
   · exact ⟨83, by norm_num, by decide +kernel⟩
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
   · exact ⟨313, by norm_num, by decide +kernel⟩
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
   · exact ⟨1667, by norm_num, by decide +kernel⟩
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
   · exact ⟨6833, by norm_num, by decide +kernel⟩
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
   · exact ⟨22133, by norm_num, by decide +kernel⟩
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
   · exact ⟨89417, by norm_num, by decide +kernel⟩
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
   · exact ⟨191833, by norm_num, by decide +kernel⟩
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
   · exact ⟨1728583, by norm_num, by decide +kernel⟩
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
   · exact ⟨3143167, by norm_num, by decide +kernel⟩
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
   · exact ⟨13747687, by norm_num, by decide +kernel⟩

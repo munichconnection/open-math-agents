@@ -39,9 +39,9 @@ lemma a_eq (n : ℕ) : a n = cnt n := by
   unfold a cnt
   exact congrArg Finset.card (Finset.filter_congr (fun x _ => Iff.rfl))
 
-/-- W(n, r): valid arrays with n + 1 rows whose first row is r. -/
-def W (n : ℕ) (r : Fin 7 → Fin 3) : ℕ :=
-  ((univ : Finset (Fin (n + 1) → Fin 7 → Fin 3)).filter (fun x => Valid x ∧ x 0 = r)).card
+/-- The count with first row fixed to r, summed over the remaining n rows. -/
+def W (n : ℕ) (r : Row) : ℕ :=
+  ∑ y : Fin n → Row, if Valid (Fin.cons r y) then 1 else 0
 
 lemma valid_cons {n : ℕ} (r : Row) (g : Fin (n + 1) → Row) :
     Valid (Fin.cons r g : Fin (n + 2) → Row) ↔ rowOK r (g 0) ∧ Valid g := by
@@ -70,62 +70,24 @@ lemma valid_cons {n : ℕ} (r : Row) (g : Fin (n + 1) → Row) :
         exact hg i j (by simp at hij; omega)
 
 lemma cnt_sum (n : ℕ) : cnt n = ∑ r : Row, W n r := by
-  unfold cnt W
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun f => f 0) (t := univ) (by simp)]
-  refine Finset.sum_congr rfl (fun r _ => ?_)
-  congr 1
-  ext f
-  simp
+  rw [cnt, card_filter, ← (Fin.consEquiv (fun _ : Fin (n + 1) => Row)).sum_comp,
+    Fintype.sum_prod_type]
+  rfl
 
 lemma W_zero (r : Row) : W 0 r = 1 := by
-  unfold W
-  rw [Finset.card_eq_one]
-  refine ⟨fun _ => r, ?_⟩
-  ext f
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-  constructor
-  · rintro ⟨_, hf⟩
-    funext i
-    rw [Fin.fin_one_eq_zero i, hf]
-  · rintro rfl
-    refine ⟨?_, rfl⟩
-    intro i j hij
-    have := j.isLt
-    omega
-
-/-- Prepending the row r. -/
-def consEmb (n : ℕ) (r : Row) : (Fin (n + 1) → Row) ↪ (Fin (n + 2) → Row) where
-  toFun g := Fin.cons r g
-  inj' g g' h := by
-    funext i
-    have := congrFun h i.succ
-    simpa using this
-
-lemma consEmb_apply (n : ℕ) (r : Row) (g : Fin (n + 1) → Row) :
-    consEmb n r g = Fin.cons r g := rfl
+  simp [W, Valid]
 
 lemma W_succ (n : ℕ) (r : Row) :
     W (n + 1) r = ∑ s : Row, if rowOK r s then W n s else 0 := by
-  have e : ((univ : Finset (Fin (n + 2) → Row)).filter (fun f => Valid f ∧ f 0 = r)) =
-      (((univ : Finset (Fin (n + 1) → Row)).filter (fun g => rowOK r (g 0) ∧ Valid g)).map
-        (consEmb n r)) := by
-    ext f
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, consEmb_apply]
-    constructor
-    · rintro ⟨hv, h0⟩
-      refine ⟨Fin.tail f, (valid_cons _ _).mp ?_, ?_⟩
-      · rwa [← h0, Fin.cons_self_tail]
-      · rw [← h0, Fin.cons_self_tail]
-    · rintro ⟨g, hg, rfl⟩
-      exact ⟨(valid_cons r g).2 hg, by simp⟩
   unfold W
-  rw [e, Finset.card_map]
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun g => g 0) (t := univ) (by simp)]
-  refine Finset.sum_congr rfl (fun s _ => ?_)
-  split_ifs with hr <;> first | rw [card_eq_zero] | congr 1
-  all_goals
-    ext g
-    by_cases hg : g 0 = s <;> simp [hg, hr]
+  rw [← (Fin.consEquiv (fun _ : Fin (n + 1) => Row)).sum_comp, Fintype.sum_prod_type]
+  refine sum_congr rfl fun s _ => ?_
+  change (∑ y : Fin n → Row, if Valid (Fin.cons r (Fin.cons s y)) then 1 else 0) = _
+  simp only [valid_cons, Fin.cons_zero]
+  by_cases hr : rowOK r s
+  · rw [if_pos hr]
+    exact sum_congr rfl fun y _ => ite_cond_congr (propext ⟨And.right, fun h => ⟨hr, h⟩⟩)
+  · simp only [hr, false_and, if_false, sum_const_zero]
 
 /-! The median condition says each color occurs an even number of times.
 The three colors embed in the two-bit group, so successor rows differ by

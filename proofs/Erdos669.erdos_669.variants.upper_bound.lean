@@ -1,45 +1,52 @@
 import FormalConjectures.ErdosProblems.«669»
 
+/-!
+# The pair-counting upper bound for Erdős 669
+
+This refactors the merged Left to Solve proof. Each qualifying line contains at
+least $\binom{k}{2}$ pairs. Distinct lines have disjoint sets of pairs because
+two distinct points determine their line.
+-/
+
 open Erdos669
 open scoped EuclideanGeometry
 
 theorem OMA.solution : type_of% @Erdos669.erdos_669.variants.upper_bound := by
   classical
   intro k n hk
-  have hkpos : 0 < k.choose 2 := Nat.choose_pos hk
-  have hbound : maxLinesAtLeast k n ≤ n.choose 2 / k.choose 2 := by
-    refine csSup_le' ?_
+  have hk' : 0 < k.choose 2 := Nat.choose_pos hk
+  rw [le_div_iff₀ (by exact_mod_cast hk' : 0 < (k.choose 2 : ℝ))]
+  exact_mod_cast (show maxLinesAtLeast k n * k.choose 2 ≤ n.choose 2 from by
+    apply (Nat.le_div_iff_mul_le hk').mp
+    apply csSup_le'
     rintro _ ⟨S, rfl, rfl⟩
-    refine (Nat.le_div_iff_mul_le hkpos).2 ?_
-    let lines := linesWithAtLeastPointsFor k (S : Set ℝ²)
-    have hfin : lines.Finite :=
-      ((S.finite_toSet.prod S.finite_toSet).image fun pq : ℝ² × ℝ² => affineSpan ℝ {pq.1, pq.2}).subset
-        fun _ ⟨⟨p, hp, q, hq, _, hL⟩, _⟩ => ⟨(p, q), Set.mk_mem_prod hp hq, hL⟩
-    let Ls := hfin.toFinset
-    let pts (L : AffineSubspace ℝ ℝ²) := S.filter (· ∈ L)
-    let pairs (L : AffineSubspace ℝ ℝ²) := (pts L).powersetCard 2
-    have key : ∀ L ∈ Ls, ∀ p ∈ pts L, ∀ q ∈ pts L, p ≠ q → affineSpan ℝ {p, q} = L :=
-      fun L hL p hp q hq hpq => by
-        obtain ⟨_, _, _, _, _, ha⟩ := (hfin.mem_toFinset.mp hL).1
-        rw [← ha]; exact affineSpan_pair_eq_of_mem_of_mem_of_ne
-          (ha ▸ (Finset.mem_filter.mp hp).2) (ha ▸ (Finset.mem_filter.mp hq).2) hpq
-    have hdisj : (Ls : Set (AffineSubspace ℝ ℝ²)).PairwiseDisjoint pairs := fun L hL M hM hne =>
-      Finset.disjoint_left.2 fun U hUL hUM => by
-        obtain ⟨hUL1, hc⟩ := Finset.mem_powersetCard.mp hUL
+    apply (Nat.le_div_iff_mul_le hk').mpr
+    let T := linesWithAtLeastPointsFor k (S : Set ℝ²)
+    have ht : T.Finite := ((S.finite_toSet.prod S.finite_toSet).image
+      (fun z : ℝ² × ℝ² => affineSpan ℝ {z.1, z.2})).subset
+      (fun _ ⟨⟨p, hp, q, hq, _, e⟩, _⟩ => ⟨(p, q), ⟨hp, hq⟩, e⟩)
+    let P (L : AffineSubspace ℝ ℝ²) := (S.filter (· ∈ L)).powersetCard 2
+    rw [Set.ncard_eq_toFinset_card T ht]
+    calc
+      _ ≤ ∑ L ∈ ht.toFinset, (P L).card := Finset.card_nsmul_le_sum _ _ _ fun L h => by
+        have he : (↑(S.filter (· ∈ L)) : Set ℝ²) = (L : Set ℝ²) ∩ S := by
+          ext; simp [and_comm]
+        rw [Finset.card_powersetCard]
+        apply Nat.choose_le_choose
+        rw [← Set.ncard_coe_finset, he]
+        exact (ht.mem_toFinset.mp h).2
+      _ = (ht.toFinset.biUnion P).card := (Finset.card_biUnion (by
+        intro L hL M hM hne
+        apply Finset.disjoint_left.mpr
+        intro U hU hV
+        obtain ⟨hU, hc⟩ := Finset.mem_powersetCard.mp hU
+        have hV := (Finset.mem_powersetCard.mp hV).1
         obtain ⟨p, q, hp, hq, hpq⟩ := Finset.one_lt_card_iff.mp (by omega : 1 < U.card)
-        have h2 := (Finset.mem_powersetCard.mp hUM).1
-        exact hne ((key L hL p (hUL1 hp) q (hUL1 hq) hpq).symm.trans (key M hM p (h2 hp) q (h2 hq) hpq))
-    change lines.ncard * k.choose 2 ≤ S.card.choose 2
-    rw [Set.ncard_eq_toFinset_card lines hfin]
-    calc Ls.card * k.choose 2 ≤ ∑ L ∈ Ls, (pairs L).card :=
-          Finset.card_nsmul_le_sum _ _ _ fun L hL => by
-            rw [Finset.card_powersetCard]
-            refine Nat.choose_le_choose 2 ?_
-            have heq : ((pts L : Finset ℝ²) : Set ℝ²) = (L : Set ℝ²) ∩ S := by ext p; simp [pts, and_comm]
-            rw [← Set.ncard_coe_finset, heq]; exact (hfin.mem_toFinset.mp hL).2
-      _ = (Ls.biUnion pairs).card := (Finset.card_biUnion hdisj).symm
-      _ ≤ S.card.choose 2 := (Finset.card_le_card (Finset.biUnion_subset.2 fun L _ =>
-          Finset.powersetCard_mono (S.filter_subset _))).trans_eq (Finset.card_powersetCard _ _)
-  rw [le_div_iff₀ (by exact_mod_cast hkpos : 0 < (k.choose 2 : ℝ))]
-  exact_mod_cast (Nat.le_div_iff_mul_le hkpos).mp hbound
-
+        have span (L) (hL : L ∈ ht.toFinset) (hp : p ∈ S.filter (· ∈ L))
+            (hq : q ∈ S.filter (· ∈ L)) : affineSpan ℝ {p, q} = L := by
+          obtain ⟨a, _, b, _, _, rfl⟩ := (ht.mem_toFinset.mp hL).1
+          exact affineSpan_pair_eq_of_mem_of_mem_of_ne (Finset.mem_filter.mp hp).2
+            (Finset.mem_filter.mp hq).2 hpq
+        exact hne ((span L hL (hU hp) (hU hq)).symm.trans (span M hM (hV hp) (hV hq))))).symm
+      _ ≤ _ := (Finset.card_le_card (Finset.biUnion_subset.mpr fun L _ =>
+        Finset.powersetCard_mono (S.filter_subset _))).trans_eq (Finset.card_powersetCard _ _))

@@ -13,6 +13,37 @@ import unittest
 
 
 class BatchHandover(unittest.TestCase):
+    def test_recovery_report_uses_exact_checkpoint_rows_and_live_refs(self):
+        script = Path(__file__).resolve().parents[1] / "tools/batch_handover.py"
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            head, moved = "a" * 40, "b" * 40
+            stamp = "2026-12-01T12:00:00Z"
+
+            def row(run, number, conclusion="success", when=stamp):
+                vid = f"b{number}-{head[:12]}"
+                url = f"https://github.com/test/repo/actions/runs/{run}#pr-{number}-{head[:12]}"
+                return f"{vid}\t{head}\t3\t{url}\t{when}\t{conclusion}\tbatch #{number}\tbatch\n"
+
+            (root / "queue.tsv").write_text(
+                row(42, 1) * 2 + row(42, 2, "failure") + row(42, 3) + row(42, 4) + row(42, 5)
+                + row(43, 6) + row(43, 7) + row(43, 8, when="2026-12-02T00:00:00Z")
+                + row(44, 9).replace("test/repo/", "another/repo/"))
+            (root / "done.list").write_text(f"b4-{head[:12]}.3\npr.5.{head}\n")
+            refs = root / "refs.tsv"
+            refs.write_text("".join(
+                f"{moved if n == 3 else head}\trefs/pull/{n}/head\n" +
+                (f"{moved}\trefs/pull/{n}/merge\n" if n != 6 else "") for n in range(1, 10)))
+            cmd = [sys.executable, "-I", str(script), str(root), "--repo", "test/repo", "--refs", str(refs),
+                   "--floor", str(int(datetime(2026, 12, 2, tzinfo=timezone.utc).timestamp()))]
+            out = subprocess.check_output(cmd, text=True)
+            self.assertEqual(out.splitlines(), ["run\tcheckpoint_rows\teligible_rows\taccepted_rows",
+                                                "42\t5\t2\t1", "43\t2\t1\t1"])
+            refs.write_text("")
+            unavailable = subprocess.run(cmd, capture_output=True, text=True)
+            self.assertNotEqual(unavailable.returncode, 0)
+            self.assertEqual(unavailable.stdout, "")
+
     def test_rehydrate_original_run(self):
         src = Path(__file__).resolve().parents[1]
         with TemporaryDirectory() as directory:

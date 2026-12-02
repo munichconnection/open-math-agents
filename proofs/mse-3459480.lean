@@ -1,5 +1,8 @@
 import OMAStatements.S_mse_3459480
 
+/- The retract argument adapts Tim Campion's answer to the MathOverflow cross-post:
+   https://mathoverflow.net/a/391034. Initiality of ℤ gives the retraction here. -/
+
 open CategoryTheory
 
 noncomputable def lts3459480_polyHomEquiv (R : Type) [CommRing R] :
@@ -47,7 +50,6 @@ theorem lts3459480_poly_ne_polyPoly :
   have h := Nat.card_congr (lts3459480_ringHomCongr e.commRingCatIsoToRingEquiv)
   simp [lts3459480_polyHomCard, lts3459480_intHomCard] at h
 
-open CategoryTheory
 
 theorem lts3459480_retract (S : CommRingCat.{0})
     (i : S ⟶ CommRingCat.of (Polynomial ℤ))
@@ -63,22 +65,17 @@ theorem lts3459480_retract (S : CommRingCat.{0})
     rw [hri]
   have hC (z : ℤ) : e (Polynomial.C z) = Polynomial.C z :=
     DFunLike.congr_fun ((e.comp Polynomial.C).ext_int Polynomial.C) z
-  have hcomp (f : Polynomial ℤ) : e f = f.comp p := by
-    have he : e = Polynomial.compRingHom p := by
-      apply Polynomial.ringHom_ext
-      · intro z
-        change e (Polynomial.C z) = (Polynomial.C z).comp p
-        rw [Polynomial.C_comp, hC]
-      · change p = Polynomial.X.comp p
-        rw [Polynomial.X_comp]
-    exact DFunLike.congr_fun he f
+  have he : e = Polynomial.compRingHom p := by
+    apply Polynomial.ringHom_ext
+    · intro z
+      change e (Polynomial.C z) = (Polynomial.C z).comp p
+      rw [Polynomial.C_comp, hC]
+    · exact Polynomial.X_comp.symm
+  have hcomp (f : Polynomial ℤ) : e f = f.comp p := DFunLike.congr_fun he f
   by_cases hp : p.natDegree = 0
   · have hc (f : Polynomial ℤ) : e f = Polynomial.C (f.eval (p.coeff 0)) := by
-      calc
-        e f = f.comp p := hcomp f
-        _ = f.comp (Polynomial.C (p.coeff 0)) :=
-          congrArg f.comp (Polynomial.eq_C_of_natDegree_eq_zero hp)
-        _ = _ := Polynomial.comp_C
+      simpa only [Polynomial.comp_C] using
+        (hcomp f).trans (congrArg f.comp (Polynomial.eq_C_of_natDegree_eq_zero hp))
     left
     refine ⟨{
       hom := i ≫ CommRingCat.ofHom (Polynomial.evalRingHom (p.coeff 0))
@@ -93,16 +90,12 @@ theorem lts3459480_retract (S : CommRingCat.{0})
       ext z
       change (e (Polynomial.C z)).eval (p.coeff 0) = z
       rw [hcomp, Polynomial.C_comp, Polynomial.eval_C]
-  · have hzero (f : Polynomial ℤ) (hf : e f = 0) : f = 0 := by
-      have hd := congrArg Polynomial.natDegree hf
-      rw [hcomp, Polynomial.natDegree_comp, Polynomial.natDegree_zero] at hd
-      have hf0 := (mul_eq_zero.mp hd).resolve_right hp
-      rw [Polynomial.eq_C_of_natDegree_eq_zero hf0, hC] at hf
-      rwa [Polynomial.eq_C_of_natDegree_eq_zero hf0]
-    have hinj : Function.Injective e := by
+  · have hinj : Function.Injective e := by
       intro f g hfg
-      apply sub_eq_zero.mp (hzero (f - g) ?_)
-      rw [map_sub, hfg, sub_self]
+      apply sub_eq_zero.mp
+      have h : (f - g).comp p = 0 := by rw [← hcomp, map_sub, hfg, sub_self]
+      exact (Polynomial.comp_eq_zero_iff.mp h).resolve_right
+        (fun hn => hp (by rw [hn.2, Polynomial.natDegree_C]))
     have heid (f : Polynomial ℤ) : e f = f := hinj (hfix (r f))
     right
     exact ⟨{

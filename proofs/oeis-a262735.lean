@@ -73,14 +73,6 @@ theorem OMA.a262735_E4 (n : ℕ) : OMA.a262735_E (n + 4) =
   have h4 := OMA.a262735_Orec n
   linarith
 
-theorem OMA.a262735_O4 (n : ℕ) : OMA.a262735_O (n + 4) =
-    2 * OMA.a262735_O (n + 3) + OMA.a262735_O (n + 2) - OMA.a262735_O (n + 1) - OMA.a262735_O n := by
-  have h1 := OMA.a262735_Orec (n + 2)
-  have h2 := OMA.a262735_Orec (n + 1)
-  have h3 := OMA.a262735_Orec n
-  have h4 := OMA.a262735_Erec (n + 1)
-  linarith
-
 theorem OMA.a262735_T00 : T 0 0 = 1 := by simp [T]
 
 theorem OMA.a262735_base : OMA.a262735_E 0 = 1 ∧ OMA.a262735_E 1 = 1 ∧ OMA.a262735_O 0 = 0 ∧

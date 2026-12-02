@@ -21,16 +21,10 @@ noncomputable def g (a : Fin 6 → ℝ) (B : Finset (Fin 6)) : ℝ := ∑ i, a i
 
 theorem g_eq (a : Fin 6 → ℝ) (B : Finset (Fin 6)) :
     g a B = ∑ i ∈ B, a i - ∑ i ∈ Bᶜ, a i := by
-  have h : ∀ i, a i * (sg B i : ℝ) = if i ∈ B then a i else - a i := by
-    intro i
-    unfold sg
-    split_ifs <;> simp
-  simp only [g, h]
-  rw [Finset.sum_ite]
-  have h1 : univ.filter (fun i => i ∈ B) = B := by ext; simp
-  have h2 : univ.filter (fun i => ¬ i ∈ B) = Bᶜ := by ext; simp
-  rw [h1, h2, Finset.sum_neg_distrib]
-  ring
+  simp [g, sg, Finset.sum_ite, sub_eq_add_neg]
+  congr 1
+  ext i
+  simp
 
 theorem g_sum (a : Fin 6 → ℝ) (A0 : Finset (Fin 6)) (hA0 : A0 ∈ powersetCard 3 univ) :
     ∑ B ∈ S2 A0, g a B = 3 * g a A0 := by
@@ -48,12 +42,8 @@ theorem no19 (a : Fin 6 → ℝ) : w 6 3 a ≠ 19 := by
   intro hw
   set S := powersetCard 3 (univ : Finset (Fin 6)) with hS
   set P : Finset (Fin 6) → Prop := fun A => ∑ i ∈ Aᶜ, a i ≤ ∑ i ∈ A, a i with hP
-  have hW : univ.filter (fun A : Finset (Fin 6) => A.card = 3 ∧ P A) = S.filter P := by
-    ext A
-    simp [hS, mem_powersetCard]
   have hc : (S.filter P).card = 19 := by
-    rw [← hW]
-    exact hw
+    simpa only [w, S, powersetCard_eq_filter, powerset_univ, Finset.filter_filter] using hw
   have hS20 : S.card = 20 := by
     rw [hS, card_powersetCard]
     rfl

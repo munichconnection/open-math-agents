@@ -1,5 +1,7 @@
 import FormalConjectures.Paper.BurningNumberConjecture
 
+/-! Uses the square-block covering and interval count in jacklarmer’s proof. -/
+
 open SimpleGraph BurningNumberConjecture Finset
 
 theorem OMA.solution : type_of% @BurningNumberConjecture.burning_number_conjecture.variants.path := by
@@ -9,13 +11,17 @@ theorem OMA.solution : type_of% @BurningNumberConjecture.burning_number_conjectu
     obtain ⟨p, hp⟩ := (pathGraph_preconnected n a b).exists_walk_length_eq_dist
     rw [← hp]; clear hp
     induction p with | nil => simp | cons h _ ih => have := pathGraph_adj.mp h; simp; omega
-  have hdi (d : ℕ) (a b : Fin n) (h : b.1 = a.1 + d) : P.dist a b ≤ d := by
-    induction d generalizing b with
+  have upper (r : ℕ) (a b : Fin n) (h : a.1 ≤ b.1 + r ∧ b.1 ≤ a.1 + r) : P.dist a b ≤ r := by
+    induction r generalizing b with
     | zero => simp [Fin.ext (by omega : a.1 = b.1)]
-    | succ d ih =>
-      have e : P.Adj ⟨a.1 + d, by omega⟩ b := pathGraph_adj.mpr (.inl (by dsimp; omega))
-      have := e.reachable.dist_triangle_right a; have := dist_eq_one_iff_adj.mpr e
-      have := ih ⟨a.1 + d, by omega⟩ rfl; omega
+    | succ r ih =>
+      by_cases e : a.1 = b.1
+      · simp [Fin.ext e]
+      let c : Fin n := ⟨if b < a then b.1 + 1 else b.1 - 1, by split <;> omega⟩
+      have adj : P.Adj c b := pathGraph_adj.mpr (by dsimp [c]; split <;> omega)
+      have := ih c (by dsimp [c]; split <;> omega)
+      have := adj.diff_dist_adj (u := a)
+      omega
   let k := ⌈Real.sqrt n⌉₊
   have hc (t : ℕ) : k ≤ t ↔ n ≤ t ^ 2 := by
     rw [Nat.ceil_le, Real.sqrt_le_left t.cast_nonneg]; norm_cast
@@ -27,10 +33,7 @@ theorem OMA.solution : type_of% @BurningNumberConjecture.burning_number_conjectu
     have : r.1 ^ 2 ≤ v.1 := Nat.sqrt_le' _
     have : v.1 ≤ r.1 ^ 2 + 2 * r.1 := by have := Nat.lt_succ_sqrt' v.1; dsimp [r]; nlinarith
     have : (c r.rev).1 = min (r.1 ^ 2 + r.1) (n - 1) := by simp [c]
-    have hd : P.dist (c r.rev) v ≤ r.1 := by
-      rcases le_total (c r.rev).1 v.1 with h | h
-      · exact (hdi (v.1 - (c r.rev).1) _ v (by omega)).trans (by omega)
-      · rw [SimpleGraph.dist_comm]; exact (hdi ((c r.rev).1 - v.1) v _ (by omega)).trans (by omega)
+    have := upper r (c r.rev) v (by omega)
     have := Fin.val_rev r; omega
   refine le_antisymm (Nat.sInf_le hcov) ((hc _).2 ?_)
   let m := burningNumber P

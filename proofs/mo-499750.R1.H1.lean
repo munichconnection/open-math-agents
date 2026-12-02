@@ -23,8 +23,7 @@ lemma key {k p : ℕ} (ho : Odd (k + 1))
   rcases m with _ | m
   · omega
   have hk : k = (p - 1) + p * m := by
-    have h' : k + 1 = p * m + p := by rw [hm]; ring
-    generalize p * m = t at h' ⊢
+    rw [Nat.mul_succ] at hm
     omega
   have hmod : k % p = p - 1 := by
     rw [hk, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]
@@ -44,17 +43,17 @@ lemma sqf {n : ℕ} (hn0 : n ≠ 0) (h : ∀ p ∈ n.primeFactors, p ∣ n / p -
   intro p hp hpp
   have hpn : p ∣ n := dvd_trans (dvd_mul_right p p) hpp
   have hdvd1 : p ∣ n / p - 1 := h p (Nat.mem_primeFactors.mpr ⟨hp, hpn, hn0⟩)
-  rcases hpp with ⟨c, hc⟩
-  have hdiv : n / p = p * c := by
-    rw [hc, mul_assoc, Nat.mul_div_cancel_left _ hp.pos]
-  have hdvd2 : p ∣ n / p := ⟨c, hdiv⟩
+  have hdvd2 : p ∣ n / p := (Nat.dvd_div_iff_mul_dvd hpn).mpr hpp
   have hge1 : 1 ≤ n / p := Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hn0) hpn) hp.pos
   have h1 : p ∣ 1 := by
     have hadd : n / p - 1 + 1 = n / p := Nat.sub_add_cancel hge1
     exact (Nat.dvd_add_right hdvd1).mp (hadd.symm ▸ hdvd2)
   exact hp.not_dvd_one h1
 
-theorem H1_proof : OMA.R_mo_499750_R1.H1 := by
+end OMA.Mo499750H1
+
+open OMA.Mo499750H1 in
+theorem OMA.solution : OMA.R_mo_499750_R1.H1 := by
   intro k hk ho noPrime
   have hn0 : k + 1 ≠ 0 := by omega
   have hall : ∀ p ∈ (k + 1).primeFactors, p ∣ (k + 1) / p - 1 := fun p hp =>
@@ -95,13 +94,9 @@ theorem H1_proof : OMA.R_mo_499750_R1.H1 := by
       omega
     rw [heq]
     exact dvd_add (hall q hq) hT
-  have hn_dvd : (k + 1) ∣ (∑ p ∈ (k + 1).primeFactors, (k + 1) / p) - 1 := by
-    have hprod := Nat.prod_primeFactors_of_squarefree hsq
-    have := Finset.prod_primes_dvd ((∑ p ∈ (k + 1).primeFactors, (k + 1) / p) - 1)
-      (fun p hp => (Nat.prime_of_mem_primeFactors hp).prime) hdvd
-    rwa [hprod] at this
-  exact ((Nat.modEq_iff_dvd' hS1).mpr hn_dvd).symm
-
-end OMA.Mo499750H1
-
-theorem OMA.solution : OMA.R_mo_499750_R1.H1 := OMA.Mo499750H1.H1_proof
+  symm
+  apply (Nat.modEq_iff_dvd' hS1).mpr
+  have hprod := Nat.prod_primeFactors_of_squarefree hsq
+  have := Finset.prod_primes_dvd ((∑ p ∈ (k + 1).primeFactors, (k + 1) / p) - 1)
+    (fun p hp => (Nat.prime_of_mem_primeFactors hp).prime) hdvd
+  rwa [hprod] at this

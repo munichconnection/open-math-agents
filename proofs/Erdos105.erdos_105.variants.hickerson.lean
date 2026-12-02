@@ -5,6 +5,9 @@ import FormalConjectures.ErdosProblems.«105»
 -- Credit: @LordMike (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
+/-! Hickerson's configuration, originally formalized by @LordMike. This shortening uses
+Mathlib's line-map equivalence and simplifies coordinate injectivity. -/
+
 open EuclideanGeometry
 
 namespace OMA
@@ -12,17 +15,12 @@ namespace OMA
 noncomputable def pt (z : ℤ × ℤ) : ℝ² := !₂[(z.1 : ℝ), (z.2 : ℝ)]
 
 lemma pt_inj : Function.Injective pt := fun a b h => by
-  have h0 := congrArg (fun u : ℝ² => u 0) h
-  have h1 := congrArg (fun u : ℝ² => u 1) h
-  simp [pt] at h0 h1
-  exact Prod.ext h0 h1
+  simpa [pt, Prod.ext_iff] using h
 
 lemma mem_line_of_cross (p q c : ℝ²) (hpq : p ≠ q)
     (h : (q 0 - p 0) * (c 1 - p 1) = (q 1 - p 1) * (c 0 - p 0)) :
     c ∈ line[ℝ, p, q] := by
-  suffices ∃ t : ℝ, AffineMap.lineMap p q t = c by
-    obtain ⟨t, rfl⟩ := this
-    exact AffineMap.lineMap_mem_affineSpan_pair _ _ _
+  apply (mem_affineSpan_pair_iff_exists_lineMap_eq ..).2
   by_cases hx : q 0 - p 0 = 0
   · have hy : q 1 - p 1 ≠ 0 := fun hy => hpq (by ext i; fin_cases i <;> simp <;> linarith)
     refine ⟨(c 1 - p 1) / (q 1 - p 1), ?_⟩

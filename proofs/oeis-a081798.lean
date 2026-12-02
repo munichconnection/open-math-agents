@@ -29,43 +29,11 @@ private lemma a_cast_eq_sum (m n : ℕ) (hmn : m ≤ n) :
 private lemma F_eq_fact {n k : ℕ} (hk : k ≤ n) :
     F n k = ((n + 2 * k).factorial : ℚ) /
       (((k.factorial : ℚ) ^ 3) * ((n - k).factorial : ℚ)) := by
-  have h1 : (n.choose k : ℚ) * (k.factorial : ℚ) * ((n - k).factorial : ℚ) =
-      (n.factorial : ℚ) := by
-    exact_mod_cast Nat.choose_mul_factorial_mul_factorial hk
-  have h2 : ((n + k).choose k : ℚ) * (k.factorial : ℚ) * (n.factorial : ℚ) =
-      ((n + k).factorial : ℚ) := by
-    have := Nat.choose_mul_factorial_mul_factorial (Nat.le_add_left k n)
-    rw [Nat.add_sub_cancel] at this
-    exact_mod_cast this
-  have h3 : ((n + 2 * k).choose k : ℚ) * (k.factorial : ℚ) * ((n + k).factorial : ℚ) =
-      ((n + 2 * k).factorial : ℚ) := by
-    have hle : k ≤ n + 2 * k := by omega
-    have hsub : n + 2 * k - k = n + k := by omega
-    have := Nat.choose_mul_factorial_mul_factorial hle
-    rw [hsub] at this
-    exact_mod_cast this
-  have hkf : (k.factorial : ℚ) ≠ 0 := by positivity
-  have hnf : (n.factorial : ℚ) ≠ 0 := by positivity
-  have hnkf : ((n + k).factorial : ℚ) ≠ 0 := by positivity
-  have hnmkf : ((n - k).factorial : ℚ) ≠ 0 := by positivity
   unfold F
-  rw [eq_div_iff (by positivity)]
-  have hprod :
-      (n.choose k : ℚ) * ((n + k).choose k : ℚ) * ((n + 2 * k).choose k : ℚ) *
-        ((k.factorial : ℚ) ^ 3 * ((n - k).factorial : ℚ)) *
-        ((n.factorial : ℚ) * ((n + k).factorial : ℚ)) =
-      ((n + 2 * k).factorial : ℚ) * ((n.factorial : ℚ) * ((n + k).factorial : ℚ)) := by
-    calc
-      (n.choose k : ℚ) * ((n + k).choose k : ℚ) * ((n + 2 * k).choose k : ℚ) *
-          ((k.factorial : ℚ) ^ 3 * ((n - k).factorial : ℚ)) *
-          ((n.factorial : ℚ) * ((n + k).factorial : ℚ))
-        = ((n.choose k : ℚ) * (k.factorial : ℚ) * ((n - k).factorial : ℚ)) *
-          (((n + k).choose k : ℚ) * (k.factorial : ℚ) * (n.factorial : ℚ)) *
-          (((n + 2 * k).choose k : ℚ) * (k.factorial : ℚ) * ((n + k).factorial : ℚ)) := by ring
-      _ = (n.factorial : ℚ) * ((n + k).factorial : ℚ) * ((n + 2 * k).factorial : ℚ) := by
-          rw [h1, h2, h3]
-      _ = ((n + 2 * k).factorial : ℚ) * ((n.factorial : ℚ) * ((n + k).factorial : ℚ)) := by ring
-  exact mul_right_cancel₀ (mul_ne_zero hnf hnkf) hprod
+  rw [Nat.cast_choose ℚ hk, Nat.cast_choose ℚ (show k ≤ n + k by omega),
+    Nat.cast_choose ℚ (show k ≤ n + 2 * k by omega), Nat.add_sub_cancel,
+    show n + 2 * k - k = n + k by omega]
+  field_simp <;> ring
 
 private def H (n k : ℕ) : ℚ :=
   if 1 ≤ k ∧ k ≤ n then

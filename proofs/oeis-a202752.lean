@@ -43,20 +43,15 @@ private theorem initial_eq (k : Fin 8) : v k.val = initial k := by
     conv_lhs => rw [ih]
     exact funext fun i => (initial_step k i).symm
 
+private theorem initialNat (n : ℕ) (hn : n < 8) : v n = initial ⟨n, hn⟩ :=
+  initial_eq ⟨n, hn⟩
+
 private theorem differences (n : ℕ) :
     v (n+7) = (7:ℕ) • v (n+6) - (21:ℕ) • v (n+5) + (35:ℕ) • v (n+4)
       - (35:ℕ) • v (n+3) + (21:ℕ) • v (n+2) - (7:ℕ) • v (n+1) + v n := by
   induction n with
   | zero =>
-    have e0 : v 0 = initial 0 := initial_eq 0
-    have e1 : v 1 = initial 1 := initial_eq 1
-    have e2 : v 2 = initial 2 := initial_eq 2
-    have e3 : v 3 = initial 3 := initial_eq 3
-    have e4 : v 4 = initial 4 := initial_eq 4
-    have e5 : v 5 = initial 5 := initial_eq 5
-    have e6 : v 6 = initial 6 := initial_eq 6
-    have e7 : v 7 = initial 7 := initial_eq 7
-    simp only [Nat.zero_add, e0, e1, e2, e3, e4, e5, e6, e7]
+    simp (disch := decide) only [Nat.zero_add, initialNat]
     exact funext ((by decide +kernel) : ∀ i : Row, _ )
   | succ n ih =>
     apply Eq.trans (step (n+7))
@@ -85,15 +80,8 @@ private theorem generating :
   · have h := recurrence n hn
     simp (disch := omega) only [if_pos, if_neg, nsmul_eq_mul]
     omega
-  · have e0 : a 0 = 0 := rfl
-    have e1 : a 1 = 1 := (value 0).trans (congrFun (initial_eq 0) 0)
-    have e2 : a 2 = 4 := (value 1).trans (congrFun (initial_eq 1) 0)
-    have e3 : a 3 = 17 := (value 2).trans (congrFun (initial_eq 2) 0)
-    have e4 : a 4 = 62 := (value 3).trans (congrFun (initial_eq 3) 0)
-    have e5 : a 5 = 184 := (value 4).trans (congrFun (initial_eq 4) 0)
-    have e6 : a 6 = 462 := (value 5).trans (congrFun (initial_eq 5) 0)
-    have e7 : a 7 = 1022 := (value 6).trans (congrFun (initial_eq 6) 0)
-    interval_cases n <;> norm_num [e0, e1, e2, e3, e4, e5, e6, e7]
+  · interval_cases n <;> simp (disch := decide) only [show a 0 = 0 from rfl, value, initialNat] <;>
+      decide +kernel
 
 theorem result : type_of% @OMA.S_oeis_a202752.main := ⟨generating, recurrence⟩
 

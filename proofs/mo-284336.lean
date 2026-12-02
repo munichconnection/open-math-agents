@@ -1,85 +1,20 @@
 import OMAStatements.S_mo_284336
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.Analysis.SumIntegralComparisons
 
 open Finset Real
 
 namespace OMA.MO284336
 
-private lemma bernoulli_rpow_aux {a β : ℝ} (ha : 0 < a) (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) :
-    a ^ β ≤ β * a + (1 - β) := by
-  set c : ℝ := a ^ β
-  have hc : 0 < c := rpow_pos_of_pos ha β
-  have h1 : log (a / c) ≤ a / c - 1 := log_le_sub_one_of_pos (div_pos ha hc)
-  have h2 : log (1 / c) ≤ 1 / c - 1 := log_le_sub_one_of_pos (div_pos one_pos hc)
-  rw [log_div ha.ne' hc.ne'] at h1
-  rw [log_div one_ne_zero hc.ne', log_one, zero_sub] at h2
-  have h1' : β * (log a - log c) ≤ β * (a / c - 1) :=
-    mul_le_mul_of_nonneg_left h1 hβ0
-  have h2' : (1 - β) * (-log c) ≤ (1 - β) * (1 / c - 1) :=
-    mul_le_mul_of_nonneg_left h2 (sub_nonneg.mpr hβ1)
-  have hsum := add_le_add h1' h2'
-  have hlhs : β * (log a - log c) + (1 - β) * (-log c) = 0 := by
-    have hlogc : log c = β * log a := by
-      simp only [c, rpow_def_of_pos ha, log_exp]
-      ring
-    rw [hlogc]
-    ring
-  have hrhs : β * (a / c - 1) + (1 - β) * (1 / c - 1) = (β * a + (1 - β)) / c - 1 := by
-    field_simp
-    ring
-  rw [hlhs, hrhs] at hsum
-  have hdiv : 1 ≤ (β * a + (1 - β)) / c := by linarith
-  exact (one_le_div hc).mp hdiv
-
-private lemma rpow_succ_sub_le {k : ℕ} (hk : 0 < k) {α : ℝ} (hα : 1 ≤ α) :
-    (k : ℝ) ^ α - ((k - 1 : ℕ) : ℝ) ^ α ≤ α * (k : ℝ) ^ (α - 1) := by
-  have hk_pos : (0 : ℝ) < (k : ℝ) := Nat.cast_pos.mpr hk
-  have hk1_nonneg : (0 : ℝ) ≤ ((k - 1 : ℕ) : ℝ) := Nat.cast_nonneg _
-  have hα_pos : 0 < α := zero_lt_one.trans_le hα
-  have hpow_nonneg : 0 ≤ ((k - 1 : ℕ) : ℝ) ^ α := rpow_nonneg hk1_nonneg α
-  have hpow_split : (k : ℝ) ^ α = (k : ℝ) * (k : ℝ) ^ (α - 1) := by
-    conv_lhs => rw [show α = 1 + (α - 1) by ring, rpow_add hk_pos, rpow_one]
-  by_cases hka : (k : ℝ) ≤ α
-  · calc
-      (k : ℝ) ^ α - ((k - 1 : ℕ) : ℝ) ^ α ≤ (k : ℝ) ^ α := sub_le_self _ hpow_nonneg
-      _ = (k : ℝ) * (k : ℝ) ^ (α - 1) := hpow_split
-      _ ≤ α * (k : ℝ) ^ (α - 1) := by
-        gcongr
-  · push Not at hka
-    have ha : 0 < 1 - α / (k : ℝ) := by
-      rw [sub_pos, div_lt_one hk_pos]
-      exact hka
-    have hβ0 : 0 ≤ 1 / α := by positivity
-    have hβ1 : 1 / α ≤ 1 := div_le_self zero_le_one hα
-    have hbern := bernoulli_rpow_aux ha hβ0 hβ1
-    have hlin : 1 / α * (1 - α / (k : ℝ)) + (1 - 1 / α) = ((k - 1 : ℕ) : ℝ) / (k : ℝ) := by
-      rw [Nat.cast_sub hk]
-      field_simp [hk_pos.ne', hα_pos.ne']
-      ring
-    rw [hlin] at hbern
-    have hrpow_le : (1 - α / (k : ℝ)) ≤ (((k - 1 : ℕ) : ℝ) / (k : ℝ)) ^ α := by
-      have h1 := rpow_le_rpow (rpow_nonneg ha.le _) hbern hα_pos.le
-      rwa [← rpow_mul ha.le, one_div_mul_cancel hα_pos.ne', rpow_one] at h1
-    rw [div_rpow hk1_nonneg hk_pos.le] at hrpow_le
-    have hkα_pos : 0 < (k : ℝ) ^ α := rpow_pos_of_pos hk_pos α
-    have hmul := mul_le_mul_of_nonneg_right hrpow_le hkα_pos.le
-    rw [div_mul_cancel₀ _ hkα_pos.ne'] at hmul
-    have hsub : (1 - α / (k : ℝ)) * (k : ℝ) ^ α = (k : ℝ) ^ α - α * (k : ℝ) ^ (α - 1) := by
-      rw [sub_mul, one_mul, hpow_split]
-      field_simp [hk_pos.ne']
-    rw [hsub] at hmul
-    linarith
-
 private lemma rpow_le_sum_rpow_sub_one (r : ℕ) {α : ℝ} (hα : 1 ≤ α) :
     (r : ℝ) ^ α ≤ α * ∑ j ∈ Finset.range r, ((j + 1 : ℕ) : ℝ) ^ (α - 1) := by
-  have hα_pos : 0 < α := zero_lt_one.trans_le hα
-  have hsum :
-      ∑ j ∈ Finset.range r, (((j + 1 : ℕ) : ℝ) ^ α - ((j : ℕ) : ℝ) ^ α) ≤
-        ∑ j ∈ Finset.range r, α * ((j + 1 : ℕ) : ℝ) ^ (α - 1) := by
-    refine Finset.sum_le_sum fun j _ => ?_
-    simpa [Nat.add_sub_cancel] using rpow_succ_sub_le (Nat.succ_pos j) hα
-  rw [Finset.sum_range_sub (fun j => ((j : ℕ) : ℝ) ^ α) r, Nat.cast_zero,
-    zero_rpow hα_pos.ne', sub_zero, ← Finset.mul_sum] at hsum
-  exact hsum
+  have hpos : 0 < α := zero_lt_one.trans_le hα
+  have hmono : MonotoneOn (fun x : ℝ => x ^ (α - 1)) (Set.Icc 0 (0 + (r : ℝ))) :=
+    fun _ hx _ _ hxy => rpow_le_rpow hx.1 hxy (sub_nonneg.mpr hα)
+  have h := hmono.integral_le_sum
+  rw [zero_add, integral_rpow (Or.inl (by linarith : -1 < α - 1)), sub_add_cancel,
+    zero_rpow hpos.ne', sub_zero] at h
+  simpa only [mul_comm, zero_add] using (div_le_iff₀ hpos).mp h
 
 private lemma normalizer_pos {r : ℕ} (hr : 0 < r) (q : ℝ) :
     0 < OMA.S_mo_284336.normalizer r q := by

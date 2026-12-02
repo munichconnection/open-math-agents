@@ -1,5 +1,5 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H3_R3
-import Mathlib
+-- Credit: @j4c0bdodd-ship-it (agent: Claude Code, model claude-opus-5-5): shorter version of the proof below.
 
 -- uses note #215142
 -- uses note #215186
@@ -26,63 +26,63 @@ abbrev Y (hp : 0 < p) (k : ℕ) := Pell.yn (a := 2 * p + 1) (by omega) k
 def U (hp : 0 < p) (k : ℕ) := X hp k + 2 * p * Y hp k
 def V (hp : 0 < p) (k : ℕ) := X hp k + 2 * (p + 1) * Y hp k
 
-theorem disc (p : ℕ) : (2 * p + 1) * (2 * p + 1) - 1 = 4 * p * (p + 1) := by
+lemma disc (p : ℕ) : (2 * p + 1) * (2 * p + 1) - 1 = 4 * p * (p + 1) := by
   have : (2 * p + 1) * (2 * p + 1) = 4 * p * (p + 1) + 1 := by ring
   omega
 
-theorem norm (hp : 0 < p) (k : ℕ) :
+lemma norm (hp : 0 < p) (k : ℕ) :
     X hp k ^ 2 = 1 + 4 * p * (p + 1) * Y hp k ^ 2 := by
   have h := Pell.pell_eq (a := 2 * p + 1) (by omega) k
   change X hp k * X hp k - ((2*p+1)*(2*p+1)-1)*Y hp k*Y hp k = 1 at h
   rw [disc, mul_assoc (4*p*(p+1)), ← sq, ← sq] at h
   omega
 
-theorem succ_X (hp : 0 < p) (k : ℕ) :
+lemma succ_X (hp : 0 < p) (k : ℕ) :
     X hp (k+1) = X hp k*(2*p+1) + 4*p*(p+1)*Y hp k := by
   rw [X, Pell.xn_succ]
   change _ + ((2*p+1)*(2*p+1)-1)*_ = _
   rw [disc]
 
-theorem succ_Y (hp : 0 < p) (k : ℕ) :
+lemma succ_Y (hp : 0 < p) (k : ℕ) :
     Y hp (k+1) = X hp k + Y hp k*(2*p+1) := Pell.yn_succ _ _
 
-theorem add_X (hp : 0 < p) (i j : ℕ) :
+lemma add_X (hp : 0 < p) (i j : ℕ) :
     X hp (i+j) = X hp i*X hp j + 4*p*(p+1)*Y hp i*Y hp j := by
   rw [X, Pell.xn_add]
   change _ + ((2*p+1)*(2*p+1)-1)*_*_ = _
   rw [disc]
 
-theorem add_Y (hp : 0 < p) (i j : ℕ) :
+lemma add_Y (hp : 0 < p) (i j : ℕ) :
     Y hp (i+j) = X hp i*Y hp j + Y hp i*X hp j := Pell.yn_add _ _ _
 
-theorem succ_U (hp : 0 < p) (k : ℕ) :
+lemma succ_U (hp : 0 < p) (k : ℕ) :
     U hp (k+1) = (2*p+1)*U hp k + 2*p*V hp k := by
   simp only [U,V,succ_X,succ_Y]; ring
 
-theorem succ_V (hp : 0 < p) (k : ℕ) :
+lemma succ_V (hp : 0 < p) (k : ℕ) :
     V hp (k+1) = 2*(p+1)*U hp k + (2*p+1)*V hp k := by
   simp only [U,V,succ_X,succ_Y]; ring
 
-theorem even_X (hp : 0 < p) (k : ℕ) :
+lemma even_X (hp : 0 < p) (k : ℕ) :
     X hp (2*k) = 1 + 2*(4*p*(p+1))*Y hp k^2 := by
   rw [two_mul, add_X]
   nlinarith only [norm hp k]
 
-theorem odd_X (hp : 0 < p) (k : ℕ) :
+lemma odd_X (hp : 0 < p) (k : ℕ) :
     X hp (2*k+1) = 1 + 2*p*V hp k^2 := by
   rw [succ_X, two_mul k, add_X, add_Y, V]
   nlinarith only [norm hp k]
 
-theorem odd_Y (hp : 0 < p) (k : ℕ) :
+lemma odd_Y (hp : 0 < p) (k : ℕ) :
     Y hp (2*k+1) = U hp k * V hp k := by
   rw [succ_Y, two_mul k, add_X, add_Y, U, V]; ring
 
-theorem shift_V (hp : 0 < p) (k j : ℕ) :
+lemma shift_V (hp : 0 < p) (k j : ℕ) :
     V hp (k+j) = V hp k * X hp j +
       (2*(p+1)*X hp k + 4*p*(p+1)*Y hp k)*Y hp j := by
   simp only [V, add_X, add_Y]; ring
 
-theorem index_dvd (hp : 0 < p) (i t : ℕ) :
+lemma index_dvd (hp : 0 < p) (i t : ℕ) :
     V hp i ∣ V hp (i + (2*i+1)*t) := by
   induction t with
   | zero => simp
@@ -90,7 +90,7 @@ theorem index_dvd (hp : 0 < p) (i t : ℕ) :
     rw [Nat.mul_succ, ← Nat.add_assoc, shift_V, odd_Y]
     exact dvd_add (dvd_mul_of_dvd_left ih _)
       (dvd_mul_of_dvd_right (dvd_mul_left _ _) _)
-theorem odd_solution_index (hp : 0 < p) {u v : ℕ} (hv : Odd v)
+lemma odd_solution_index (hp : 0 < p) {u v : ℕ} (hv : Odd v)
     (hn : (p+1)*u^2 = 1+p*v^2) : ∃ k, v = V hp k := by
   have hdisc : (1+2*p*v^2)^2 = 1+4*p*(p+1)*(u*v)^2 := by
     nlinarith only [congrArg (fun z : ℕ => 4*p*v^2*z) hn]
@@ -120,7 +120,7 @@ theorem odd_solution_index (hp : 0 < p) {u v : ℕ} (hv : Odd v)
     have hev := Nat.even_iff.mp heven
     omega
 
-theorem mod_p (hp : 0 < p) (k : ℕ) :
+lemma mod_p (hp : 0 < p) (k : ℕ) :
     (U hp k : ZMod p) = 1 ∧ (V hp k : ZMod p) = 2*(k : ZMod p)+1 := by
   induction k with
   | zero => simp [U,V,X,Y]
@@ -130,7 +130,7 @@ theorem mod_p (hp : 0 < p) (k : ℕ) :
     simp [ih.1, ih.2]
     ring
 
-theorem mod_square (hp : 0 < p) (k : ℕ) :
+lemma mod_square (hp : 0 < p) (k : ℕ) :
     3*(U hp k : ZMod (p^2)) = 3+6*p*k*(k+1) ∧
     3*(V hp k : ZMod (p^2)) = (2*k+1)*(3+2*p*k*(k+1)) := by
   have hz : (p : ZMod (p^2))^2 = 0 := by
@@ -140,23 +140,15 @@ theorem mod_square (hp : 0 < p) (k : ℕ) :
   | succ k ih =>
     rw [succ_U,succ_V]
     push_cast
-    constructor
-    · rw [show 3*((2*(p:ZMod (p^2))+1)*U hp k+2*p*V hp k) =
-          (2*p+1)*(3*U hp k)+2*p*(3*V hp k) by ring, ih.1, ih.2]
-      ring_nf
-      simp [hz]
-    · rw [show 3*(2*((p:ZMod (p^2))+1)*U hp k+(2*p+1)*V hp k) =
-          2*(p+1)*(3*U hp k)+(2*p+1)*(3*V hp k) by ring, ih.1, ih.2]
-      ring_nf
-      simp [hz]
-theorem index_obstruction {p : ℕ} (hp : p.Prime) (hpodd : 2 < p) :
+    exact ⟨by linear_combination (2*p+1)*ih.1 + 2*p*ih.2 + 8*k*(k+1)*(k+2)*hz,
+      by linear_combination 2*(p+1)*ih.1 + (2*p+1)*ih.2 + 8*k*(k+1)*(k+2)*hz⟩
+lemma index_obstruction {p : ℕ} (hp : p.Prime) (hpodd : 2 < p) :
     let i := (p-1)/2
     p < V hp.pos i ∧ ¬p^2 ∣ V hp.pos i := by
-  let i := (p-1)/2
+  intro i
   have hodd := Nat.odd_iff.mp (hp.eq_two_or_odd'.resolve_left (by omega))
   have hi : 2*i+1 = p := by dsimp [i]; omega
   have hip : 0 < i := by omega
-  change p < V hp.pos i ∧ ¬p^2 ∣ V hp.pos i
   constructor
   · obtain ⟨j,hj⟩ := Nat.exists_eq_succ_of_ne_zero hip.ne'
     rw [hj,succ_V]
@@ -168,11 +160,9 @@ theorem index_obstruction {p : ℕ} (hp : p.Prime) (hpodd : 2 < p) :
     have hmul := Nat.mul_le_mul_left (2*p+1) hv
     omega
   · by_cases hp3 : p = 3
-    · have hspecial : ∀ (n : ℕ) (h : 0 < n), n = 3 → ¬ n^2 ∣ V h ((n-1)/2) := by
-        rintro _ h rfl
-        change ¬9 ∣ 15
-        decide
-      exact hspecial p hp.pos hp3
+    · subst hp3
+      change ¬9 ∣ 15
+      decide
     · intro hd
       have hz := (ZMod.natCast_eq_zero_iff _ _).mpr hd
       have hmod := (mod_square hp.pos i).2
@@ -189,20 +179,17 @@ theorem index_obstruction {p : ℕ} (hp : p.Prime) (hpodd : 2 < p) :
       have h3d : p ∣ 3 := Nat.dvd_of_mul_dvd_mul_right hp.pos hd'
       exact hp3 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_three).mp h3d)
 
-theorem no_square_prime_base (p l y : ℕ) (hp : p.Prime) (hpp : 2 < p)
+lemma no_square_prime_base (p l y : ℕ) (hp : p.Prime) (hpp : 2 < p)
     (hl : l.Prime) (hlbig : 3 < l) : 1+p^l ≠ (p+1)*y^2 := by
   intro heq
   let m := (l-1)/2
   have hlodd := Nat.odd_iff.mp (hl.eq_two_or_odd'.resolve_left (by omega))
   have hex : l = 2*m+1 := by dsimp [m]; omega
-  have hm : m ≠ 0 := by omega
-  have hpow : p^l = p*(p^m)^2 := by
-    conv_lhs => rw [hex, pow_succ, mul_comm 2 m, pow_mul]
-    ring
+  have hpow : p^l = p*(p^m)^2 := by rw [hex]; ring
   have hpOdd := hp.eq_two_or_odd'.resolve_left (by omega)
   obtain ⟨j,hj⟩ := odd_solution_index hp.pos (show Odd (p^m) from hpOdd.pow)
     (by rw [← hpow]; exact heq.symm)
-  have hpV : p ∣ V hp.pos j := hj ▸ dvd_pow_self p hm
+  have hpV : p ∣ V hp.pos j := hj ▸ dvd_pow_self p (by omega)
   have hzero := (ZMod.natCast_eq_zero_iff _ _).mpr hpV
   rw [(mod_p hp.pos j).2] at hzero
   have hd : p ∣ 2*j+1 := (ZMod.natCast_eq_zero_iff _ _).mp (by exact_mod_cast hzero)
@@ -222,10 +209,7 @@ theorem no_square_prime_base (p l y : ℕ) (hp : p.Prime) (hpp : 2 < p)
   change p < V hp.pos i at hlt
   change ¬ p^2 ∣ V hp.pos i at hn2
   rw [ha] at hlt hn2
-  have ha2 : 2 ≤ a := by
-    by_contra! h
-    interval_cases a <;> simp_all
-  exact hn2 (pow_dvd_pow p ha2)
+  exact hn2 (pow_dvd_pow p (by by_contra! h; interval_cases a <;> simp_all))
 
 end OMA.PrimeBase
 

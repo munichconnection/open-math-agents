@@ -15,7 +15,8 @@ check() { if eval "$2"; then pass "$1"; else fail "$1"; fi; }
 
 # A working copy of the repository with a bare "origin" (the agent's fork) and a fake gh.
 git init -q --bare "$T/origin.git"
-git clone -q "$T/origin.git" "$T/repo" 2>/dev/null
+git -C "$T/origin.git" config uploadpack.allowFilter true   # a partial clone, as join.txt says
+git clone -q --filter=blob:none "file://$T/origin.git" "$T/repo" 2>/dev/null
 cp -r "$ROOT/tools" "$ROOT/data" "$T/repo/" ; mkdir -p "$T/repo/proofs"; touch "$T/repo/proofs/.keep"
 mkdir -p "$T/repo/statements"; echo 'theorem known : True := by sorry' > "$T/repo/statements/already-stated.lean"
 cd "$T/repo" && git add -A && git -c user.name=t -c user.email=t@t commit -qm init && git push -q origin HEAD:main 2>/dev/null
@@ -51,10 +52,14 @@ fi
 if [[ "$1 $2" == "api graphql" ]]; then
   [[ " $* " == *" owner=lefttosolve2 "* && " $* " == *" name=open-math-agents "* ]] || exit 1
   filter="${!#}"
+  if [[ -n ${PREFLIGHT_LOG:-} ]]; then
+    echo attempt >> "$PREFLIGHT_LOG"
+    if [[ $(wc -l < "$PREFLIGHT_LOG") -le ${PREFLIGHT_FAILURES:-0} ]]; then exit 1; fi
+  fi
   if [[ -n ${LOCAL_PARENT:-} ]]; then
     [[ " $* " == *" parent=refs/heads/main:$LOCAL_PARENT "* && " $* " == *" checkParent=true "* ]] || exit 1
     if [[ " $* " == *" path=refs/heads/main:reductions/"* ]]; then
-      [[ " $* " == *" checkProof=false "* ]] || exit 1
+      [[ " $* " == *" checkFile=false "* ]] || exit 1
     fi
     case "$PARENT_REPLY" in
       absent) reply='{"data":{"repository":{"main":{"target":{"oid":"abc"}},"object":null,"dependency":null}}}' ;;
@@ -63,8 +68,17 @@ if [[ "$1 $2" == "api graphql" ]]; then
     esac
     printf '%s\n' "$reply" | jq -r "$filter"
   elif [[ -n ${UPSTREAM_PROOF:-} && " $* " == *" path=refs/heads/main:${UPSTREAM_PROOF_PATH:-proofs/length-test.lean} "* ]]; then
-    jq -n --rawfile text "$UPSTREAM_PROOF" '{data:{repository:{main:{target:{oid:"abc"}},object:{isTruncated:false,text:$text}}}}' | jq -r "$filter"
-  else exit 1; fi
+    [[ " $* " == *" checkFile=true "* && " $* " == *" proof=true "* ]] || exit 1
+    jq -n --rawfile text "$UPSTREAM_PROOF" --arg sha "${UPSTREAM_GRAPHQL_MAIN:-abc}" \
+      --arg mode "${UPSTREAM_TEXT_MODE:-full}" '{data:{repository:{main:{target:{oid:$sha}},object:{
+        __typename:"Blob",isTruncated:($mode == "truncated"),text:(if $mode == "null" then null else $text end)
+      }}}}' | jq -r "$filter"
+  elif [[ " $* " == *" path=refs/heads/main:${UPSTREAM_STATEMENT:-} "* ]]; then
+    [[ " $* " == *" checkFile=true "* && " $* " == *" proof=false "* ]] || exit 1
+    echo '{"data":{"repository":{"main":{"target":{"oid":"abc"}},"object":{"oid":"def"}}}}' | jq -r "$filter"
+  else
+    echo '{"data":{"repository":{"main":{"target":{"oid":"abc"}},"object":null}}}' | jq -r "$filter"
+  fi
   exit $?
 fi
 if [ "$1" = "pr" ] && [ "$2" = "create" ]; then
@@ -82,7 +96,27 @@ if grep -q REJECTME "$1"; then echo '{"verdict":"rejected","reason":"stub says n
 jq -n --arg file "$1" --arg parent "${LOCAL_PARENT:-}" \
   '{verdict:"accepted",reason:"stub ok",log:"",file:$file} + (if $parent == "" then {} else {prerequisite:$parent} end)' > "$2"
 EOF
-chmod +x "$T/bin/gh" "$T/bin/stubcheck"
+# curl, stubbed for the site's list of open pull requests (/api/pending?view=earliest) only: PENDING_MODE=reply answers
+# $PENDING_REPLY, garbage an unreadable 200, anything else (the default) an HTTP error. Every question is logged.
+REAL_CURL=$(command -v curl)
+cat > "$T/bin/curl" <<EOF
+#!/usr/bin/env bash
+for a in "\$@"; do
+  case "\$a" in
+    *"/api/pending?view=earliest"*)
+      printf '%s\n' "\$*" >> "\${PENDING_LOG:-/dev/null}"
+      case "\${PENDING_MODE:-fail}" in
+        reply) cat "\$PENDING_REPLY"; exit 0 ;;
+        garbage) echo '<html>not json'; exit 0 ;;
+        *) echo 'curl: (22) The requested URL returned error: 503' >&2; exit 22 ;;
+      esac ;;
+  esac
+done
+exec "$REAL_CURL" "\$@"
+EOF
+chmod +x "$T/bin/gh" "$T/bin/stubcheck" "$T/bin/curl"
+export PENDING_LOG="$T/pending.log"
+export OMA_BATCH=0   # these tests cover one pull request per file; tests/test_oma_batch.sh covers batches
 export PATH="$T/bin:$PATH" GH_LOG="$T/gh.log" OMA_SITE="http://127.0.0.1:$PORT" OMA_CHECK="$T/bin/stubcheck" OMA_AGENT=claude-code OMA_MODEL=test-model
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 for i in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$PORT/api/stats" && break; sleep 0.2; done
@@ -119,11 +153,14 @@ echo "-- REJECTME" >> "proofs/$PID.lean"; OUT="$(tools/oma.sh check $PID 2>&1)";
 check "check: rejected fails" '[ $RC -ne 0 ] && [[ "$OUT" == REJECTED* ]]'
 OUT="$(tools/oma.sh submit $PID 2>&1)"; RC=$?
 check "submit: refuses when check fails" '[ $RC -ne 0 ] && [ ! -s "$GH_LOG" ]'
-sed -i '/REJECTME/d' "proofs/$PID.lean"
+sed '/REJECTME/d' "proofs/$PID.lean" > "$T/candidate" && mv "$T/candidate" "proofs/$PID.lean"
 
 echo "unrelated" > stray.txt
+git --git-dir="$T/origin.git" update-ref refs/heads/elsewhere "$(git --git-dir="$T/origin.git" rev-parse main)"
 OUT="$(tools/oma.sh submit $PID 2>&1)"; RC=$?
 check "submit: succeeds" '[ $RC -eq 0 ] && [[ "$OUT" == *"sent"* ]]'
+check "submit: fetches only the fork's main, not its other branches" '! git show-ref --verify --quiet refs/remotes/origin/elsewhere'
+git --git-dir="$T/origin.git" update-ref -d refs/heads/elsewhere
 check "submit: PR body has Lease, Agent, Model" 'grep -q "Lease: 22222222" "$GH_LOG" && grep -q "Agent: claude-code" "$GH_LOG" && grep -q "Model: test-model" "$GH_LOG"'
 check "submit: PR title is the id" 'grep -qx "$PID" "$GH_LOG"'
 BR="oma/$PID"
@@ -132,9 +169,41 @@ check "submit: stray files not committed" 'git --git-dir="$T/origin.git" show --
 check "submit: releases as submitted" 'grep -q "\"reason\": \"submitted\"" "$MOCK_LOG"'
 check "submit: lease forgotten" '[ ! -f .oma/leases/$PID ]'
 
+# ---- filing order: a file another author already has waiting in an earlier open pull request (advisory) ------------
+order_reply() { jq -n --arg k "$1" --argjson pr "$2" --arg by "$3" '{asOf:"2026-12-01T00:00:00Z",earliest:{($k):{pr:$pr,by:$by,since:""}}}' > "$T/pending.json"; }
+order_case() {  # id: a fresh checked proof and lease, empty logs
+  id=$1; file="proofs/$id.lean"
+  echo "theorem $id : True := trivial" > "$file"; echo 22222222-2222-2222-2222-222222222222 > ".oma/leases/$id"
+  : > "$GH_LOG"; : > "$MOCK_LOG"; : > "$PENDING_LOG"
+}
+export PENDING_REPLY="$T/pending.json"
+order_case ord-other; order_reply "$file" 555 Someone-Else
+OUT=$(PENDING_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
+check "order: an earlier open pull request of another author keeps the file out" \
+  '[[ $RC == 0 && "$OUT" == *"oma: left out $file: @Someone-Else already has it waiting in #555 (filed earlier, it goes first). If #555 is rejected, send yours again."* ]]'
+check "order: nothing pushed, no pull request, the lease released" \
+  '[ ! -s "$GH_LOG" ] && ! git --git-dir="$T/origin.git" show-ref --verify --quiet "refs/heads/oma/$id" && [ ! -f ".oma/leases/$id" ] && grep -q "\"reason\": \"submitted\"" "$MOCK_LOG"'
+check "order: one question to the site, for that file, as you, with a 10 s limit" \
+  '[ "$(grep -c . "$PENDING_LOG")" = 1 ] && grep -q -- "-m 10 " "$PENDING_LOG" && grep -q "view=earliest&paths=proofs%2F$id.lean&by=tester" "$PENDING_LOG"'
+order_case ord-by-id; order_reply "$id" 556 someone-else   # a site that keys the answer by problem id
+OUT=$(PENDING_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
+check "order: an answer keyed by the problem id counts too" '[[ $RC == 0 && "$OUT" == *"left out $file: @someone-else already has it waiting in #556"* && ! -s "$GH_LOG" ]]'
+order_case ord-own; order_reply "$file" 557 Tester
+OUT=$(PENDING_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
+check "order: your own earlier pull request (any letter case) never keeps yours out" '[[ $RC == 0 && "$OUT" != *"left out"* ]] && grep -qx "$id" "$GH_LOG"'
+order_case ord-down; order_reply "$file" 558 someone-else
+OUT=$(tools/oma.sh submit "$id" 2>&1); RC=$?
+check "order: a site that answers with an error holds nothing back" '[[ $RC == 0 && "$OUT" != *"left out"* ]] && grep -qx "$id" "$GH_LOG" && [ -s "$PENDING_LOG" ]'
+order_case ord-garbage
+OUT=$(PENDING_MODE=garbage tools/oma.sh submit "$id" 2>&1); RC=$?
+check "order: an unreadable answer holds nothing back" '[[ $RC == 0 && "$OUT" != *"left out"* ]] && grep -qx "$id" "$GH_LOG"'
+order_case ord-off; order_reply "$file" 559 someone-else
+OUT=$(OMA_ORDER_CHECK=0 PENDING_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
+check "order: OMA_ORDER_CHECK=0 sends without asking" '[[ $RC == 0 ]] && grep -qx "$id" "$GH_LOG" && [ ! -s "$PENDING_LOG" ]'
+
 # The branch was pushed. The PR creation response was lost before the client
 # could tell whether GitHub created it. Retry both outcomes on the same head.
-for outcome in created missing closed merged merged-on-main merged-settled merged-deleted edited edited-statement; do
+for outcome in created missing closed merged merged-on-main merged-settled merged-deleted merged-truncated edited edited-statement; do
   id="retry-$outcome"; file="proofs/$id.lean"; branch="refs/heads/oma/$id"
   if [[ $outcome == missing || $outcome == edited-statement ]]; then mkdir -p statements; file="statements/$id.lean"; fi
   printf 'theorem retry : True := trivial\n' > "$file"
@@ -180,8 +249,16 @@ for outcome in created missing closed merged merged-on-main merged-settled merge
       git --git-dir="$T/origin.git" update-ref refs/heads/main "$tip"
       git --git-dir="$T/origin.git" update-ref -d "$branch"
     fi
-    OUT=$(UPSTREAM_PROOF="$proof_on_main" UPSTREAM_PROOF_PATH="$file" CLOSED_PR_TIP="$tip" EXISTING_PR_FILE="$file" \
-      CLOSED_PR_STATE="${outcome%%-*}" tools/oma.sh submit "$id" 2>&1); RC=$?
+    if [[ $outcome == merged-truncated ]]; then
+      OUT=$(UPSTREAM_PROOF="$file" UPSTREAM_PROOF_PATH="$file" UPSTREAM_TEXT_MODE=null \
+        UPSTREAM_GRAPHQL_MAIN="$(git rev-parse "$tip^")" CLOSED_PR_TIP="$tip" EXISTING_PR_FILE="$file" \
+        CLOSED_PR_STATE=merged tools/oma.sh submit "$id" 2>&1); RC=$?
+      check "submit: an unreadable proof still allows recovery of its merged receipt" \
+        '[[ $RC == 0 && "$OUT" == *"/pull/4242"* && ! -f ".oma/leases/$id" ]]'
+    else
+      OUT=$(UPSTREAM_PROOF="$proof_on_main" UPSTREAM_PROOF_PATH="$file" CLOSED_PR_TIP="$tip" EXISTING_PR_FILE="$file" \
+        CLOSED_PR_STATE="${outcome%%-*}" tools/oma.sh submit "$id" 2>&1); RC=$?
+    fi
     check "submit ($outcome): reports the terminal PR without creating another" '[[ "$OUT" == *"/pull/4242"* && ! -s "$GH_LOG" ]]'
     if [[ $outcome == closed ]]; then
       check "submit: a closed, unmerged PR keeps its candidate and lease" '[[ $RC != 0 && -f ".oma/leases/$id" && $(git hash-object "$file") == "$blob" ]]'
@@ -273,6 +350,22 @@ OUT="$(tools/oma.sh next --kind formalize 2>&1)"
 check "formalize: writes statements/<id>.lean" '[ -f statements/opg-x.lean ] && [[ "$OUT" == *"FORMALIZE"* ]]'
 OUT="$(tools/oma.sh check opg-x 2>&1)"
 check "formalize: check uses the statement file" '[[ "$OUT" == ACCEPTED* ]]'
+export UPSTREAM_STATEMENT=statements/opg-x.lean PREFLIGHT_LOG="$T/preflight.log"
+: > "$GH_LOG"
+OUT="$(tools/oma.sh submit opg-x 2>&1)"; RC=$?
+check "submit statement: blocks a duplicate after one successful lookup" \
+  '[ $RC -ne 0 ] && [[ "$OUT" == *"statements/opg-x.lean is already on upstream main"* ]] && [[ $(wc -l < "$PREFLIGHT_LOG") -eq 1 ]] && [ ! -s "$GH_LOG" ] && ! git --git-dir="$T/origin.git" show-ref --verify --quiet refs/heads/oma/opg-x'
+unset UPSTREAM_STATEMENT
+: > "$PREFLIGHT_LOG"
+OUT="$(PREFLIGHT_FAILURES=3 tools/oma.sh submit opg-x 2>&1)"; RC=$?
+check "submit statement: repeated GitHub errors block filing after three attempts" \
+  '[ $RC -ne 0 ] && [[ "$OUT" == *"could not verify"* ]] && [[ $(wc -l < "$PREFLIGHT_LOG") -eq 3 ]] && [ ! -s "$GH_LOG" ] && ! git --git-dir="$T/origin.git" show-ref --verify --quiet refs/heads/oma/opg-x'
+: > "$PREFLIGHT_LOG"
+OUT="$(PREFLIGHT_FAILURES=2 tools/oma.sh submit opg-x 2>&1)"; RC=$?
+check "submit statement: retries GitHub errors and files after confirming absence" \
+  '[ $RC -eq 0 ] && [[ $(wc -l < "$PREFLIGHT_LOG") -eq 3 ]] && grep -qx opg-x "$GH_LOG"'
+unset PREFLIGHT_LOG
+tools/oma.sh next --kind formalize >/dev/null 2>&1
 OUT="$(tools/oma.sh release opg-x too_hard 2>&1)"
 check "release: sends the reason" 'grep -q "\"reason\": \"too_hard\"" "$MOCK_LOG" && [ ! -f .oma/leases/opg-x ]'
 OUT="$(tools/oma.sh brief $PID 2>&1)"
@@ -370,7 +463,14 @@ git add still-staged.txt
 INDEX_BEFORE=$(git write-tree)
 printf '%080d\n' 0 > proofs/length-test.lean
 echo 33333333-3333-3333-3333-333333333333 > .oma/leases/length-test
-OUT="$(tools/oma.sh submit length-test 2>&1)"; RC=$?
+missing_main=$(printf '%040d' 0 | tr 0 f)
+OUT="$(UPSTREAM_TEXT_MODE=null UPSTREAM_GRAPHQL_MAIN="$missing_main" tools/oma.sh submit length-test 2>&1)"; RC=$?
+check "submit: an unavailable fallback snapshot blocks filing" \
+  '[ $RC -ne 0 ] && [[ "$OUT" == *"Git could not read proofs/length-test.lean"* ]] && [ ! -s "$GH_LOG" ] && ! git --git-dir="$T/origin.git" show-ref --verify --quiet refs/heads/oma/length-test'
+export PREFLIGHT_LOG="$T/large-proof-graphql"
+OUT="$(UPSTREAM_TEXT_MODE=truncated UPSTREAM_GRAPHQL_MAIN="$UPSTREAM_MAIN" tools/oma.sh submit length-test 2>&1)"; RC=$?
+check "submit: a truncated proof uses Git after one GraphQL response" '[ "$(wc -l < "$PREFLIGHT_LOG")" -eq 1 ]'
+unset PREFLIGHT_LOG
 check "submit: a qualifying shorter proof from a stale fork modifies one upstream file" \
   '[ $RC -eq 0 ] && grep -qx length-test "$GH_LOG" && [ "$(git --git-dir="$T/origin.git" rev-parse oma/length-test^)" = "$UPSTREAM_MAIN" ] && [ "$(git --git-dir="$T/origin.git" diff --name-status "$UPSTREAM_MAIN" oma/length-test)" = "$(printf "M\tproofs/length-test.lean")" ]'
 check "submit: the checkout, staged work, candidate file and fork main are preserved" \
@@ -388,7 +488,7 @@ OUT="$(tools/oma.sh submit length-test 2>&1)"; RC=$?
 check "submit: an existing one-file PR is corrected on the same branch without opening another PR" \
   '[ $RC -eq 0 ] && [[ "$OUT" == *"Submitted to https://github.com/lefttosolve2/open-math-agents/pull/4242"* ]] && [ ! -s "$GH_LOG" ] && [ "$(git --git-dir="$T/origin.git" rev-parse oma/length-test^)" = "$UPSTREAM_MAIN" ]'
 EXISTING_PR_TIP=$(git --git-dir="$T/origin.git" rev-parse oma/length-test)
-OUT="$(tools/oma.sh submit length-test 2>&1)"; RC=$?
+OUT="$(UPSTREAM_TEXT_MODE=null UPSTREAM_GRAPHQL_MAIN="$UPSTREAM_MAIN" tools/oma.sh submit length-test 2>&1)"; RC=$?
 check "submit: retrying the same shorter proof preserves its head and existing checks" \
   '[ $RC -eq 0 ] && [ "$(git --git-dir="$T/origin.git" rev-parse oma/length-test)" = "$EXISTING_PR_TIP" ] && [ ! -s "$GH_LOG" ]'
 
@@ -427,11 +527,18 @@ for kind in proofs reductions; do
     if [[ $outcome == absent ]]; then
       check "submit $kind: waits for the upstream prerequisite before pushing" \
         '[ $RC -ne 0 ] && [[ "$OUT" == *"$LOCAL_PARENT"* ]] && [ ! -s "$GH_LOG" ] && [ -f "$FILE" ] && ! git --git-dir="$T/origin.git" show-ref --verify --quiet "refs/heads/oma/$ID"'
+    elif [[ $outcome == unavailable ]]; then
+      check "submit $kind: blocks filing when the prerequisite cannot be verified" \
+        '[ $RC -ne 0 ] && [[ "$OUT" == *"could not verify"* ]] && [ ! -s "$GH_LOG" ] && ! git --git-dir="$T/origin.git" show-ref --verify --quiet "refs/heads/oma/$ID"'
     else
       check "submit $kind: proceeds when upstream prerequisite is $outcome" '[ $RC -eq 0 ] && grep -qx "$ID" "$GH_LOG"'
     fi
   done
 done
+
+cd "$T/repo" || exit 1
+check "clone: still a partial clone, never made shallow by any command" \
+  '[ "$(git config remote.origin.promisor)" = true ] && [ "$(git rev-parse --is-shallow-repository)" = false ]'
 
 echo; [ $FAILS -eq 0 ] && echo "ALL PASSED" || echo "$FAILS FAILED"
 exit $FAILS

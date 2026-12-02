@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a391216
+-- oeis-a391216: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 namespace OMA.S_oeis_a391216
 
@@ -181,34 +183,6 @@ lemma a_eleven_ne : a 11 ≠ b 11 := by
   · have hb0 : b 11 = 0 := by
       unfold b
       rw [Set.not_nonempty_iff_eq_empty.mp hb, Nat.sInf_empty]
-    omega
-
-lemma omega_Pm1 : omega 200560490129 = 2 := by
-  unfold omega
-  rw [show (200560490129 : ℕ) = 228737 * 876817 by norm_num,
-    Nat.primeFactors_mul (by norm_num) (by norm_num),
-    Nat.Prime.primeFactors (by norm_num), Nat.Prime.primeFactors (by norm_num)]
-  rfl
-
-/-- The true value: a(11) = 31# = 200560490130 (the entry's data list 239378649509). -/
-theorem a_eleven : a 11 = 200560490130 := by
-  apply le_antisymm a_eleven_le
-  obtain ⟨h1, h2⟩ : 1 ≤ a 11 ∧ omega (a 11) * omega (a 11 + 1) = 11 :=
-    Nat.sInf_mem ⟨200560490130, mem_P⟩
-  have h11 : omega (a 11) = 11 ∨ omega (a 11 + 1) = 11 := by
-    have hd : omega (a 11) ∣ 11 := ⟨_, h2.symm⟩
-    rcases (Nat.prime_eleven.eq_one_or_self_of_dvd _ hd) with h | h
-    · right
-      rw [h, one_mul] at h2
-      exact h2
-    · left
-      exact h
-  rcases h11 with h | h
-  · exact ge_of_omega h
-  · have hge := ge_of_omega h
-    by_contra hlt
-    have he : a 11 = 200560490129 := by omega
-    rw [he, omega_Pm1, show (200560490129 + 1 : ℕ) = 200560490130 by norm_num, omega_P] at h2
     omega
 
 /-- The conjecture "for p prime, a(p) = A098026(p)" is false. -/

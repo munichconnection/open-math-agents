@@ -10,17 +10,11 @@ theorem OMA.solution : OMA.R_Erdos388_erdos_388_R1_H2_R1.H1 := by
   have hne : (Finset.Icc 1 k₁).Nonempty := ⟨1, Finset.mem_Icc.mpr ⟨le_rfl, by omega⟩⟩
   have hlt : ∏ i ∈ Finset.Icc 1 k₁, (m₁ + i) < ∏ i ∈ Finset.Icc 1 k₁, (m₂ + i) := by
     apply Finset.prod_lt_prod_of_nonempty
-    · intro i hi
-      have := (Finset.mem_Icc.mp hi).1
-      omega
-    · intro i hi
-      have := (Finset.mem_Icc.mp hi).2
-      omega
+    · grind
+    · omega
     · exact hne
   have hsub : ∏ i ∈ Finset.Icc 1 k₁, (m₂ + i) ≤ ∏ j ∈ Finset.Icc 1 k₂, (m₂ + j) := by
     apply Finset.prod_le_prod_of_subset_of_one_le'
-    · exact Finset.Icc_subset_Icc le_rfl hle
-    · intro i hi _
-      have := (Finset.mem_Icc.mp hi).1
-      omega
+    · grind
+    · omega
   omega

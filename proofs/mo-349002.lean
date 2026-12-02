@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_349002
-import Mathlib
 
 -- Problem: mo-349002, for odd q > 1 the polynomial z^q - z^(q-2) - 1 has a real root r > 1
 -- which strictly dominates every other complex root in absolute value.
@@ -67,38 +66,18 @@ theorem OMA.solution : type_of% @OMA.S_mo_349002.main := by
   intro z hz hne
   by_contra hlt
   have hρ : r ≤ ‖z‖ := not_lt.mp hlt
-  have hz' : z ^ m * (z ^ 2 - 1) = 1 := by linear_combination hz
   have hnorm : ‖z‖ ^ m * ‖z ^ 2 - 1‖ = 1 := by
-    rw [← norm_pow, ← norm_mul, hz', norm_one]
+    rw [← norm_pow, ← norm_mul, show z ^ m * (z ^ 2 - 1) = 1 by linear_combination hz, norm_one]
   have htri : ‖z‖ ^ 2 - 1 ≤ ‖z ^ 2 - 1‖ := by
-    have h := norm_sub_norm_le (z ^ 2) 1
-    rw [norm_pow, norm_one] at h
-    exact h
-  have hP : r ^ m ≤ ‖z‖ ^ m := pow_le_pow_left₀ hr0.le hρ m
+    have h := norm_sub_norm_le (z ^ 2) 1; rwa [norm_pow, norm_one] at h
+  have hP := pow_le_pow_left₀ hr0.le hρ m
   have hR : 0 < r ^ m := pow_pos hr0 m
-  have hPpos : 0 < ‖z‖ ^ m := lt_of_lt_of_le hR hP
-  have hb : 0 < r ^ 2 - 1 := by nlinarith
-  have hab : r ^ 2 - 1 ≤ ‖z‖ ^ 2 - 1 := by nlinarith
-  have ha : 0 < ‖z‖ ^ 2 - 1 := lt_of_lt_of_le hb hab
-  -- r^m * a <= P * a <= P * N = 1 = r^m * b
-  have h1 : r ^ m * (‖z‖ ^ 2 - 1) ≤ ‖z‖ ^ m * (‖z‖ ^ 2 - 1) :=
-    mul_le_mul_of_nonneg_right hP ha.le
-  have h2 : ‖z‖ ^ m * (‖z‖ ^ 2 - 1) ≤ ‖z‖ ^ m * ‖z ^ 2 - 1‖ :=
-    mul_le_mul_of_nonneg_left htri hPpos.le
-  have hle : ‖z‖ ^ 2 - 1 ≤ r ^ 2 - 1 := by
-    have h3 : r ^ m * (‖z‖ ^ 2 - 1) ≤ r ^ m * (r ^ 2 - 1) := by linarith
-    exact le_of_mul_le_mul_left h3 hR
-  have heq : ‖z‖ ^ 2 = r ^ 2 := by linarith
-  have hnz : ‖z‖ = r := by
-    have h4 : (‖z‖ - r) * (‖z‖ + r) = 0 := by linear_combination heq
-    rcases mul_eq_zero.mp h4 with h5 | h5
-    · linarith
-    · have := norm_nonneg z
-      linarith
-  have hN : ‖z ^ 2 - 1‖ = r ^ 2 - 1 := by
-    have h6 : ‖z‖ ^ m * ‖z ^ 2 - 1‖ = ‖z‖ ^ m * (r ^ 2 - 1) := by
-      rw [hnorm, hnz, hr]
-    exact mul_left_cancel₀ hPpos.ne' h6
+  have hle := le_of_mul_le_mul_left (show r ^ m * (‖z‖ ^ 2 - 1) ≤ r ^ m * (r ^ 2 - 1) by
+    nlinarith [mul_le_mul_of_nonneg_right hP (by nlinarith : (0 : ℝ) ≤ ‖z‖ ^ 2 - 1),
+      mul_le_mul_of_nonneg_left htri (hR.le.trans hP)]) hR
+  have hnz : ‖z‖ = r := by nlinarith [norm_nonneg z]
+  have hN : ‖z ^ 2 - 1‖ = r ^ 2 - 1 :=
+    mul_left_cancel₀ (hR.trans_le hP).ne' (by rw [hnorm, hnz, hr])
   have hw : z ^ 2 = ((r ^ 2 : ℝ) : ℂ) :=
     MO349002.sq_eq_of_norms (z ^ 2) (r ^ 2) (by rw [norm_pow, hnz]) hN
   have hfac : (z - (r : ℂ)) * (z + (r : ℂ)) = 0 := by

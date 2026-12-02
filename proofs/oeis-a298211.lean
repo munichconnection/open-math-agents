@@ -4,7 +4,6 @@ import Mathlib
 -- Original proof: @avivorly (#37496); prime-counting shortening: @MMexicann (#42577).
 -- Retains our prior #42703 bound a(19) ≥ 2 and the original n=3, k=19 counterexample.
 
-namespace OMA.A298211Proof
 
 open OMA.S_oeis_a298211
 
@@ -56,7 +55,7 @@ theorem count_safe_11 :
     Nat.count (fun p : ℕ => p.Prime ∧ ((p - 1) / 2).Prime) 11 = 2 := by
   norm_num [Nat.count_succ]
 
-private theorem nth_two {p : ℕ → Prop} [DecidablePred p] {n : ℕ}
+theorem nth_two {p : ℕ → Prop} [DecidablePred p] {n : ℕ}
     (h : Nat.count p n = 2) (hn : p n) : Nat.nth p 2 = n :=
   h ▸ Nat.nth_count hn
 
@@ -68,15 +67,14 @@ theorem count_sophie_5 :
 
 theorem sophie_3 : sophie 3 = 5 := nth_two count_sophie_5 (by norm_num)
 
-end OMA.A298211Proof
 
 /-- The conjecture fails at `n = 3` (`A005385(3) = 11`, `A005384(3) = 5`) and `k = 19`: it would give
 `a(209) = a(19) * 5 ≥ 10`, but `209 ∣ U 5`, so `a(209) ≤ 5`. -/
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a298211.main) := by
   intro h
   have h1 := h 3 (by norm_num) 19 (by norm_num)
-  rw [OMA.A298211Proof.safe_3, OMA.A298211Proof.sophie_3,
+  rw [safe_3, sophie_3,
     show (19 : ℕ) * 11 = 209 from rfl] at h1
-  have h2 := OMA.A298211Proof.a_209_le
-  have h3 := OMA.A298211Proof.a_19_ge
+  have h2 := a_209_le
+  have h3 := a_19_ge
   omega

@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_513563
-import Mathlib
 
 /-!
 Disproof at the edge case `m = 1`, `a = 1`, `x = 1`. There the only weight in `avg 1 1 1` is
@@ -13,7 +12,5 @@ because of the convention at this degenerate point; for `m ≥ 2` the denominato
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_513563.main) := by
   intro h
   have h1 := h 1 1 1 le_rfl (by norm_num) le_rfl (by norm_num)
-  simp [OMA.S_mo_513563.avg] at h1
-  norm_num at h1
-  have : (0 : ℝ) < Real.log 2 := Real.log_pos (by norm_num)
-  linarith
+  norm_num [OMA.S_mo_513563.avg] at h1
+  exact (Real.log_pos (by norm_num : (1 : ℝ) < 2)).not_ge h1

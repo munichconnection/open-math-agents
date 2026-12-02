@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a378616
-import Mathlib
 open OMA.S_oeis_a378616
 -- Golfed: p-1 is a prime power iff it is a power of 2 with p prime, i.e. p is a Fermat prime.
 theorem OMA.solution : type_of% @OMA.S_oeis_a378616.main := fun n hn => by
@@ -10,8 +9,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a378616.main := fun n hn => by
   obtain ⟨r, k, hr, hk, e⟩ := (isPrimePow_nat_iff _).1 hq
   have : 2 ∣ r ^ k := by
     rcases hp.eq_two_or_odd with h | h
-    · have := Nat.one_lt_pow hk.ne' hr.one_lt; omega
+    · aesop
     · omega
   obtain rfl := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hr).1 (Nat.prime_two.dvd_of_dvd_pow this)
   obtain ⟨m, rfl⟩ := Nat.pow_of_pow_add_prime one_lt_two hk.ne' (by rwa [e, Nat.sub_add_cancel (by omega)])
-  exact ⟨m, by omega⟩
+  grind

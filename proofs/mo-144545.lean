@@ -11,13 +11,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_144545.main := by
     · exact Or.inr (IsUnit.of_mul_eq_one b h)
   obtain ⟨k, hk, n, a, φ, -⟩ := H (ZMod 4)
   let ψ : k →+* ZMod 4 := φ.comp ((Ideal.Quotient.mk _).comp MvPolynomial.C)
-  have h4 : ψ 4 = 0 := by
-    rw [map_ofNat]
-    try decide
-  have h4' : (4 : k) = 0 := ψ.injective (by rw [h4, map_zero])
-  have h2' : (2 : k) = 0 := by
-    have : (2 : k) * 2 = 0 := by rw [← h4']; norm_num
-    exact mul_self_eq_zero.mp this
-  have h2 : ψ 2 = 0 := by rw [h2', map_zero]
-  rw [map_ofNat] at h2
-  exact absurd h2 (by decide)
+  haveI : CharP k 4 := ψ.charP ψ.injective 4
+  exact (by decide : ¬ Nat.Prime 4) (CharP.char_is_prime_of_two_le k 4 (by decide))

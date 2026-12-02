@@ -23,21 +23,16 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a144611.main) := by
     rw [Int.floor_eq_iff]
     push_cast
     constructor <;> nlinarith
-  have l41 : logFloor 41 = 64 := by
+  have log_floor (n k : ℕ) (h1 : (2 : ℝ) ^ k ≤ 3 ^ n)
+      (h2 : (3 : ℝ) ^ n < 2 ^ (k + 1)) : logFloor n = k := by
     unfold logFloor
     rw [Int.floor_eq_iff, le_div_iff₀ hl2, div_lt_iff₀ hl2]
-    have e1 := Real.log_le_log (by positivity) (show ((2 : ℝ) ^ 64) ≤ (3 : ℝ) ^ 41 by norm_num)
-    have e2 := Real.log_lt_log (by positivity) (show ((3 : ℝ) ^ 41) < (2 : ℝ) ^ 65 by norm_num)
+    have e1 := Real.log_le_log (by positivity) h1
+    have e2 := Real.log_lt_log (by positivity) h2
     rw [Real.log_pow, Real.log_pow] at e1 e2
     push_cast at e1 e2 ⊢
     constructor <;> linarith
-  have l40 : logFloor 40 = 63 := by
-    unfold logFloor
-    rw [Int.floor_eq_iff, le_div_iff₀ hl2, div_lt_iff₀ hl2]
-    have e1 := Real.log_le_log (by positivity) (show ((2 : ℝ) ^ 63) ≤ (3 : ℝ) ^ 40 by norm_num)
-    have e2 := Real.log_lt_log (by positivity) (show ((3 : ℝ) ^ 40) < (2 : ℝ) ^ 64 by norm_num)
-    rw [Real.log_pow, Real.log_pow] at e1 e2
-    push_cast at e1 e2 ⊢
-    constructor <;> linarith
+  have l41 := log_floor 41 64 (by norm_num) (by norm_num)
+  have l40 := log_floor 40 63 (by norm_num) (by norm_num)
   rw [s41, s40, l41, l40] at h40
   norm_num at h40

@@ -6,11 +6,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R1_H2_R1_H2_R2.H1 := by
   intro m₁ m₂ W hcard
   let W₁ := W.filter (fun v => (v.1 1 : ℝ) = v.2 1)
   let W₂ := W.filter (fun v => ¬ ((v.1 1 : ℝ) = v.2 1))
-  have hcov : W ⊆ W₁ ∪ W₂ := by
-    intro v hv
-    by_cases heq : (v.1 1 : ℝ) = v.2 1
-    · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hv, heq⟩)
-    · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hv, heq⟩)
+  have hcov : W ⊆ W₁ ∪ W₂ := by grind
   have hsum : W.card ≤ W₁.card + W₂.card :=
     (Finset.card_le_card hcov).trans (Finset.card_union_le W₁ W₂)
   by_cases h₁ : m₁ ≤ W₁.card

@@ -1,117 +1,124 @@
 import OMAStatements.S_oeis_a277411
 import Mathlib
 
-namespace OMA.S_oeis_a277411
+/-!
+OEIS A277411. Here `base m` is `0` for `m = 0` and `1` otherwise, so `productTerm r i` is
+`C(r, i)` for `2 ≤ i < r` and `0` otherwise. Hence the inner sum for `linear (k + 2)` is
+`2 ^ (k + 2) - (k + 4)`, which gives `a n = linear (n + 1) = 4 * 2 ^ n - 4 - n (n + 7) / 2` for all
+`n`. The recurrence and the generating function follow from this closed form by comparing
+coefficients.
+-/
 
-lemma base_eq (m : ℕ) : base m = if m = 0 then 0 else 1 := by
+namespace OMA.A277411
+
+open OMA.S_oeis_a277411 PowerSeries
+
+lemma base_succ (m : ℕ) : base (m + 1) = 1 := by
   induction m with
-  | zero => rfl
-  | succ m ih =>
-    rcases Nat.eq_zero_or_pos m with rfl | hm
-    · simp [base]
-    · rw [base, ih]; simp [Nat.pos_iff_ne_zero.mp hm]
+  | zero => simp [base]
+  | succ m ih => rw [base, ih]; simp
 
-lemma pt (r i : ℕ) : productTerm r i = if 2 ≤ i ∧ i < r then r.choose i else 0 := by
+lemma productTerm_zero (r : ℕ) : productTerm r 0 = 0 := by simp [productTerm, base]
+
+lemma productTerm_one (r : ℕ) : productTerm r 1 = 0 := by
   unfold productTerm
-  rw [base_eq i, base_eq (r - i)]
-  by_cases h0 : i = 0
-  · subst h0; simp
-  by_cases h1 : i = 1
-  · subst h1; simp
-  by_cases hr : r - i = 0
-  · have : ¬ i < r := by omega
-    simp [h0, h1, hr, this]
-  · have : 2 ≤ i ∧ i < r := by omega
-    simp [h0, h1, hr, this]
+  rw [show base 1 = 1 from base_succ 0]
+  simp
 
-lemma inc (m : ℕ) (hm : 1 ≤ m) :
-    ∑ i ∈ Finset.range (m + 2), productTerm (m + 1) i + m + 3 = 2 ^ (m + 1) := by
-  have key : ∀ i ∈ Finset.range (m + 2), (m + 1).choose i =
-      productTerm (m + 1) i + ((if i = 0 then 1 else 0) + (if i = 1 then m + 1 else 0)
-        + (if i = m + 1 then 1 else 0)) := by
-    intro i hi
-    rw [pt]
-    have := Finset.mem_range.mp hi
-    by_cases h0 : i = 0
-    · subst h0; simp <;> omega
-    by_cases h1 : i = 1
-    · subst h1; simp <;> omega
-    by_cases h2 : i = m + 1
-    · subst h2; simp <;> omega
-    · have : 2 ≤ i ∧ i < m + 1 := by omega
-      simp [h0, h1, h2, this]
-  have hs := Nat.sum_range_choose (m + 1)
-  rw [Finset.sum_congr rfl key, Finset.sum_add_distrib, Finset.sum_add_distrib,
-    Finset.sum_add_distrib] at hs
-  simp only [Finset.sum_ite_eq', Finset.mem_range] at hs
-  rw [if_pos (by omega), if_pos (by omega), if_pos (by omega)] at hs
+lemma productTerm_self (r : ℕ) : productTerm r r = 0 := by simp [productTerm, base]
+
+lemma productTerm_mid (r j : ℕ) (h : j + 1 + 1 < r) :
+    productTerm r (j + 1 + 1) = r.choose (j + 1 + 1) := by
+  obtain ⟨e, he⟩ : ∃ e, r - (j + 1 + 1) = e + 1 := ⟨r - (j + 1 + 1) - 1, by omega⟩
+  have h1 : base (j + 1 + 1) = 1 := base_succ (j + 1)
+  have h2 : base (r - (j + 1 + 1)) = 1 := by rw [he]; exact base_succ e
+  unfold productTerm
+  rw [h1, h2]
+  simp
+
+lemma sum_productTerm (k : ℕ) :
+    ∑ i ∈ Finset.range (k + 2 + 1), productTerm (k + 2) i + k + 4 = 2 ^ (k + 2) := by
+  have hg : ∑ i ∈ Finset.range (k + 2 + 1), productTerm (k + 2) i =
+      ∑ j ∈ Finset.range k, (k + 2).choose (j + 1 + 1) := by
+    rw [Finset.sum_range_succ, Finset.sum_range_succ', Finset.sum_range_succ', productTerm_self,
+      productTerm_zero, show productTerm (k + 2) (0 + 1) = 0 from productTerm_one (k + 2)]
+    simp only [add_zero]
+    apply Finset.sum_congr rfl
+    intro j hj
+    have := Finset.mem_range.mp hj
+    exact productTerm_mid (k + 2) j (by omega)
+  have hc : ∑ i ∈ Finset.range (k + 2 + 1), (k + 2).choose i =
+      ∑ j ∈ Finset.range k, (k + 2).choose (j + 1 + 1) + (k + 2) + 1 + 1 := by
+    rw [Finset.sum_range_succ, Finset.sum_range_succ', Finset.sum_range_succ']
+    simp only [Nat.choose_self, Nat.choose_zero_right, zero_add, Nat.choose_one_right]
+  have h2 := Nat.sum_range_choose (k + 2)
   omega
 
-lemma lin (m : ℕ) : 2 * (linear (m + 1) : ℤ) = 2 ^ (m + 3) - 8 - (m : ℤ) * m - 7 * m := by
-  induction m with
-  | zero => simp [linear, Finset.sum_range_succ, productTerm, base]
-  | succ m ih =>
-    have h := inc (m + 1) (by omega)
-    have e : linear (m + 1 + 1) = linear (m + 1) +
-        ∑ i ∈ Finset.range (m + 1 + 2), productTerm (m + 1 + 1) i := by
-      rw [linear]
-    rw [e]
-    push_cast
-    have h' : ((∑ i ∈ Finset.range (m + 1 + 2), productTerm (m + 1 + 1) i : ℕ) : ℤ)
-        = 2 ^ (m + 1 + 1) - (m + 1) - 3 := by
-      generalize (∑ i ∈ Finset.range (m + 1 + 2), productTerm (m + 1 + 1) i) = S at h ⊢
-      have h2 : (S : ℤ) + ((m : ℤ) + 1) + 3 = 2 ^ (m + 1 + 1) := by exact_mod_cast h
-      linarith
-    push_cast at h'
-    rw [mul_add, ih, h']
-    ring
+lemma linear_one : linear 1 = 0 := by
+  simp [linear, Finset.sum_range_succ, productTerm_zero, productTerm_one]
 
-lemma closed (n : ℕ) : (a n : ℚ) = (8 * ((2 : ℚ) ^ n - 1) - n * ((n : ℚ) + 7)) / 2 := by
-  have h := lin n
-  have h' : (2 * (linear (n + 1) : ℚ)) = 2 ^ (n + 3) - 8 - (n : ℚ) * n - 7 * n := by
-    exact_mod_cast h
+lemma linear_succ_succ (k : ℕ) : linear (k + 2) + k + 4 = linear (k + 1) + 2 ^ (k + 2) := by
+  have h := sum_productTerm k
+  have e : linear (k + 2) =
+      linear (k + 1) + ∑ i ∈ Finset.range (k + 2 + 1), productTerm (k + 2) i := rfl
+  omega
+
+lemma a_closed (n : ℕ) : (a n : ℚ) = 4 * 2 ^ n - 4 - n * (n + 7) / 2 := by
   unfold a
-  rw [pow_add] at h'
-  linarith
+  induction n with
+  | zero => rw [linear_one]; norm_num
+  | succ k ih =>
+    have h := linear_succ_succ k
+    have hq : (linear (k + 2) : ℚ) + k + 4 = linear (k + 1) + 2 ^ (k + 2) := by exact_mod_cast h
+    have e0 : (linear (k + 1 + 1) : ℚ) = linear (k + 2) := rfl
+    have e1 : (2 : ℚ) ^ (k + 1) = 2 * 2 ^ k := by ring
+    have e2 : (2 : ℚ) ^ (k + 2) = 4 * 2 ^ k := by ring
+    rw [e0]
+    push_cast
+    rw [e1]
+    rw [e2] at hq
+    linarith
 
-lemma a_zero : a 0 = 0 := by simp [a, linear, Finset.sum_range_succ, productTerm, base]
+lemma coeff_mk_mul_C_mul_X_pow (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
+    coeff n (mk f * (C c * X ^ k)) = if k ≤ n then c * f (n - k) else 0 := by
+  rw [mul_left_comm, coeff_C_mul, coeff_mul_X_pow']
+  split_ifs <;> simp
 
-end OMA.S_oeis_a277411
+lemma coeff_C_mul_X_pow' (c : ℚ) (k n : ℕ) :
+    coeff n (C c * X ^ k : PowerSeries ℚ) = if n = k then c else 0 := by
+  rw [coeff_C_mul, coeff_X_pow]
+  split_ifs <;> simp
 
-open OMA.S_oeis_a277411 in
+end OMA.A277411
+
+open OMA.S_oeis_a277411 OMA.A277411 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a277411.main := by
-  have a0 : (a 0 : ℚ) = 0 := by simp [a_zero]
-  have a1 : (a 1 : ℚ) = 0 := by rw [closed]; norm_num
-  have a2 : (a 2 : ℚ) = 3 := by rw [closed]; norm_num
-  have a3 : (a 3 : ℚ) = 13 := by rw [closed]; norm_num
-  have a4 : (a 4 : ℚ) = 38 := by rw [closed]; norm_num
-  refine ⟨?_, ?_, fun n _ => closed n⟩
-  · have e : gf * ((1 - PowerSeries.X) ^ 3 * (1 - 2 * PowerSeries.X)) = gf - 5 • (PowerSeries.X ^ 1 * gf)
-        + 9 • (PowerSeries.X ^ 2 * gf) - 7 • (PowerSeries.X ^ 3 * gf) + 2 • (PowerSeries.X ^ 4 * gf) := by
-      simp only [nsmul_eq_mul]; push_cast; ring
-    have r : (PowerSeries.X ^ 2 * (3 - 2 * PowerSeries.X) : PowerSeries ℚ)
-        = 3 • PowerSeries.X ^ 2 - 2 • PowerSeries.X ^ 3 := by
-      simp only [nsmul_eq_mul]; push_cast; ring
-    have ga : ∀ k, PowerSeries.coeff k gf = (a k : ℚ) := fun k => by unfold gf; rw [PowerSeries.coeff_mk]
-    rw [e, r]
-    ext n
-    simp only [map_sub, map_add, map_nsmul, PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_X_pow, ga]
-    by_cases hn : 5 ≤ n
-    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
-      simp only [show ¬ (m + 5 = 2) by omega, show ¬ (m + 5 = 3) by omega, if_false,
-        show 1 ≤ m + 5 by omega, show 2 ≤ m + 5 by omega, show 3 ≤ m + 5 by omega,
-        show 4 ≤ m + 5 by omega, if_true,
-        show m + 5 - 1 = m + 4 by omega, show m + 5 - 2 = m + 3 by omega,
-        show m + 5 - 3 = m + 2 by omega, show m + 5 - 4 = m + 1 by omega]
-      simp only [nsmul_eq_mul]
-      rw [closed, closed, closed, closed, closed]
-      push_cast
+  refine ⟨?_, ?_, ?_⟩
+  · have hP : ((1 - X) ^ 3 * (1 - 2 * X) : PowerSeries ℚ) =
+        C 1 * X ^ 0 + C (-5) * X ^ 1 + C 9 * X ^ 2 + C (-7) * X ^ 3 + C 2 * X ^ 4 := by
+      simp only [map_neg, map_ofNat, map_one]
       ring
-    · interval_cases n <;> simp only [Nat.reduceLeDiff, if_false, if_true, Nat.reduceEqDiff, Nat.reduceSub, nsmul_eq_mul, mul_zero, mul_one, Nat.cast_ofNat] <;> push_cast <;> linarith [a0, a1, a2, a3, a4]
+    have hQ : (X ^ 2 * (3 - 2 * X) : PowerSeries ℚ) = C 3 * X ^ 2 + C (-2) * X ^ 3 := by
+      simp only [map_neg, map_ofNat]
+      ring
+    rw [hP, hQ]
+    ext n
+    simp only [gf, mul_add, map_add, coeff_mk_mul_C_mul_X_pow, coeff_C_mul_X_pow']
+    rcases n with _ | _ | _ | _ | m
+    · simp [a_closed]
+    · simp [a_closed] <;> norm_num
+    · simp [a_closed] <;> norm_num
+    · simp [a_closed] <;> norm_num
+    · simp [a_closed] <;> ring
   · intro n hn
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
-    simp only [show m + 5 - 1 = m + 4 by omega, show m + 5 - 2 = m + 3 by omega,
-        show m + 5 - 3 = m + 2 by omega, show m + 5 - 4 = m + 1 by omega]
-    rw [closed, closed, closed, closed, closed]
+    have e1 : m + 5 - 1 = m + 4 := by omega
+    have e2 : m + 5 - 2 = m + 3 := by omega
+    have e3 : m + 5 - 3 = m + 2 := by omega
+    have e4 : m + 5 - 4 = m + 1 := by omega
+    rw [e1, e2, e3, e4, a_closed, a_closed, a_closed, a_closed, a_closed]
     push_cast
+    ring
+  · intro n _
+    rw [a_closed]
     ring

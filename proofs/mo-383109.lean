@@ -7,12 +7,10 @@ namespace OMA.MO383109
 
 open OMA.S_mo_383109
 
-private theorem main : (∀ (n : ℕ) (f : (Fin n → ℝ) → ℝ) (p x : Fin n → ℝ),
-    minimizes f p → x ∈ cube n → penalty p < penalty x →
-    regularized f p < regularized f x) ∧
-  (∀ i : Fin 2, ¬ ConvexOn ℝ (cube 2) (exampleCost i) ∧
-    (∀ x, minimizes (exampleCost i) x ↔ x = 1) ∧
-    (∀ x, minimizes (regularized (exampleCost i)) x ↔ x = exampleOptimum i)) := by
+end OMA.MO383109
+
+open OMA.S_mo_383109 OMA.MO383109 in
+theorem OMA.solution : type_of% @OMA.S_mo_383109.main := by
   constructor
   · intro n f p x hp hx hnorm
     exact add_lt_add_of_le_of_lt (hp.2 x hx) hnorm
@@ -104,7 +102,3 @@ private theorem main : (∀ (n : ℕ) (f : (Fin n → ℝ) → ℝ) (p x : Fin n
         have he := hshape y
         nlinarith [sq_nonneg ((y i - 2 / 3) - (y i.rev - 1 / 3)),
           sq_nonneg (y i - 2 / 3), sq_nonneg (y i.rev - 1 / 3)]
-
-end OMA.MO383109
-
-theorem OMA.solution : type_of% @OMA.S_mo_383109.main := OMA.MO383109.main

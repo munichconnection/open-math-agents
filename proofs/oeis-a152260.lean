@@ -66,26 +66,10 @@ lemma coeff_one_sub_pow (d i : ℕ) :
 
 lemma choose_id (p k i : ℕ) :
     (p+k+i).choose (k+i) * (k+i).descFactorial k = (k.factorial * (p+k).choose k) * (p+k+i).choose i := by
-  rw [Nat.descFactorial_eq_factorial_mul_choose]
-  have h1 : (p+k+i).choose (k+i) * (k+i).choose k = (p+k+i).choose k * (p+i).choose i := by
-    have := Nat.choose_mul (n := p+k+i) (k := k+i) (s := k) (by omega)
-    rw [this]
-    have e1 : p+k+i-k = p+i := by omega
-    have e2 : k+i-k = i := by omega
-    rw [e1, e2]
-  have h2 : (p+k).choose k * (p+k+i).choose i = (p+k+i).choose k * (p+i).choose i := by
-    have := Nat.choose_mul (n := p+k+i) (k := p+k) (s := k) (by omega)
-    have e1 : p+k+i-k = p+i := by omega
-    have e2 : p+k-k = p := by omega
-    rw [e1, e2] at this
-    have h3 : (p+k+i).choose (p+k) = (p+k+i).choose i := Nat.choose_symm_add
-    have h4 : (p+i).choose p = (p+i).choose i := Nat.choose_symm_add
-    rw [h3, h4] at this
-    rw [mul_comm]; exact this
-  calc (p+k+i).choose (k+i) * (k.factorial * (k+i).choose k)
-      = k.factorial * ((p+k+i).choose (k+i) * (k+i).choose k) := by ring
-    _ = k.factorial * ((p+k).choose k * (p+k+i).choose i) := by rw [h1, h2]
-    _ = _ := by ring
+  rw [Nat.descFactorial_eq_factorial_mul_choose, Nat.choose_symm_add (a := k) (b := i)]
+  have h := Nat.choose_mul (n := p + k + i) (k := k + i) (s := i) (by omega)
+  rw [show p + k + i - i = p + k by omega, Nat.add_sub_cancel] at h
+  linear_combination k.factorial * h
 
 lemma hq (p k : ℕ) :
     (1 - X : ℚ⟦X⟧) ^ (p+k+1) * (mk fun i => ((p+k+i).choose (p+k) : ℚ)) = 1 := by

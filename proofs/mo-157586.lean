@@ -1,219 +1,188 @@
 import OMAStatements.S_mo_157586
 
-/-!
-Proof. Let Ω = G/H with base coset o, whose stabilizer is H. Let N be the group of functions
-Ω → G, on which G acts by (g·u)(i) = u(g⁻¹ i), and let B = N ⋊ G (a wreath product), with
-projection π : B → G.
+-- Problem: mo-157586 (statement written in this run, statements/mo-157586.lean)
+-- Credit: @julianibarz
 
-- P = π⁻¹(H). The map e : P → G, e(u, h) = u(o), is a surjective homomorphism, because h fixes o.
-- A = e⁻¹(H) = {(u, h) : h ∈ H, u(o) ∈ H}.
+namespace OMA.MO157586Proof
 
-Then e gives (A ⊂ P) ∼ (H ⊂ G) and π gives (P ⊂ B) ∼ (H ⊂ G); both kernels lie in the smaller
-group. A < P < B because H ≠ G.
+variable {G : Type*} [Group G]
 
-Let A < Q < B.
-- If Q ⊂ P (`below`): e(Q) is a subgroup of G that contains H and an element outside H, so
-  e(Q) = G. For p in P pick q in Q with e(q) = e(p); then q⁻¹ p lies in A ⊂ Q, so p is in Q.
-  Hence Q = P.
-- If Q is not inside P (`above`): pick q = (v, g) in Q with g not in H, so g·o ≠ o. For a function
-  n that is 1 away from o, the conjugate q⁻¹ (n, 1) q has top component 1 and value 1 at o, so it
-  lies in A, and (n, 1) lies in Q. Functions with value 1 at o give elements of A. So N ⊂ Q.
-  Also π(Q) contains H and g, so π(Q) = G. Hence Q = B, which is excluded.
--/
+/-- The coordinate permutation action on the base of the wreath product. -/
+def shift (H : Subgroup G) : G →* MulAut (G ⧸ H → G) where
+  toFun g :=
+    { toFun := fun f x => f (g⁻¹ • x)
+      invFun := fun f x => f (g • x)
+      left_inv := by intro f; funext x; simp [smul_smul]
+      right_inv := by intro f; funext x; simp [smul_smul]
+      map_mul' := by intros; rfl }
+  map_one' := by ext f x; simp [MulAut.one_def]
+  map_mul' := by
+    intro g h
+    ext f x
+    change f ((g * h)⁻¹ • x) = f (h⁻¹ • (g⁻¹ • x))
+    rw [mul_inv_rev, mul_smul]
 
-universe u
+abbrev Wreath (H : Subgroup G) :=
+  SemidirectProduct (G ⧸ H → G) G (shift H)
 
-/-- The action of `G` on functions `G ⧸ H → G` by permuting the coordinates. -/
-noncomputable def phi {G : Type u} [Group G] (H : Subgroup G) : G →* MulAut ((G ⧸ H) → G) where
-  toFun g := MulEquiv.arrowCongr (MulAction.toPerm g) (MulEquiv.refl G)
-  map_one' := by
-    ext u i
-    simp
-  map_mul' a b := by
-    ext u i
-    simp [mul_smul]
+abbrev root (H : Subgroup G) : G ⧸ H := ((1 : G) : G ⧸ H)
 
-theorem phi_apply {G : Type u} [Group G] (H : Subgroup G) (g : G) (u : (G ⧸ H) → G) (i : G ⧸ H) :
-    phi H g u i = u (g⁻¹ • i) := rfl
+theorem fixes_root (H : Subgroup G) (g : G) : g • root H = root H ↔ g ∈ H := by
+  rw [← MulAction.mem_stabilizer_iff, MulAction.stabilizer_quotient]
 
-theorem phi_symm_apply {G : Type u} [Group G] (H : Subgroup G) (g : G) (u : (G ⧸ H) → G)
-    (i : G ⧸ H) : (phi H g).symm u i = u (g • i) := rfl
+abbrev project (H : Subgroup G) : Wreath H →* G := SemidirectProduct.rightHom
 
-/-- The base coset. -/
-def oo {G : Type u} [Group G] (H : Subgroup G) : G ⧸ H := ((1 : G) : G ⧸ H)
+abbrev middle (H : Subgroup G) : Subgroup (Wreath H) := H.comap (project H)
 
-theorem smul_oo {G : Type u} [Group G] (H : Subgroup G) {g : G} : g • oo H = oo H ↔ g ∈ H := by
-  unfold oo
-  rw [MulAction.Quotient.smul_mk, QuotientGroup.eq]
-  simp
-
-/-- The subgroup `P` of the wreath product: top component in `H`. -/
-noncomputable def PP {G : Type u} [Group G] (H : Subgroup G) : Subgroup (((G ⧸ H) → G) ⋊[phi H] G) :=
-  H.comap SemidirectProduct.rightHom
-
-theorem mem_PP {G : Type u} [Group G] (H : Subgroup G) {b : ((G ⧸ H) → G) ⋊[phi H] G} :
-    b ∈ PP H ↔ b.right ∈ H := Iff.rfl
-
-/-- Evaluation at the base coset, a homomorphism on `P`. -/
-noncomputable def ee {G : Type u} [Group G] (H : Subgroup G) : PP H →* G where
-  toFun p := p.1.left (oo H)
+/-- Evaluation in the distinguished coordinate is multiplicative on the block stabilizer. -/
+def evaluate (H : Subgroup G) : middle H →* G where
+  toFun w := w.val.left (root H)
   map_one' := rfl
-  map_mul' p q := by
-    have hp : p.1.right ∈ H := p.2
-    show (p.1 * q.1).left (oo H) = _
-    rw [SemidirectProduct.mul_left, Pi.mul_apply, phi_apply, (smul_oo H).mpr (H.inv_mem hp)]
+  map_mul' w v := by
+    have hw : w.val.right ∈ H := w.property
+    have hfix : w.val.right⁻¹ • root H = root H :=
+      (fixes_root H _).2 (H.inv_mem hw)
+    change w.val.left (root H) * v.val.left (w.val.right⁻¹ • root H) =
+      w.val.left (root H) * v.val.left (root H)
+    rw [hfix]
 
-/-- The subgroup `A`: top component in `H` and value at the base coset in `H`. -/
-noncomputable def AA {G : Type u} [Group G] (H : Subgroup G) : Subgroup (((G ⧸ H) → G) ⋊[phi H] G) :=
-  (H.comap (ee H)).map (PP H).subtype
+def bottom (H : Subgroup G) : Subgroup (Wreath H) :=
+  (H.comap (evaluate H)).map (middle H).subtype
 
-theorem mem_AA {G : Type u} [Group G] (H : Subgroup G) {b : ((G ⧸ H) → G) ⋊[phi H] G} :
-    b ∈ AA H ↔ b.right ∈ H ∧ b.left (oo H) ∈ H := by
+theorem mem_bottom (H : Subgroup G) (w : Wreath H) :
+    w ∈ bottom H ↔ w.right ∈ H ∧ w.left (root H) ∈ H := by
   constructor
-  · rintro ⟨p, hp, rfl⟩
-    exact ⟨p.2, hp⟩
-  · rintro ⟨h1, h2⟩
-    exact ⟨⟨b, h1⟩, h2, rfl⟩
+  · rintro ⟨⟨w, hright⟩, hleft, rfl⟩
+    exact ⟨hright, hleft⟩
+  · rintro ⟨hright, hleft⟩
+    exact ⟨⟨w, hright⟩, hleft, rfl⟩
 
-theorem top_of {G : Type u} [Group G] {H : Subgroup G} (hH : IsCoatom H) (S : Subgroup G)
-    (hS : H ≤ S) {g : G} (hg : g ∈ S) (hgH : g ∉ H) : S = ⊤ :=
-  hH.2 S (SetLike.lt_iff_le_and_exists.mpr ⟨hS, g, hg, hgH⟩)
+theorem evaluate_surjective (H : Subgroup G) : Function.Surjective (evaluate H) := by
+  intro g
+  exact ⟨⟨SemidirectProduct.inl (fun _ => g), H.one_mem⟩, rfl⟩
 
-theorem exists_notMem {G : Type u} [Group G] {H : Subgroup G} (hH : IsCoatom H) :
-    ∃ g : G, g ∉ H := by
-  by_contra h
-  exact hH.1 (eq_top_iff.mpr fun g _ => not_not.mp fun hg => h ⟨g, hg⟩)
+/-- Conjugating a base element by a block mover shifts the coordinate read at the root. -/
+theorem conjugate_base (H : Subgroup G) (w : Wreath H) (f : G ⧸ H → G) :
+    ((w⁻¹ * SemidirectProduct.inl f * w : Wreath H).left (root H)) =
+      (w.left (w.right • root H))⁻¹ * f (w.right • root H) *
+        w.left (w.right • root H) := by
+  simp only [SemidirectProduct.mul_left, SemidirectProduct.inv_left,
+    SemidirectProduct.mul_right, SemidirectProduct.inv_right,
+    SemidirectProduct.left_inl, SemidirectProduct.right_inl, mul_one]
+  change (w.left (w.right⁻¹⁻¹ • root H))⁻¹ * f (w.right⁻¹⁻¹ • root H) *
+    w.left (w.right⁻¹⁻¹ • root H) = _
+  rw [inv_inv]
 
-theorem AA_lt_PP {G : Type u} [Group G] {H : Subgroup G} (hH : IsCoatom H) : AA H < PP H := by
-  obtain ⟨g, hg⟩ := exists_notMem hH
-  refine SetLike.lt_iff_le_and_exists.mpr ⟨fun b hb => ((mem_AA H).mp hb).1,
-    ⟨fun _ => g, 1⟩, H.one_mem, fun h => hg ((mem_AA H).mp h).2⟩
+theorem kernel_le_of_moves (H : Subgroup G) {K : Subgroup (Wreath H)}
+    (hK : bottom H ≤ K) {w : Wreath H} (hw : w ∈ K) (hm : w.right ∉ H) :
+    (project H).ker ≤ K := by
+  classical
+  have hmove : w.right • root H ≠ root H := fun h => hm ((fixes_root H _).1 h)
+  intro v hv
+  have hvright : v.right = 1 := hv
+  -- Isolate the root coordinate of the arbitrary base element v.
+  let f : G ⧸ H → G := fun x => if x = root H then v.left (root H) else 1
+  let b : Wreath H := SemidirectProduct.inl f
+  have hb : w⁻¹ * b * w ∈ bottom H := by
+    rw [mem_bottom]
+    constructor
+    · have hright : (w⁻¹ * b * w).right = 1 := by simp [b]
+      rw [hright]
+      exact H.one_mem
+    · change (w⁻¹ * SemidirectProduct.inl f * w : Wreath H).left (root H) ∈ H
+      have hf : f (w.right • root H) = 1 := if_neg hmove
+      rw [conjugate_base, hf, mul_one, inv_mul_cancel]
+      exact H.one_mem
+  have hbK : b ∈ K := by
+    have h := K.mul_mem (K.mul_mem hw (hK hb)) (K.inv_mem hw)
+    simpa only [← mul_assoc, mul_inv_cancel, one_mul, mul_inv_cancel_right] using h
+  have hrest : b⁻¹ * v ∈ bottom H := by
+    rw [mem_bottom]
+    constructor
+    · have hright : (b⁻¹ * v).right = 1 := by simp [b, hvright]
+      rw [hright]
+      exact H.one_mem
+    · have hleft : (b⁻¹ * v).left (root H) = 1 := by
+        simp only [SemidirectProduct.mul_left, SemidirectProduct.inv_left,
+          SemidirectProduct.inv_right, b, SemidirectProduct.left_inl,
+          SemidirectProduct.right_inl, inv_one, map_one, MulAut.one_apply, Pi.mul_apply]
+        simp [f]
+      rw [hleft]
+      exact H.one_mem
+  have h := K.mul_mem hbK (hK hrest)
+  simpa only [← mul_assoc, mul_inv_cancel, one_mul] using h
 
-theorem PP_lt_top {G : Type u} [Group G] {H : Subgroup G} (hH : IsCoatom H) : PP H < ⊤ := by
-  obtain ⟨g, hg⟩ := exists_notMem hH
-  refine lt_top_iff_ne_top.mpr fun h => hg ?_
-  have hm : (⟨1, g⟩ : ((G ⧸ H) → G) ⋊[phi H] G) ∈ PP H := h ▸ Subgroup.mem_top _
-  exact hm
+theorem map_bottom_project (H : Subgroup G) : (bottom H).map (project H) = H := by
+  apply le_antisymm
+  · rintro g ⟨w, hw, rfl⟩
+    exact ((mem_bottom H w).1 hw).1
+  · intro g hg
+    refine ⟨SemidirectProduct.inr g, (mem_bottom H _).2 ⟨hg, H.one_mem⟩, rfl⟩
 
-theorem ee_surj {G : Type u} [Group G] (H : Subgroup G) : Function.Surjective (ee H) :=
-  fun g => ⟨⟨⟨fun _ => g, 1⟩, H.one_mem⟩, rfl⟩
+theorem eq_top_of_not_le_middle (H : Subgroup G) (hH : IsCoatom H)
+    {K : Subgroup (Wreath H)} (hK : bottom H ≤ K) (hn : ¬ K ≤ middle H) : K = ⊤ := by
+  obtain ⟨w, hw, hm⟩ := SetLike.not_le_iff_exists.mp hn
+  have hker := kernel_le_of_moves H hK hw hm
+  have hmap : H ≤ K.map (project H) := (map_bottom_project H).ge.trans (Subgroup.map_mono hK)
+  have htop : K.map (project H) = ⊤ := by
+    rcases hH.le_iff.mp hmap with ht | he
+    · exact ht
+    · have hwm := Subgroup.mem_map_of_mem (project H) hw
+      rw [he] at hwm
+      exact (hm hwm).elim
+  rw [← Subgroup.comap_map_eq_self hker, htop, Subgroup.comap_top]
 
-theorem below {G : Type u} [Group G] {H : Subgroup G} (hH : IsCoatom H)
-    (Q : Subgroup (((G ⧸ H) → G) ⋊[phi H] G)) (hAQ : AA H < Q) (hQP : Q ≤ PP H) : Q = PP H := by
-  refine le_antisymm hQP fun p hp => ?_
-  obtain ⟨q, hqQ, hqA⟩ := SetLike.exists_of_lt hAQ
-  have hqP : q ∈ PP H := hQP hqQ
-  have hS : (Q.subgroupOf (PP H)).map (ee H) = ⊤ := by
-    refine top_of hH _ (fun h hh => ?_) (g := q.left (oo H)) ⟨⟨q, hqP⟩, hqQ, rfl⟩
-      (fun h => hqA ((mem_AA H).mpr ⟨hqP, h⟩))
-    exact ⟨⟨⟨fun _ => h, 1⟩, H.one_mem⟩, hAQ.le ((mem_AA H).mpr ⟨H.one_mem, hh⟩), rfl⟩
-  have hmem : ee H ⟨p, hp⟩ ∈ (Q.subgroupOf (PP H)).map (ee H) := hS ▸ Subgroup.mem_top _
-  obtain ⟨q', hq'Q, hq'⟩ := hmem
-  have hq'Q' : (q' : ((G ⧸ H) → G) ⋊[phi H] G) ∈ Q := hq'Q
-  have h1 : ee H (q'⁻¹ * ⟨p, hp⟩) = 1 := by rw [map_mul, map_inv, hq', inv_mul_cancel]
-  have hA : ((q'⁻¹ * ⟨p, hp⟩ : PP H) : ((G ⧸ H) → G) ⋊[phi H] G) ∈ AA H :=
-    ⟨q'⁻¹ * ⟨p, hp⟩, by show ee H _ ∈ H; rw [h1]; exact H.one_mem, rfl⟩
-  have h2 : (q' : ((G ⧸ H) → G) ⋊[phi H] G)⁻¹ * p ∈ Q := hAQ.le hA
-  have := Q.mul_mem hq'Q' h2
-  rwa [mul_inv_cancel_left] at this
+theorem bottom_restrict (H : Subgroup G) :
+    (bottom H).comap (middle H).subtype = H.comap (evaluate H) :=
+  Subgroup.comap_map_eq_self_of_injective (middle H).subtype_injective _
 
-theorem above {G : Type u} [Group G] {H : Subgroup G} (hH : IsCoatom H)
-    (Q : Subgroup (((G ⧸ H) → G) ⋊[phi H] G)) (hAQ : AA H ≤ Q) (hQP : ¬ Q ≤ PP H) : Q = ⊤ := by
-  obtain ⟨q, hqQ, hqP⟩ := SetLike.not_le_iff_exists.mp hQP
-  have hq : q.right ∉ H := hqP
-  have hqo : q.right • oo H ≠ oo H := fun h => hq ((smul_oo H).mp h)
-  have hsupp : ∀ n : (G ⧸ H) → G, (∀ i, i ≠ oo H → n i = 1) →
-      (⟨n, 1⟩ : ((G ⧸ H) → G) ⋊[phi H] G) ∈ Q := by
-    intro n hn
-    have hc : q⁻¹ * ⟨n, 1⟩ * q ∈ AA H := by
-      rw [mem_AA]
-      constructor
-      · simp [H.one_mem]
-      · have : (q⁻¹ * ⟨n, 1⟩ * q).left (oo H) = 1 := by
-          simp [SemidirectProduct.mul_left, SemidirectProduct.inv_left, phi_symm_apply, hn _ hqo]
-        rw [this]
-        exact H.one_mem
-    have := Q.mul_mem (Q.mul_mem hqQ (hAQ hc)) (Q.inv_mem hqQ)
-    have e : q * (q⁻¹ * ⟨n, 1⟩ * q) * q⁻¹ = (⟨n, 1⟩ : ((G ⧸ H) → G) ⋊[phi H] G) := by group
-    rwa [e] at this
-  have hN : ∀ u : (G ⧸ H) → G, (⟨u, 1⟩ : ((G ⧸ H) → G) ⋊[phi H] G) ∈ Q := by
-    intro u
-    classical
-    have h1 := hsupp (Function.update 1 (oo H) (u (oo H))) (fun i hi => by simp [hi])
-    have h2 : (⟨Function.update u (oo H) 1, 1⟩ : ((G ⧸ H) → G) ⋊[phi H] G) ∈ Q :=
-      hAQ ((mem_AA H).mpr ⟨H.one_mem, by simp [H.one_mem]⟩)
-    have e : (⟨Function.update 1 (oo H) (u (oo H)), 1⟩ : ((G ⧸ H) → G) ⋊[phi H] G) *
-        ⟨Function.update u (oo H) 1, 1⟩ = ⟨u, 1⟩ := by
-      apply SemidirectProduct.ext
-      · funext i
-        by_cases hi : i = oo H
-        · subst hi; simp [SemidirectProduct.mul_left]
-        · simp [SemidirectProduct.mul_left, hi]
-      · simp
-    rw [← e]
-    exact Q.mul_mem h1 h2
-  have hS : Q.map SemidirectProduct.rightHom = ⊤ :=
-    top_of hH _ (fun h hh => ⟨⟨1, h⟩, hAQ ((mem_AA H).mpr ⟨hh, H.one_mem⟩), rfl⟩)
-      (g := q.right) ⟨q, hqQ, rfl⟩ hq
-  refine eq_top_iff.mpr fun b _ => ?_
-  have hb : b.right ∈ Q.map SemidirectProduct.rightHom := hS ▸ Subgroup.mem_top _
-  obtain ⟨q', hq'Q, hq'⟩ := hb
-  have hq'r : q'.right = b.right := hq'
-  have e : b * q'⁻¹ = (⟨(b * q'⁻¹).left, 1⟩ : ((G ⧸ H) → G) ⋊[phi H] G) := by
-    apply SemidirectProduct.ext
-    · rfl
-    · simp [hq'r]
-  have h3 := hN (b * q'⁻¹).left
-  rw [← e] at h3
-  have := Q.mul_mem h3 hq'Q
-  rwa [inv_mul_cancel_right] at this
+theorem bottom_lt_middle (H : Subgroup G) (hH : IsCoatom H) : bottom H < middle H := by
+  refine lt_of_le_not_ge (Subgroup.map_subtype_le _) ?_
+  intro h
+  have ht : (H.comap (evaluate H)) = ⊤ := by
+    rw [← bottom_restrict, Subgroup.comap_subtype, Subgroup.subgroupOf_eq_top]
+    exact h
+  exact (Subgroup.isCoatom_comap_of_surjective (evaluate_surjective H) hH).1 ht
 
-theorem step_top {G : Type u} [Group G] (H : Subgroup G) :
-    (PP H).map (SemidirectProduct.rightHom : ((G ⧸ H) → G) ⋊[phi H] G →* G) = H :=
-  Subgroup.map_comap_eq_self_of_surjective SemidirectProduct.rightHom_surjective _
+theorem intermediate_eq_middle (H : Subgroup G) (hH : IsCoatom H)
+    (K : Subgroup (Wreath H)) (ha : bottom H < K) (hb : K < ⊤) : K = middle H := by
+  have hle : K ≤ middle H :=
+    not_not.mp fun hn => hb.ne (eq_top_of_not_le_middle H hH ha.le hn)
+  have hmax : IsCoatom ((bottom H).comap (middle H).subtype) := by
+    rw [bottom_restrict]
+    exact Subgroup.isCoatom_comap_of_surjective (evaluate_surjective H) hH
+  have hsub : (bottom H).comap (middle H).subtype < K.comap (middle H).subtype := by
+    refine lt_of_le_not_ge (Subgroup.comap_mono ha.le) ?_
+    intro h
+    apply ha.not_ge
+    intro w hw
+    exact h (x := ⟨w, hle hw⟩) hw
+  exact le_antisymm hle (Subgroup.subgroupOf_eq_top.mp (hmax.lt_iff.mp hsub))
 
-theorem ker_right_le {G : Type u} [Group G] (H : Subgroup G) :
-    (SemidirectProduct.rightHom : ((G ⧸ H) → G) ⋊[phi H] G →* G).ker ≤ PP H := by
-  intro x hx
-  have h1 : x.right = 1 := hx
-  rw [mem_PP, h1]
-  exact H.one_mem
+end OMA.MO157586Proof
 
-theorem ker_ee_le {G : Type u} [Group G] (H : Subgroup G) :
-    (ee H).ker ≤ (AA H).comap (PP H).subtype := by
-  intro p hp
-  have h1 : ee H p = 1 := hp
-  exact ⟨p, by show ee H p ∈ H; rw [h1]; exact H.one_mem, rfl⟩
-
-theorem step_bot {G : Type u} [Group G] (H : Subgroup G) :
-    ((AA H).comap (PP H).subtype).map (ee H) = H := by
-  ext x
-  constructor
-  · rintro ⟨p, hp, rfl⟩
-    exact ((mem_AA H).mp hp).2
-  · intro hx
-    exact ⟨⟨⟨fun _ => x, 1⟩, H.one_mem⟩, (mem_AA H).mpr ⟨H.one_mem, hx⟩, rfl⟩
+open OMA.S_mo_157586 OMA.MO157586Proof
 
 theorem OMA.solution : type_of% @OMA.S_mo_157586.main := by
   intro I hI
-  have hfin : Finite I.ambient := I.finite_ambient
-  have hfinW : Finite (((I.ambient ⧸ I.lower) → I.ambient) ⋊[phi I.lower] I.ambient) :=
-    Finite.of_equiv _ SemidirectProduct.equivProd.symm
-  have step2 : OMA.S_mo_157586.quotientStep
-      (⟨GrpCat.of (((I.ambient ⧸ I.lower) → I.ambient) ⋊[phi I.lower] I.ambient), hfinW,
-        PP I.lower⟩ : OMA.S_mo_157586.Inclusion) I :=
-    ⟨SemidirectProduct.rightHom, SemidirectProduct.rightHom_surjective, ker_right_le I.lower,
-      step_top I.lower⟩
-  have step1 : OMA.S_mo_157586.quotientStep
-      (OMA.S_mo_157586.restrictTo
-        (⟨GrpCat.of (((I.ambient ⧸ I.lower) → I.ambient) ⋊[phi I.lower] I.ambient), hfinW,
-          AA I.lower⟩ : OMA.S_mo_157586.Inclusion) (PP I.lower)) I :=
-    ⟨ee I.lower, ee_surj I.lower, ker_ee_le I.lower, step_bot I.lower⟩
-  refine ⟨⟨GrpCat.of (((I.ambient ⧸ I.lower) → I.ambient) ⋊[phi I.lower] I.ambient), hfinW,
-    AA I.lower⟩, PP I.lower, AA_lt_PP hI, PP_lt_top hI, fun Q hAQ hQ => ?_, ?_, ?_⟩
-  · by_cases hQP : Q ≤ PP I.lower
-    · exact below hI Q hAQ hQP
-    · exact absurd (above hI Q hAQ.le hQP) hQ.ne
-  · exact Relation.EqvGen.trans _ I _ (Relation.EqvGen.rel _ _ step1)
-      (Relation.EqvGen.symm _ _ (Relation.EqvGen.rel _ _ step2))
-  · exact Relation.EqvGen.rel _ _ step2
+  let : Finite I.ambient := I.finite_ambient
+  let J : Inclusion :=
+    { ambient := GrpCat.of (Wreath I.lower)
+      finite_ambient := Finite.of_equiv _ SemidirectProduct.equivProd.symm
+      lower := bottom I.lower }
+  have hproj : Function.Surjective (project I.lower) := SemidirectProduct.rightHom_surjective
+  have hupper : Relation.EqvGen quotientStep ({ J with lower := middle I.lower } : Inclusion) I :=
+    .rel _ _ ⟨project I.lower, hproj, I.lower.ker_le_comap _,
+      Subgroup.map_comap_eq_self_of_surjective hproj I.lower⟩
+  refine ⟨J, middle I.lower, bottom_lt_middle I.lower hI, ?_, ?_, ?_, hupper⟩
+  · exact (Subgroup.isCoatom_comap_of_surjective hproj hI).lt_top
+  · exact intermediate_eq_middle I.lower hI
+  · refine .trans _ I _ (.rel _ _ ?_) (.symm _ _ hupper)
+    change ∃ φ : middle I.lower →* I.ambient, Function.Surjective φ ∧
+      φ.ker ≤ (bottom I.lower).comap (middle I.lower).subtype ∧
+      ((bottom I.lower).comap (middle I.lower).subtype).map φ = I.lower
+    refine ⟨evaluate I.lower, evaluate_surjective I.lower, ?_, ?_⟩
+    · rw [bottom_restrict]
+      exact I.lower.ker_le_comap _
+    · rw [bottom_restrict]
+      exact Subgroup.map_comap_eq_self_of_surjective (evaluate_surjective I.lower) I.lower

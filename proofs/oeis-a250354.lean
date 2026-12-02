@@ -146,10 +146,6 @@ private theorem total_five (n : ℕ) : totalBlocks n 5 = n - 3 := by
 private theorem pos_mem {n : ℕ} {w : ArrayChoice n} {t : ℕ} {i : Fin 5} :
     i ∈ positions w t ↔ value w i = t := by simp [positions]
 
-private theorem positions_small {n : ℕ} (w : ArrayChoice n) (t : ℕ) :
-    (positions w t).card ≤ 5 := by
-  simpa using Finset.card_le_univ (positions w t)
-
 private theorem unique_value {n : ℕ} (w : ArrayChoice n) {x y : ℕ}
     (hx : 3 ≤ (positions w x).card) (hy : 3 ≤ (positions w y).card) : x = y := by
   by_contra h
@@ -160,16 +156,13 @@ private theorem unique_value {n : ℕ} (w : ArrayChoice n) {x y : ℕ}
   rw [Finset.card_union_of_disjoint hd] at hsum
   omega
 
-private theorem uniform_subset {n r : ℕ} (h : 0 < r) (w : ArrayChoice n) (s : Block r)
-    (hs : uniform w s.val) : s.val ⊆ positions w (value w (lower h s)) := by
-  intro i hi
-  exact pos_mem.mpr (hs i hi _ (lower_mem h s))
-
-private theorem uniform_large {n r : ℕ} (hr : 3 ≤ r) (w : ArrayChoice n) (s : Block r)
-    (hs : uniform w s.val) : 3 ≤ (positions w (value w (lower (by omega) s))).card := by
-  have hc := Finset.card_le_card (uniform_subset (by omega : 0 < r) w s hs)
-  rw [s.property] at hc
-  exact hr.trans hc
+private theorem uniform_positions {n r : ℕ} (hr : 3 ≤ r) (w : ArrayChoice n) (s : Block r)
+    (hs : uniform w s.val) :
+    ∃ t, s.val ⊆ positions w t ∧ 3 ≤ (positions w t).card := by
+  let j := lower (by omega : 0 < r) s
+  have hsub : s.val ⊆ positions w (value w j) := fun i hi =>
+    pos_mem.mpr (hs i hi j (lower_mem _ s))
+  exact ⟨_, hsub, hr.trans (s.property ▸ Finset.card_le_card hsub)⟩
 
 private abbrev Witness {n : ℕ} (w : ArrayChoice n) (r : ℕ) :=
   {s : Block r // uniform w s.val}
@@ -179,9 +172,8 @@ private def witnessEquiv {n r : ℕ} (hr : 3 ≤ r) (w : ArrayChoice n) (t : ℕ
     Witness w r ≃ {s : Finset (Fin 5) // s ∈ (positions w t).powersetCard r} where
   toFun s :=
     ⟨s.val.val, Finset.mem_powersetCard.mpr ⟨by
-      have hf := uniform_subset (by omega : 0 < r) w s.val s.property
-      have hl := uniform_large hr w s.val s.property
-      rwa [unique_value w hl ht] at hf, s.val.property⟩⟩
+      obtain ⟨u, hu, hu'⟩ := uniform_positions hr w s.val s.property
+      rwa [unique_value w hu' ht] at hu, s.val.property⟩⟩
   invFun s :=
     ⟨⟨s.val, (Finset.mem_powersetCard.mp s.property).2⟩, by
       intro i hi j hj
@@ -194,12 +186,14 @@ private theorem witness_card {n r : ℕ} (hr : 3 ≤ r) (w : ArrayChoice n) (t :
     (ht : 3 ≤ (positions w t).card) :
     Fintype.card (Witness w r) = (positions w t).card.choose r := by
   rw [Fintype.card_congr (witnessEquiv hr w t ht),
-    Fintype.card_of_subtype _ (fun _ => Iff.rfl), Finset.card_powersetCard]
+    Fintype.card_coe, Finset.card_powersetCard]
 
 private theorem witness_empty {n r : ℕ} (hr : 3 ≤ r) (w : ArrayChoice n) (hb : ¬bad w) :
     Fintype.card (Witness w r) = 0 := by
   apply Fintype.card_eq_zero_iff.mpr
-  exact ⟨fun s => hb ⟨_, uniform_large hr w s.val s.property⟩⟩
+  refine ⟨fun s => ?_⟩
+  obtain ⟨t, _, ht⟩ := uniform_positions hr w s.val s.property
+  exact hb ⟨t, ht⟩
 
 private theorem witness_total {n : ℕ} (w : ArrayChoice n) :
     Fintype.card (Witness w 3) + 6 * Fintype.card (Witness w 5) =
@@ -209,23 +203,17 @@ private theorem witness_total {n : ℕ} (w : ArrayChoice n) :
     have hb' : bad w := ⟨t, ht⟩
     have h (r) (hr : 3 ≤ r) := witness_card hr w t ht
     simp (disch := decide) only [h, if_pos hb']
-    have hu := positions_small w t
+    have hu : (positions w t).card ≤ 5 := by
+      simpa using Finset.card_le_univ (positions w t)
     generalize hm : (positions w t).card = m at *
     interval_cases m <;> decide
   · have h (r) (hr : 3 ≤ r) := witness_empty hr w hb
     simp (disch := decide) only [h, if_neg hb, mul_zero, add_zero]
 
-private def swap (n r : ℕ) :
-    (Σ s : Block r, {w : ArrayChoice n // uniform w s.val}) ≃
-      (Σ w : ArrayChoice n, Witness w r) where
-  toFun p := ⟨p.2.val, ⟨p.1, p.2.property⟩⟩
-  invFun p := ⟨p.2.val, ⟨p.1, p.2.property⟩⟩
-  left_inv p := by cases p; rfl
-  right_inv p := by cases p; rfl
-
 private theorem total_as_witnesses (n r : ℕ) :
     totalBlocks n r = ∑ w : ArrayChoice n, Fintype.card (Witness w r) := by
-  simpa only [totalBlocks, Fintype.card_sigma] using Fintype.card_congr (swap n r)
+  simp only [totalBlocks, Fintype.card_subtype, Finset.card_filter]
+  exact Finset.sum_comm
 
 private theorem indicator {α : Type*} [Fintype α] (p : α → Prop)
     [DecidablePred p] [Fintype {a // p a}] :
@@ -238,13 +226,6 @@ private theorem bad_equation (n : ℕ) :
   simp only [total_as_witnesses, Finset.mul_sum, ← indicator bad, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun w _ => witness_total w
 
-private theorem count_with_bad (n : ℕ) (hn : 0 < n) :
-    a n + Fintype.card {w : ArrayChoice n // bad w} = (n + 1) ^ 5 := by
-  have h := Fintype.card_subtype_le (bad (n := n))
-  unfold a
-  rw [if_neg (by omega), Nat.card_eq_fintype_card, Fintype.card_subtype_compl]
-  rw [Nat.sub_add_cancel h, Fintype.card_pi_const, Fintype.card_fin]
-
 private def excluded (n : ℕ) : ℕ :=
   (n + 1)^2 * (3 * (n - 1) + 4 * (n - 2) + 3 * (n - 3)) + 6 * (n - 3)
 
@@ -254,8 +235,11 @@ private def possible (n : ℕ) : ℕ :=
 private theorem count_eq (n : ℕ) (hn : 0 < n) :
     a n + excluded n = possible n := by
   have h0 := bad_equation n
-  have h1 := count_with_bad n hn
   rw [total_three, total_four, total_five] at h0
+  have h := Fintype.card_subtype_le (bad (n := n))
+  rw [Fintype.card_pi_const, Fintype.card_fin] at h
+  rw [a, if_neg (by omega), Nat.card_eq_fintype_card, Fintype.card_subtype_compl,
+    Fintype.card_pi_const, Fintype.card_fin]
   unfold excluded possible
   omega
 

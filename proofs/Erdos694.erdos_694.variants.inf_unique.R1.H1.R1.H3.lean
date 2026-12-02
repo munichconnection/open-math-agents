@@ -1,6 +1,8 @@
 import OMAReductions.R_Erdos694_erdos_694_variants_inf_unique_R1_H1_R1
 import Mathlib
 
+-- First proof: @gertjanvdgoot (shortened once by @ppleskov). Shortened further by removing the unused part of the vendored sieve library: the three Mertens theorems and the pair singular-product lower bound, which the Selberg upper-bound argument for this step never calls.
+
 -- Step H3 of reduction Erdos694.erdos_694.variants.inf_unique.R1.H1.R1.
 -- Proof: a Selberg upper-bound sieve for q, s q + 1, a q + 1 (library of Steven Enamakel, adapted).
 
@@ -227,21 +229,6 @@ theorem log_le_log_floor_add (x : ℝ) (hx : 1 ≤ x) :
     apply Real.log_le_log (by linarith)
     linarith
 
-/-- **Mertens' first theorem.** For real `x ≥ 1`,
-`|∑_{p ≤ x} log p / p - log x| ≤ log 4 + log 2 + 1 + primePowerConst`. -/
-theorem abs_sum_log_div_sub_log_le (x : ℝ) (hx : 1 ≤ x) :
-    |∑ p ∈ Nat.primesLE ⌊x⌋₊, Real.log p / p - Real.log x| ≤ mertens1Const + Real.log 2 := by
-  have h := abs_sum_log_div_sub_log_le_nat ⌊x⌋₊
-  obtain ⟨h1, h2⟩ := log_le_log_floor_add x hx
-  have h3 : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
-  rw [abs_le] at h ⊢
-  constructor <;> linarith [h.1, h.2]
-
-/-- **Mertens' first theorem**, existential form. -/
-theorem mertens1 : ∃ C : ℝ, ∀ x : ℝ, 2 ≤ x →
-    |∑ p ∈ Nat.primesLE ⌊x⌋₊, Real.log p / p - Real.log x| ≤ C :=
-  ⟨mertens1Const + Real.log 2, fun x hx => abs_sum_log_div_sub_log_le x (by linarith)⟩
-
 theorem sum_succ_eq (N : ℕ) (f : ℕ → ℝ) :
     ∑ p ∈ Nat.primesLE (N + 1), f p =
       (∑ p ∈ Nat.primesLE N, f p) + if (N + 1).Prime then f (N + 1) else 0 := by
@@ -430,11 +417,6 @@ theorem abs_sum_inv_sub_log_log_le (x : ℝ) (hx : 2 ≤ x) :
   rw [abs_le] at h ⊢
   constructor <;> linarith [h.1, h.2]
 
-/-- **Mertens' second theorem**, existential form. -/
-theorem mertens2 : ∃ C : ℝ, ∀ x : ℝ, 2 ≤ x →
-    |∑ p ∈ Nat.primesLE ⌊x⌋₊, (1 : ℝ) / p - Real.log (Real.log x)| ≤ C :=
-  ⟨mertens2Const, abs_sum_inv_sub_log_log_le⟩
-
 theorem log_one_sub_inv_bounds {p : ℕ} (hp : p.Prime) :
     -(1 / (p : ℝ)) - Real.log p / ((p : ℝ) * ((p : ℝ) - 1)) / Real.log 2 ≤
         Real.log (1 - 1 / (p : ℝ)) ∧
@@ -507,13 +489,6 @@ theorem prod_one_sub_inv_bounds (z : ℝ) (hz : 2 ≤ z) :
   constructor
   · apply Real.exp_le_exp.mpr; linarith [hM.1, hM.2]
   · apply Real.exp_le_exp.mpr; linarith [hM.1, hM.2]
-
-/-- **Mertens' third theorem**, existential form: there are constants `0 < c₁` and `c₂` with
-`c₁ / log z ≤ ∏_{p ≤ z} (1 - 1 / p) ≤ c₂ / log z` for all real `z ≥ 2`. -/
-theorem mertens3 : ∃ c₁ c₂ : ℝ, 0 < c₁ ∧ 0 < c₂ ∧ ∀ z : ℝ, 2 ≤ z →
-    c₁ / Real.log z ≤ ∏ p ∈ Nat.primesLE ⌊z⌋₊, (1 - 1 / (p : ℝ)) ∧
-      ∏ p ∈ Nat.primesLE ⌊z⌋₊, (1 - 1 / (p : ℝ)) ≤ c₂ / Real.log z :=
-  ⟨_, _, Real.exp_pos _, Real.exp_pos _, prod_one_sub_inv_bounds⟩
 
 
 end OMALib694.Mertens
@@ -1157,48 +1132,6 @@ theorem selbergG_congr {Q : Finset ℕ} {D : Finset (Finset ℕ)} (hDQ : ∀ S �
   unfold selbergG hFun
   exact sum_congr rfl fun S hS => prod_congr rfl fun p hp => by rw [h p (hDQ S hS hp)]
 
-/-! ## Prime pairs `p, p + d` -/
-
-/-- The number of residues removed modulo `p` in the prime-pair sieve:
-`1` if `p ∣ d`, otherwise `2`. -/
-def pairOmega (d p : ℕ) : ℕ := if p ∣ d then 1 else 2
-
-/-- Selberg's `G(z)` for the prime-pair sieve with difference `d`:
-`G_d(z) = Σ_{m < z, m ∣ P(z)} Π_{p ∣ m} ω_d(p)/(p - ω_d(p))`, written over sets of primes
-`< z` with product `< z`. -/
-noncomputable def pairG (d z : ℕ) : ℝ :=
-  selbergG (fun p => (pairOmega d p : ℝ) / p) (levelFamily (Nat.primesBelow z) z)
-
-theorem pairOmega_pos (d p : ℕ) : 0 < pairOmega d p := by
-  unfold pairOmega; split_ifs <;> norm_num
-
-theorem pairOmega_lt {d p : ℕ} (hd : Even d) (hp : p.Prime) : pairOmega d p < p := by
-  unfold pairOmega
-  split_ifs with h
-  · exact hp.one_lt
-  · have h2 : p ≠ 2 := by rintro rfl; exact h (even_iff_two_dvd.mp hd)
-    have := hp.two_le; omega
-
-/-- The singular-series factor `Π_{p ∣ d, p > 2} (1 + 1/p)` of the prime-pair bound. -/
-noncomputable def pairSingularProduct (d : ℕ) : ℝ :=
-  ∏ p ∈ d.primeFactors with 2 < p, (1 + 1 / (p : ℝ))
-
-theorem one_le_pairSingularProduct (d : ℕ) : 1 ≤ pairSingularProduct d := by
-  unfold pairSingularProduct
-  have := prod_le_prod (s := d.primeFactors.filter (fun p => 2 < p)) (f := fun _ : ℕ => (1 : ℝ))
-    (g := fun p : ℕ => 1 + 1 / (p : ℝ)) (fun _ _ => zero_le_one)
-    (fun p _ => by
-      have : (0 : ℝ) ≤ 1 / (p : ℝ) := by positivity
-      linarith)
-  simpa using this
-
-/-- **Mertens-type input for the prime-pair sieve** (an explicit hypothesis, to be discharged
-by a Mertens library): `c log² z ≤ G_d(z) · Π_{p ∣ d, p > 2} (1 + 1/p)` for all even `d > 0`
-and all `z ≥ 2`. Classically this holds for some absolute `c > 0`. -/
-def PairGLowerBound (c : ℝ) : Prop :=
-  ∀ d : ℕ, 0 < d → Even d → ∀ z : ℕ, 2 ≤ z →
-    c * Real.log z ^ 2 ≤ pairG d z * pairSingularProduct d
-
 /-! ## Brun–Titchmarsh -/
 
 /-! ## A lower bound for `G` (Rankin's trick) -/
@@ -1267,355 +1200,6 @@ theorem one_sub_sum_le_prod (s : Finset ℕ) (a : ℕ → ℝ) (h0 : ∀ i ∈ s
     have hS : 0 ≤ ∑ i ∈ s, a i := sum_nonneg fun i hi => h0 i (mem_insert_of_mem hi)
     nlinarith
 
-theorem sum_Icc_three_inv_sq_le (N : ℕ) (hN : 2 ≤ N) :
-    ∑ n ∈ Icc 3 N, (1 : ℝ) / (n : ℝ) ^ 2 ≤ 1 / 2 - 1 / N := by
-  induction N, hN using Nat.le_induction with
-  | base => norm_num
-  | succ N hN ih =>
-    rw [sum_Icc_succ_top (by omega)]
-    have hNR : (2 : ℝ) ≤ N := by exact_mod_cast hN
-    have : (1 : ℝ) / ((N + 1 : ℕ) : ℝ) ^ 2 ≤ 1 / N - 1 / ((N + 1 : ℕ) : ℝ) := by
-      push_cast
-      rw [div_sub_div _ _ (by positivity) (by positivity), div_le_div_iff₀ (by positivity)
-        (by positivity)]
-      nlinarith
-    linarith
-
-/-- `Π_{p ∣ d, p > 2} (1 - 1/p) · Π_{p ∣ d, p > 2} (1 + 1/p) ≥ 1/2`. -/
-theorem prod_odd_one_sub_mul_ge (d : ℕ) (hd : 0 < d) :
-    1 / 2 ≤ (∏ p ∈ d.primeFactors with 2 < p, (1 - 1 / (p : ℝ))) * pairSingularProduct d := by
-  unfold pairSingularProduct
-  set T := d.primeFactors.filter (fun p => 2 < p)
-  rw [← prod_mul_distrib]
-  have e : ∀ p ∈ T, (1 - 1 / (p : ℝ)) * (1 + 1 / p) = 1 - 1 / (p : ℝ) ^ 2 := by
-    intro p _; ring
-  rw [prod_congr rfl e]
-  have hT : ∀ p ∈ T, 3 ≤ p := fun p hp => (mem_filter.mp hp).2
-  refine le_trans ?_ (one_sub_sum_le_prod T _ (fun p _ => by positivity) (fun p hp => by
-    have : (3 : ℝ) ≤ p := by exact_mod_cast hT p hp
-    rw [div_le_one (by positivity)]; nlinarith))
-  have hsub : T ⊆ Icc 3 d := fun p hp => by
-    have h1 := hT p hp
-    have h2 : p ≤ d := Nat.le_of_dvd hd (Nat.dvd_of_mem_primeFactors (mem_filter.mp hp).1)
-    exact mem_Icc.mpr ⟨h1, h2⟩
-  have hle : ∑ p ∈ T, (1 : ℝ) / (p : ℝ) ^ 2 ≤ ∑ n ∈ Icc 3 d, (1 : ℝ) / (n : ℝ) ^ 2 :=
-    sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => by positivity
-  rcases lt_or_ge d 2 with h | h
-  · have : T = ∅ := by
-      ext p; simp only [notMem_empty, iff_false]; intro hp
-      have := hsub hp; simp at this; omega
-    simp [this]; norm_num
-  · have := sum_Icc_three_inv_sq_le d h
-    have : (0 : ℝ) ≤ 1 / (d : ℝ) := by positivity
-    linarith
-
-theorem pair_hFun (d : ℕ) {p : ℕ} (hd : Even d) (hp : p.Prime) :
-    hFun (fun p => (pairOmega d p : ℝ) / p) p
-      = (pairOmega d p : ℝ) / ((p : ℝ) - pairOmega d p) := by
-  have hlt : (pairOmega d p : ℝ) < p := by exact_mod_cast pairOmega_lt hd hp
-  have hp0 : (0 : ℝ) < p := by exact_mod_cast hp.pos
-  unfold hFun
-  have : (p : ℝ) - pairOmega d p ≠ 0 := by linarith
-  field_simp
-
-theorem pair_hFun_nonneg (d : ℕ) {p : ℕ} (hd : Even d) (hp : p.Prime) :
-    0 ≤ hFun (fun p => (pairOmega d p : ℝ) / p) p := by
-  rw [pair_hFun d hd hp]
-  have hlt : (pairOmega d p : ℝ) < p := by exact_mod_cast pairOmega_lt hd hp
-  exact div_nonneg (Nat.cast_nonneg _) (by linarith)
-
-theorem pair_hFun_le (d : ℕ) {p : ℕ} (hd : Even d) (hp : p.Prime) :
-    hFun (fun p => (pairOmega d p : ℝ) / p) p ≤ 6 / p := by
-  rw [pair_hFun d hd hp]
-  have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast hp.two_le
-  unfold pairOmega
-  split_ifs with h
-  · push_cast
-    rw [div_le_div_iff₀ (by linarith) (by linarith)]; linarith
-  · have h2 : p ≠ 2 := by rintro rfl; exact h (even_iff_two_dvd.mp hd)
-    have hp3 : (3 : ℝ) ≤ p := by exact_mod_cast (show 3 ≤ p by have := hp.two_le; omega)
-    push_cast
-    rw [div_le_div_iff₀ (by linarith) (by linarith)]; linarith
-
-theorem pair_one_add_hFun_ge (d : ℕ) {p : ℕ} (hd : Even d) (hp : p.Prime) :
-    (1 - 1 / (p : ℝ))⁻¹ ^ 2 * (if p ∣ d then 1 - 1 / (p : ℝ) else 1)
-      ≤ 1 + hFun (fun p => (pairOmega d p : ℝ) / p) p := by
-  rw [pair_hFun d hd hp]
-  have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast hp.two_le
-  have e : 1 - 1 / (p : ℝ) = ((p : ℝ) - 1) / p := by field_simp
-  rw [e, inv_div]
-  unfold pairOmega
-  split_ifs with h
-  · push_cast
-    have hp1 : (0 : ℝ) < (p : ℝ) - 1 := by linarith
-    rw [div_pow, div_mul_div_comm, div_le_iff₀ (by positivity)]
-    have : (p : ℝ) - 1 ≠ 0 := by linarith
-    field_simp; nlinarith
-  · have h2 : p ≠ 2 := by rintro rfl; exact h (even_iff_two_dvd.mp hd)
-    have hp3 : (3 : ℝ) ≤ p := by exact_mod_cast (show 3 ≤ p by have := hp.two_le; omega)
-    push_cast
-    rw [mul_one, div_pow, div_le_iff₀ (by nlinarith)]
-    have : (p : ℝ) - 2 ≠ 0 := by linarith
-    rw [show (1 : ℝ) + 2 / ((p : ℝ) - 2) = p / ((p : ℝ) - 2) by field_simp; ring]
-    rw [div_mul_eq_mul_div, le_div_iff₀ (by linarith)]
-    nlinarith
-
-/-- Rankin step for the prime-pair sieve: with `Y ≤ z^{1/37}`, `G_d(z) ≥ ½ Π_{p ≤ Y} (1 + h(p))`. -/
-theorem pair_rankin_half (d z Y : ℕ) (hd : Even d) (hY3 : 3 ≤ Y) (hYz : Y < z)
-    (hlYup : Real.log Y ≤ Real.log z / 37)
-    (hM1 : ∀ N : ℕ, ∑ p ∈ Nat.primesLE N, Real.log p / p ≤ Real.log N + Real.log 4) :
-    (1 / 2) * ∏ p ∈ Nat.primesLE Y, (1 + hFun (fun p => (pairOmega d p : ℝ) / p) p)
-      ≤ pairG d z := by
-  set g : ℕ → ℝ := fun p => (pairOmega d p : ℝ) / p
-  have hYR : (3 : ℝ) ≤ Y := by exact_mod_cast hY3
-  have hlY : 0 < Real.log Y := Real.log_pos (by linarith)
-  have hzR : (2 : ℝ) ≤ z := by exact_mod_cast (show 2 ≤ z by omega)
-
-  set Q := Nat.primesLE Y
-  have hQp : ∀ p ∈ Q, p.Prime := fun p hp => (Nat.mem_primesLE.mp hp).2
-  have hQQ : Q ⊆ Nat.primesBelow z := fun p hp => by
-    have := Nat.mem_primesLE.mp hp
-    exact Nat.mem_primesBelow.mpr ⟨by omega, this.2⟩
-  set ε : ℝ := 1 / Real.log Y
-  have hε : 0 ≤ ε := by positivity
-  have hrank := selbergG_ge_rankin g Q (Nat.primesBelow z) hQQ hQp
-    (fun p hp => pair_hFun_nonneg d hd (Nat.mem_primesBelow.mp hp).2) z (by omega) hε
-  change _ ≤ pairG d z at hrank
-  set H : ℕ → ℝ := fun p => hFun g p
-  have hH0 : ∀ p ∈ Q, 0 ≤ H p := fun p hp => pair_hFun_nonneg d hd (hQp p hp)
-  -- the Rankin tail
-  have hpe : ∀ p ∈ Q, (p : ℝ) ^ ε - 1 ≤ 2 * (Real.log p / Real.log Y) := by
-    intro p hp
-    have hp1 : (1 : ℝ) ≤ p := by exact_mod_cast (hQp p hp).one_lt.le
-    have hlp : 0 ≤ Real.log p := Real.log_nonneg hp1
-    have hlpY : Real.log p ≤ Real.log Y :=
-      Real.log_le_log (by linarith) (by exact_mod_cast (Nat.mem_primesLE.mp hp).1)
-    have ht : |Real.log p * ε| ≤ 1 := by
-      rw [abs_of_nonneg (by positivity)]
-      simp only [ε]; rw [mul_one_div, div_le_one hlY]; exact hlpY
-    rw [Real.rpow_def_of_pos (by linarith)]
-    have := (abs_le.mp (Real.abs_exp_sub_one_le ht)).2
-    rw [abs_of_nonneg (by positivity)] at this
-    have e : Real.log p * ε = Real.log p / Real.log Y := by simp only [ε]; ring
-    rw [← e]; exact this
-  have hsumtail : ∑ p ∈ Q, H p * ((p : ℝ) ^ ε - 1) ≤ 36 := by
-    calc ∑ p ∈ Q, H p * ((p : ℝ) ^ ε - 1)
-        ≤ ∑ p ∈ Q, (6 / (p : ℝ)) * (2 * (Real.log p / Real.log Y)) := by
-          refine sum_le_sum fun p hp => ?_
-          have hp1 : (1 : ℝ) ≤ p := by exact_mod_cast (hQp p hp).one_lt.le
-          have : (0 : ℝ) ≤ (p : ℝ) ^ ε - 1 := by
-            have := Real.one_le_rpow hp1 hε; linarith
-          exact mul_le_mul (pair_hFun_le d hd (hQp p hp)) (hpe p hp) this (by positivity)
-      _ = (12 / Real.log Y) * ∑ p ∈ Q, Real.log p / p := by
-          rw [mul_sum]; refine sum_congr rfl fun p _ => by ring
-      _ ≤ (12 / Real.log Y) * (Real.log Y + Real.log 4) :=
-          mul_le_mul_of_nonneg_left (hM1 Y) (by positivity)
-      _ ≤ 36 := by
-          have h4 : Real.log 4 ≤ 2 * Real.log Y := by
-            have : Real.log 4 = 2 * Real.log 2 := by
-              rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]; norm_num
-            have : Real.log 2 ≤ Real.log Y := Real.log_le_log (by norm_num) (by linarith)
-            linarith
-          rw [div_mul_eq_mul_div, div_le_iff₀ hlY]; nlinarith
-  have hprod_tail : ∏ p ∈ Q, (1 + H p * (p : ℝ) ^ ε)
-      ≤ (∏ p ∈ Q, (1 + H p)) * Real.exp 36 := by
-    calc ∏ p ∈ Q, (1 + H p * (p : ℝ) ^ ε)
-        ≤ ∏ p ∈ Q, ((1 + H p) * Real.exp (H p * ((p : ℝ) ^ ε - 1))) := by
-          refine prod_le_prod (fun p hp => by
-            have := hH0 p hp; positivity) fun p hp => ?_
-          have h0 := hH0 p hp
-          have hp1 : (1 : ℝ) ≤ p := by exact_mod_cast (hQp p hp).one_lt.le
-          have hb : 1 ≤ (p : ℝ) ^ ε := Real.one_le_rpow hp1 hε
-          have := Real.add_one_le_exp (H p * ((p : ℝ) ^ ε - 1))
-          nlinarith [mul_nonneg h0 (by linarith : (0:ℝ) ≤ (p : ℝ) ^ ε - 1)]
-      _ = (∏ p ∈ Q, (1 + H p)) * Real.exp (∑ p ∈ Q, H p * ((p : ℝ) ^ ε - 1)) := by
-          rw [prod_mul_distrib, Real.exp_sum]
-      _ ≤ (∏ p ∈ Q, (1 + H p)) * Real.exp 36 :=
-          mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hsumtail)
-            (prod_nonneg fun p hp => by have := hH0 p hp; linarith)
-  have hzeps : (z : ℝ) ^ (-ε) ≤ Real.exp (-37) := by
-    rw [Real.rpow_def_of_pos (by linarith), Real.exp_le_exp]
-    simp only [ε]
-    rw [mul_neg, mul_one_div, neg_le_neg_iff, le_div_iff₀ hlY]; linarith
-  have hP0 : 0 ≤ ∏ p ∈ Q, (1 + H p) := prod_nonneg fun p hp => by have := hH0 p hp; linarith
-  have hhalf : (1 / 2) * ∏ p ∈ Q, (1 + H p) ≤ pairG d z := by
-    have he : Real.exp (-37) * Real.exp 36 ≤ 1 / 2 := by
-      rw [← Real.exp_add]; norm_num
-      have := Real.exp_one_gt_d9
-      rw [Real.exp_neg, inv_le_comm₀ (Real.exp_pos 1) (by norm_num)]; norm_num; linarith
-    have ht : (z : ℝ) ^ (-ε) * ∏ p ∈ Q, (1 + H p * (p : ℝ) ^ ε)
-        ≤ (1 / 2) * ∏ p ∈ Q, (1 + H p) := by
-      calc (z : ℝ) ^ (-ε) * ∏ p ∈ Q, (1 + H p * (p : ℝ) ^ ε)
-          ≤ Real.exp (-37) * ((∏ p ∈ Q, (1 + H p)) * Real.exp 36) :=
-            mul_le_mul hzeps hprod_tail (prod_nonneg fun p hp => by
-              have := hH0 p hp; positivity) (Real.exp_pos _).le
-        _ = (Real.exp (-37) * Real.exp 36) * ∏ p ∈ Q, (1 + H p) := by ring
-        _ ≤ (1 / 2) * ∏ p ∈ Q, (1 + H p) := mul_le_mul_of_nonneg_right he hP0
-    linarith
-  exact hhalf
-
-/-- Euler-product lower bound: `Π_{p ≤ Y} (1 + h(p)) ≥ (Π_{p ≤ Y} (1 - 1/p))⁻² Π_{p ∣ d} (1 - 1/p)`. -/
-theorem pair_euler_ge (d Y : ℕ) (hd0 : 0 < d) (hd : Even d) :
-    ((∏ p ∈ Nat.primesLE Y, (1 - 1 / (p : ℝ)))⁻¹) ^ 2 * ∏ p ∈ d.primeFactors, (1 - 1 / (p : ℝ))
-      ≤ ∏ p ∈ Nat.primesLE Y, (1 + hFun (fun p => (pairOmega d p : ℝ) / p) p) := by
-  set Q := Nat.primesLE Y
-  have hQp : ∀ p ∈ Q, p.Prime := fun p hp => (Nat.mem_primesLE.mp hp).2
-  set H : ℕ → ℝ := fun p => hFun (fun p => (pairOmega d p : ℝ) / p) p
-
-  -- Mertens lower bound for the Euler product
-  have hE : ((∏ p ∈ Q, (1 - 1 / (p : ℝ)))⁻¹) ^ 2 * ∏ p ∈ d.primeFactors, (1 - 1 / (p : ℝ))
-      ≤ ∏ p ∈ Q, (1 + H p) := by
-    have hf : ∀ p ∈ Q, 0 ≤ 1 - 1 / (p : ℝ) := fun p hp => by
-      have : (1 : ℝ) ≤ p := by exact_mod_cast (hQp p hp).one_lt.le
-      rw [sub_nonneg, div_le_one (by linarith)]; exact this
-    have step1 : ∏ p ∈ Q, ((1 - 1 / (p : ℝ))⁻¹ ^ 2 * (if p ∣ d then 1 - 1 / (p : ℝ) else 1))
-        ≤ ∏ p ∈ Q, (1 + H p) :=
-      prod_le_prod (fun p hp => by
-        have := hf p hp
-        split_ifs <;> positivity) fun p hp => pair_one_add_hFun_ge d hd (hQp p hp)
-    rw [prod_mul_distrib, prod_pow, prod_inv_distrib] at step1
-    refine le_trans ?_ step1
-    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-    rw [← prod_filter]
-    have hsub : Q.filter (fun p => p ∣ d) ⊆ d.primeFactors := fun p hp => by
-      simp only [mem_filter] at hp
-      exact Nat.mem_primeFactors.mpr ⟨hQp p hp.1, hp.2, hd0.ne'⟩
-    rw [← prod_sdiff hsub]
-    have h0 : 0 ≤ ∏ p ∈ Q.filter (fun p => p ∣ d), (1 - 1 / (p : ℝ)) :=
-      prod_nonneg fun p hp => hf p (mem_filter.mp hp).1
-    have h1 : ∏ p ∈ d.primeFactors \ Q.filter (fun p => p ∣ d), (1 - 1 / (p : ℝ)) ≤ 1 := by
-      refine prod_le_one (fun p hp => ?_) (fun p hp => ?_)
-      · have hp' := Nat.prime_of_mem_primeFactors (mem_sdiff.mp hp).1
-        have : (1 : ℝ) ≤ p := by exact_mod_cast hp'.one_lt.le
-        rw [sub_nonneg, div_le_one (by linarith)]; exact this
-      · have : (0 : ℝ) ≤ 1 / (p : ℝ) := by positivity
-        linarith
-    nlinarith
-  exact hE
-
-/-- **Discharging `PairGLowerBound` from Mertens' theorems.** The inputs are Mertens' first
-theorem (upper half) and the upper half of Mertens' product theorem, in exactly the form proved
-in `OMALib694.Mertens` (`sum_log_div_le_nat`, `prod_one_sub_inv_bounds`). -/
-theorem pairGLowerBound_of_mertens {M : ℝ} (hM : 0 < M)
-    (hM1 : ∀ N : ℕ, ∑ p ∈ Nat.primesLE N, Real.log p / p ≤ Real.log N + Real.log 4)
-    (hM3 : ∀ N : ℕ, 2 ≤ N → ∏ p ∈ Nat.primesLE N, (1 - 1 / (p : ℝ)) ≤ M / Real.log N) :
-    PairGLowerBound (min (1 / 2700) (1 / (43808 * M ^ 2))) := by
-  intro d hd0 hd z hz
-  set g : ℕ → ℝ := fun p => (pairOmega d p : ℝ) / p
-  have hgQ0 : ∀ p ∈ Nat.primesBelow z, 0 < g p := fun p hp =>
-    div_pos (by exact_mod_cast pairOmega_pos d p)
-      (by exact_mod_cast (Nat.mem_primesBelow.mp hp).2.pos)
-  have hgQ1 : ∀ p ∈ Nat.primesBelow z, g p < 1 := fun p hp => by
-    have hp' := (Nat.mem_primesBelow.mp hp).2
-    simp only [g]; rw [div_lt_one (by exact_mod_cast hp'.pos)]; exact_mod_cast pairOmega_lt hd hp'
-  have hG1 : 1 ≤ pairG d z :=
-    one_le_selbergG hgQ0 hgQ1 levelFamily_subset (empty_mem_levelFamily hz)
-  have hPP := one_le_pairSingularProduct d
-  have hzR : (2 : ℝ) ≤ z := by exact_mod_cast hz
-  have hlz : 0 < Real.log z := Real.log_pos (by linarith)
-  have hl2 := Real.log_two_lt_d9
-  have hl2' : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have hmin1 : min (1 / 2700) (1 / (43808 * M ^ 2)) ≤ 1 / 2700 := min_le_left _ _
-  have hmin2 : min (1 / 2700) (1 / (43808 * M ^ 2)) ≤ 1 / (43808 * M ^ 2) := min_le_right _ _
-  have hmin0 : 0 < min (1 / 2700) (1 / (43808 * M ^ 2)) := lt_min (by norm_num) (by positivity)
-  set c := min (1 / 2700) (1 / (43808 * M ^ 2))
-  have hGP : 1 ≤ pairG d z * pairSingularProduct d := by nlinarith
-  by_cases hbig : 74 * Real.log 2 ≤ Real.log z
-  swap
-  · push_neg at hbig
-    have : Real.log z ^ 2 ≤ 2700 := by nlinarith
-    calc c * Real.log z ^ 2 ≤ (1 / 2700) * 2700 := by
-          apply mul_le_mul hmin1 this (sq_nonneg _) (by norm_num)
-      _ = 1 := by norm_num
-      _ ≤ _ := hGP
-  -- large z
-  set y : ℝ := (z : ℝ) ^ ((1 : ℝ) / 37) with hydef
-  have hz0 : (0 : ℝ) ≤ z := Nat.cast_nonneg z
-  have hy0 : 0 < y := Real.rpow_pos_of_pos (by linarith) _
-  have hlogy : Real.log y = Real.log z / 37 := by
-    rw [hydef, Real.log_rpow (by linarith)]; ring
-  have hy4 : Real.log 4 ≤ Real.log y := by
-    rw [hlogy, show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]; push_cast; linarith
-  have hy4' : 4 ≤ y := by
-    have := Real.exp_le_exp.mpr hy4
-    rwa [Real.exp_log (by norm_num), Real.exp_log hy0] at this
-  set Y := ⌊y⌋₊
-  have hYle : (Y : ℝ) ≤ y := Nat.floor_le hy0.le
-  have hYgt : y < Y + 1 := Nat.lt_floor_add_one y
-  have hY3 : 3 ≤ Y := by
-    have : (3 : ℝ) < Y := by linarith
-    exact_mod_cast this.le
-  have hYR : (3 : ℝ) ≤ Y := by exact_mod_cast hY3
-  have hlY : 0 < Real.log Y := Real.log_pos (by linarith)
-  have hlYup : Real.log Y ≤ Real.log z / 37 := by
-    rw [← hlogy]; exact Real.log_le_log (by linarith) hYle
-  have hlYlo : Real.log z / 74 ≤ Real.log Y := by
-    have h1 : Real.log (y / 2) ≤ Real.log Y := Real.log_le_log (by linarith) (by linarith)
-    rw [Real.log_div hy0.ne' (by norm_num), hlogy] at h1
-    linarith
-  have hYz : Y < z := by
-    have h1 : Real.log Y < Real.log z := by linarith
-    have := (Real.log_lt_log_iff (by linarith) (by linarith)).mp h1
-    exact_mod_cast this
-  set Q := Nat.primesLE Y
-  have hQp : ∀ p ∈ Q, p.Prime := fun p hp => (Nat.mem_primesLE.mp hp).2
-  set H : ℕ → ℝ := fun p => hFun g p
-  have hhalf := pair_rankin_half d z Y hd hY3 hYz hlYup hM1
-  have hE := pair_euler_ge d Y hd0 hd
-  have hM3Y := hM3 Y (by omega)
-  have hQpos : 0 < ∏ p ∈ Q, (1 - 1 / (p : ℝ)) := prod_pos fun p hp => by
-    have : (2 : ℝ) ≤ p := by exact_mod_cast (hQp p hp).two_le
-    have : 1 / (p : ℝ) ≤ 1 / 2 := one_div_le_one_div_of_le (by norm_num) this
-    linarith
-  have hinv : Real.log Y / M ≤ (∏ p ∈ Q, (1 - 1 / (p : ℝ)))⁻¹ := by
-    rw [le_inv_comm₀ (by positivity) hQpos, inv_div]; exact hM3Y
-  -- the factor at the primes dividing d
-  have h2d : 2 ∈ d.primeFactors := Nat.mem_primeFactors.mpr
-    ⟨Nat.prime_two, even_iff_two_dvd.mp hd, hd0.ne'⟩
-  have hsplit2 : ∏ p ∈ d.primeFactors, (1 - 1 / (p : ℝ))
-      = (1 / 2) * ∏ p ∈ d.primeFactors with 2 < p, (1 - 1 / (p : ℝ)) := by
-    have : d.primeFactors.filter (fun p => 2 < p) = d.primeFactors.erase 2 := by
-      ext p; simp only [mem_filter, mem_erase]
-      constructor
-      · rintro ⟨h1, h2⟩; exact ⟨by omega, h1⟩
-      · rintro ⟨h1, h2⟩
-        exact ⟨h2, by have := (Nat.prime_of_mem_primeFactors h2).two_le; omega⟩
-    rw [this, ← mul_prod_erase _ _ h2d]; norm_num
-  have hodd := prod_odd_one_sub_mul_ge d hd0
-  have hD : 1 / 4 ≤ (∏ p ∈ d.primeFactors, (1 - 1 / (p : ℝ))) * pairSingularProduct d := by
-    rw [hsplit2]
-    have : 1 / 2 * (∏ p ∈ d.primeFactors with 2 < p, (1 - 1 / (p : ℝ))) * pairSingularProduct d
-        = 1 / 2 * ((∏ p ∈ d.primeFactors with 2 < p, (1 - 1 / (p : ℝ))) * pairSingularProduct d) := by
-      ring
-    linarith
-  -- assemble
-  have hY2 : (Real.log z / 74) ^ 2 / M ^ 2 ≤ ((∏ p ∈ Q, (1 - 1 / (p : ℝ)))⁻¹) ^ 2 := by
-    have : Real.log z / 74 / M ≤ (∏ p ∈ Q, (1 - 1 / (p : ℝ)))⁻¹ :=
-      le_trans (div_le_div_of_nonneg_right hlYlo hM.le) hinv
-    rw [← div_pow]; exact pow_le_pow_left₀ (by positivity) this 2
-  have hDpos : 0 ≤ ∏ p ∈ d.primeFactors, (1 - 1 / (p : ℝ)) := prod_nonneg fun p hp => by
-    have : (1 : ℝ) ≤ p := by exact_mod_cast (Nat.prime_of_mem_primeFactors hp).one_lt.le
-    rw [sub_nonneg, div_le_one (by linarith)]; exact this
-  have hfinal : (Real.log z / 74) ^ 2 / M ^ 2 * (1 / 8) ≤ pairG d z * pairSingularProduct d := by
-    set A := (Real.log z / 74) ^ 2 / M ^ 2
-    set P := ∏ p ∈ d.primeFactors, (1 - 1 / (p : ℝ))
-    set E := ∏ p ∈ Q, (1 + H p)
-    set PP := pairSingularProduct d
-    have hA0 : 0 ≤ A := by positivity
-    have hPP0 : 0 ≤ PP := by linarith
-    have a1 : A * P ≤ E := le_trans (mul_le_mul_of_nonneg_right hY2 hDpos) hE
-    have a2 : A * (1 / 4) ≤ A * (P * PP) := mul_le_mul_of_nonneg_left hD hA0
-    have a3 : A * P * PP ≤ E * PP := mul_le_mul_of_nonneg_right a1 hPP0
-    have a4 : 1 / 2 * E * PP ≤ pairG d z * PP := mul_le_mul_of_nonneg_right hhalf hPP0
-    have e1 : A * P * PP = A * (P * PP) := by ring
-    have e2 : 1 / 2 * E * PP = 1 / 2 * (E * PP) := by ring
-    linarith
-  have hc : c * Real.log z ^ 2 ≤ (Real.log z / 74) ^ 2 / M ^ 2 * (1 / 8) := by
-    have : (Real.log z / 74) ^ 2 / M ^ 2 * (1 / 8) = (1 / (43808 * M ^ 2)) * Real.log z ^ 2 := by
-      field_simp; ring
-    rw [this]; exact mul_le_mul_of_nonneg_right hmin2 (sq_nonneg _)
-  linarith
-
 end OMALib694.Sieve
 
 
@@ -1632,16 +1216,6 @@ open scoped Classical
 open Finset
 
 namespace OMALib694.Sieve
-
-/-- The Mertens-type input `PairGLowerBound c` holds for an explicit absolute `c > 0`. -/
-theorem exists_pairGLowerBound : ∃ c : ℝ, 0 < c ∧ PairGLowerBound c := by
-  set M := Real.exp OMALib694.Mertens.mertens2Const
-  have hM : 0 < M := Real.exp_pos _
-  refine ⟨min (1 / 2700) (1 / (43808 * M ^ 2)), lt_min (by norm_num) (by positivity),
-    pairGLowerBound_of_mertens hM OMALib694.Mertens.sum_log_div_le_nat ?_⟩
-  intro N hN
-  have h := (OMALib694.Mertens.prod_one_sub_inv_bounds (N : ℝ) (by exact_mod_cast hN)).2
-  rwa [Nat.floor_natCast] at h
 
 end OMALib694.Sieve
 

@@ -1,41 +1,29 @@
 import OMAStatements.S_oeis_a228558
 
-open OMA.S_oeis_a228558
-
+-- n even gives 17^n + 4^n ≡ 2 mod 3, so 21 cannot divide it; n = a b with 1 < a < n factors the quotient.
 theorem OMA.solution : type_of% @OMA.S_oeis_a228558.main := by
-  intro n hn
-  obtain ⟨hnDvd, hnPrime⟩ := hn
+  rintro n ⟨hdvd, hprime⟩
   have hodd : Odd n := by
-    by_contra hnodd
-    obtain ⟨k, rfl⟩ := Nat.not_odd_iff_even.mp hnodd
-    have hmod : 17 ^ (k + k) + 4 ^ (k + k) ≡ 0 [MOD 3] :=
-      Nat.modEq_zero_iff_dvd.mpr (dvd_trans (by decide : 3 ∣ 21) hnDvd)
-    have h17 : (17 : ℕ) ^ 2 ≡ 1 [MOD 3] := by decide
-    have h4 : (4 : ℕ) ^ 2 ≡ 1 [MOD 3] := by decide
-    have hsum : 17 ^ (k + k) + 4 ^ (k + k) ≡ 2 [MOD 3] := by
-      rw [← two_mul, pow_mul, pow_mul]
-      simpa only [one_pow, one_add_one_eq_two] using (h17.pow k).add (h4.pow k)
-    exact (by decide : ¬ (2 ≡ 0 [MOD 3])) (hsum.symm.trans hmod)
-  have hn2 : 2 ≤ n := by
-    have hn0 := hodd.pos
-    by_contra! hsmall
-    have e : n = 1 := by omega
-    subst n
-    norm_num at hnPrime
-  by_contra hnNotPrime
-  obtain ⟨d, ⟨e, he⟩, hd, hdn⟩ := Nat.exists_dvd_of_not_prime2 hn2 hnNotPrime
-  have ⟨hdOdd, heOdd⟩ : Odd d ∧ Odd e := by rwa [he, Nat.odd_mul] at hodd
-  have hdiv₁ : 21 ∣ 17 ^ d + 4 ^ d := hdOdd.nat_add_dvd_pow_add_pow 17 4
-  have hdiv₂ : 17 ^ d + 4 ^ d ∣ 17 ^ n + 4 ^ n := by
-    rw [he, pow_mul, pow_mul]
-    exact heOdd.nat_add_dvd_pow_add_pow _ _
-  have hs : 17 ^ d + 4 ^ d < 17 ^ n + 4 ^ n :=
-    Nat.add_lt_add (Nat.pow_lt_pow_right (by decide) hdn)
-      (Nat.pow_lt_pow_right (by decide) hdn)
-  have hlarge : (17 : ℕ) ^ 2 ≤ 17 ^ d := Nat.pow_le_pow_right (by decide) hd
-  have hlow : 21 < 17 ^ d + 4 ^ d :=
-    (by decide : 21 < (17 : ℕ) ^ 2).trans_le (hlarge.trans (Nat.le_add_right _ _))
-  have hscaled₁ : (17 ^ d + 4 ^ d) / 21 * 21 = 17 ^ d + 4 ^ d := Nat.div_mul_cancel hdiv₁
-  have hscaled₂ : (17 ^ n + 4 ^ n) / 21 * 21 = 17 ^ n + 4 ^ n := Nat.div_mul_cancel hnDvd
-  exact Nat.not_prime_of_dvd_of_lt (Nat.div_dvd_div hdiv₁ hdiv₂)
-    (by omega) (by omega) hnPrime
+    by_contra e
+    obtain ⟨k, rfl⟩ := Nat.not_odd_iff_even.1 e
+    have e : 17 ^ (2 * k) + 4 ^ (2 * k) ≡ 1 ^ k + 1 ^ k [MOD 3] := by
+      rw [pow_mul, pow_mul]; exact (Nat.ModEq.pow k (by decide)).add (Nat.ModEq.pow k (by decide))
+    rw [← two_mul] at hdvd
+    have := (e.dvd_iff dvd_rfl).1 (dvd_trans (by norm_num) hdvd)
+    norm_num at this
+  by_contra hnp
+  have hn1 : n ≠ 1 := by rintro rfl; norm_num at hprime
+  obtain ⟨a, ⟨b, rfl⟩, ha1, han⟩ : ∃ a, a ∣ n ∧ 1 < a ∧ a < n :=
+    ⟨_, n.minFac_dvd, (Nat.minFac_prime hn1).one_lt,
+      (Nat.not_prime_iff_minFac_lt (by obtain ⟨k, rfl⟩ := hodd; omega)).1 hnp⟩
+  obtain ⟨c, hc⟩ := Odd.nat_add_dvd_pow_add_pow 17 4 (Nat.odd_mul.1 hodd).1
+  obtain ⟨d, hd⟩ : 17 ^ a + 4 ^ a ∣ 17 ^ (a * b) + 4 ^ (a * b) := by
+    rw [pow_mul, pow_mul]; exact Odd.nat_add_dvd_pow_add_pow _ _ (Nat.odd_mul.1 hodd).2
+  rw [hd, hc, mul_assoc, Nat.mul_div_cancel_left _ (by norm_num)] at hprime
+  have := Nat.pow_le_pow_right (by norm_num : 0 < 17) ha1
+  have := Nat.pow_lt_pow_right (by norm_num : 1 < 17) han
+  have := Nat.pow_le_pow_right (by norm_num : 0 < 4) han.le
+  have : 0 < 4 ^ a := by positivity
+  rcases Nat.prime_mul_iff.1 hprime with ⟨_, h⟩ | ⟨_, h⟩
+  · rw [h, mul_one] at hd; omega
+  · subst h; omega

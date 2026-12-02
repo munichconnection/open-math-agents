@@ -31,30 +31,13 @@ end OMA
 
 open OMA in
 theorem OMA.solution : type_of% @Erdos834.erdos_834.parts.ii := by
-  have degree : ∀ v : Fin 9, 7 ≤ LiH.hypergraphDegree v := by
-    unfold Finset.hypergraphDegree
-    decide +kernel
-  refine ⟨9,LiH,?_,⟨?_,?_⟩,edges_colorable,?_,degree⟩
+  refine ⟨9,LiH,?_,⟨?_,?_⟩,edges_colorable,?_,?_⟩
   · unfold Finset.IsUniform
     decide +kernel
   · exact ⟨![0,0,1,0,0,1,2,1,1],by unfold Finset.IsProperHypergraphColoring; decide +kernel⟩
-  · have no : ¬LiH.HypergraphColorable 2 := by
-      unfold Finset.HypergraphColorable Finset.IsProperHypergraphColoring
-      decide +kernel
-    rintro k hk ⟨c,pc⟩
-    let embed (x : Fin k) : Fin 2 := ⟨x.val,by have := x.isLt; omega⟩
-    apply no
-    refine ⟨embed ∘ c,?_⟩
-    intro e he
-    obtain ⟨x,hx,y,hy,diff⟩ := pc e he
-    exact ⟨x,hx,y,hy,fun eq => diff (Fin.ext (congrArg (fun z : Fin 2 => z.val) eq))⟩
-  · intro v
-    have positive : 0 < (LiH.filter (fun e => v ∈ e)).card := by
-      have h := degree v
-      change 7 ≤ (LiH.filter (fun e => v ∈ e)).card at h
-      omega
-    obtain ⟨e,he,hv⟩ := Finset.filter_nonempty_iff.mp (Finset.card_pos.mp positive)
-    obtain ⟨c,works⟩ := edges_colorable e he
-    refine ⟨c,fun f hf => works f ?_⟩
-    obtain ⟨member,apart⟩ := Finset.mem_filter.mp hf
-    exact Finset.mem_erase.mpr ⟨fun eq => apart (eq ▸ hv),member⟩
+  · intro j hj
+    interval_cases j <;> unfold Finset.HypergraphColorable Finset.IsProperHypergraphColoring <;> decide +kernel
+  · unfold Finset.HypergraphColorable Finset.IsProperHypergraphColoring
+    decide +kernel
+  · unfold Finset.hypergraphDegree
+    decide +kernel

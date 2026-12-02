@@ -1,29 +1,14 @@
 import OMAStatements.S_oeis_a329168
-import Mathlib
 
-namespace OMA.P_oeis_a329168
+namespace OMA.P329168
+def p (i : ℕ) : ℕ := [0, 13, 29, 37].getD i 0
+def f (i : ℕ) : ℕ := [0, 13, 377, 13949].getD i 0
+end OMA.P329168
 
-/-- The primes of the counterexample chain for k = 8. -/
-def p (i : ℕ) : ℕ := if i = 1 then 13 else if i = 2 then 29 else 37
-
-/-- The products of the counterexample chain for k = 8. -/
-def f (i : ℕ) : ℕ := if i = 1 then 13 else if i = 2 then 377 else 13949
-
-end OMA.P_oeis_a329168
-
-open OMA.P_oeis_a329168 in
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a329168.main) := by
-  intro h
-  have h3 := h 8 (by norm_num) 3 p f (by simp [p, f]) (by norm_num [p])
-    (by norm_num [p]) (by
-      intro i h1 h2
-      interval_cases i
-      · refine ⟨by norm_num [p], ?_, by norm_num [p], by norm_num [p, f]⟩
-        norm_num [p, f]
-      · refine ⟨by norm_num [p], ?_, by norm_num [p], by norm_num [p, f]⟩
-        norm_num [p, f]
-        decide +kernel) 3 (by norm_num) (by norm_num)
-  have e : f 3 = 13949 := by simp [f]
-  rw [e] at h3
-  revert h3
-  decide +kernel
+open OMA.P329168 in
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a329168.main) := fun H => by
+  have hc : ∀ i < 3, 1 ≤ i → (p (i + 1)).Prime ∧ p (i + 1) ∣ 8 ^ (f i + 1) + 1 ∧
+      p i < p (i + 1) ∧ f (i + 1) = f i * p (i + 1) := by decide +kernel
+  exact (by decide +kernel : ¬ ((8 : ℤ) ^ (f 3 + 1) ≡ -1 [ZMOD (f 3 : ℤ)]))
+    (H 8 (by decide) 3 p f (by decide) (by decide) (by decide)
+      (fun i hi hi3 => hc i hi3 hi) 3 (by decide) (by decide))

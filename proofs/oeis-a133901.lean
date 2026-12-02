@@ -23,30 +23,13 @@ private theorem spacedValue (w k : ℕ) (bs : List (List ℕ)) (h : ∀ b ∈ bs
       rw [ht]
       simp only [mul_assoc]
 
-private theorem spacedDigits (k : ℕ) (bs : List (List ℕ))
-    (hs : ∀ b ∈ bs, ∀ d ∈ b, d < 10) : ∀ d ∈ spaced k bs, d < 10 := by
-  induction bs with
-  | nil => simp [spaced]
-  | cons a tail ih =>
-    cases tail with
-    | nil => simpa [spaced] using hs a (by simp)
-    | cons b bs =>
-      have ha := hs a (by simp)
-      have ht := ih (fun c hc => hs c (List.mem_cons_of_mem _ hc))
-      intro d hd
-      have hmem : d ∈ a ∨ d ∈ List.replicate k 0 ∨ d ∈ spaced k (b :: bs) := by
-        simpa only [spaced, List.intercalate_cons_cons, List.append_assoc, List.mem_append] using hd
-      rcases hmem with h | h | h
-      · exact ha d h
-      · obtain ⟨_, rfl⟩ := List.mem_replicate.mp h
-        decide
-      · exact ht d h
-
-private theorem digitsOfWord {ds : List ℕ} (hs : ∀ d ∈ ds, d < 10)
-    (hl : ds.getLast? = some 1) : Nat.digits 10 (Nat.ofDigits 10 ds) = ds := by
-  apply Nat.digits_ofDigits 10 (by decide) _ hs
-  intro h
-  rw [List.getLast?_eq_some_getLast h] at hl
+private theorem reverseValue (ds : List ℕ) (h : ∀ d ∈ ds, d < 10)
+    (hl : ds.getLast? = some 1) :
+    reverseDecimal (Nat.ofDigits 10 ds) = Nat.ofDigits 10 ds.reverse := by
+  unfold reverseDecimal
+  rw [Nat.digits_ofDigits 10 (by decide) _ h]
+  intro hn
+  rw [List.getLast?_eq_some_getLast hn] at hl
   simp_all
 
 -- All blocks below are written least significant digit first.
@@ -86,30 +69,21 @@ private theorem reflectedValue (k : ℕ) : Nat.ofDigits 10 (spaced k reflectedBl
   ring
 
 private theorem rootReversal (k : ℕ) : reverseDecimal (p (10^(5+k))) = p (10^(5+k)) := by
-  let w := spaced (k+2) rootBlocks
-  have hw : Nat.digits 10 (Nat.ofDigits 10 w) = w := by
-    apply digitsOfWord (spacedDigits _ _ (by decide))
-    simp only [spaced, rootBlocks, List.intercalate_cons_cons, List.intercalate_singleton,
+  rw [← rootValue k, reverseValue]
+  · simp [spaced, rootBlocks, List.reverse_append, List.append_assoc]
+  · simp [spaced, rootBlocks, List.mem_replicate, List.intercalate_cons_cons]
+  · simp only [spaced, rootBlocks, List.intercalate_cons_cons, List.intercalate_singleton,
       List.getLast?_append]
     rfl
-  have hpal : w.reverse = w := by
-    simp [w, spaced, rootBlocks, List.reverse_append, List.append_assoc]
-  rw [← rootValue k]
-  change Nat.ofDigits 10 (Nat.digits 10 (Nat.ofDigits 10 w)).reverse = Nat.ofDigits 10 w
-  rw [hw, hpal]
 
 private theorem squareReversal (k : ℕ) : reverseDecimal (p (10^(5+k)) ^ 2) = q (10^(5+k)) ^ 2 := by
-  let w := spaced k squareBlocks
-  have hw : Nat.digits 10 (Nat.ofDigits 10 w) = w := by
-    apply digitsOfWord (spacedDigits _ _ (by decide))
-    simp only [spaced, squareBlocks, List.intercalate_cons_cons, List.intercalate_singleton,
+  rw [← squareValue k, reverseValue, ← reflectedValue k]
+  · simp [spaced, squareBlocks, reflectedBlocks, List.reverse_append, List.append_assoc]
+  · simp [spaced, squareBlocks, List.mem_replicate, List.intercalate_cons_cons]
+    omega
+  · simp only [spaced, squareBlocks, List.intercalate_cons_cons, List.intercalate_singleton,
       List.getLast?_append]
     rfl
-  have hrev : w.reverse = spaced k reflectedBlocks := by
-    simp [w, spaced, squareBlocks, reflectedBlocks, List.reverse_append, List.append_assoc]
-  rw [← squareValue k]
-  change Nat.ofDigits 10 (Nat.digits 10 (Nat.ofDigits 10 w)).reverse = _
-  rw [hw, hrev, reflectedValue]
 
 private theorem q_lt_p {x : ℕ} (hx : 0 < x) : q x < p x := by
   have h : 9 ≤ 110*x := by omega
@@ -137,3 +111,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a133901.main := by
   refine ⟨p x, ⟨by omega, rootReversal k, ?_, q x, squareReversal k⟩, hlarge⟩
   rw [squareReversal k]
   exact (Nat.pow_lt_pow_left (q_lt_p hx) (by decide : 2 ≠ 0)).ne
+

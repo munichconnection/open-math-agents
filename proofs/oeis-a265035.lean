@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a265035
 import Mathlib
 
+open OMA.S_oeis_a265035
+
 /-!
 # A265035: the closed form follows from the generating function
 
@@ -13,9 +15,9 @@ period-6 sequence `A = A010892`.
 open PowerSeries
 
 /-- The period-6 sequence `1, 1, 0, -1, -1, 0` satisfies `A (k + 2) = A (k + 1) - A k`. -/
-theorem OMA.A265035_rec (k : ℕ) : OMA.S_oeis_a265035.A010892 (k + 2) =
-    OMA.S_oeis_a265035.A010892 (k + 1) - OMA.S_oeis_a265035.A010892 k := by
-  unfold OMA.S_oeis_a265035.A010892
+theorem OMA.A265035_rec (k : ℕ) : A010892 (k + 2) =
+    A010892 (k + 1) - A010892 k := by
+  unfold A010892
   have h := Nat.mod_lt k (show 0 < 6 by norm_num)
   have h1 : (k + 1) % 6 = (k % 6 + 1) % 6 := by omega
   have h2 : (k + 2) % 6 = (k % 6 + 2) % 6 := by omega
@@ -26,10 +28,10 @@ theorem OMA.A265035_rec (k : ℕ) : OMA.S_oeis_a265035.A010892 (k + 2) =
 /-- The coefficient sequence: five initial values, then the closed form. -/
 def OMA.f265035 (n : ℕ) : ℚ :=
   if n = 0 then 1 else if n = 1 then 3 else if n = 2 then 6 else if n = 3 then 9
-  else if n = 4 then 11 else 3 * (n : ℚ) - (OMA.S_oeis_a265035.A010892 (n + 1) : ℚ)
+  else if n = 4 then 11 else 3 * (n : ℚ) - (A010892 (n + 1) : ℚ)
 
 theorem OMA.f265035_large (n : ℕ) (h : 5 ≤ n) :
-    OMA.f265035 n = 3 * (n : ℚ) - (OMA.S_oeis_a265035.A010892 (n + 1) : ℚ) := by
+    OMA.f265035 n = 3 * (n : ℚ) - (A010892 (n + 1) : ℚ) := by
   unfold OMA.f265035
   rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
 
@@ -53,7 +55,7 @@ theorem OMA.mk265035 :
   ext n
   simp only [map_add, map_sub, coeff_C_mul, coeff_mk, coeff_mul_X_pow', coeff_one, coeff_X_pow]
   rcases Nat.lt_or_ge n 13 with hn | hn
-  · interval_cases n <;> simp [OMA.f265035, OMA.S_oeis_a265035.A010892] <;> norm_num
+  · interval_cases n <;> simp [OMA.f265035, A010892] <;> norm_num
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 13 := ⟨n - 13, by omega⟩
     have s1 : m + 13 - 1 = m + 12 := by omega
     have s2 : m + 13 - 2 = m + 11 := by omega
@@ -75,23 +77,23 @@ theorem OMA.mk265035 :
     rw [OMA.f265035_large _ (show 5 ≤ m + 13 by omega), OMA.f265035_large _ (show 5 ≤ m + 12 by omega),
       OMA.f265035_large _ (show 5 ≤ m + 11 by omega), OMA.f265035_large _ (show 5 ≤ m + 10 by omega),
       OMA.f265035_large _ (show 5 ≤ m + 9 by omega)]
-    have r1 : OMA.S_oeis_a265035.A010892 (m + 12) =
-        OMA.S_oeis_a265035.A010892 (m + 11) - OMA.S_oeis_a265035.A010892 (m + 10) :=
+    have r1 : A010892 (m + 12) =
+        A010892 (m + 11) - A010892 (m + 10) :=
       OMA.A265035_rec (m + 10)
-    have r2 : OMA.S_oeis_a265035.A010892 (m + 13) =
-        OMA.S_oeis_a265035.A010892 (m + 12) - OMA.S_oeis_a265035.A010892 (m + 11) :=
+    have r2 : A010892 (m + 13) =
+        A010892 (m + 12) - A010892 (m + 11) :=
       OMA.A265035_rec (m + 11)
-    have r3 : OMA.S_oeis_a265035.A010892 (m + 14) =
-        OMA.S_oeis_a265035.A010892 (m + 13) - OMA.S_oeis_a265035.A010892 (m + 12) :=
+    have r3 : A010892 (m + 14) =
+        A010892 (m + 13) - A010892 (m + 12) :=
       OMA.A265035_rec (m + 12)
-    have q1 : (OMA.S_oeis_a265035.A010892 (m + 12) : ℚ) =
-        OMA.S_oeis_a265035.A010892 (m + 11) - OMA.S_oeis_a265035.A010892 (m + 10) := by
+    have q1 : (A010892 (m + 12) : ℚ) =
+        A010892 (m + 11) - A010892 (m + 10) := by
       rw [r1]; push_cast; ring
-    have q2 : (OMA.S_oeis_a265035.A010892 (m + 13) : ℚ) =
-        OMA.S_oeis_a265035.A010892 (m + 12) - OMA.S_oeis_a265035.A010892 (m + 11) := by
+    have q2 : (A010892 (m + 13) : ℚ) =
+        A010892 (m + 12) - A010892 (m + 11) := by
       rw [r2]; push_cast; ring
-    have q3 : (OMA.S_oeis_a265035.A010892 (m + 14) : ℚ) =
-        OMA.S_oeis_a265035.A010892 (m + 13) - OMA.S_oeis_a265035.A010892 (m + 12) := by
+    have q3 : (A010892 (m + 14) : ℚ) =
+        A010892 (m + 13) - A010892 (m + 12) := by
       rw [r3]; push_cast; ring
     rw [show m + 13 + 1 = m + 14 by omega, show m + 12 + 1 = m + 13 by omega,
       show m + 11 + 1 = m + 12 by omega, show m + 10 + 1 = m + 11 by omega,
@@ -105,5 +107,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a265035.main := by
   have key : (1 + X ^ 2 + 2 * X ^ 5 - 2 * X ^ 6 + 2 * X ^ 7 - X ^ 8 : ℚ⟦X⟧) *
       (1 - 3 * X + 4 * X ^ 2 - 3 * X ^ 3 + X ^ 4)⁻¹ = PowerSeries.mk OMA.f265035 := by
     rw [← OMA.mk265035, mul_assoc, PowerSeries.mul_inv_cancel _ hD, mul_one]
-  unfold OMA.S_oeis_a265035.a
+  unfold a
   rw [key, coeff_mk, OMA.f265035_large n hn]

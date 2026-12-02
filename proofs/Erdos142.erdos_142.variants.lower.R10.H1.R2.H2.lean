@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R10_H1_R2
 import Mathlib
+open Finset
 
 /-!
 # Weighted averaging over shifts
@@ -22,44 +23,44 @@ open Finset
 the total weight on {x < N : x + N ∈ t + S}. No sign condition on the weights is needed, since
 the largest of 2N numbers is at least their mean. -/
 theorem wavg (N : ℕ) (S : Finset ℕ) (w : ℕ → ℝ) (hN : 0 < N) (hS : S ⊆ Finset.Icc 1 N) :
-    ∃ t : ℕ, (S.card : ℝ) * (∑ x ∈ Finset.range N, w x) ≤
-      (2 * (N : ℝ)) * ∑ x ∈ (Finset.range N).filter (fun x => x + N ∈ S.image (t + ·)), w x := by
-  have key : ∀ x ∈ Finset.range N,
-      ((Finset.range (2 * N)).filter (fun t => x + N ∈ S.image (t + ·))).card = S.card := by
+    ∃ t : ℕ, (S.card : ℝ) * (∑ x ∈ range N, w x) ≤
+      (2 * (N : ℝ)) * ∑ x ∈ (range N).filter (fun x => x + N ∈ S.image (t + ·)), w x := by
+  have key : ∀ x ∈ range N,
+      ((range (2 * N)).filter (fun t => x + N ∈ S.image (t + ·))).card = S.card := by
     intro x hx
-    have hxN := Finset.mem_range.mp hx
-    apply Finset.card_bij (fun t _ => x + N - t)
+    have hxN := mem_range.mp hx
+    apply card_bij (fun t _ => x + N - t)
     · intro t ht
-      obtain ⟨s, hs, e⟩ := Finset.mem_image.mp (Finset.mem_filter.mp ht).2
+      obtain ⟨s, hs, e⟩ := mem_image.mp (mem_filter.mp ht).2
       have e' : t + s = x + N := e
       rw [show x + N - t = s by omega]
       exact hs
     · intro t ht t' ht' h
-      obtain ⟨s, hs, e⟩ := Finset.mem_image.mp (Finset.mem_filter.mp ht).2
-      obtain ⟨s', hs', e'⟩ := Finset.mem_image.mp (Finset.mem_filter.mp ht').2
+      obtain ⟨s, hs, e⟩ := mem_image.mp (mem_filter.mp ht).2
+      obtain ⟨s', hs', e'⟩ := mem_image.mp (mem_filter.mp ht').2
       have e1 : t + s = x + N := e
       have e2 : t' + s' = x + N := e'
       have h' : x + N - t = x + N - t' := h
       omega
     · intro s hs
-      have hb := Finset.mem_Icc.mp (hS hs)
+      have hb := mem_Icc.mp (hS hs)
       refine ⟨x + N - s, ?_, ?_⟩
-      · rw [Finset.mem_filter, Finset.mem_range]
-        exact ⟨by omega, Finset.mem_image.mpr ⟨s, hs, show x + N - s + s = x + N by omega⟩⟩
+      · rw [mem_filter, mem_range]
+        exact ⟨by omega, mem_image.mpr ⟨s, hs, show x + N - s + s = x + N by omega⟩⟩
       · show x + N - (x + N - s) = s
         omega
-  have hsum : ∑ t ∈ Finset.range (2 * N),
-      ∑ x ∈ (Finset.range N).filter (fun x => x + N ∈ S.image (t + ·)), w x
-      = (S.card : ℝ) * ∑ x ∈ Finset.range N, w x := by
-    simp_rw [Finset.sum_filter]
-    rw [Finset.sum_comm, Finset.mul_sum]
-    refine Finset.sum_congr rfl (fun x hx => ?_)
-    rw [← Finset.sum_filter, Finset.sum_const, key x hx, nsmul_eq_mul]
+  have hsum : ∑ t ∈ range (2 * N),
+      ∑ x ∈ (range N).filter (fun x => x + N ∈ S.image (t + ·)), w x
+      = (S.card : ℝ) * ∑ x ∈ range N, w x := by
+    simp_rw [sum_filter]
+    rw [sum_comm, mul_sum]
+    refine sum_congr rfl (fun x hx => ?_)
+    rw [← sum_filter, sum_const, key x hx, nsmul_eq_mul]
   by_contra h
   push Not at h
-  have hlt := Finset.sum_lt_sum_of_nonempty (s := Finset.range (2 * N))
-    (Finset.nonempty_range_iff.mpr (by omega)) (fun t _ => h t)
-  rw [← Finset.mul_sum, hsum, Finset.sum_const, Finset.card_range, nsmul_eq_mul] at hlt
+  have hlt := sum_lt_sum_of_nonempty (s := range (2 * N))
+    (nonempty_range_iff.mpr (by omega)) (fun t _ => h t)
+  rw [← mul_sum, hsum, sum_const, card_range, nsmul_eq_mul] at hlt
   push_cast at hlt
   exact lt_irrefl _ hlt
 

@@ -13,13 +13,7 @@ valuation is positive and `p ∣ centralBinom n`.
 
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R2.H1 := by
   intro n p j hp hj hc
-  have hne : n.centralBinom ≠ 0 := (Nat.centralBinom_pos n).ne'
-  have hcb : n.centralBinom = (n + n).choose n := by
-    rw [Nat.centralBinom_eq_two_mul_choose, two_mul]
-  rw [hp.dvd_iff_one_le_factorization hne, hcb,
-    Nat.factorization_choose' hp (by omega : Nat.log p (n + n) < j + 1 + Nat.log p (n + n))]
-  apply Finset.card_pos.mpr
-  refine ⟨j, ?_⟩
-  rw [Finset.mem_filter, Finset.mem_Ico]
-  refine ⟨⟨hj, by omega⟩, ?_⟩
-  omega
+  rw [hp.dvd_iff_one_le_factorization (Nat.centralBinom_pos n).ne',
+    Nat.centralBinom, two_mul,
+    Nat.factorization_choose' hp (b := j + Nat.log p (n + n) + 1) (by omega)]
+  exact Finset.card_pos.mpr ⟨j, by simp only [Finset.mem_filter, Finset.mem_Ico]; omega⟩

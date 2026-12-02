@@ -45,85 +45,42 @@ theorem OMA.solution : type_of% @OMA.S_mse_4447984.main := by
   intro x hx
   rw [Metric.mem_closure_iff]
   intro ε hε
-  obtain ⟨η, hηdef⟩ : ∃ η : ℝ, η = min ε 1 / 2 := ⟨_, rfl⟩
-  have hm0 : 0 < min ε 1 := lt_min hε one_pos
-  have hη0 : 0 < η := by
-    rw [hηdef]
-    linarith
-  have hηε : η < ε := by
-    rw [hηdef]
-    have h := min_le_left ε 1
-    linarith
-  have hη1 : η ≤ 1 / 2 := by
-    rw [hηdef]
-    have h := min_le_right ε 1
-    linarith
+  obtain ⟨η, hη⟩ : ∃ η : ℝ, η = min ε 1 / 2 := ⟨_, rfl⟩
+  have := min_le_left ε 1
+  have := min_le_right ε 1
+  have := lt_min hε one_pos
   obtain ⟨s, hs1, hs2⟩ : ∃ s : ℕ, (s : ℝ) / 2 ^ s < η / 3 ∧ (1 / 2 : ℝ) ^ s < η / 3 := by
-    have h1 := tendsto_pow_const_div_const_pow_of_one_lt 1 (by norm_num : (1 : ℝ) < 2)
-    have h2 := tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
-      (by norm_num : (1 / 2 : ℝ) < 1)
     have h3 : (0 : ℝ) < η / 3 := by linarith
-    have e1 := h1.eventually (gt_mem_nhds h3)
-    have e2 := h2.eventually (gt_mem_nhds h3)
-    obtain ⟨s, a, b⟩ := (e1.and e2).exists
-    refine ⟨s, ?_, b⟩
-    simpa using a
-  obtain ⟨δ, hδdef⟩ : ∃ δ : ℝ, δ = ((s : ℝ) + 1) / 2 ^ s := ⟨_, rfl⟩
-  obtain ⟨c, hcdef⟩ : ∃ c : ℝ, c = 1 / 4 ^ (s + 1) := ⟨_, rfl⟩
-  have hδ0 : 0 < δ := by
-    rw [hδdef]
-    positivity
-  have hc0 : 0 < c := by
-    rw [hcdef]
-    positivity
-  have hd : δ = (s : ℝ) / 2 ^ s + (1 / 2) ^ s := by
-    rw [hδdef, one_div, inv_pow, add_div, one_div]
+    obtain ⟨s, a, b⟩ := (((tendsto_pow_const_div_const_pow_of_one_lt 1 (by norm_num : (1 : ℝ) < 2)).eventually
+      (gt_mem_nhds h3)).and ((tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
+      (by norm_num)).eventually (gt_mem_nhds h3))).exists
+    exact ⟨s, by simpa using a, b⟩
+  obtain ⟨δ, hδ⟩ : ∃ δ : ℝ, δ = ((s : ℝ) + 1) / 2 ^ s := ⟨_, rfl⟩
+  obtain ⟨c, hc⟩ : ∃ c : ℝ, c = 1 / 4 ^ (s + 1) := ⟨_, rfl⟩
+  have hδ0 : 0 < δ := by rw [hδ]; positivity
+  have hc0 : 0 < c := by rw [hc]; positivity
+  have hd : δ = (s : ℝ) / 2 ^ s + (1 / 2) ^ s := by rw [hδ, one_div, inv_pow, add_div, one_div]
   have hcc : c ≤ (1 / 2 : ℝ) ^ s := by
-    rw [hcdef, one_div, one_div, inv_pow]
-    apply inv_anti₀ (by positivity)
-    calc (2 : ℝ) ^ s ≤ 4 ^ s := pow_le_pow_left₀ (by norm_num) (by norm_num) s
-      _ ≤ 4 ^ (s + 1) := pow_le_pow_right₀ (by norm_num) (Nat.le_succ s)
-  have hδc : δ + c < η := by linarith
-  obtain ⟨u, hudef⟩ : ∃ u : ℝ, u = max (x - η) 0 := ⟨_, rfl⟩
-  have hu0 : 0 ≤ u := by
-    rw [hudef]
-    exact le_max_right _ _
-  have hu1 : x - η ≤ u := by
-    rw [hudef]
-    exact le_max_left _ _
-  have hu2 : u ≤ 1 - η := by
-    rw [hudef]
-    exact max_le (by linarith [hx.2]) (by linarith)
-  have hu4 : u ≤ x := by
-    rw [hudef]
-    exact max_le (by linarith) hx.1
-  obtain ⟨t, htdef⟩ : ∃ t : ℕ, t = ⌊u / δ⌋₊ + 1 := ⟨_, rfl⟩
-  have htpos : 0 < t := by
-    rw [htdef]
-    exact Nat.succ_pos _
-  have ht1 : u / δ < t := by
-    rw [htdef]
-    push_cast
-    exact Nat.lt_floor_add_one _
+    rw [hc, one_div, one_div, inv_pow]
+    exact inv_anti₀ (by positivity) ((pow_le_pow_left₀ (by norm_num) (by norm_num) s).trans
+      (pow_le_pow_right₀ (by norm_num) (Nat.le_succ s)))
+  obtain ⟨u, hu⟩ : ∃ u : ℝ, u = max (x - η) 0 := ⟨_, rfl⟩
+  have := le_max_left (x - η) 0
+  have := le_max_right (x - η) 0
+  have hu2 : u ≤ 1 - η := by rw [hu]; exact max_le (by linarith [hx.2]) (by linarith)
+  have hu4 : u ≤ x := by rw [hu]; exact max_le (by linarith) hx.1
+  obtain ⟨t, ht⟩ : ∃ t : ℕ, t = ⌊u / δ⌋₊ + 1 := ⟨_, rfl⟩
+  have ht1 : u / δ < t := by rw [ht]; push_cast; exact Nat.lt_floor_add_one _
   have ht2 : (t : ℝ) ≤ u / δ + 1 := by
-    rw [htdef]
-    push_cast
-    have h := Nat.floor_le (div_nonneg hu0 hδ0.le)
-    linarith
-  have hm1 : u < δ * t := by
-    have h := mul_lt_mul_of_pos_left ht1 hδ0
-    rw [mul_div_cancel₀ _ hδ0.ne'] at h
-    exact h
-  have hm2 : δ * t ≤ u + δ := by
-    have h := mul_le_mul_of_nonneg_left ht2 hδ0.le
-    rw [mul_add, mul_div_cancel₀ _ hδ0.ne', mul_one] at h
-    exact h
-  have hy0 : 0 ≤ c + δ * t := add_nonneg hc0.le (mul_nonneg hδ0.le (Nat.cast_nonneg t))
-  have hy1 : c + δ * t < 1 := by linarith
+    rw [ht]; push_cast; linarith [Nat.floor_le (div_nonneg (by linarith : 0 ≤ u) hδ0.le)]
+  have hm1 : u < δ * t := by rwa [div_lt_iff₀ hδ0, mul_comm] at ht1
+  have hm2 := mul_le_mul_of_nonneg_left ht2 hδ0.le
+  rw [mul_add, mul_div_cancel₀ _ hδ0.ne', mul_one] at hm2
   obtain ⟨N, hN⟩ := value s t
   refine ⟨c + δ * t, ⟨2 * (s + 1), 2 ^ s * t, by positivity,
-    Nat.mul_pos (by positivity) htpos, ?_⟩, ?_⟩
-  · rw [hN, Int.fract_add_natCast, ← hcdef, ← hδdef]
-    exact (Int.fract_eq_self.mpr ⟨hy0, hy1⟩).symm
+    Nat.mul_pos (by positivity) (by omega), ?_⟩, ?_⟩
+  · rw [hN, Int.fract_add_natCast, ← hc, ← hδ]
+    exact (Int.fract_eq_self.mpr ⟨add_nonneg hc0.le (mul_nonneg hδ0.le t.cast_nonneg),
+      by linarith⟩).symm
   · rw [Real.dist_eq, abs_lt]
     constructor <;> linarith

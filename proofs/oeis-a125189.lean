@@ -1,70 +1,72 @@
 import OMAStatements.S_oeis_a125189
 
+open OMA.S_oeis_a125189
+
 open PowerSeries
 
 namespace ProofA125189
 
-abbrev S := OMA.S_oeis_a125189.Series
+abbrev S := Series
 
-lemma radical_sq : OMA.S_oeis_a125189.radical ^ 2 = OMA.S_oeis_a125189.radicand := by
+lemma radical_sq : radical ^ 2 = radicand := by
   set b := PowerSeries.binomialSeries ℚ (1 / 2 : ℚ)
   have hb2 : b ^ 2 = 1 + (X : S) := by
     rw [sq, ← PowerSeries.binomialSeries_add]
     have hhalf : (1 / 2 : ℚ) + 1 / 2 = ((1 : ℕ) : ℚ) := by norm_num
     rw [hhalf, PowerSeries.binomialSeries_nat, pow_one]
-  have h0 : MvPowerSeries.constantCoeff (OMA.S_oeis_a125189.radicand - 1) = 0 := by
-    change constantCoeff (OMA.S_oeis_a125189.radicand - 1) = 0
-    simp [OMA.S_oeis_a125189.radicand]
-  have hsub : PowerSeries.HasSubst (OMA.S_oeis_a125189.radicand - 1) :=
+  have h0 : MvPowerSeries.constantCoeff (radicand - 1) = 0 := by
+    change constantCoeff (radicand - 1) = 0
+    simp [radicand]
+  have hsub : PowerSeries.HasSubst (radicand - 1) :=
     PowerSeries.HasSubst.of_constantCoeff_zero h0
   have heval := congr_arg (PowerSeries.substAlgHom hsub) hb2
   rw [map_pow, map_add, map_one, PowerSeries.substAlgHom_X hsub,
     PowerSeries.coe_substAlgHom hsub] at heval
-  change b.subst (OMA.S_oeis_a125189.radicand - 1) ^ 2 = OMA.S_oeis_a125189.radicand
+  change b.subst (radicand - 1) ^ 2 = radicand
   rw [heval]
   ring
 
-lemma radical_constantCoeff : constantCoeff OMA.S_oeis_a125189.radical = 1 := by
+lemma radical_constantCoeff : constantCoeff radical = 1 := by
   set b := PowerSeries.binomialSeries ℚ (1 / 2 : ℚ)
-  set u := OMA.S_oeis_a125189.radicand - 1
+  set u := radicand - 1
   have hu0 : MvPowerSeries.constantCoeff u = 0 := by
     change constantCoeff u = 0
-    simp [u, OMA.S_oeis_a125189.radicand]
+    simp [u, radicand]
   have hsub : PowerSeries.HasSubst u := PowerSeries.HasSubst.of_constantCoeff_zero hu0
   have hb0 : (b - 1).constantCoeff = 0 := by simp [b]
   have hzero : MvPowerSeries.constantCoeff ((b - 1).subst u) = 0 :=
     PowerSeries.constantCoeff_subst_eq_zero hu0 (b - 1) hb0
-  have hdiff : (b - 1).subst u = OMA.S_oeis_a125189.radical - 1 := by
+  have hdiff : (b - 1).subst u = radical - 1 := by
     rw [PowerSeries.subst_sub hsub]
     have h1 : (1 : S).subst u = 1 := by
       rw [← PowerSeries.coe_substAlgHom hsub, map_one]
     rw [h1]
     rfl
-  have hc : constantCoeff (OMA.S_oeis_a125189.radical - 1) = 0 := by
+  have hc : constantCoeff (radical - 1) = 0 := by
     rw [← hdiff]
     exact hzero
   rw [map_sub, map_one, sub_eq_zero] at hc
   exact hc
 
 lemma gf_relation :
-    (X : S) * OMA.S_oeis_a125189.denominatorFactor * OMA.S_oeis_a125189.gf =
-      OMA.S_oeis_a125189.numeratorHead -
-        OMA.S_oeis_a125189.radicalFactor * OMA.S_oeis_a125189.radical := by
-  set φ := OMA.S_oeis_a125189.numeratorHead -
-    OMA.S_oeis_a125189.radicalFactor * OMA.S_oeis_a125189.radical
+    (X : S) * denominatorFactor * gf =
+      numeratorHead -
+        radicalFactor * radical := by
+  set φ := numeratorHead -
+    radicalFactor * radical
   have hφ0 : constantCoeff φ = 0 := by
-    simp [φ, OMA.S_oeis_a125189.numeratorHead, OMA.S_oeis_a125189.radicalFactor,
+    simp [φ, numeratorHead, radicalFactor,
       radical_constantCoeff]
-  have hshift : (X : S) * OMA.S_oeis_a125189.removeX φ = φ := by
+  have hshift : (X : S) * removeX φ = φ := by
     have h := (PowerSeries.sub_const_eq_X_mul_shift φ).symm
     rw [hφ0, map_zero, sub_zero] at h
     exact h
-  have hden0 : constantCoeff OMA.S_oeis_a125189.denominatorFactor ≠ 0 := by
-    simp [OMA.S_oeis_a125189.denominatorFactor, map_ofNat]
-  calc (X : S) * OMA.S_oeis_a125189.denominatorFactor * OMA.S_oeis_a125189.gf
-    _ = ((X : S) * OMA.S_oeis_a125189.removeX φ) *
-        (OMA.S_oeis_a125189.denominatorFactor * OMA.S_oeis_a125189.denominatorFactor⁻¹) := by
-      unfold OMA.S_oeis_a125189.gf
+  have hden0 : constantCoeff denominatorFactor ≠ 0 := by
+    simp [denominatorFactor, map_ofNat]
+  calc (X : S) * denominatorFactor * gf
+    _ = ((X : S) * removeX φ) *
+        (denominatorFactor * denominatorFactor⁻¹) := by
+      unfold gf
       ring
     _ = φ := by rw [hshift, PowerSeries.mul_inv_cancel _ hden0, mul_one]
 
@@ -76,18 +78,18 @@ lemma deriv_X_pow (k : ℕ) : (PowerSeries.derivative ℚ) ((X : S) ^ k) = (k : 
   rw [PowerSeries.derivative_pow, PowerSeries.derivative_X, mul_one]
 
 lemma ode_proof :
-    OMA.S_oeis_a125189.odeConstant + OMA.S_oeis_a125189.odeValue * OMA.S_oeis_a125189.gf +
-      OMA.S_oeis_a125189.odeDerivative * (PowerSeries.derivative ℚ OMA.S_oeis_a125189.gf) = 0 := by
+    odeConstant + odeValue * gf +
+      odeDerivative * (PowerSeries.derivative ℚ gf) = 0 := by
   set D := PowerSeries.derivative ℚ
-  set R := OMA.S_oeis_a125189.radicand
-  set N := OMA.S_oeis_a125189.numeratorHead
-  set F := OMA.S_oeis_a125189.radicalFactor
-  set Q := OMA.S_oeis_a125189.denominatorFactor
-  set Rad := OMA.S_oeis_a125189.radical
-  set G := OMA.S_oeis_a125189.gf
+  set R := radicand
+  set N := numeratorHead
+  set F := radicalFactor
+  set Q := denominatorFactor
+  set Rad := radical
+  set G := gf
   have hDX : D (X : S) = 1 := PowerSeries.derivative_X
   have hDR : D R = -4 * X - 12 * X ^ 3 := by
-    dsimp [R, OMA.S_oeis_a125189.radicand]
+    dsimp [R, radicand]
     have h1 : (1 : S) = ((1 : ℕ) : S) := by norm_num
     have h2 : (2 : S) = ((2 : ℕ) : S) := by norm_num
     have h3 : (3 : S) = ((3 : ℕ) : S) := by norm_num
@@ -95,17 +97,17 @@ lemma ode_proof :
       deriv_natCast 1, deriv_natCast 2, deriv_natCast 3, deriv_X_pow 2, deriv_X_pow 4]
     simp only [smul_eq_mul]; norm_num; ring
   have hDN : D N = -4 * X ^ 3 := by
-    dsimp [N, OMA.S_oeis_a125189.numeratorHead]
+    dsimp [N, numeratorHead]
     have h1 : (1 : S) = ((1 : ℕ) : S) := by norm_num
     rw [map_sub, h1, deriv_natCast 1, deriv_X_pow 4]
     norm_num
   have hDF : D F = 2 * (1 + X) := by
-    dsimp [F, OMA.S_oeis_a125189.radicalFactor]
+    dsimp [F, radicalFactor]
     have h1 : (1 : S) = ((1 : ℕ) : S) := by norm_num
     rw [PowerSeries.derivative_pow, map_add, h1, deriv_natCast 1, hDX]
     norm_num
   have hDQ : D Q = 2 * (3 * X ^ 2 + 2 * X + 1) := by
-    dsimp [Q, OMA.S_oeis_a125189.denominatorFactor]
+    dsimp [Q, denominatorFactor]
     have h2 : (2 : S) = ((2 : ℕ) : S) := by norm_num
     have h1 : (1 : S) = ((1 : ℕ) : S) := by norm_num
     rw [h2, D.leibniz, deriv_natCast 2, map_sub, map_add, map_add,
@@ -137,7 +139,7 @@ lemma ode_proof :
   set K : S := 4 * R + (1 + X) * D R
   have hF_factor : (1 + X) * (2 * R * D F + F * D R) = K * F := by
     rw [hDF]
-    dsimp [K, F, OMA.S_oeis_a125189.radicalFactor]
+    dsimp [K, F, radicalFactor]
     ring
   have hmaster :
       2 * R * (1 + X) * ((Q + X * D Q) * G + X * Q * D G - D N) + K * (N - X * Q * G) = 0 := by
@@ -146,20 +148,20 @@ lemma ode_proof :
     have hm4 : (-4 : S) = C (-4 : ℚ) := by simp [map_ofNat]
     rw [hm4, ← map_mul]; norm_num
   have hpoly :
-      (-4 : S) * (OMA.S_oeis_a125189.odeConstant + OMA.S_oeis_a125189.odeValue * G +
-        OMA.S_oeis_a125189.odeDerivative * D G) =
+      (-4 : S) * (odeConstant + odeValue * G +
+        odeDerivative * D G) =
       2 * R * (1 + X) * ((Q + X * D Q) * G + X * Q * D G - D N) + K * (N - X * Q * G) := by
     dsimp only [K]
     rw [hDR, hDN, hDQ]
-    dsimp [R, N, Q, OMA.S_oeis_a125189.radicand, OMA.S_oeis_a125189.numeratorHead,
-      OMA.S_oeis_a125189.denominatorFactor, OMA.S_oeis_a125189.odeConstant,
-      OMA.S_oeis_a125189.odeValue, OMA.S_oeis_a125189.odeDerivative]
+    dsimp [R, N, Q, radicand, numeratorHead,
+      denominatorFactor, odeConstant,
+      odeValue, odeDerivative]
     simp only [map_ofNat, map_one]
     ring
-  calc OMA.S_oeis_a125189.odeConstant + OMA.S_oeis_a125189.odeValue * G +
-        OMA.S_oeis_a125189.odeDerivative * D G
-    _ = C (-1 / 4 : ℚ) * ((-4 : S) * (OMA.S_oeis_a125189.odeConstant +
-        OMA.S_oeis_a125189.odeValue * G + OMA.S_oeis_a125189.odeDerivative * D G)) := by
+  calc odeConstant + odeValue * G +
+        odeDerivative * D G
+    _ = C (-1 / 4 : ℚ) * ((-4 : S) * (odeConstant +
+        odeValue * G + odeDerivative * D G)) := by
       rw [← mul_assoc, hquarter, one_mul]
     _ = C (-1 / 4 : ℚ) * 0 := by rw [hpoly, hmaster]
     _ = 0 := mul_zero _
@@ -184,19 +186,19 @@ lemma coeff_X_pow_deriv {c : ℚ} {k n : ℕ} (hkn : k ≤ n) (f : S) :
   ring
 
 lemma rec_proof (n : ℕ) (hn : 8 ≤ n) :
-    ((n : ℚ) + 1) * OMA.S_oeis_a125189.a n - 3 * OMA.S_oeis_a125189.a (n - 1) +
-      (-4 * (n : ℚ) + 5) * OMA.S_oeis_a125189.a (n - 2) +
-      (-2 * (n : ℚ) + 7) * OMA.S_oeis_a125189.a (n - 3) + 3 * OMA.S_oeis_a125189.a (n - 4) +
-      (4 * (n : ℚ) - 5) * OMA.S_oeis_a125189.a (n - 5) +
-      (8 * (n : ℚ) - 49) * OMA.S_oeis_a125189.a (n - 6) +
-      3 * (2 * (n : ℚ) - 13) * OMA.S_oeis_a125189.a (n - 7) +
-      3 * ((n : ℚ) - 8) * OMA.S_oeis_a125189.a (n - 8) = 0 := by
-  set G := OMA.S_oeis_a125189.gf
+    ((n : ℚ) + 1) * a n - 3 * a (n - 1) +
+      (-4 * (n : ℚ) + 5) * a (n - 2) +
+      (-2 * (n : ℚ) + 7) * a (n - 3) + 3 * a (n - 4) +
+      (4 * (n : ℚ) - 5) * a (n - 5) +
+      (8 * (n : ℚ) - 49) * a (n - 6) +
+      3 * (2 * (n : ℚ) - 13) * a (n - 7) +
+      3 * ((n : ℚ) - 8) * a (n - 8) = 0 := by
+  set G := gf
   set D := PowerSeries.derivative ℚ
   have hc0 := congr_arg (coeff n) ode_proof
   simp only [map_zero, map_add] at hc0
-  have hC0 : coeff n OMA.S_oeis_a125189.odeConstant = 0 := by
-    unfold OMA.S_oeis_a125189.odeConstant
+  have hC0 : coeff n odeConstant = 0 := by
+    unfold odeConstant
     simp only [map_add, map_sub]
     rw [coeff_C_mul_X_pow_eq_zero 3 7 n (by omega),
       coeff_C_mul_X_pow_eq_zero 1 6 n (by omega),
@@ -207,11 +209,11 @@ lemma rec_proof (n : ℕ) (hn : 8 ≤ n) :
       coeff_C_mul_X_pow_eq_zero 1 1 n (by omega),
       coeff_C_mul_X_pow_eq_zero 1 0 n (by omega)]
     norm_num
-  have hV : coeff n (OMA.S_oeis_a125189.odeValue * G) =
+  have hV : coeff n (odeValue * G) =
       3 * coeff (n - 7) G - 1 * coeff (n - 6) G + 15 * coeff (n - 5) G +
       3 * coeff (n - 4) G + 1 * coeff (n - 3) G - 3 * coeff (n - 2) G -
       3 * coeff (n - 1) G + 1 * coeff n G := by
-    unfold OMA.S_oeis_a125189.odeValue
+    unfold odeValue
     simp only [add_mul, sub_mul, map_add, map_sub]
     rw [coeff_C_mul_X_pow_mul 3 7 n (by omega) G,
       coeff_C_mul_X_pow_mul 1 6 n (by omega) G,
@@ -232,7 +234,7 @@ lemma rec_proof (n : ℕ) (hn : 8 ≤ n) :
       have hidx : n + 1 - 9 = n - 8 := by omega
       rw [hidx]
       ring
-  have hD : coeff n (OMA.S_oeis_a125189.odeDerivative * D G) =
+  have hD : coeff n (odeDerivative * D G) =
       3 * ((n : ℚ) - 8) * coeff (n - 8) G +
       6 * ((n : ℚ) - 8 + 1) * coeff (n - 7) G +
       8 * ((n : ℚ) - 7 + 1) * coeff (n - 6) G +
@@ -240,7 +242,7 @@ lemma rec_proof (n : ℕ) (hn : 8 ≤ n) :
       2 * ((n : ℚ) - 4 + 1) * coeff (n - 3) G -
       4 * ((n : ℚ) - 3 + 1) * coeff (n - 2) G +
       1 * ((n : ℚ) - 1 + 1) * coeff n G := by
-    unfold OMA.S_oeis_a125189.odeDerivative
+    unfold odeDerivative
     simp only [add_mul, sub_mul, map_add, map_sub]
     rw [hX9,
       coeff_X_pow_deriv (c := 6) (by omega) G,
@@ -259,7 +261,7 @@ lemma rec_proof (n : ℕ) (hn : 8 ≤ n) :
     simp only [Nat.cast_ofNat, Nat.cast_one]
     ring
   rw [hC0, hV, hD] at hc0
-  unfold OMA.S_oeis_a125189.a
+  unfold a
   linarith
 
 end ProofA125189

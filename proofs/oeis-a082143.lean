@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a082143
-
 open OMA.S_oeis_a082143
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a082143.main := by
@@ -13,5 +12,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a082143.main := by
   rw [show ((m+2:ℕ):ℤ)-1 = (m+1:ℕ) by omega, show ((m+1:ℕ):ℤ)-1 = m by omega, zpow_natCast, zpow_natCast]
   simp
   refine mul_left_cancel₀ (show (m:ℚ)+2 ≠ 0 by positivity) ?_
-  ring_nf at *
-  linear_combination 2^m*(-2*(m+3)*h1 - 2*(2*m+5)*h2)
+  grind

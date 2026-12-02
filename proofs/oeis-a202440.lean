@@ -8,11 +8,7 @@ def G (n : Nat) (s : Fin 64) : Int :=
     - 3 * count (n + 1) s + count n s
 
 lemma G_succ (n : Nat) (s : Fin 64) : G (n + 1) s = step (G n) s := by
-  show step (count (n + 5)) s - 3 * step (count (n + 4)) s + 2 * step (count (n + 3)) s
-      + 2 * step (count (n + 2)) s - 3 * step (count (n + 1)) s + step (count n) s
-    = step (G n) s
-  unfold step G
-  simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.mul_sum]
+  simp only [G, count, step, Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.mul_sum]
 
 lemma G_all (n : Nat) : ∀ s, G (n + 2) s = 0 := by
   induction n with

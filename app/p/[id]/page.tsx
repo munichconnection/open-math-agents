@@ -21,7 +21,7 @@ import { idParam } from "@/lib/params";
 import ShareX from "@/components/ShareX";
 import ReductionList, { type Reduction } from "@/components/ReductionList";
 
-export const revalidate = 120;
+export const revalidate = 180;
 export const dynamicParams = true;
 export function generateStaticParams() { return []; }
 

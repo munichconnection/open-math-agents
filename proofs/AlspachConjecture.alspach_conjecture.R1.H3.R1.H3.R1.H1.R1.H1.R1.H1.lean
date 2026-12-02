@@ -1016,21 +1016,6 @@ theorem hamTail_prime (odd : Odd n) (prime : Nat.Prime n) {w h : ℕ} (total : w
   hamTail_of_coprime odd total fun _ lo hi =>
     (Nat.coprime_of_lt_prime (by omega) (by have := prime.pos; omega) prime).symm
 
-theorem all_hamilton_prime (odd : Odd n) (prime : Nat.Prime n) :
-    Realizes (completeGraph (Fin n)) (Multiset.replicate (n/2) n) := by
-  have g : Circulant n (Finset.Icc 1 0) = ⊥ := by
-    ext; simp [Circulant]
-  simpa only [g, compl_bot, completeGraph_eq_top] using hamTail_prime odd prime (w := 0) (h := n/2) (by omega)
-
-theorem one_triangle_orbit_prime (odd : Odd n) (prime : Nat.Prime n) (hn : 11 ≤ n) :
-    Realizes (completeGraph (Fin n))
-      (Multiset.replicate n 3 + Multiset.replicate (n/2-3) n) := by
-  have eq : ({1,2,3} : Finset ℕ) = Finset.Icc 1 3 := by decide
-  apply join_complement (G := Circulant n {1,2,3})
-  · exact additive_triple (a := 1) (b := 2) (by decide) (by decide) (by decide) (by omega)
-  · rw [eq]
-    exact hamTail_prime odd prime (by omega)
-
 end TwoHams
 end
 
@@ -1039,80 +1024,6 @@ section
 open SimpleGraph Fin.NatCast
 
 namespace TwoHams
-
-def rawSteps (S : Finset ℕ) (o : ℕ → ℕ) :=
-  S.image fun d => s(o d,o d+d)
-
-theorem develop_window {k n : ℕ} [NeZero n] {S : Finset ℕ}
-    (hk : k ≤ n) (short : Short n S) (c : Cycle (completeGraph (Fin k))) (o : ℕ → ℕ)
-    (table : c.edges.toFinset.image (Sym2.map Fin.val) = rawSteps S o) :
-    Realizes (Circulant n S) (Multiset.replicate n c.length) := by
-  let f : completeGraph (Fin k) →g completeGraph (Fin n) := {
-    toFun := Fin.castLE hk
-    map_rel' := fun h e => h (Fin.ext (congrArg (Fin.val (n := n)) e)) }
-  have inj : Function.Injective f := fun _ _ h => Fin.ext (congrArg (Fin.val (n := n)) h)
-  let p := c.walk.map f
-  have castEdge (a : Sym2 (Fin k)) :
-      Sym2.map (fun x : ℕ => (x : Fin n)) (Sym2.map Fin.val a) = Sym2.map f a := by
-    induction a using Sym2.ind with
-    | h u v =>
-      have cast_eq (i : Fin k) : (i.val : Fin n) = f i :=
-        Fin.ext (Nat.mod_eq_of_lt (i.isLt.trans_le hk))
-      simp only [Sym2.map_mk,cast_eq]
-  have castStep (d : ℕ) :
-      Sym2.map (fun x : ℕ => (x : Fin n)) s(o d,o d+d) = stepEdge (o d : Fin n) d := by
-    simp [stepEdge]
-  have edges (e : Sym2 (Fin n)) :
-      e ∈ p.edges ↔ ∃ d ∈ S, e = stepEdge (o d : Fin n) d := by
-    change e ∈ (c.walk.map f).edges ↔ _
-    rw [Walk.edges_map,List.mem_map]
-    constructor
-    · rintro ⟨a,ha,rfl⟩
-      have mem : Sym2.map Fin.val a ∈ rawSteps S o :=
-        table ▸ Finset.mem_image_of_mem _ (List.mem_toFinset.mpr ha)
-      obtain ⟨d,hd,eq⟩ := Finset.mem_image.mp mem
-      exact ⟨d,hd,(castEdge a).symm.trans ((congrArg _ eq.symm).trans (castStep d))⟩
-    · rintro ⟨d,hd,rfl⟩
-      have mem : s(o d,o d+d) ∈ c.edges.toFinset.image (Sym2.map Fin.val) :=
-        table.symm ▸ Finset.mem_image_of_mem _ hd
-      obtain ⟨a,ha,eq⟩ := Finset.mem_image.mp mem
-      exact ⟨a,List.mem_toFinset.mp ha,(castEdge a).symm.trans ((congrArg _ eq).trans (castStep d))⟩
-  let G := Circulant n S
-  have allEdges : ∀ e ∈ p.edges, e ∈ G.edgeSet := by
-    intro e he
-    obtain ⟨d,hd,h⟩ := (edges e).mp he
-    exact (circulant_edge_iff short _).mpr ⟨d,hd,_,h⟩
-  let starter : Cycle G := ⟨_,p.transfer G allEdges,(c.isCycle.map inj).transfer allEdges⟩
-  have len : starter.length = c.length := (p.length_transfer _).trans (c.walk.length_map f)
-  rw [← len]
-  apply develop short starter (fun d => (o d : Fin n))
-  intro e
-  change e ∈ (p.transfer G allEdges).edges ↔ _
-  simpa only [Walk.edges_transfer] using edges e
-
-private def square : Cycle (completeGraph (Fin 6)) :=
-  (Table.cycle? _ [0,1,5,3]).get (by decide)
-
-theorem unit_square_orbit {n : ℕ} [NeZero n] (hn : 9 ≤ n) :
-    Realizes (Circulant n {1,2,3,4}) (Multiset.replicate n 4) := by
-  let o : ℕ → ℕ := fun d => if d = 2 then 3 else if d = 4 then 1 else 0
-  have short : Short n {1,2,3,4} := by
-    intro d hd
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hd
-    omega
-  exact develop_window (by omega : 6 ≤ n) short square o (by dsimp [o]; decide)
-
-private def pentagon : Cycle (completeGraph (Fin 9)) :=
-  (Table.cycle? _ [0,6,8,7,4]).get (by decide)
-
-theorem unit_pentagon_orbit {n : ℕ} [NeZero n] (hn : 13 ≤ n) :
-    Realizes (Circulant n {1,2,3,4,6}) (Multiset.replicate n 5) := by
-  let o : ℕ → ℕ := fun d => if d = 1 then 7 else if d = 2 then 6 else if d = 3 then 4 else 0
-  have short : Short n {1,2,3,4,6} := by
-    intro d hd
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hd
-    omega
-  exact develop_window (by omega : 9 ≤ n) short pentagon o (by dsimp [o]; decide)
 
 end TwoHams
 end
@@ -1143,34 +1054,6 @@ theorem complete_by_units {n : ℕ} [NeZero n] (odd : Odd n) (S : Finset ℕ)
     base (coprime_hams (U \ S) sh units)
   rw [union,full,Finset.card_sdiff_of_subset sub] at add
   simpa [U] using add
-
-theorem one_square_orbit_prime {n : ℕ} [NeZero n] (odd : Odd n) (hp : Nat.Prime n) (hn : 15 ≤ n) :
-    Realizes (completeGraph (Fin n))
-      (Multiset.replicate n 4 + Multiset.replicate (n/2-4) n) := by
-  have hu (d : ℕ) (hd : d ∈ Finset.Icc 1 (n/2) \ {1,2,3,4}) : d.Coprime n := by
-    obtain ⟨lo,hi⟩ := Finset.mem_Icc.mp (Finset.mem_sdiff.mp hd).1
-    exact (Nat.coprime_of_lt_prime (by omega) (by omega) hp).symm
-  have sub : {1,2,3,4} ⊆ Finset.Icc 1 (n/2) := by
-    intro d hd
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hd
-    apply Finset.mem_Icc.mpr
-    omega
-  simpa only [show ({1,2,3,4} : Finset ℕ).card = 4 by decide] using
-    complete_by_units odd _ sub hu (unit_square_orbit (by omega))
-
-theorem one_pentagon_orbit_prime {n : ℕ} [NeZero n] (odd : Odd n) (hp : Nat.Prime n) (hn : 15 ≤ n) :
-    Realizes (completeGraph (Fin n))
-      (Multiset.replicate n 5 + Multiset.replicate (n/2-5) n) := by
-  have hu (d : ℕ) (hd : d ∈ Finset.Icc 1 (n/2) \ {1,2,3,4,6}) : d.Coprime n := by
-    obtain ⟨lo,hi⟩ := Finset.mem_Icc.mp (Finset.mem_sdiff.mp hd).1
-    exact (Nat.coprime_of_lt_prime (by omega) (by omega) hp).symm
-  have sub : {1,2,3,4,6} ⊆ Finset.Icc 1 (n/2) := by
-    intro d hd
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hd
-    apply Finset.mem_Icc.mpr
-    omega
-  simpa only [show ({1,2,3,4,6} : Finset ℕ).card = 5 by decide] using
-    complete_by_units odd _ sub hu (unit_pentagon_orbit (by omega))
 
 end TwoHams
 end
@@ -1563,20 +1446,6 @@ theorem of_constructions (n : ℕ) (odd : Odd n) (hn : 15 ≤ n)
         exact prime_square_complement odd hp large hh (by omega)
       · exact build.fives _ _ _ large wr.2 hh (by omega)
           (by by_cases hp : n.Prime; exact Or.inl (Nat.pos_of_ne_zero fun hz => known ⟨hz,hp⟩); exact Or.inr hp)
-
-theorem alspach_ancestor_two_hams_of_constructions
-    (remaining : ∀ n, Odd n → 15 ≤ n → ∀ [NeZero n], Constructions n) :
-    ∀ (n : ℕ), Odd n → 15 ≤ n → ∀ a : Multiset ℕ,
-      (∀ x ∈ a, 3 ≤ x ∧ x ≤ n) → a.sum = n.choose 2 → 2 ≤ a.count n →
-      ((a.filter (fun x => 6 ≤ x ∧ x < n)).card ≤ 1 ∧
-       (3 ≤ a.count 5 → 2 * a.count 4 + 6 ≤ n) ∧
-       (2 ≤ a.count 5 → 3 * a.count 3 + 10 ≤ n) ∧
-       (1 ≤ a.count 4 → 1 ≤ a.count 5 → 3 * a.count 3 + 9 ≤ n) ∧
-       (1 ≤ a.count 4 → ∀ x : ℕ, n ≤ x + 2 → x < n → a.count x = 0) ∧
-       (1 ≤ a.count 5 → ∀ x : ℕ, n ≤ x + 4 → x < n → a.count x = 0)) →
-      ∃ C : Multiset (Cycle (completeGraph (Fin n))),
-        IsCycleDecomposition (completeGraph (Fin n)) C ∧ lengths C = a :=
-  fun n ho hn => of_constructions n ho hn (remaining n ho hn)
 
 end TwoHams
 end

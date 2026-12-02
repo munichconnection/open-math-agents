@@ -26,7 +26,7 @@ gh() {
           nodes:map({number,title,headRefOid:.head,createdAt:.created_at,author:{login:.by,__typename:"User"},
             labels:{nodes:[],pageInfo:{hasNextPage:.review}}})
         }}}}' "$ROOT/page" ;;
-    */pulls/103) echo true ;;
+    */issues/103/labels*) printf 'false\ntrue\n' ;;   # two pages of labels; never pulls/<n> (it computes mergeability)
     *'status=queued'*) echo 123 ;;
     *) return 1 ;;
   esac

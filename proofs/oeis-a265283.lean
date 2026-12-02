@@ -30,10 +30,8 @@ theorem conj : ∀ n : ℕ, 1 < n → 2 * (a n : ℤ) = 5 - (-1) ^ n + 2 * n := 
   intro n hn
   rw [a, Finset.card_filter, F n hn _ le_rfl]
   rcases Nat.even_or_odd n with h | h
-  · rw [h.neg_one_pow]
-    obtain ⟨r, rfl⟩ := h
-    split_ifs <;> push_cast <;> omega
-  · rw [h.neg_one_pow]
+  all_goals
+    rw [h.neg_one_pow]
     obtain ⟨r, rfl⟩ := h
     split_ifs <;> push_cast <;> omega
 

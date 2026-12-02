@@ -1,45 +1,9 @@
 import OMAStatements.S_oeis_a195531
--- oeis-a195531: shorter proof (unused auxiliary lemmas removed)
--- Credit: @yongukpark
 
 -- CI revalidation after exact statement oeis-a195531 merged upstream in PR #43379.
 
 namespace MSL531
 open OMA.S_oeis_a195531
-
-private theorem hyp_odd_true (n : ℕ) :
-  2 * oddHyp (evenConvergent n) =
-    (oddConvergent n).1^2 + (oddConvergent n).2^2 := by
-  simp only [oddHyp,oddConvergent]
-  ring
-
-private theorem pell_even (n : ℕ) :
-    (evenConvergent n).1^2 - 3*(evenConvergent n).2^2 = 1 := by
-  induction n with
-  | zero => decide
-  | succ n ih =>
-    change (stride (evenConvergent n)).1^2 -
-      3*(stride (evenConvergent n)).2^2 = 1
-    dsimp [stride]
-    nlinarith [ih]
-
-private theorem parity_even (n : ℕ) :
-    ((evenConvergent n).1%2=0 ∧ (evenConvergent n).2%2=1) ∨
-    ((evenConvergent n).1%2=1 ∧ (evenConvergent n).2%2=0) := by
-  induction n with
-  | zero => left; decide
-  | succ n ih =>
-    change ((2*(evenConvergent n).1+3*(evenConvergent n).2)%2=0 ∧
-       ((evenConvergent n).1+2*(evenConvergent n).2)%2=1) ∨
-      ((2*(evenConvergent n).1+3*(evenConvergent n).2)%2=1 ∧
-       ((evenConvergent n).1+2*(evenConvergent n).2)%2=0)
-    omega
-
-private theorem parity_odd (n : ℕ) :
-    (oddConvergent n).1%2=1 ∧ (oddConvergent n).2%2=1 := by
-  obtain h|h := parity_even n
-  · dsimp [oddConvergent]; omega
-  · dsimp [oddConvergent]; omega
 
 private theorem b_even (k : ℕ) :
     b (2*k) = evenHyp (evenConvergent k) := by
@@ -139,12 +103,6 @@ theorem main531 :
   (((1-3*X-3*X^2+X^3)*mk a : ℤ⟦X⟧) = X*(5+2*X-X^2)) := by
   exact ⟨a_rec,gf⟩
 
-
-private theorem odd_pell (n : ℕ) :
-    (oddConvergent n).1^2 - 3*(oddConvergent n).2^2 = -2 := by
-  have h := pell_even n
-  dsimp [oddConvergent]
-  nlinarith [h]
 
 end MSL531
 

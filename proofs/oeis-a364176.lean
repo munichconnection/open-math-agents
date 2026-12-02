@@ -5,62 +5,38 @@ namespace OMA.P_oeis_a364176
 
 open Nat
 
+lemma hdiv (C X D q : ℕ) (h : C * D = 60) : C * X / q = 60 * X / q / D := by
+  rw [Nat.div_div_eq_div_mul, show 60 * X = C * X * D by rw [← h]; ring,
+    Nat.mul_div_mul_right _ _ (by cases D <;> simp_all [h])]
+
+lemma split60 (X q : ℕ) : ∃ t r, r < 60 ∧ 60 * X / q = 60 * t + r := by
+  refine ⟨(60 * X / q) / 60, (60 * X / q) % 60, Nat.mod_lt _ (by norm_num), ?_⟩
+  rw [Nat.div_add_mod (60 * X / q) 60]
+
 lemma floor_even (m q : ℕ) :
     15 * m / q + 12 * m / q + 10 * m / q + 2 * m / q ≤ 30 * m / q + 5 * m / q + 4 * m / q := by
-  have h2 : 2 * m / q = 60 * m / q / 30 := by
-    rw [Nat.div_div_eq_div_mul, show 60 * m = 2 * m * 30 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h4 : 4 * m / q = 60 * m / q / 15 := by
-    rw [Nat.div_div_eq_div_mul, show 60 * m = 4 * m * 15 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h5 : 5 * m / q = 60 * m / q / 12 := by
-    rw [Nat.div_div_eq_div_mul, show 60 * m = 5 * m * 12 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h10 : 10 * m / q = 60 * m / q / 6 := by
-    rw [Nat.div_div_eq_div_mul, show 60 * m = 10 * m * 6 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h12 : 12 * m / q = 60 * m / q / 5 := by
-    rw [Nat.div_div_eq_div_mul, show 60 * m = 12 * m * 5 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h15 : 15 * m / q = 60 * m / q / 4 := by
-    rw [Nat.div_div_eq_div_mul, show 60 * m = 15 * m * 4 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h30 : 30 * m / q = 60 * m / q / 2 := by
-    rw [Nat.div_div_eq_div_mul, show 60 * m = 30 * m * 2 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
+  have h2 := hdiv 2 m 30 q (by norm_num)
+  have h4 := hdiv 4 m 15 q (by norm_num)
+  have h5 := hdiv 5 m 12 q (by norm_num)
+  have h10 := hdiv 10 m 6 q (by norm_num)
+  have h12 := hdiv 12 m 5 q (by norm_num)
+  have h15 := hdiv 15 m 4 q (by norm_num)
+  have h30 := hdiv 30 m 2 q (by norm_num)
   rw [h2, h4, h5, h10, h12, h15, h30]
-  generalize 60 * m / q = j
-  have hr : j % 60 < 60 := Nat.mod_lt _ (by norm_num)
-  have hjd : j = 60 * (j / 60) + j % 60 := (Nat.div_add_mod j 60).symm
-  generalize j % 60 = r at *
-  generalize j / 60 = t at *
-  subst hjd
+  obtain ⟨t, r, hr, hj⟩ := split60 m q
+  rw [hj]
   interval_cases r <;> omega
 
 lemma floor_gen (N Q : ℕ) :
     5 * N / Q + 12 * N / Q + 2 * N / Q ≤ 4 * N / Q + 15 * N / Q := by
-  have h2 : 2 * N / Q = 60 * N / Q / 30 := by
-    rw [Nat.div_div_eq_div_mul, show 60 * N = 2 * N * 30 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h4 : 4 * N / Q = 60 * N / Q / 15 := by
-    rw [Nat.div_div_eq_div_mul, show 60 * N = 4 * N * 15 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h5 : 5 * N / Q = 60 * N / Q / 12 := by
-    rw [Nat.div_div_eq_div_mul, show 60 * N = 5 * N * 12 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h12 : 12 * N / Q = 60 * N / Q / 5 := by
-    rw [Nat.div_div_eq_div_mul, show 60 * N = 12 * N * 5 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h15 : 15 * N / Q = 60 * N / Q / 4 := by
-    rw [Nat.div_div_eq_div_mul, show 60 * N = 15 * N * 4 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
+  have h2 := hdiv 2 N 30 Q (by norm_num)
+  have h4 := hdiv 4 N 15 Q (by norm_num)
+  have h5 := hdiv 5 N 12 Q (by norm_num)
+  have h12 := hdiv 12 N 5 Q (by norm_num)
+  have h15 := hdiv 15 N 4 Q (by norm_num)
   rw [h2, h4, h5, h12, h15]
-  generalize 60 * N / Q = j
-  have hr : j % 60 < 60 := Nat.mod_lt _ (by norm_num)
-  have hjd : j = 60 * (j / 60) + j % 60 := (Nat.div_add_mod j 60).symm
-  generalize j % 60 = r at *
-  generalize j / 60 = t at *
-  subst hjd
+  obtain ⟨t, r, hr, hj⟩ := split60 N Q
+  rw [hj]
   interval_cases r <;> omega
 
 lemma floor_odd (k q : ℕ) :

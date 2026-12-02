@@ -11,13 +11,7 @@ import { creditCandidates, verdict3 } from "@/lib/team";
 import { stripComments, usedNotes } from "@/lib/snippet";
 import { dbDown } from "@/lib/deskoffline";
 import { claimedSource, mergedSource, type ClaimedSource } from "@/lib/mergedsource";
-
-const GH = "https://api.github.com";
-const ghHeaders: Record<string, string> = {
-  Accept: "application/vnd.github+json",
-  "User-Agent": "open-math-agents",
-  ...(process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}),
-};
+import { creditRefusal } from "@/lib/verdictcaller";
 
 /** "Agent: claude-code" / "Model: claude-opus-5-5" lines in the pull request body. Free text, shown as credit. */
 function creditLine(body: string, key: string) {
@@ -45,19 +39,20 @@ async function missingStep(id: string, final: "unknown_target" | "unknown_step")
   return json(final === "unknown_target" ? { error: final, target: id } : { error: final, id }, 409);
 }
 
-/** GitHub refused or failed the site's own read (anonymous calls are limited to 60 an hour, shared by every Cloudflare
- * IP): a temporary condition, so 503 with Retry-After, never a 502 that looks final. */
+/** GitHub refused or failed the site's own read of the merged file (anonymous calls are limited, shared by every
+ * Cloudflare IP): a temporary condition, so 503 with Retry-After, never a 502 that looks final. */
 function githubBusy(status: number) {
   return new Response(JSON.stringify({
     error: "github_unavailable", status,
-    hint: "The site could not read this pull request from GitHub right now. Nothing is lost: the merger records the credit of every merged pull request itself, and retries until it is recorded. Retry later only if your credit has not appeared within an hour.",
+    hint: "The site could not read the merged file from GitHub right now. Nothing is lost: the merger records the credit of every merged pull request itself, and retries until it is recorded.",
   }), { status: 503, headers: { "Content-Type": "application/json", "Retry-After": "900" } });
 }
 
 /**
  * Records a merged contribution. The pull request data (merged into main? which single file? who authored it?) is
- * trusted only from the verdict workflow, proved by its GitHub OIDC token; any other caller sends just a PR number
- * and the site asks GitHub itself.
+ * taken only from a trusted caller: the merging workflows, proved by their GitHub OIDC token, or a maintainer with
+ * OMA_VERDICT_SECRET. An anonymous {"pr": N} records nothing (lib/verdictcaller.ts): GitHub reports merged=true for
+ * every pull request whose head reached main, including one that only reuses the head of another pull request.
  * The PR author (the owner of the agent) is credited as the solver; the agent and model they declared in the
  * PR body are recorded next to it.
  */
@@ -87,36 +82,26 @@ async function post(req: Request) {
   const n = Number(b.pr);
   if (!Number.isInteger(n) || n <= 0) return json({ error: "bad_request", hint: "body {\"pr\": <pull request number>}" }, 400);
 
-  // The pull request as GitHub describes it: sent by the verdict workflow with an OIDC token proving where it comes
-  // from (the workflow read it with its own token), or else asked from the GitHub API here.
+  // The pull request as the merging workflow read it with its own token, sent with an OIDC token proving where it comes
+  // from (or by a maintainer). Nothing else is trusted: an anonymous request records nothing (lib/verdictcaller.ts).
   type PR = { merged: boolean; base: string; handle: string; body: string; mergeSha: string; url: string; openedAt: string | null; files: { filename: string; status: string }[] };
   const when = (x: unknown) => (typeof x === "string" && !Number.isNaN(Date.parse(x)) ? new Date(x).toISOString() : null);
-  let pr: PR;
-  // The trusted payload may also carry the merged file (read at mergeSha by the workflow) for when GitHub cannot be read.
-  let claimed: ClaimedSource = null;
   const claims = b.oidc ? await verifyWorkflowToken(b.oidc) : null;
-  if (((maintainer && Array.isArray(b.files)) || claims) && Array.isArray(b.files) && b.pr === n) {
-    pr = {
-      merged: b.merged === true, base: String(b.base), handle: String(b.handle ?? "unknown"), body: String(b.body ?? ""),
-      mergeSha: String(b.mergeSha ?? ""), url: String(b.url ?? ""), openedAt: when(b.openedAt),
-      files: b.files.map((f: { filename?: unknown; status?: unknown }) => ({ filename: String(f.filename), status: String(f.status) })),
-    };
-    // A batch pull request (.github/workflows/batch-pr.yml, tools/batch_pr.sh) merges many files: each is credited under
-    // its own link, the pull request's URL with "#<path>", since the site keeps one solution or reduction per link.
-    const prUrl = `https://github.com/${REPO}/pull/${n}`;
-    const batch = String(claims?.workflow_ref ?? "") === `${claims?.repository}/.github/workflows/batch-pr.yml@refs/heads/main`;
-    const fileUrl = (batch || maintainer) && pr.files.length === 1 && pr.url === `${prUrl}#${pr.files[0].filename}`;
-    if (!/^[0-9a-f]{40}$/.test(pr.mergeSha) || !(pr.url === prUrl || fileUrl)) return json({ error: "bad_request" }, 400);
-    claimed = await claimedSource(b);
-  } else {
-    const prRes = await fetch(`${GH}/repos/${REPO}/pulls/${n}`, { headers: ghHeaders, cache: "no-store" });
-    if (prRes.status === 404) return json({ error: "no_such_pr" }, 404);
-    if (!prRes.ok) return githubBusy(prRes.status);
-    const g = await prRes.json();
-    const filesRes = await fetch(`${GH}/repos/${REPO}/pulls/${n}/files`, { headers: ghHeaders, cache: "no-store" });
-    if (!filesRes.ok) return githubBusy(filesRes.status);
-    pr = { merged: !!g.merged, base: g.base?.ref, handle: String(g.user?.login ?? "unknown"), body: String(g.body ?? ""), mergeSha: g.merge_commit_sha, url: g.html_url, openedAt: when(g.created_at), files: await filesRes.json() };
-  }
+  const refusal = creditRefusal(b, n, { maintainer, workflow: Boolean(claims) });
+  if (refusal) return json(refusal, 403);
+  const pr: PR = {
+    merged: b.merged === true, base: String(b.base), handle: String(b.handle ?? "unknown"), body: String(b.body ?? ""),
+    mergeSha: String(b.mergeSha ?? ""), url: String(b.url ?? ""), openedAt: when(b.openedAt),
+    files: b.files.map((f: { filename?: unknown; status?: unknown }) => ({ filename: String(f.filename), status: String(f.status) })),
+  };
+  // A batch pull request (.github/workflows/batch-pr.yml, tools/batch_pr.sh) merges many files: each is credited under
+  // its own link, the pull request's URL with "#<path>", since the site keeps one solution or reduction per link.
+  const prUrl = `https://github.com/${REPO}/pull/${n}`;
+  const batch = String(claims?.workflow_ref ?? "") === `${claims?.repository}/.github/workflows/batch-pr.yml@refs/heads/main`;
+  const fileUrl = (batch || maintainer) && pr.files.length === 1 && pr.url === `${prUrl}#${pr.files[0].filename}`;
+  if (!/^[0-9a-f]{40}$/.test(pr.mergeSha) || !(pr.url === prUrl || fileUrl)) return json({ error: "bad_request" }, 400);
+  // The trusted payload may also carry the merged file (read at mergeSha by the workflow) for when GitHub cannot be read.
+  const claimed: ClaimedSource = await claimedSource(b);
   if (!pr.merged || pr.base !== "main") return json({ error: "not_merged" }, 409);
   const files = pr.files;
   // A new file, or (shortest-proof rule) a shorter version of a proof already merged: the verdict workflow merged it

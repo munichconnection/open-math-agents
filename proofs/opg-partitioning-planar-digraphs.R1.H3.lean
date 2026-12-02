@@ -1,5 +1,4 @@
 import OMAReductions.R_opg_partitioning_planar_digraphs_R1
-import Mathlib
 
 -- Step opg-partitioning-planar-digraphs.R1.H3: hypothesis H3 of reduction
 -- opg-partitioning-planar-digraphs.R1 (strongly connected component gluing).
@@ -30,8 +29,7 @@ theorem lift_backward {α : Type} {r : α → α → Prop} {p : α → Prop}
     ∃ ha : p a, TransGen (fun x y : {x // p x} => r x.1 y.1) ⟨a, ha⟩ ⟨b, hb⟩ := by
   revert hb
   refine TransGen.head_induction_on h ?_ ?_
-  · intro x hxb hb
-    exact ⟨hp _ _ hxb hb, TransGen.single hxb⟩
+  · grind
   · intro x c hxc _ ih hb
     obtain ⟨hc, h1⟩ := ih hb
     exact ⟨hp _ _ hxc hc, TransGen.head hxc h1⟩
@@ -61,14 +59,7 @@ theorem OMA.solution : OMA.R_opg_partitioning_planar_digraphs_R1.H3 := by
     · have : (if h : x ∈ R then cR ⟨x, h⟩ else cQ ⟨x, h⟩) = i := hx
       rw [dif_pos hxR] at this
       exact this
-    · rintro ⟨a, ha⟩ ⟨b, hb⟩ ⟨hax, hbx, hab⟩
-      refine ⟨?_, ?_, hab⟩
-      · have : (if h : a ∈ R then cR ⟨a, h⟩ else cQ ⟨a, h⟩) = i := hax
-        rw [dif_pos ha] at this
-        exact this
-      · have : (if h : b ∈ R then cR ⟨b, h⟩ else cQ ⟨b, h⟩) = i := hbx
-        rw [dif_pos hb] at this
-        exact this
+    · simp
   · -- the cycle stays outside `R`
     obtain ⟨_, hlift⟩ := lift_backward (p := fun y => y ∈ Rᶜ)
       (fun a b hab hb ha => hb (hclosed a b hab.2.2 ha)) hcyc hxR

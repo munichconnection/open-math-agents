@@ -5,62 +5,42 @@ namespace OMA.P_oeis_a364180
 
 open Nat
 
+lemma hdiv (C X D q : ℕ) (h : C * D = 140) : C * X / q = 140 * X / q / D := by
+  rw [Nat.div_div_eq_div_mul, show 140 * X = C * X * D by rw [← h]; ring,
+    Nat.mul_div_mul_right _ _ (by cases D <;> simp_all [h])]
+
+lemma hdiv1 (X q : ℕ) : X / q = 140 * X / q / 140 := by
+  rw [Nat.div_div_eq_div_mul, show 140 * X = X * 140 by ring,
+    Nat.mul_div_mul_right _ _ (by norm_num)]
+
+lemma split140 (X q : ℕ) : ∃ t r, r < 140 ∧ 140 * X / q = 140 * t + r := by
+  refine ⟨(140 * X / q) / 140, (140 * X / q) % 140, Nat.mod_lt _ (by norm_num), ?_⟩
+  rw [Nat.div_add_mod (140 * X / q) 140]
+
 lemma floor_even (m q : ℕ) :
     10 * m / q + 7 * m / q + 4 * m / q ≤ 20 * m / q + m / q := by
-  have h1 : m / q = 140 * m / q / 140 := by
-    rw [Nat.div_div_eq_div_mul, show 140 * m = m * 140 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h4 : 4 * m / q = 140 * m / q / 35 := by
-    rw [Nat.div_div_eq_div_mul, show 140 * m = 4 * m * 35 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h7 : 7 * m / q = 140 * m / q / 20 := by
-    rw [Nat.div_div_eq_div_mul, show 140 * m = 7 * m * 20 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h10 : 10 * m / q = 140 * m / q / 14 := by
-    rw [Nat.div_div_eq_div_mul, show 140 * m = 10 * m * 14 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h20 : 20 * m / q = 140 * m / q / 7 := by
-    rw [Nat.div_div_eq_div_mul, show 140 * m = 20 * m * 7 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
+  have h1 := hdiv1 m q
+  have h4 := hdiv 4 m 35 q (by norm_num)
+  have h7 := hdiv 7 m 20 q (by norm_num)
+  have h10 := hdiv 10 m 14 q (by norm_num)
+  have h20 := hdiv 20 m 7 q (by norm_num)
   rw [h1, h4, h7, h10, h20]
-  generalize 140 * m / q = j
-  have hr : j % 140 < 140 := Nat.mod_lt _ (by norm_num)
-  have hjd : j = 140 * (j / 140) + j % 140 := (Nat.div_add_mod j 140).symm
-  generalize j % 140 = r at *
-  generalize j / 140 = t at *
-  subst hjd
+  obtain ⟨t, r, hr, hj⟩ := split140 m q
+  rw [hj]
   interval_cases r <;> omega
 
 lemma floor_gen (N Q : ℕ) :
     N / Q + 10 * N / Q + 14 * N / Q + 4 * N / Q ≤ 20 * N / Q + 2 * N / Q + 7 * N / Q := by
-  have h1 : N / Q = 140 * N / Q / 140 := by
-    rw [Nat.div_div_eq_div_mul, show 140 * N = N * 140 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h2 : 2 * N / Q = 140 * N / Q / 70 := by
-    rw [Nat.div_div_eq_div_mul, show 140 * N = 2 * N * 70 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h4 : 4 * N / Q = 140 * N / Q / 35 := by
-    rw [Nat.div_div_eq_div_mul, show 140 * N = 4 * N * 35 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h7 : 7 * N / Q = 140 * N / Q / 20 := by
-    rw [Nat.div_div_eq_div_mul, show 140 * N = 7 * N * 20 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h10 : 10 * N / Q = 140 * N / Q / 14 := by
-    rw [Nat.div_div_eq_div_mul, show 140 * N = 10 * N * 14 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h14 : 14 * N / Q = 140 * N / Q / 10 := by
-    rw [Nat.div_div_eq_div_mul, show 140 * N = 14 * N * 10 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h20 : 20 * N / Q = 140 * N / Q / 7 := by
-    rw [Nat.div_div_eq_div_mul, show 140 * N = 20 * N * 7 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
+  have h1 := hdiv1 N Q
+  have h2 := hdiv 2 N 70 Q (by norm_num)
+  have h4 := hdiv 4 N 35 Q (by norm_num)
+  have h7 := hdiv 7 N 20 Q (by norm_num)
+  have h10 := hdiv 10 N 14 Q (by norm_num)
+  have h14 := hdiv 14 N 10 Q (by norm_num)
+  have h20 := hdiv 20 N 7 Q (by norm_num)
   rw [h1, h2, h4, h7, h10, h14, h20]
-  generalize 140 * N / Q = j
-  have hr : j % 140 < 140 := Nat.mod_lt _ (by norm_num)
-  have hjd : j = 140 * (j / 140) + j % 140 := (Nat.div_add_mod j 140).symm
-  generalize j % 140 = r at *
-  generalize j / 140 = t at *
-  subst hjd
+  obtain ⟨t, r, hr, hj⟩ := split140 N Q
+  rw [hj]
   interval_cases r <;> omega
 
 lemma floor_odd (k q : ℕ) :

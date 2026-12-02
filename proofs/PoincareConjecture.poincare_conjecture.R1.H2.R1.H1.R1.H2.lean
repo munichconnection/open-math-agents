@@ -60,29 +60,6 @@ theorem integralSubspaceChains_mono (A : Set X) : Mono (integralSubspaceChains A
   change Mono (integralChainsFunctor.map i)
   infer_instance
 
-abbrev integralRelativeChains (A : Set X) : ChainComplex (ModuleCat.{u} Int) Nat :=
-  cokernel (integralSubspaceChains A)
-
-abbrev integralRelativeProjection (A : Set X) :
-    integralChains X ⟶ integralRelativeChains A :=
-  cokernel.π (integralSubspaceChains A)
-
-def integralRelativeMap (f : C(X, Y)) {A : Set X} {B : Set Y}
-    (hf : Set.MapsTo f A B) : integralRelativeChains A ⟶ integralRelativeChains B :=
-  cokernel.map (integralSubspaceChains A) (integralSubspaceChains B)
-    (integralChainsFunctor.map (TopCat.ofHom
-      ⟨fun a : A => ⟨f a, hf a.property⟩,
-        (f.continuous.comp continuous_subtype_val).subtype_mk _⟩))
-    (integralChainsFunctor.map (TopCat.ofHom f)) (by
-      simp only [integralSubspaceChains, ← Functor.map_comp]
-      rfl)
-
-theorem integralRelativeMap_projection (f : C(X, Y)) {A : Set X} {B : Set Y}
-    (hf : Set.MapsTo f A B) :
-    (CategoryStruct.comp (integralRelativeProjection A ) ( integralRelativeMap f hf)) =
-      (CategoryStruct.comp (integralChainsFunctor.map (TopCat.ofHom f) ) ( integralRelativeProjection B)) :=
-  cokernel.π_desc _ _ _
-
 def integralHomeomorphHomologyIso (e : X ≃ₜ Y) (n : Nat) :
     integralHomology X n ≅ integralHomology Y n :=
   (HomologicalComplex.homologyFunctor (ModuleCat.{u} Int) (ComplexShape.down Nat) n).mapIso
@@ -489,37 +466,6 @@ theorem integralSubspaceChains_range_inf (A B : Set X) (n : Nat) :
     exact ⟨hA s hs hx, hB s hs hx⟩
   · intro h
     exact ⟨fun s hs x hx => (h s hs hx).1, fun s hs x hx => (h s hs hx).2⟩
-
-theorem integralSubspaceChains_range_preimage (A B : Set X) (n : Nat)
-    (c : (integralChains B).X n) :
-    (integralSubspaceChains B).f n c ∈ LinearMap.range ((integralSubspaceChains A).f n).hom ↔
-      c ∈ LinearMap.range
-        ((integralSubspaceChains ((Subtype.val : B → X) ⁻¹' A)).f n).hom := by
-  let v : C(B, X) := ⟨Subtype.val, continuous_subtype_val⟩
-  let g : C(integralSimplex n, B) → C(integralSimplex n, X) := fun s => v.comp s
-  have hg : Function.Injective g := by
-    intro s t h
-    ext z
-    exact congrArg (fun q : C(integralSimplex n, X) => q z) h
-  rw [integral_subspace_range_iff, integral_subspace_range_iff]
-  have hcoord := integralChainCoordinates_map v n c
-  change integralChainCoordinates X n ((integralSubspaceChains B).f n c) =
-    Finsupp.mapDomain g (integralChainCoordinates B n c) at hcoord
-  rw [hcoord]
-  constructor
-  · intro h s hs x hx
-    have hmem : g s ∈ (Finsupp.mapDomain g (integralChainCoordinates B n c)).support := by
-      rw [Finsupp.mem_support_iff, Finsupp.mapDomain_apply hg]
-      exact Finsupp.mem_support_iff.mp hs
-    obtain ⟨z, rfl⟩ := hx
-    exact h (g s) hmem ⟨z, rfl⟩
-  · intro h s hs x hx
-    obtain ⟨t, rfl⟩ := Finsupp.mem_range_of_mapDomain_ne_zero (Finsupp.mem_support_iff.mp hs)
-    have ht : t ∈ (integralChainCoordinates B n c).support := by
-      rw [Finsupp.mem_support_iff, Finsupp.mapDomain_apply hg] at hs
-      exact Finsupp.mem_support_iff.mpr hs
-    obtain ⟨z, rfl⟩ := hx
-    exact h t ht ⟨z, rfl⟩
 
 theorem integralSmallChains_two_eq_sup (A B : Set X) (n : Nat) :
     integralSmallChains (fun b : Bool => if b then A else B) n =
@@ -2274,143 +2220,6 @@ theorem integralNestedChains_subspaceChains {A B : Set X} (h : A ⊆ B) :
   rw [integralNestedChains, integralSubspaceChains, ← integralChainsFunctor.map_comp]
   rfl
 
-abbrev integralNestedQuotient {A B : Set X} (h : A ⊆ B) :
-    ChainComplex (ModuleCat.{u} Int) Nat :=
-  cokernel (integralNestedChains h)
-
-def integralNestedToRelative {A B : Set X} (h : A ⊆ B) :
-    integralNestedQuotient h ⟶ integralRelativeChains A :=
-  cokernel.desc (integralNestedChains h)
-    ((CategoryStruct.comp (integralSubspaceChains B ) ( integralRelativeProjection A))) (by
-      rw [← Category.assoc, integralNestedChains_subspaceChains,
-        cokernel.condition])
-
-@[simp]
-theorem integralNestedToRelative_projection {A B : Set X} (h : A ⊆ B) :
-    (CategoryStruct.comp (cokernel.π (integralNestedChains h) ) ( integralNestedToRelative h)) =
-      (CategoryStruct.comp (integralSubspaceChains B ) ( integralRelativeProjection A)) :=
-  cokernel.π_desc _ _ _
-
-def integralRelativeRestriction {A B : Set X} (h : A ⊆ B) :
-    integralRelativeChains A ⟶ integralRelativeChains B :=
-  integralRelativeMap (ContinuousMap.id X) (show Set.MapsTo (ContinuousMap.id X) A B from
-    fun ⦃x⦄ hx => by rw [ContinuousMap.id_apply]; exact h hx)
-
-@[simp]
-theorem integralRelativeRestriction_projection {A B : Set X} (h : A ⊆ B) :
-    (CategoryStruct.comp (integralRelativeProjection A ) ( integralRelativeRestriction h)) =
-      integralRelativeProjection B := by
-  change (CategoryStruct.comp (integralRelativeProjection A ) (
-    integralRelativeMap (ContinuousMap.id X) _)) = integralRelativeProjection B
-  have hm := integralRelativeMap_projection (ContinuousMap.id X)
-    (A := A) (B := B)
-    (show Set.MapsTo (ContinuousMap.id X) A B from
-      fun ⦃x⦄ hx => by rw [ContinuousMap.id_apply]; exact h hx)
-  rw [hm]
-  change (CategoryStruct.comp (integralChainsFunctor.map (𝟙 (TopCat.of X)) ) ( integralRelativeProjection B)) = _
-  simp
-
-def integralPairInclusion (A B : Set X) :
-    integralRelativeChains ((Subtype.val : B → X) ⁻¹' A) ⟶
-      integralRelativeChains A :=
-  integralRelativeMap (⟨Subtype.val, continuous_subtype_val⟩ : C(B, X))
-    (A := (Subtype.val : B → X) ⁻¹' A) (B := A)
-      (show Set.MapsTo (⟨Subtype.val, continuous_subtype_val⟩ : C(B, X))
-        ((Subtype.val : B → X) ⁻¹' A) A from fun ⦃x⦄ hx => by exact hx)
-
-@[simp]
-theorem integralPairInclusion_projection (A B : Set X) :
-    (CategoryStruct.comp (integralRelativeProjection ((Subtype.val : B → X) ⁻¹' A) ) (
-        integralPairInclusion A B)) =
-      (CategoryStruct.comp (integralSubspaceChains B ) ( integralRelativeProjection A)) := by
-  change (CategoryStruct.comp (integralRelativeProjection ((Subtype.val : B → X) ⁻¹' A) ) (
-    integralRelativeMap (⟨Subtype.val, continuous_subtype_val⟩ : C(B, X)) _)) = _
-  have hm := integralRelativeMap_projection
-    (⟨Subtype.val, continuous_subtype_val⟩ : C(B, X))
-    (A := (Subtype.val : B → X) ⁻¹' A) (B := A)
-    (show Set.MapsTo (⟨Subtype.val, continuous_subtype_val⟩ : C(B, X))
-      ((Subtype.val : B → X) ⁻¹' A) A from fun ⦃x⦄ hx => by exact hx)
-  rw [hm]
-  rfl
-
-abbrev integralSumQuotient (A B : Set X) :
-    ChainComplex (ModuleCat.{u} Int) Nat :=
-  cokernel (integralPairInclusion A B)
-
-abbrev integralSumProjection (A B : Set X) :
-    integralRelativeChains A ⟶ integralSumQuotient A B :=
-  cokernel.π (integralPairInclusion A B)
-
-def integralSumAmbientProjection (A B : Set X) :
-    integralChains X ⟶ integralSumQuotient A B :=
-  (CategoryStruct.comp (integralRelativeProjection A ) ( integralSumProjection A B))
-
-@[simp]
-theorem integralSubspace_sumAmbientProjection_left (A B : Set X) :
-    (CategoryStruct.comp (integralSubspaceChains A ) ( integralSumAmbientProjection A B)) = 0 := by
-  simp [integralSumAmbientProjection, ← Category.assoc]
-
-@[simp]
-theorem integralSubspace_sumAmbientProjection_right (A B : Set X) :
-    (CategoryStruct.comp (integralSubspaceChains B ) ( integralSumAmbientProjection A B)) = 0 := by
-  rw [integralSumAmbientProjection, ← Category.assoc,
-    ← integralPairInclusion_projection, Category.assoc,
-    cokernel.condition, comp_zero]
-
-theorem integralProjection_surjective {C D : ChainComplex (ModuleCat.{u} Int) Nat}
-    (f : C ⟶ D) (n : Nat) :
-    Function.Surjective ((cokernel.π f).f n) :=
-  (ModuleCat.epi_iff_surjective _).mp inferInstance
-
-theorem integralProjection_eq_zero_iff
-    {C D : ChainComplex (ModuleCat.{u} Int) Nat}
-    (f : C ⟶ D) (n : Nat) (x : D.X n) :
-    (cokernel.π f).f n x = 0 ↔ ∃ y, f.f n y = x := by
-  have h := (ShortComplex.cokernelSequence_exact f).map
-    (HomologicalComplex.eval (ModuleCat.{u} Int) (ComplexShape.down Nat) n)
-  constructor
-  · exact (ShortComplex.moduleCat_exact_iff _).mp h x
-  · rintro ⟨y, rfl⟩
-    exact congrArg (fun q => q.f n y) (cokernel.condition f)
-
-theorem integralPairInclusion_injective (A B : Set X) (n : Nat) :
-    Function.Injective ((integralPairInclusion A B).f n) := by
-  apply LinearMap.ker_eq_bot.mp
-  rw [LinearMap.ker_eq_bot']
-  intro x hx
-  obtain ⟨b, rfl⟩ := integralProjection_surjective
-    (integralSubspaceChains ((Subtype.val : B → X) ⁻¹' A)) n x
-  have hn := congrArg (fun f => f.f n b) (integralPairInclusion_projection A B)
-  change (integralPairInclusion A B).f n
-      ((integralRelativeProjection ((Subtype.val : B → X) ⁻¹' A)).f n b) =
-    (integralRelativeProjection A).f n ((integralSubspaceChains B).f n b) at hn
-  rw [hn] at hx
-  obtain ⟨a, ha⟩ := (integralProjection_eq_zero_iff
-    (integralSubspaceChains A) n _).mp hx
-  have hb : (integralSubspaceChains B).f n b ∈
-      LinearMap.range ((integralSubspaceChains A).f n).hom := ⟨a, ha⟩
-  have hb' : b ∈ LinearMap.range
-      ((integralSubspaceChains ((Subtype.val : B → X) ⁻¹' A)).f n).hom :=
-    (integralSubspaceChains_range_preimage A B n b).mp hb
-  exact (integralProjection_eq_zero_iff
-    (integralSubspaceChains ((Subtype.val : B → X) ⁻¹' A)) n _).mpr hb'
-
-instance integralPairInclusion_mono (A B : Set X) :
-    Mono (integralPairInclusion A B) :=
-  HomologicalComplex.mono_of_mono_f _ (fun n =>
-    (ModuleCat.mono_iff_injective _).mpr (integralPairInclusion_injective A B n))
-
-def integralSumRightProjection (A B : Set X) :
-    integralRelativeChains B ⟶ integralSumQuotient A B :=
-  cokernel.desc (integralSubspaceChains B) (integralSumAmbientProjection A B)
-    (integralSubspace_sumAmbientProjection_right A B)
-
-@[simp]
-theorem integralProjection_sumRightProjection (A B : Set X) :
-    (CategoryStruct.comp (integralRelativeProjection B ) ( integralSumRightProjection A B)) =
-      integralSumAmbientProjection A B :=
-  cokernel.π_desc _ _ _
-
 theorem integralBiprod_component_ext {C D : ChainComplex (ModuleCat.{u} Int) Nat}
     {n : Nat} {x y : (C ⊞ D).X n}
     (h₁ : (biprod.fst : C ⊞ D ⟶ C).f n x =
@@ -2423,51 +2232,15 @@ theorem integralBiprod_component_ext {C D : ChainComplex (ModuleCat.{u} Int) Nat
     (congrArg ((biprod.inl : C ⟶ C ⊞ D).f n) h₁)
     (congrArg ((biprod.inr : D ⟶ C ⊞ D).f n) h₂)).trans (ht y))
 
-def integralSumComparison (A B : Set X) :
-    integralSumQuotient A B ⟶ integralRelativeChains (A ∪ B) :=
-  cokernel.desc (integralPairInclusion A B)
-    (integralRelativeRestriction (Set.subset_union_left : A ⊆ A ∪ B)) (by
-      apply (cancel_epi
-        (integralRelativeProjection ((Subtype.val : B → X) ⁻¹' A))).mp
-      rw [← Category.assoc, integralPairInclusion_projection, Category.assoc,
-        integralRelativeRestriction_projection,
-        ← integralNestedChains_subspaceChains
-          (Set.subset_union_right : B ⊆ A ∪ B), Category.assoc,
-        cokernel.condition]
-      simp
-    )
-
-@[simp]
-theorem integralSumProjection_comparison (A B : Set X) :
-    (CategoryStruct.comp (integralSumProjection A B ) ( integralSumComparison A B)) =
-      integralRelativeRestriction (Set.subset_union_left : A ⊆ A ∪ B) :=
-  cokernel.π_desc _ _ _
-
 end Poincare.Topology
 end 
-
 end FzIntegralMayerVietoris
-
 noncomputable section FzIntegralOpenMayerVietoris
-
-/-!
-# Integral chains of an open cover
-
-The signed intersection map and the sum map form a short exact sequence
-with the actual small-chain complex. Openness is needed only when comparing
-that complex with all singular chains.
--/
-
-
 section
 open CategoryTheory Limits HomologicalComplex
-
 universe u v
-
 namespace Poincare.Topology
-
 variable {X : Type u} [TopologicalSpace X]
-
 def integralCoverMemberChains {I : Type v} (U : I → Set X)
     (A : Set X) (i : I) (hi : A ⊆ U i) :
     integralChains A ⟶ integralSmallChainComplex U where

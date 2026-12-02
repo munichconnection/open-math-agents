@@ -1,0 +1,4 @@
+# Changing this file starts the batch loop (batch-pr.yml, push trigger); it queues behind a running loop.
+2026-12-02T11:12Z restart after refused self-dispatches
+2026-12-02T11:25Z second try: the push event of 48787d6 was lost
+2026-12-02T11:46Z hourly watch: no batch landed for 90 min

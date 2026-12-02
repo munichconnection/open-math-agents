@@ -3,7 +3,6 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Tauto
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Algebra.BigOperators.Ring.Finset
 
@@ -11,1132 +10,537 @@ namespace A268461Proof
 
 open OMA.S_oeis_a268461
 
-open scoped Classical
+open scoped Classical BigOperators
 
 abbrev Word (n : ℕ) := Fin 7 → Fin (n + 1)
 
-@[simp] private theorem cast0 : (0 : Fin 6).castSucc = (0 : Fin 7) := rfl
-@[simp] private theorem cast1 : (1 : Fin 6).castSucc = (1 : Fin 7) := rfl
-@[simp] private theorem cast2 : (2 : Fin 6).castSucc = (2 : Fin 7) := rfl
-@[simp] private theorem cast3 : (3 : Fin 6).castSucc = (3 : Fin 7) := rfl
-@[simp] private theorem succ0 : (0 : Fin 6).succ = (1 : Fin 7) := rfl
-@[simp] private theorem succ1 : (1 : Fin 6).succ = (2 : Fin 7) := rfl
-@[simp] private theorem succ2 : (2 : Fin 6).succ = (3 : Fin 7) := rfl
-@[simp] private theorem succ3 : (3 : Fin 6).succ = (4 : Fin 7) := rfl
-
-
-private def valid {n : ℕ} (w : Word n) :=
-  ∀ i j : Fin 6, i < j → ¬ reversed w i j
-
-@[simp] private theorem cast4 : (4 : Fin 6).castSucc = (4 : Fin 7) := rfl
-@[simp] private theorem succ4 : (4 : Fin 6).succ = (5 : Fin 7) := rfl
-@[simp] private theorem cast5 : (5 : Fin 6).castSucc = (5 : Fin 7) := rfl
-@[simp] private theorem succ5 : (5 : Fin 6).succ = (6 : Fin 7) := rfl
-
-private theorem valid_iff {n : ℕ} (w : Word n) :
-    valid w ↔ ¬ (reversed w 0 1 ∨ reversed w 0 2 ∨ reversed w 0 3 ∨
-      reversed w 0 4 ∨ reversed w 0 5 ∨ reversed w 1 2 ∨
-      reversed w 1 3 ∨ reversed w 1 4 ∨ reversed w 1 5 ∨
-      reversed w 2 3 ∨ reversed w 2 4 ∨ reversed w 2 5 ∨
-      reversed w 3 4 ∨ reversed w 3 5 ∨ reversed w 4 5) := by
-  constructor
-  · intro hv h
-    rcases h with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
-    · exact hv 0 1 (by decide) h
-    · exact hv 0 2 (by decide) h
-    · exact hv 0 3 (by decide) h
-    · exact hv 0 4 (by decide) h
-    · exact hv 0 5 (by decide) h
-    · exact hv 1 2 (by decide) h
-    · exact hv 1 3 (by decide) h
-    · exact hv 1 4 (by decide) h
-    · exact hv 1 5 (by decide) h
-    · exact hv 2 3 (by decide) h
-    · exact hv 2 4 (by decide) h
-    · exact hv 2 5 (by decide) h
-    · exact hv 3 4 (by decide) h
-    · exact hv 3 5 (by decide) h
-    · exact hv 4 5 (by decide) h
-  · intro h i j hij hr
-    fin_cases i <;> fin_cases j <;> try (norm_num [Fin.lt_def] at hij)
-    all_goals exact h (by tauto)
-
-private theorem overlap_control {n : ℕ} (w : Word n) :
-    (reversed w 0 1 ∧ reversed w 0 3 → reversed w 2 3) ∧
-    (reversed w 0 1 ∧ reversed w 0 3 ∧ reversed w 0 5 → reversed w 2 5) ∧
-    (reversed w 0 1 ∧ reversed w 0 3 ∧ reversed w 4 5 → reversed w 2 5) ∧
-    (reversed w 0 1 ∧ reversed w 0 5 ∧ reversed w 2 3 → reversed w 2 5) ∧
-    (reversed w 0 1 ∧ reversed w 0 5 ∧ reversed w 2 3 → reversed w 4 5) ∧
-    (reversed w 0 1 ∧ reversed w 0 5 ∧ reversed w 3 4 → reversed w 2 5) ∧
-    (reversed w 0 1 ∧ reversed w 2 3 → reversed w 0 3) ∧
-    (reversed w 0 1 ∧ reversed w 2 3 ∧ reversed w 4 5 → reversed w 0 5) ∧
-    (reversed w 0 1 ∧ reversed w 2 4 → reversed w 0 4) ∧
-    (reversed w 0 1 ∧ reversed w 2 5 → reversed w 0 5) ∧
-    (reversed w 0 1 ∧ reversed w 2 5 ∧ reversed w 4 5 → reversed w 0 3) ∧
-    (reversed w 0 2 ∧ reversed w 0 4 → reversed w 3 4) ∧
-    (reversed w 0 2 ∧ reversed w 3 4 → reversed w 0 4) ∧
-    (reversed w 0 2 ∧ reversed w 3 5 → reversed w 0 5) ∧
-    (reversed w 0 3 ∧ reversed w 0 5 → reversed w 4 5) ∧
-    (reversed w 0 3 ∧ reversed w 0 5 ∧ reversed w 2 3 → reversed w 2 5) ∧
-    (reversed w 0 3 ∧ reversed w 1 5 → reversed w 1 2) ∧
-    (reversed w 0 3 ∧ reversed w 2 3 → reversed w 0 1) ∧
-    (reversed w 0 3 ∧ reversed w 2 5 → reversed w 0 1) ∧
-    (reversed w 0 3 ∧ reversed w 2 5 → reversed w 0 5) ∧
-    (reversed w 0 3 ∧ reversed w 2 5 → reversed w 2 3) ∧
-    (reversed w 0 3 ∧ reversed w 2 5 → reversed w 4 5) ∧
-    (reversed w 0 3 ∧ reversed w 4 5 → reversed w 0 5) ∧
-    (reversed w 0 4 ∧ reversed w 2 4 → reversed w 0 1) ∧
-    (reversed w 0 4 ∧ reversed w 2 5 → reversed w 3 4) ∧
-    (reversed w 0 5 ∧ reversed w 1 2 ∧ reversed w 4 5 → reversed w 0 3) ∧
-    (reversed w 0 5 ∧ reversed w 2 3 ∧ reversed w 2 5 → reversed w 0 3) ∧
-    (reversed w 0 5 ∧ reversed w 2 3 ∧ reversed w 4 5 → reversed w 0 1) ∧
-    (reversed w 0 5 ∧ reversed w 2 3 ∧ reversed w 4 5 → reversed w 0 3) ∧
-    (reversed w 0 5 ∧ reversed w 2 5 → reversed w 0 1) ∧
-    (reversed w 0 5 ∧ reversed w 2 5 ∧ reversed w 4 5 → reversed w 0 3) ∧
-    (reversed w 1 2 ∧ reversed w 1 4 → reversed w 3 4) ∧
-    (reversed w 1 2 ∧ reversed w 3 4 → reversed w 1 4) ∧
-    (reversed w 1 2 ∧ reversed w 3 5 → reversed w 1 5) ∧
-    (reversed w 1 3 ∧ reversed w 1 5 → reversed w 4 5) ∧
-    (reversed w 1 3 ∧ reversed w 4 5 → reversed w 1 5) ∧
-    (reversed w 1 4 ∧ reversed w 3 4 → reversed w 1 2) ∧
-    (reversed w 1 5 ∧ reversed w 3 5 → reversed w 1 2) ∧
-    (reversed w 2 3 ∧ reversed w 2 5 → reversed w 4 5) ∧
-    (reversed w 2 3 ∧ reversed w 4 5 → reversed w 2 5) ∧
-    (reversed w 2 5 ∧ reversed w 4 5 → reversed w 2 3) ∧
-    ¬ (reversed w 0 1 ∧ reversed w 0 2) ∧
-    ¬ (reversed w 0 1 ∧ reversed w 0 4 ∧ reversed w 2 3) ∧
-    ¬ (reversed w 0 1 ∧ reversed w 0 4 ∧ reversed w 2 5) ∧
-    ¬ (reversed w 0 1 ∧ reversed w 0 5 ∧ reversed w 2 4) ∧
-    ¬ (reversed w 0 1 ∧ reversed w 1 2) ∧
-    ¬ (reversed w 0 1 ∧ reversed w 1 3) ∧
-    ¬ (reversed w 0 1 ∧ reversed w 1 4) ∧
-    ¬ (reversed w 0 1 ∧ reversed w 1 5) ∧
-    ¬ (reversed w 0 2 ∧ reversed w 0 3) ∧
-    ¬ (reversed w 0 2 ∧ reversed w 0 5 ∧ reversed w 3 4) ∧
-    ¬ (reversed w 0 2 ∧ reversed w 1 2) ∧
-    ¬ (reversed w 0 2 ∧ reversed w 1 3) ∧
-    ¬ (reversed w 0 2 ∧ reversed w 1 4) ∧
-    ¬ (reversed w 0 2 ∧ reversed w 1 5) ∧
-    ¬ (reversed w 0 2 ∧ reversed w 2 3) ∧
-    ¬ (reversed w 0 2 ∧ reversed w 2 4) ∧
-    ¬ (reversed w 0 2 ∧ reversed w 2 5) ∧
-    ¬ (reversed w 0 3 ∧ reversed w 0 4) ∧
-    ¬ (reversed w 0 3 ∧ reversed w 1 3) ∧
-    ¬ (reversed w 0 3 ∧ reversed w 1 4) ∧
-    ¬ (reversed w 0 3 ∧ reversed w 1 5 ∧ reversed w 2 3) ∧
-    ¬ (reversed w 0 3 ∧ reversed w 1 5 ∧ reversed w 4 5) ∧
-    ¬ (reversed w 0 3 ∧ reversed w 2 4) ∧
-    ¬ (reversed w 0 3 ∧ reversed w 3 4) ∧
-    ¬ (reversed w 0 3 ∧ reversed w 3 5) ∧
-    ¬ (reversed w 0 4 ∧ reversed w 0 5) ∧
-    ¬ (reversed w 0 4 ∧ reversed w 1 2 ∧ reversed w 3 4) ∧
-    ¬ (reversed w 0 4 ∧ reversed w 1 4) ∧
-    ¬ (reversed w 0 4 ∧ reversed w 1 5) ∧
-    ¬ (reversed w 0 4 ∧ reversed w 2 3 ∧ reversed w 2 5) ∧
-    ¬ (reversed w 0 4 ∧ reversed w 3 5) ∧
-    ¬ (reversed w 0 4 ∧ reversed w 4 5) ∧
-    ¬ (reversed w 0 5 ∧ reversed w 1 2 ∧ reversed w 3 5) ∧
-    ¬ (reversed w 0 5 ∧ reversed w 1 3 ∧ reversed w 4 5) ∧
-    ¬ (reversed w 0 5 ∧ reversed w 1 5) ∧
-    ¬ (reversed w 1 2 ∧ reversed w 1 3) ∧
-    ¬ (reversed w 1 2 ∧ reversed w 1 5 ∧ reversed w 3 4) ∧
-    ¬ (reversed w 1 2 ∧ reversed w 2 3) ∧
-    ¬ (reversed w 1 2 ∧ reversed w 2 4) ∧
-    ¬ (reversed w 1 2 ∧ reversed w 2 5) ∧
-    ¬ (reversed w 1 3 ∧ reversed w 1 4) ∧
-    ¬ (reversed w 1 3 ∧ reversed w 2 3) ∧
-    ¬ (reversed w 1 3 ∧ reversed w 2 4) ∧
-    ¬ (reversed w 1 3 ∧ reversed w 2 5) ∧
-    ¬ (reversed w 1 3 ∧ reversed w 3 4) ∧
-    ¬ (reversed w 1 3 ∧ reversed w 3 5) ∧
-    ¬ (reversed w 1 4 ∧ reversed w 1 5) ∧
-    ¬ (reversed w 1 4 ∧ reversed w 2 4) ∧
-    ¬ (reversed w 1 4 ∧ reversed w 2 5) ∧
-    ¬ (reversed w 1 4 ∧ reversed w 3 5) ∧
-    ¬ (reversed w 1 4 ∧ reversed w 4 5) ∧
-    ¬ (reversed w 1 5 ∧ reversed w 2 3 ∧ reversed w 4 5) ∧
-    ¬ (reversed w 1 5 ∧ reversed w 2 5) ∧
-    ¬ (reversed w 2 3 ∧ reversed w 2 4) ∧
-    ¬ (reversed w 2 3 ∧ reversed w 3 4) ∧
-    ¬ (reversed w 2 3 ∧ reversed w 3 5) ∧
-    ¬ (reversed w 2 4 ∧ reversed w 2 5) ∧
-    ¬ (reversed w 2 4 ∧ reversed w 3 4) ∧
-    ¬ (reversed w 2 4 ∧ reversed w 3 5) ∧
-    ¬ (reversed w 2 4 ∧ reversed w 4 5) ∧
-    ¬ (reversed w 2 5 ∧ reversed w 3 5) ∧
-    ¬ (reversed w 3 4 ∧ reversed w 3 5) ∧
-    ¬ (reversed w 3 4 ∧ reversed w 4 5) ∧
-    ¬ (reversed w 3 5 ∧ reversed w 4 5) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    simp [reversed, Fin.ext_iff] <;> omega
+private def pairs : List (Fin 6 × Fin 6) :=
+  [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (1, 2), (1, 3), (1, 4),
+   (1, 5), (2, 3), (2, 4), (2, 5), (3, 4), (3, 5), (4, 5)]
 
 private noncomputable def ind (p : Prop) : ℤ := if p then 1 else 0
 
-set_option maxHeartbeats 9000000 in
-private theorem indicators {n : ℕ} (w : Word n) :
-    ind (valid w) = 1 -
-      (ind (reversed w 0 1) + ind (reversed w 0 2) + ind (reversed w 0 3) +
-       ind (reversed w 0 4) + ind (reversed w 0 5) + ind (reversed w 1 2) +
-       ind (reversed w 1 3) + ind (reversed w 1 4) + ind (reversed w 1 5) +
-       ind (reversed w 2 3) + ind (reversed w 2 4) + ind (reversed w 2 5) +
-       ind (reversed w 3 4) + ind (reversed w 3 5) + ind (reversed w 4 5)) +
-      ind (reversed w 0 1 ∧ reversed w 0 4) +
-      ind (reversed w 0 1 ∧ reversed w 0 5) +
-      ind (reversed w 0 1 ∧ reversed w 3 4) +
-      ind (reversed w 0 1 ∧ reversed w 3 5) +
-      ind (reversed w 0 1 ∧ reversed w 4 5) +
-      ind (reversed w 0 2 ∧ reversed w 0 5) +
-      ind (reversed w 0 2 ∧ reversed w 4 5) +
-      ind (reversed w 0 3 ∧ reversed w 1 2) +
-      ind (reversed w 0 4 ∧ reversed w 1 2) +
-      ind (reversed w 0 4 ∧ reversed w 1 3) +
-      ind (reversed w 0 4 ∧ reversed w 2 3) +
-      ind (reversed w 0 4 ∧ reversed w 3 4) +
-      ind (reversed w 0 5 ∧ reversed w 1 2) +
-      ind (reversed w 0 5 ∧ reversed w 1 3) +
-      ind (reversed w 0 5 ∧ reversed w 1 4) +
-      ind (reversed w 0 5 ∧ reversed w 2 3) +
-      ind (reversed w 0 5 ∧ reversed w 2 4) +
-      ind (reversed w 0 5 ∧ reversed w 3 4) +
-      ind (reversed w 0 5 ∧ reversed w 3 5) +
-      ind (reversed w 0 5 ∧ reversed w 4 5) +
-      ind (reversed w 1 2 ∧ reversed w 1 5) +
-      ind (reversed w 1 2 ∧ reversed w 4 5) +
-      ind (reversed w 1 4 ∧ reversed w 2 3) +
-      ind (reversed w 1 5 ∧ reversed w 2 3) +
-      ind (reversed w 1 5 ∧ reversed w 2 4) +
-      ind (reversed w 1 5 ∧ reversed w 3 4) +
-      ind (reversed w 1 5 ∧ reversed w 4 5) +
-      ind (reversed w 2 5 ∧ reversed w 3 4) +
-      2 * ind (reversed w 0 1 ∧ reversed w 0 3 ∧ reversed w 2 3) +
-      ind (reversed w 0 1 ∧ reversed w 0 4 ∧ reversed w 2 4) -
-      ind (reversed w 0 1 ∧ reversed w 0 4 ∧ reversed w 3 4) +
-      ind (reversed w 0 1 ∧ reversed w 0 5 ∧ reversed w 2 5) -
-      ind (reversed w 0 1 ∧ reversed w 0 5 ∧ reversed w 3 5) -
-      ind (reversed w 0 1 ∧ reversed w 0 5 ∧ reversed w 4 5) +
-      ind (reversed w 0 2 ∧ reversed w 0 4 ∧ reversed w 3 4) -
-      ind (reversed w 0 2 ∧ reversed w 0 5 ∧ reversed w 4 5) +
-      ind (reversed w 0 3 ∧ reversed w 0 5 ∧ reversed w 4 5) -
-      ind (reversed w 0 5 ∧ reversed w 1 4 ∧ reversed w 2 3) +
-      2 * ind (reversed w 1 2 ∧ reversed w 1 4 ∧ reversed w 3 4) +
-      ind (reversed w 1 2 ∧ reversed w 1 5 ∧ reversed w 3 5) -
-      ind (reversed w 1 2 ∧ reversed w 1 5 ∧ reversed w 4 5) +
-      ind (reversed w 1 3 ∧ reversed w 1 5 ∧ reversed w 4 5) +
-      2 * ind (reversed w 2 3 ∧ reversed w 2 5 ∧ reversed w 4 5) -
-      2 * ind (reversed w 0 1 ∧ reversed w 0 5 ∧ reversed w 2 5 ∧ reversed w 3 4) -
-      2 * ind (reversed w 0 3 ∧ reversed w 0 5 ∧ reversed w 1 2 ∧ reversed w 4 5) -
-      2 * ind (reversed w 0 5 ∧ reversed w 1 2 ∧ reversed w 1 4 ∧ reversed w 3 4) -
-      4 * ind (reversed w 0 1 ∧ reversed w 0 3 ∧ reversed w 0 5 ∧ reversed w 2 3 ∧ reversed w 2 5 ∧ reversed w 4 5) := by
-  rcases overlap_control w with ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33, h34, h35, h36, h37, h38, h39, h40, h41, h42, h43, h44, h45, h46, h47, h48, h49, h50, h51, h52, h53, h54, h55, h56, h57, h58, h59, h60, h61, h62, h63, h64, h65, h66, h67, h68, h69, h70, h71, h72, h73, h74, h75, h76, h77, h78, h79, h80, h81, h82, h83, h84, h85, h86, h87, h88, h89, h90, h91, h92, h93, h94, h95, h96, h97, h98, h99, h100, h101, h102, h103, h104⟩
-  simp only [ind, valid_iff]
-  all_goals by_cases h01 : reversed w 0 1 <;> simp_all
-  all_goals by_cases h02 : reversed w 0 2 <;> simp_all
-  all_goals by_cases h03 : reversed w 0 3 <;> simp_all
-  all_goals by_cases h04 : reversed w 0 4 <;> simp_all
-  all_goals by_cases h05 : reversed w 0 5 <;> simp_all
-  all_goals by_cases h12 : reversed w 1 2 <;> simp_all
-  all_goals by_cases h13 : reversed w 1 3 <;> simp_all
-  all_goals by_cases h14 : reversed w 1 4 <;> simp_all
-  all_goals by_cases h15 : reversed w 1 5 <;> simp_all
-  all_goals by_cases h23 : reversed w 2 3 <;> simp_all
-  all_goals by_cases h24 : reversed w 2 4 <;> simp_all
-  all_goals by_cases h25 : reversed w 2 5 <;> simp_all
-  all_goals by_cases h34 : reversed w 3 4 <;> simp_all
-  all_goals by_cases h35 : reversed w 3 5 <;> simp_all
-  all_goals by_cases h45 : reversed w 4 5 <;> simp_all
+private noncomputable def prodInd {n : ℕ} (w : Word n) : List (Fin 6 × Fin 6) → ℤ
+  | [] => 1
+  | p :: ps => (1 - ind (reversed w p.1 p.2)) * prodInd w ps
 
-private def translate {n width : ℕ} (x : Fin (n + 1 - width)) (offset : Fin (width + 1)) :
-    Fin (n + 1) :=
-  ⟨x.val + offset.val, by have hx := x.isLt; have ho := offset.isLt; omega⟩
+private theorem prodInd_eq {n : ℕ} (w : Word n) (l : List (Fin 6 × Fin 6)) :
+    prodInd w l = ind (∀ p ∈ l, ¬ reversed w p.1 p.2) := by
+  induction l with
+  | nil => simp [prodInd, ind]
+  | cons p ps ih =>
+    by_cases hp : reversed w p.1 p.2 <;> simp [prodInd, ih, ind, hp]
 
-open scoped BigOperators
+private theorem valid_eq_pairs {n : ℕ} (w : Word n) :
+    (∀ i j : Fin 6, i < j → ¬ reversed w i j) ↔ ∀ p ∈ pairs, ¬ reversed w p.1 p.2 := by
+  constructor
+  · intro h p hp
+    apply h
+    fin_cases p <;> simp_all [pairs]
+  · intro h i j hij
+    apply h (i, j)
+    fin_cases i <;> fin_cases j <;> simp_all [pairs]
 
--- Each entry is a fixed offset from one independent coordinate.
-private def fromLayout {n r : ℕ} (width : Fin r → ℕ) (layout : Fin 7 → Fin r × ℕ)
-    (bounds : ∀ i, (layout i).2 ≤ width (layout i).1)
-    (coords : ∀ j, Fin (n + 1 - width j)) : Word n :=
-  fun i => translate (coords (layout i).1) ⟨(layout i).2, Nat.lt_succ_of_le (bounds i)⟩
+abbrev State := Fin 7 → ℕ × ℤ
 
--- Reading the positions of offset zero gives the inverse. The maximal
--- offset of each coordinate gives the bound on its possible starting values.
-private theorem countLayout {n r : ℕ} {P : Word n → Prop}
-    (width : Fin r → ℕ) (basePos topPos : Fin r → Fin 7) (layout : Fin 7 → Fin r × ℕ)
-    (atBase : ∀ j, layout (basePos j) = (j, 0))
-    (atTop : ∀ j, layout (topPos j) = (j, width j))
-    (bounds : ∀ i, (layout i).2 ≤ width (layout i).1)
-    (sound : ∀ x, P (fromLayout width layout bounds x))
-    (complete : ∀ w, P w → ∀ i,
-      (w i).val = (w (basePos (layout i).1)).val + (layout i).2) :
-    Nat.card {w : Word n // P w} = ∏ j, (n + 1 - width j) := by
-  let read (w : {w : Word n // P w}) (j : Fin r) : Fin (n + 1 - width j) :=
-    ⟨(w.1 (basePos j)).val, by
-      have h := complete w.1 w.2 (topPos j)
-      rw [atTop j] at h
-      have ht := (w.1 (topPos j)).isLt
-      dsimp at h
-      omega⟩
-  let e : {w : Word n // P w} ≃ (∀ j, Fin (n + 1 - width j)) := {
-    toFun := read
-    invFun := fun x => ⟨fromLayout width layout bounds x, sound x⟩
+private def initState : State := fun x => (x.val, 0)
+
+private def Sat {n : ℕ} (w : Word n) (s : State) : Prop :=
+  ∃ base : ℕ → ℤ, ∀ x : Fin 7, ((w x : ℕ) : ℤ) = base (s x).1 + (s x).2
+
+private theorem sat_init {n : ℕ} (w : Word n) : Sat w initState :=
+  ⟨fun c => if h : c < 7 then ((w ⟨c, h⟩ : ℕ) : ℤ) else 0, fun x => by simp [initState, x.isLt]⟩
+
+private def merge (u v : Fin 7) (d : ℤ) (s : State) : Option State :=
+  let (ru, ou) := s u
+  let (rv, ov) := s v
+  if ru = rv then if ou - ov = d then some s else none
+  else some fun x => if (s x).1 = ru then (rv, (s x).2 + (ov + d - ou)) else s x
+
+private theorem merge_spec {n : ℕ} (w : Word n) (u v : Fin 7) (d : ℤ) (s : State) :
+    (Sat w s ∧ ((w u : ℕ) : ℤ) - ((w v : ℕ) : ℤ) = d) ↔
+      ∃ s', merge u v d s = some s' ∧ Sat w s' := by
+  dsimp [merge]
+  split_ifs with h1 h2
+  · refine ⟨fun ⟨hs, _⟩ => ⟨s, rfl, hs⟩, ?_⟩
+    rintro ⟨_, h, ⟨b, hb⟩⟩
+    cases h
+    refine ⟨⟨b, hb⟩, ?_⟩
+    have hu := hb u
+    have hv := hb v
+    rw [h1] at hu
+    omega
+  · refine ⟨fun ⟨⟨b, hb⟩, hd⟩ => False.elim ?_, fun ⟨_, h, _⟩ => by cases h⟩
+    have hu := hb u
+    have hv := hb v
+    rw [h1] at hu
+    omega
+  · constructor
+    · rintro ⟨⟨b, hb⟩, hd⟩
+      refine ⟨_, rfl, b, fun x => ?_⟩
+      have hu := hb u
+      have hv := hb v
+      have hx := hb x
+      dsimp
+      split_ifs with hxc
+      · rw [hxc] at hx; dsimp; omega
+      · omega
+    · rintro ⟨_, h, b', hb'⟩
+      cases h
+      refine ⟨⟨fun c => if c = (s u).1 then b' (s v).1 + (s v).2 + d - (s u).2 else b' c, fun x => ?_⟩, ?_⟩
+      · have hx := hb' x
+        dsimp at hx ⊢
+        split_ifs at hx ⊢ with hxc <;> simp_all
+        omega
+      · have hu := hb' u
+        have hv := hb' v
+        dsimp at hu hv
+        rw [if_pos rfl] at hu
+        rw [if_neg (Ne.symm h1)] at hv
+        dsimp at hu hv
+        omega
+
+private def addPair (p : Fin 6 × Fin 6) (s : State) : Option State :=
+  (merge p.1.succ p.1.castSucc 1 s).bind
+    (fun s1 => (merge p.2.castSucc p.1.castSucc 1 s1).bind
+      (merge p.2.succ p.1.castSucc 0))
+
+private theorem addPair_spec {n : ℕ} (w : Word n) (p : Fin 6 × Fin 6) (s : State) :
+    (Sat w s ∧ reversed w p.1 p.2) ↔ ∃ s', addPair p s = some s' ∧ Sat w s' := by
+  have hrev : reversed w p.1 p.2 ↔
+      ((w p.1.succ : ℕ) : ℤ) - ((w p.1.castSucc : ℕ) : ℤ) = 1 ∧
+      ((w p.2.castSucc : ℕ) : ℤ) - ((w p.1.castSucc : ℕ) : ℤ) = 1 ∧
+      ((w p.2.succ : ℕ) : ℤ) - ((w p.1.castSucc : ℕ) : ℤ) = 0 := by
+    simp only [reversed, Fin.ext_iff]
+    omega
+  rw [hrev]
+  unfold addPair
+  simp only [Option.bind_eq_some_iff]
+  constructor
+  · rintro ⟨hs, h1, h2, h3⟩
+    obtain ⟨s1, hs1, hsat1⟩ := (merge_spec w _ _ _ s).mp ⟨hs, h1⟩
+    obtain ⟨s2, hs2, hsat2⟩ := (merge_spec w _ _ _ s1).mp ⟨hsat1, h2⟩
+    obtain ⟨s3, hs3, hsat3⟩ := (merge_spec w _ _ _ s2).mp ⟨hsat2, h3⟩
+    exact ⟨s3, ⟨s1, hs1, s2, hs2, hs3⟩, hsat3⟩
+  · rintro ⟨s3, ⟨s1, hs1, s2, hs2, hs3⟩, hsat3⟩
+    obtain ⟨hsat2, h3⟩ := (merge_spec w _ _ _ s2).mpr ⟨s3, hs3, hsat3⟩
+    obtain ⟨hsat1, h2⟩ := (merge_spec w _ _ _ s1).mpr ⟨s2, hs2, hsat2⟩
+    obtain ⟨hs, h1⟩ := (merge_spec w _ _ _ s).mpr ⟨s1, hs1, hsat1⟩
+    exact ⟨hs, h1, h2, h3⟩
+
+private def comps (s : State) : List ℕ :=
+  ((List.finRange 7).map fun x => (s x).1).dedup
+
+private def offs (s : State) (c : ℕ) : List ℤ :=
+  ((List.finRange 7).filter fun x => (s x).1 == c).map fun x => (s x).2
+
+private def minOff (s : State) (c : ℕ) : ℤ :=
+  match offs s c with
+  | [] => 0
+  | h :: t => t.foldl min h
+
+private def maxOff (s : State) (c : ℕ) : ℤ :=
+  match offs s c with
+  | [] => 0
+  | h :: t => t.foldl max h
+
+private def width (s : State) (c : ℕ) : ℕ :=
+  (maxOff s c - minOff s c).toNat
+
+private theorem mem_offs_of_eq (s : State) (x : Fin 7) :
+    (s x).2 ∈ offs s (s x).1 := by
+  simp only [offs, List.mem_map, List.mem_filter, List.mem_finRange, true_and, beq_iff_eq]
+  exact ⟨x, rfl, rfl⟩
+
+private theorem foldl_min_le (l : List ℤ) (a : ℤ) :
+    l.foldl min a ≤ a ∧ ∀ z ∈ l, l.foldl min a ≤ z := by
+  induction l generalizing a with
+  | nil => simp
+  | cons y ys ih =>
+    rcases ih (min a y) with ⟨h1, h2⟩
+    refine ⟨h1.trans (min_le_left a y), fun z hz => ?_⟩
+    rcases List.mem_cons.mp hz with rfl | hy
+    · exact h1.trans (min_le_right a _)
+    · exact h2 z hy
+
+private theorem le_foldl_max (l : List ℤ) (a : ℤ) :
+    a ≤ l.foldl max a ∧ ∀ z ∈ l, z ≤ l.foldl max a := by
+  induction l generalizing a with
+  | nil => simp
+  | cons y ys ih =>
+    rcases ih (max a y) with ⟨h1, h2⟩
+    refine ⟨(le_max_left a y).trans h1, fun z hz => ?_⟩
+    rcases List.mem_cons.mp hz with rfl | hy
+    · exact (le_max_right a _).trans h1
+    · exact h2 z hy
+
+private theorem minOff_le (s : State) {x : Fin 7} {c : ℕ} (h : (s x).1 = c) :
+    minOff s c ≤ (s x).2 := by
+  have hm : (s x).2 ∈ offs s c := h ▸ mem_offs_of_eq s x
+  unfold minOff
+  cases ho : offs s c with
+  | nil => simp [ho] at hm
+  | cons a t =>
+    rw [ho] at hm
+    rcases List.mem_cons.mp hm with rfl | ht
+    · exact (foldl_min_le t _).1
+    · exact (foldl_min_le t a).2 _ ht
+
+private theorem le_maxOff (s : State) {x : Fin 7} {c : ℕ} (h : (s x).1 = c) :
+    (s x).2 ≤ maxOff s c := by
+  have hm : (s x).2 ∈ offs s c := h ▸ mem_offs_of_eq s x
+  unfold maxOff
+  cases ho : offs s c with
+  | nil => simp [ho] at hm
+  | cons a t =>
+    rw [ho] at hm
+    rcases List.mem_cons.mp hm with rfl | ht
+    · exact (le_foldl_max t _).1
+    · exact (le_foldl_max t a).2 _ ht
+
+private theorem minOff_attained (s : State) {c : ℕ} (hc : c ∈ comps s) :
+    ∃ x : Fin 7, (s x).1 = c ∧ (s x).2 = minOff s c := by
+  have hne : offs s c ≠ [] := by
+    simp only [comps, List.mem_dedup, List.mem_map, List.mem_finRange, true_and] at hc
+    rcases hc with ⟨x, hx⟩
+    intro he
+    have := hx ▸ mem_offs_of_eq s x
+    simp [he] at this
+  have hmem : minOff s c ∈ offs s c := by
+    have : ∀ (l : List ℤ) (a : ℤ), l.foldl min a ∈ a :: l := by
+      intro l
+      induction l with
+      | nil => intro a; simp
+      | cons y ys ih =>
+        intro a
+        have h := ih (min a y)
+        rcases List.mem_cons.mp h with h | h
+        · rw [List.foldl_cons, h]
+          rcases min_cases a y with ⟨hm, _⟩ | ⟨hm, _⟩ <;> simp [hm]
+        · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h)
+    unfold minOff
+    cases ho : offs s c with
+    | nil => exact (hne ho).elim
+    | cons a t => exact this t a
+  simp only [offs, List.mem_map, List.mem_filter, List.mem_finRange, true_and, beq_iff_eq] at hmem
+  rcases hmem with ⟨x, hx, h2⟩
+  exact ⟨x, hx, h2⟩
+
+private theorem maxOff_attained (s : State) {c : ℕ} (hc : c ∈ comps s) :
+    ∃ x : Fin 7, (s x).1 = c ∧ (s x).2 = maxOff s c := by
+  have hne : offs s c ≠ [] := by
+    simp only [comps, List.mem_dedup, List.mem_map, List.mem_finRange, true_and] at hc
+    rcases hc with ⟨x, hx⟩
+    intro he
+    have := hx ▸ mem_offs_of_eq s x
+    simp [he] at this
+  have hmem : maxOff s c ∈ offs s c := by
+    have : ∀ (l : List ℤ) (a : ℤ), l.foldl max a ∈ a :: l := by
+      intro l
+      induction l with
+      | nil => intro a; simp
+      | cons y ys ih =>
+        intro a
+        have h := ih (max a y)
+        rcases List.mem_cons.mp h with h | h
+        · rw [List.foldl_cons, h]
+          rcases max_cases a y with ⟨hm, _⟩ | ⟨hm, _⟩ <;> simp [hm]
+        · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h)
+    unfold maxOff
+    cases ho : offs s c with
+    | nil => exact (hne ho).elim
+    | cons a t => exact this t a
+  simp only [offs, List.mem_map, List.mem_filter, List.mem_finRange, true_and, beq_iff_eq] at hmem
+  rcases hmem with ⟨x, hx, h2⟩
+  exact ⟨x, hx, h2⟩
+
+private def lead (s : State) (c : ℕ) : Fin 7 :=
+  ((List.finRange 7).find? fun x => (s x).1 == c).getD 0
+
+private theorem lead_eq (s : State) {c : ℕ} (hc : c ∈ comps s) :
+    (s (lead s c)).1 = c := by
+  unfold lead
+  cases h : (List.finRange 7).find? fun x => (s x).1 == c with
+  | none =>
+    simp only [comps, List.mem_dedup, List.mem_map, List.mem_finRange, true_and] at hc
+    rcases hc with ⟨x, hx⟩
+    have := List.find?_eq_none.mp h x (List.mem_finRange x)
+    simp [hx] at this
+  | some x =>
+    have := List.find?_some h
+    simpa [beq_iff_eq] using this
+
+private theorem card_sat (n : ℕ) (s : State) :
+    Nat.card {w : Word n // Sat w s} = ((comps s).map fun c => n + 1 - width s c).prod := by
+  let C := {c : ℕ // c ∈ comps s}
+  have e : {w : Word n // Sat w s} ≃ (∀ c : C, Fin (n + 1 - width s c.1)) := {
+    toFun := fun w c =>
+      let y := lead s c.1
+      ⟨(((w.1 y : ℕ) : ℤ) - (s y).2 + minOff s c.1).toNat, by
+        rcases w.2 with ⟨b, hb⟩
+        rcases minOff_attained s c.2 with ⟨x1, hx1, hmin⟩
+        rcases maxOff_attained s c.2 with ⟨x2, hx2, hmax⟩
+        have hy := hb y
+        have h1 := hb x1
+        have h2 := hb x2
+        have hye := lead_eq s c.2
+        rw [hye] at hy
+        rw [hx1, hmin] at h1
+        rw [hx2, hmax] at h2
+        have hw1 := (w.1 x1).isLt
+        have hw2 := (w.1 x2).isLt
+        dsimp [width]
+        omega⟩
+    invFun := fun f =>
+      ⟨fun x =>
+        ⟨(f ⟨(s x).1, by simp [comps, List.mem_dedup, List.mem_map]⟩).val +
+            ((s x).2 - minOff s (s x).1).toNat, by
+          have hc : (s x).1 ∈ comps s := by simp [comps, List.mem_dedup, List.mem_map]
+          have hf := (f ⟨(s x).1, hc⟩).isLt
+          have hmin := minOff_le s (x := x) rfl
+          have hmax := le_maxOff s (x := x) rfl
+          dsimp [width] at hf
+          omega⟩,
+        fun c => if h : c ∈ comps s then (f ⟨c, h⟩).val - minOff s c else 0,
+        fun x => by
+          have hc : (s x).1 ∈ comps s := by simp [comps, List.mem_dedup, List.mem_map]
+          have hmin := minOff_le s (x := x) rfl
+          simp [hc]
+          omega⟩
     left_inv := fun w => by
       apply Subtype.ext
-      funext i
-      exact Fin.ext (complete w.1 w.2 i).symm
-    right_inv := fun x => by
-      funext j
+      funext x
       apply Fin.ext
-      simpa [read, fromLayout, atBase, translate] using
-        congrArg (fun k => (x k).val) (congrArg Prod.fst (atBase j)) }
-  simpa [Nat.card_pi] using Nat.card_congr e
+      rcases w.2 with ⟨b, hb⟩
+      have hc : (s x).1 ∈ comps s := by simp [comps, List.mem_dedup, List.mem_map]
+      have hye := lead_eq s hc
+      have hy := hb (lead s (s x).1)
+      have hx := hb x
+      rw [hye] at hy
+      have hmin := minOff_le s (x := x) rfl
+      rcases minOff_attained s hc with ⟨x1, hx1, hmn⟩
+      have h1 := hb x1
+      rw [hx1, hmn] at h1
+      dsimp
+      omega
+    right_inv := fun f => by
+      funext c
+      apply Fin.ext
+      have hye := lead_eq s c.2
+      have hmin := minOff_le s (x := lead s c.1) hye
+      have hsub : (⟨(s (lead s c.1)).1, by simp [comps, List.mem_dedup, List.mem_map]⟩ : C) = c :=
+        Subtype.ext hye
+      have hf : (f ⟨(s (lead s c.1)).1, by simp [comps, List.mem_dedup, List.mem_map]⟩).val = (f c).val :=
+        congrArg (fun k => (f k).val) hsub
+      have hmo : minOff s (s (lead s c.1)).1 = minOff s c.1 := congrArg (minOff s) hye
+      dsimp
+      rw [hf, hmo]
+      omega }
+  rw [Nat.card_congr e, Nat.card_pi]
+  simp only [Nat.card_eq_fintype_card, Fintype.card_fin]
+  have hnd : (comps s).Nodup := List.nodup_dedup _
+  have h1 : (∏ c : C, (n + 1 - width s c.1)) =
+      ∏ c ∈ (comps s).toFinset, (n + 1 - width s c) := by
+    rw [← Finset.prod_coe_sort (comps s).toFinset]
+    refine Fintype.prod_equiv
+      ⟨fun c => ⟨c.1, List.mem_toFinset.mpr c.2⟩,
+       fun c => ⟨c.1, List.mem_toFinset.mp c.2⟩,
+       fun _ => rfl, fun _ => rfl⟩ _ _ (fun _ => rfl)
+  rw [h1, List.prod_toFinset _ hnd]
 
-private theorem count01 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 1} = n * (n + 1) * (n + 1) * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0, 0, 0] ![0, 3, 4, 5, 6] ![1, 3, 4, 5, 6]
-        ![(0, 0), (0, 1), (0, 0), (1, 0), (2, 0), (3, 0), (4, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
+private def leafProd (n : ℕ) (s : State) : ℤ :=
+  ((comps s).map fun c => ((n + 1 - width s c : ℕ) : ℤ)).prod
 
-private theorem count02 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 2} = n * (n + 1) * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0, 0] ![0, 4, 5, 6] ![1, 4, 5, 6]
-        ![(0, 0), (0, 1), (0, 1), (0, 0), (1, 0), (2, 0), (3, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
+private def ieEval (n : ℕ) : List (Fin 6 × Fin 6) → State → ℤ
+  | [], s => leafProd n s
+  | p :: ps, s => ieEval n ps s - match addPair p s with | none => 0 | some s' => ieEval n ps s'
 
-private theorem count03 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 3} = n * (n + 1) * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0, 0] ![0, 2, 5, 6] ![1, 2, 5, 6]
-        ![(0, 0), (0, 1), (1, 0), (0, 1), (0, 0), (2, 0), (3, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
+private theorem sum_prodInd (n : ℕ) (l : List (Fin 6 × Fin 6)) (s : State) :
+    (∑ w : Word n, if Sat w s then prodInd w l else 0) = ieEval n l s := by
+  induction l generalizing s with
+  | nil =>
+    simp only [ieEval, prodInd, leafProd]
+    have hsum : (∑ w : Word n, if Sat w s then (1 : ℤ) else 0) = (Nat.card {w : Word n // Sat w s} : ℤ) := by
+      rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.sum_boole]
+    rw [hsum, card_sat]
+    induction (comps s) with
+    | nil => simp
+    | cons c cs ih => simp [ih]
+  | cons p ps ih =>
+    have hsplit : ∀ w : Word n,
+        (if Sat w s then prodInd w (p :: ps) else 0) =
+        (if Sat w s then prodInd w ps else 0) -
+        (if Sat w s ∧ reversed w p.1 p.2 then prodInd w ps else 0) := by
+      intro w
+      by_cases hs : Sat w s <;> by_cases hr : reversed w p.1 p.2 <;> simp [prodInd, ind, hs, hr]
+    simp_rw [hsplit, Finset.sum_sub_distrib, ih, ieEval]
+    congr 1
+    cases ha : addPair p s with
+    | none =>
+      have h0 : ∀ w : Word n, ¬ (Sat w s ∧ reversed w p.1 p.2) := by
+        intro w hw
+        rcases (addPair_spec w p s).mp hw with ⟨s', hs', _⟩
+        simp [ha] at hs'
+      simp [h0]
+    | some s' =>
+      have heq : ∀ w : Word n, (Sat w s ∧ reversed w p.1 p.2) ↔ Sat w s' := by
+        intro w
+        rw [addPair_spec w p s]
+        constructor
+        · rintro ⟨s'', hs'', hw⟩
+          rw [ha] at hs''
+          cases hs''
+          exact hw
+        · intro hw
+          exact ⟨s', ha, hw⟩
+      simp_rw [heq]
+      exact ih s'
 
-private theorem count04 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 4} = n * (n + 1) * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0, 0] ![0, 2, 3, 6] ![1, 2, 3, 6]
-        ![(0, 0), (0, 1), (1, 0), (2, 0), (0, 1), (0, 0), (3, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
+private def polyAdd : List ℤ → List ℤ → List ℤ
+  | [], q => q
+  | p, [] => p
+  | a :: p, b :: q => (a + b) :: polyAdd p q
 
-private theorem count05 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 5} = n * (n + 1) * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0, 0] ![0, 2, 3, 4] ![1, 2, 3, 4]
-        ![(0, 0), (0, 1), (1, 0), (2, 0), (3, 0), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
+private def polySub (p q : List ℤ) : List ℤ :=
+  polyAdd p (q.map (-·))
 
-private theorem count12 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 1 2} = n * (n + 1) * (n + 1) * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0, 0, 0] ![1, 0, 4, 5, 6] ![2, 0, 4, 5, 6]
-        ![(1, 0), (0, 0), (0, 1), (0, 0), (2, 0), (3, 0), (4, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
+private def polyMulLin (c : ℤ) (p : List ℤ) : List ℤ :=
+  polyAdd (p.map (c * ·)) (0 :: p)
 
-private theorem count13 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 1 3} = n * (n + 1) * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0, 0] ![1, 0, 5, 6] ![2, 0, 5, 6]
-        ![(1, 0), (0, 0), (0, 1), (0, 1), (0, 0), (2, 0), (3, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
+private def evalPoly (x : ℤ) : List ℤ → ℤ
+  | [] => 0
+  | a :: p => a + x * evalPoly x p
 
-private theorem count14 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 1 4} = n * (n + 1) * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0, 0] ![1, 0, 3, 6] ![2, 0, 3, 6]
-        ![(1, 0), (0, 0), (0, 1), (2, 0), (0, 1), (0, 0), (3, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
+private theorem eval_polyAdd (x : ℤ) (p q : List ℤ) :
+    evalPoly x (polyAdd p q) = evalPoly x p + evalPoly x q := by
+  induction p generalizing q with
+  | nil => simp [polyAdd, evalPoly]
+  | cons a p ih =>
+    cases q with
+    | nil => simp [polyAdd, evalPoly]
+    | cons b q => simp [polyAdd, evalPoly, ih]; ring
 
-private theorem count15 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 1 5} = n * (n + 1) * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0, 0] ![1, 0, 3, 4] ![2, 0, 3, 4]
-        ![(1, 0), (0, 0), (0, 1), (2, 0), (3, 0), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
+private theorem eval_polySub (x : ℤ) (p q : List ℤ) :
+    evalPoly x (polySub p q) = evalPoly x p - evalPoly x q := by
+  unfold polySub
+  rw [eval_polyAdd]
+  have hneg : ∀ q : List ℤ, evalPoly x (q.map (-·)) = -evalPoly x q := by
+    intro q
+    induction q with
+    | nil => simp [evalPoly]
+    | cons b q ih => simp [evalPoly, ih]; ring
+  rw [hneg, sub_eq_add_neg]
 
-private theorem count23 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 2 3} = n * (n + 1) * (n + 1) * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0, 0, 0] ![2, 0, 1, 5, 6] ![3, 0, 1, 5, 6]
-        ![(1, 0), (2, 0), (0, 0), (0, 1), (0, 0), (3, 0), (4, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
+private theorem eval_polyMulLin (x c : ℤ) (p : List ℤ) :
+    evalPoly x (polyMulLin c p) = (x + c) * evalPoly x p := by
+  unfold polyMulLin
+  rw [eval_polyAdd]
+  have hsc : ∀ p : List ℤ, evalPoly x (p.map (c * ·)) = c * evalPoly x p := by
+    intro p
+    induction p with
+    | nil => simp [evalPoly]
+    | cons a p ih => simp [evalPoly, ih]; ring
+  rw [hsc]
+  simp [evalPoly]
+  ring
 
-private theorem count24 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 2 4} = n * (n + 1) * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0, 0] ![2, 0, 1, 6] ![3, 0, 1, 6]
-        ![(1, 0), (2, 0), (0, 0), (0, 1), (0, 1), (0, 0), (3, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
+private def leafPoly (s : State) : List ℤ :=
+  (comps s).foldl (fun p c => polyMulLin (1 - (width s c : ℤ)) p) [1]
 
-private theorem count25 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 2 5} = n * (n + 1) * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0, 0] ![2, 0, 1, 4] ![3, 0, 1, 4]
-        ![(1, 0), (2, 0), (0, 0), (0, 1), (3, 0), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
+private def iePoly : List (Fin 6 × Fin 6) → State → List ℤ
+  | [], s => leafPoly s
+  | p :: ps, s => polySub (iePoly ps s) (match addPair p s with | none => [] | some s' => iePoly ps s')
 
-private theorem count34 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 3 4} = n * (n + 1) * (n + 1) * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0, 0, 0] ![3, 0, 1, 2, 6] ![4, 0, 1, 2, 6]
-        ![(1, 0), (2, 0), (3, 0), (0, 0), (0, 1), (0, 0), (4, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
+private def maxW (s : State) : ℕ :=
+  (comps s).foldl (fun m c => max m (width s c)) 0
 
-private theorem count35 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 3 5} = n * (n + 1) * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0, 0] ![3, 0, 1, 2] ![4, 0, 1, 2]
-        ![(1, 0), (2, 0), (3, 0), (0, 0), (0, 1), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
+private def ieMaxW : List (Fin 6 × Fin 6) → State → ℕ
+  | [], s => maxW s
+  | p :: ps, s => max (ieMaxW ps s) (match addPair p s with | none => 0 | some s' => ieMaxW ps s')
 
-private theorem count45 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 4 5} = n * (n + 1) * (n + 1) * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0, 0, 0] ![4, 0, 1, 2, 3] ![5, 0, 1, 2, 3]
-        ![(1, 0), (2, 0), (3, 0), (4, 0), (0, 0), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
+private theorem iePoly_eq (n : ℕ) (hn : 2 ≤ n) (l : List (Fin 6 × Fin 6)) (s : State)
+    (hm : ieMaxW l s ≤ 3) :
+    evalPoly (n : ℤ) (iePoly l s) = ieEval n l s := by
+  induction l generalizing s with
+  | nil =>
+    dsimp [iePoly, ieEval, leafPoly, leafProd]
+    have hfold : ∀ (cs : List ℕ) (p : List ℤ),
+        (∀ c ∈ cs, width s c ≤ 3) →
+        evalPoly (n : ℤ) (cs.foldl (fun q c => polyMulLin (1 - (width s c : ℤ)) q) p) =
+          evalPoly (n : ℤ) p * (cs.map fun c => ((n + 1 - width s c : ℕ) : ℤ)).prod := by
+      intro cs
+      induction cs with
+      | nil => intro p _; simp
+      | cons c cs ih =>
+        intro p hcs
+        rw [List.foldl_cons, ih _ (fun d hd => hcs d (List.mem_cons_of_mem _ hd)), eval_polyMulLin]
+        have hc := hcs c (List.mem_cons_self ..)
+        have hcast : ((n + 1 - width s c : ℕ) : ℤ) = (n : ℤ) + (1 - (width s c : ℤ)) := by omega
+        simp [hcast]
+        ring
+    have hall : ∀ c ∈ comps s, width s c ≤ 3 := by
+      intro c hc
+      have : ∀ (cs : List ℕ) (a : ℕ), c ∈ cs → width s c ≤ cs.foldl (fun m x => max m (width s x)) a := by
+        intro cs
+        induction cs with
+        | nil => intro _ h; simp at h
+        | cons y ys ih =>
+          intro a hy
+          have hle : ∀ (zs : List ℕ) (u : ℕ), u ≤ zs.foldl (fun m x => max m (width s x)) u := by
+            intro zs
+            induction zs with
+            | nil => intro u; simp
+            | cons z zs ihz => intro u; rw [List.foldl_cons]; exact (le_max_left _ _).trans (ihz _)
+          rcases List.mem_cons.mp hy with rfl | hy
+          · rw [List.foldl_cons]; exact (le_max_right _ _).trans (hle ys _)
+          · rw [List.foldl_cons]; exact ih _ hy
+      exact (this (comps s) 0 hc).trans hm
+    rw [hfold _ _ hall]
+    simp [evalPoly]
+  | cons p ps ih =>
+    dsimp [iePoly, ieEval, ieMaxW] at hm ⊢
+    rw [eval_polySub, ih s (le_trans (le_max_left _ _) hm)]
+    congr 1
+    cases ha : addPair p s with
+    | none => simp [evalPoly]
+    | some s' =>
+      have hm' : ieMaxW ps s' ≤ 3 := le_trans (by simp [ha] at hm; exact hm.2) le_rfl
+      exact ih s' hm'
 
-private theorem count0104 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 1 ∧ reversed w 0 4} = n * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0] ![0, 3, 6] ![1, 3, 6]
-        ![(0, 0), (0, 1), (0, 0), (1, 0), (0, 1), (0, 0), (2, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
-
-private theorem count0105 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 1 ∧ reversed w 0 5} = n * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0] ![0, 3, 4] ![1, 3, 4]
-        ![(0, 0), (0, 1), (0, 0), (1, 0), (2, 0), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
-
-private theorem count0134 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 1 ∧ reversed w 3 4} = n * n * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 1, 0] ![0, 3, 6] ![1, 4, 6]
-        ![(0, 0), (0, 1), (0, 0), (1, 0), (1, 1), (1, 0), (2, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
-
-private theorem count0135 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 1 ∧ reversed w 3 5} = n * n := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 1] ![0, 3] ![1, 4]
-        ![(0, 0), (0, 1), (0, 0), (1, 0), (1, 1), (1, 1), (1, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
-
-private theorem count0145 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 1 ∧ reversed w 4 5} = n * n * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 1, 0] ![0, 4, 3] ![1, 5, 3]
-        ![(0, 0), (0, 1), (0, 0), (2, 0), (1, 0), (1, 1), (1, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
-
-private theorem count0205 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 2 ∧ reversed w 0 5} = n * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0] ![0, 4] ![1, 4]
-        ![(0, 0), (0, 1), (0, 1), (0, 0), (1, 0), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
-
-private theorem count0245 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 2 ∧ reversed w 4 5} = n * n := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 1] ![0, 4] ![1, 5]
-        ![(0, 0), (0, 1), (0, 1), (0, 0), (1, 0), (1, 1), (1, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
-
-private theorem count0312 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 3 ∧ reversed w 1 2} = (n - 1) * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![2, 0, 0] ![0, 5, 6] ![2, 5, 6]
-        ![(0, 0), (0, 1), (0, 2), (0, 1), (0, 0), (1, 0), (2, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
-
-private theorem count0412 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 4 ∧ reversed w 1 2} = (n - 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![2, 0] ![0, 6] ![2, 6]
-        ![(0, 0), (0, 1), (0, 2), (0, 1), (0, 1), (0, 0), (1, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
-
-private theorem count0413 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 4 ∧ reversed w 1 3} = (n - 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![2, 0] ![0, 6] ![2, 6]
-        ![(0, 0), (0, 1), (0, 2), (0, 2), (0, 1), (0, 0), (1, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
-
-private theorem count0423 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 4 ∧ reversed w 2 3} = (n - 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![2, 0] ![0, 6] ![3, 6]
-        ![(0, 0), (0, 1), (0, 1), (0, 2), (0, 1), (0, 0), (1, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
-
-private theorem count0434 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 4 ∧ reversed w 3 4} = n * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0] ![0, 2, 6] ![1, 2, 6]
-        ![(0, 0), (0, 1), (1, 0), (0, 0), (0, 1), (0, 0), (2, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
-
-private theorem count0512 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 5 ∧ reversed w 1 2} = (n - 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![2, 0] ![0, 4] ![2, 4]
-        ![(0, 0), (0, 1), (0, 2), (0, 1), (1, 0), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
-
-private theorem count0513 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 5 ∧ reversed w 1 3} = (n - 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![2] ![0] ![2]
-        ![(0, 0), (0, 1), (0, 2), (0, 2), (0, 1), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp
-
-private theorem count0514 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 5 ∧ reversed w 1 4} = (n - 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![2, 0] ![0, 3] ![2, 3]
-        ![(0, 0), (0, 1), (0, 2), (1, 0), (0, 2), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
-
-private theorem count0523 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 5 ∧ reversed w 2 3} = n * n := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 1] ![0, 2] ![1, 3]
-        ![(0, 0), (0, 1), (1, 0), (1, 1), (1, 0), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
-
-private theorem count0524 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 5 ∧ reversed w 2 4} = (n - 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![2] ![0] ![3]
-        ![(0, 0), (0, 1), (0, 1), (0, 2), (0, 2), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp
-
-private theorem count0534 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 5 ∧ reversed w 3 4} = (n - 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![2, 0] ![0, 2] ![4, 2]
-        ![(0, 0), (0, 1), (1, 0), (0, 1), (0, 2), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
-
-private theorem count0535 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 5 ∧ reversed w 3 5} = n * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0] ![0, 2] ![1, 2]
-        ![(0, 0), (0, 1), (1, 0), (0, 0), (0, 1), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
-
-private theorem count0545 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 5 ∧ reversed w 4 5} = n * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0] ![0, 2, 3] ![1, 2, 3]
-        ![(0, 0), (0, 1), (1, 0), (2, 0), (0, 0), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
-
-private theorem count1215 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 1 2 ∧ reversed w 1 5} = n * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0] ![1, 0, 4] ![2, 0, 4]
-        ![(1, 0), (0, 0), (0, 1), (0, 0), (2, 0), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
-
-private theorem count1245 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 1 2 ∧ reversed w 4 5} = n * n * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 1, 0] ![1, 4, 0] ![2, 5, 0]
-        ![(2, 0), (0, 0), (0, 1), (0, 0), (1, 0), (1, 1), (1, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
-
-private theorem count1423 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 1 4 ∧ reversed w 2 3} = (n - 1) * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![2, 0, 0] ![1, 0, 6] ![3, 0, 6]
-        ![(1, 0), (0, 0), (0, 1), (0, 2), (0, 1), (0, 0), (2, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
-
-private theorem count1523 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 1 5 ∧ reversed w 2 3} = (n - 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![2, 0] ![1, 0] ![3, 0]
-        ![(1, 0), (0, 0), (0, 1), (0, 2), (0, 1), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
-
-private theorem count1524 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 1 5 ∧ reversed w 2 4} = (n - 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![2, 0] ![1, 0] ![3, 0]
-        ![(1, 0), (0, 0), (0, 1), (0, 2), (0, 2), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
-
-private theorem count1534 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 1 5 ∧ reversed w 3 4} = (n - 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![2, 0] ![1, 0] ![4, 0]
-        ![(1, 0), (0, 0), (0, 1), (0, 1), (0, 2), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
-
-private theorem count1545 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 1 5 ∧ reversed w 4 5} = n * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0] ![1, 0, 3] ![2, 0, 3]
-        ![(1, 0), (0, 0), (0, 1), (2, 0), (0, 0), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
-
-private theorem count2534 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 2 5 ∧ reversed w 3 4} = (n - 1) * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![2, 0, 0] ![2, 0, 1] ![4, 0, 1]
-        ![(1, 0), (2, 0), (0, 0), (0, 1), (0, 2), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
-
-private theorem count010323 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 1 ∧ reversed w 0 3 ∧ reversed w 2 3} = n * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0] ![0, 5, 6] ![1, 5, 6]
-        ![(0, 0), (0, 1), (0, 0), (0, 1), (0, 0), (1, 0), (2, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
-
-private theorem count010424 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 1 ∧ reversed w 0 4 ∧ reversed w 2 4} = n * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0] ![0, 6] ![1, 6]
-        ![(0, 0), (0, 1), (0, 0), (0, 1), (0, 1), (0, 0), (1, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
-
-private theorem count010434 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 1 ∧ reversed w 0 4 ∧ reversed w 3 4} = n * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0] ![0, 6] ![1, 6]
-        ![(0, 0), (0, 1), (0, 0), (0, 0), (0, 1), (0, 0), (1, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
-
-private theorem count010525 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 1 ∧ reversed w 0 5 ∧ reversed w 2 5} = n * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0] ![0, 4] ![1, 4]
-        ![(0, 0), (0, 1), (0, 0), (0, 1), (1, 0), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
-
-private theorem count010535 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 1 ∧ reversed w 0 5 ∧ reversed w 3 5} = n := by
-  calc
-    _ = _ := by
-      refine countLayout ![1] ![0] ![1]
-        ![(0, 0), (0, 1), (0, 0), (0, 0), (0, 1), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp
-
-private theorem count010545 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 1 ∧ reversed w 0 5 ∧ reversed w 4 5} = n * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0] ![0, 3] ![1, 3]
-        ![(0, 0), (0, 1), (0, 0), (1, 0), (0, 0), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
-
-private theorem count020434 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 2 ∧ reversed w 0 4 ∧ reversed w 3 4} = n * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0] ![0, 6] ![1, 6]
-        ![(0, 0), (0, 1), (0, 1), (0, 0), (0, 1), (0, 0), (1, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
-
-private theorem count020545 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 2 ∧ reversed w 0 5 ∧ reversed w 4 5} = n := by
-  calc
-    _ = _ := by
-      refine countLayout ![1] ![0] ![1]
-        ![(0, 0), (0, 1), (0, 1), (0, 0), (0, 0), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp
-
-private theorem count030545 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 3 ∧ reversed w 0 5 ∧ reversed w 4 5} = n * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0] ![0, 2] ![1, 2]
-        ![(0, 0), (0, 1), (1, 0), (0, 1), (0, 0), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
-
-private theorem count051423 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 5 ∧ reversed w 1 4 ∧ reversed w 2 3} = (n - 2) := by
-  calc
-    _ = _ := by
-      refine countLayout ![3] ![0] ![3]
-        ![(0, 0), (0, 1), (0, 2), (0, 3), (0, 2), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp
-
-private theorem count121434 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 1 2 ∧ reversed w 1 4 ∧ reversed w 3 4} = n * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0] ![1, 0, 6] ![2, 0, 6]
-        ![(1, 0), (0, 0), (0, 1), (0, 0), (0, 1), (0, 0), (2, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
-
-private theorem count121535 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 1 2 ∧ reversed w 1 5 ∧ reversed w 3 5} = n * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0] ![1, 0] ![2, 0]
-        ![(1, 0), (0, 0), (0, 1), (0, 0), (0, 1), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
-
-private theorem count121545 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 1 2 ∧ reversed w 1 5 ∧ reversed w 4 5} = n * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0] ![1, 0] ![2, 0]
-        ![(1, 0), (0, 0), (0, 1), (0, 0), (0, 0), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
-
-private theorem count131545 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 1 3 ∧ reversed w 1 5 ∧ reversed w 4 5} = n * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0] ![1, 0] ![2, 0]
-        ![(1, 0), (0, 0), (0, 1), (0, 1), (0, 0), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
-
-private theorem count232545 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 2 3 ∧ reversed w 2 5 ∧ reversed w 4 5} = n * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0] ![2, 0, 1] ![3, 0, 1]
-        ![(1, 0), (2, 0), (0, 0), (0, 1), (0, 0), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
-
-private theorem count01052534 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 1 ∧ reversed w 0 5 ∧ reversed w 2 5 ∧ reversed w 3 4} = (n - 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![2] ![0] ![4]
-        ![(0, 0), (0, 1), (0, 0), (0, 1), (0, 2), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp
-
-private theorem count03051245 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 3 ∧ reversed w 0 5 ∧ reversed w 1 2 ∧ reversed w 4 5} = (n - 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![2] ![0] ![2]
-        ![(0, 0), (0, 1), (0, 2), (0, 1), (0, 0), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp
-
-private theorem count05121434 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 5 ∧ reversed w 1 2 ∧ reversed w 1 4 ∧ reversed w 3 4} = (n - 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![2] ![0] ![2]
-        ![(0, 0), (0, 1), (0, 2), (0, 1), (0, 2), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp
-
-private theorem count010305232545 (n : ℕ) :
-    Nat.card {w : Word n // reversed w 0 1 ∧ reversed w 0 3 ∧ reversed w 0 5 ∧ reversed w 2 3 ∧ reversed w 2 5 ∧ reversed w 4 5} = n := by
-  calc
-    _ = _ := by
-      refine countLayout ![1] ![0] ![1]
-        ![(0, 0), (0, 1), (0, 0), (0, 1), (0, 0), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp
-
-private theorem sum_ind {ι : Type*} [Fintype ι] (p : ι → Prop) :
-    (∑ x, ind (p x)) = (Nat.card {x // p x} : ℤ) := by
-  rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  exact Finset.sum_boole p _
+private theorem ieMaxW_le : ieMaxW pairs initState ≤ 3 := by decide +kernel
+private theorem iePoly_val : iePoly pairs initState = [-5, -5, 18, -7, 5, 16, 7, 1] := by decide +kernel
+private theorem ieEval_one : ieEval 1 pairs initState = 29 := by decide +kernel
 
 private def poly (x : ℤ) : ℤ :=
   x ^ 7 + 7 * x ^ 6 + 16 * x ^ 5 + 5 * x ^ 4 - 7 * x ^ 3 + 18 * x ^ 2 - 5 * x - 5
 
-set_option maxHeartbeats 2000000 in
 private theorem a_at_all (n : ℕ) : a n = if n = 0 then 0 else if n = 1 then 29 else poly n := by
   by_cases hn : n = 0
   · simp [hn, a]
   simp only [if_neg hn]
-  have h := Finset.sum_congr (s₁ := (Finset.univ : Finset (Word n))) rfl
-    (fun w _ => indicators w)
-  simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, sum_ind,
-    count01, count02, count03, count04, count05, count12,
-    count13, count14, count15, count23, count24, count25,
-    count34, count35, count45, count0104, count0105, count0134,
-    count0135, count0145, count0205, count0245, count0312, count0412,
-    count0413, count0423, count0434, count0512, count0513, count0514,
-    count0523, count0524, count0534, count0535, count0545, count1215,
-    count1245, count1423, count1523, count1524, count1534, count1545,
-    count2534, count010323, count010424, count010434, count010525, count010535,
-    count010545, count020434, count020545, count030545, count051423, count121434,
-    count121535, count121545, count131545, count232545, count01052534, count03051245,
-    count05121434, count010305232545,
-    Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one, Fintype.card_fun,
-    Fintype.card_fin] at h
-  rw [a, if_neg hn]
-  change (Nat.card {w : Word n // valid w} : ℤ) = _
-  rw [h]
-  by_cases h1 : n = 1
+  rw [a, if_neg hn, Nat.card_eq_fintype_card]
+  have h1 : (Fintype.card {w : Word n // ∀ i j : Fin 6, i < j → ¬ reversed w i j} : ℤ) =
+      ∑ w : Word n, ind (∀ i j : Fin 6, i < j → ¬ reversed w i j) := by
+    rw [Fintype.card_subtype]
+    unfold ind
+    convert (Finset.sum_boole (R := ℤ) (fun w => ∀ i j : Fin 6, i < j → ¬ reversed w i j) Finset.univ).symm
+  rw [h1]
+  have h2 : ∀ w : Word n, ind (∀ i j : Fin 6, i < j → ¬ reversed w i j) =
+      if Sat w initState then prodInd w pairs else 0 := by
+    intro w
+    simp [sat_init w, prodInd_eq, valid_eq_pairs]
+  simp_rw [h2, sum_prodInd]
+  by_cases h1n : n = 1
   · subst n
-    norm_num
-  simp only [if_neg h1]
-  push_cast [Int.ofNat_sub (show 1 ≤ n by omega), Int.ofNat_sub (show 2 ≤ n by omega)]
-  unfold poly
-  ring
+    exact ieEval_one
+  · simp only [if_neg h1n]
+    have hge : 2 ≤ n := by omega
+    rw [← iePoly_eq n hge pairs initState ieMaxW_le, iePoly_val]
+    simp [evalPoly, poly]
+    ring
 
 private theorem a_poly (n : ℕ) (h : 2 ≤ n) : a n = poly n := by
-  rw [a_at_all, if_neg (show n ≠ 0 by omega), if_neg (show n ≠ 1 by omega)]
+  rw [a_at_all, if_neg (by omega), if_neg (by omega)]
 
 private theorem recurrence (n : ℕ) (hn : 9 < n) :
     a n = 8 * a (n - 1) - 28 * a (n - 2) + 56 * a (n - 3) -

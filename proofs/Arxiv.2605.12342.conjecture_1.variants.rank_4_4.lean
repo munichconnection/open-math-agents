@@ -4,6 +4,15 @@ import FormalConjectures.Arxiv.«2605.12342».Conjecture1
 two given generators, or an even generator and an odd generator. The original
 dihedral proof is credited to @jlgmaarav. -/
 
+-- Shortening: @mnewlin; original proof credit retained above.
+open Equiv Equiv.Perm
+
+lemma mem_gamma_gen {m n : ℕ} {x : Perm (Fin m) × Perm (Fin n)} :
+    x ∈ Arxiv.«2605.12342».gammaSubgroup m n ↔ sign x.1 = sign x.2 := by
+  simp only [Arxiv.«2605.12342».gammaSubgroup, Arxiv.«2605.12342».signDiffHom, MonoidHom.mem_ker,
+    MonoidHom.mul_apply, MonoidHom.comp_apply, MonoidHom.coe_fst, MonoidHom.coe_snd,
+    MonoidHom.inv_apply, mul_inv_eq_one]
+
 namespace OMA.Rank33
 
 open Equiv Equiv.Perm Arxiv.«2605.12342»
@@ -23,26 +32,13 @@ theorem checked : ∀ r a : G, IsOd r → IsEv a →
 lemma odd_square : ∀ r : G, IsOd r → r * r = 1 := by decide
 lemma odd_exists : ∃ r : G, IsOd r := by decide
 
-lemma mem_gamma {x : G} : x ∈ gammaSubgroup 3 3 ↔ sign x.1 = sign x.2 := by
-  simp only [gammaSubgroup, signDiffHom, MonoidHom.mem_ker, MonoidHom.mul_apply,
-    MonoidHom.comp_apply, MonoidHom.coe_fst, MonoidHom.coe_snd, MonoidHom.inv_apply,
-    mul_inv_eq_one]
-
 lemma signs (x : gammaSubgroup 3 3) : IsEv x.val ∨ IsOd x.val := by
-  have hx := mem_gamma.mp x.property
-  rcases Int.units_eq_one_or (sign x.val.1) with h | h
-  · exact Or.inl ⟨h, hx ▸ h⟩
-  · exact Or.inr ⟨h, hx ▸ h⟩
+  have hx := mem_gamma_gen.mp x.property
+  cases Int.units_eq_one_or (sign x.val.1) <;> simp_all [IsEv, IsOd]
 
-def evenPart : Subgroup G where
-  carrier := {x | IsEv x}
-  one_mem' := by simp [IsEv]
-  mul_mem' := by
-    rintro x y ⟨hx1, hx2⟩ ⟨hy1, hy2⟩
-    simp [IsEv, Equiv.Perm.sign_mul, hx1, hx2, hy1, hy2]
-  inv_mem' := by
-    rintro x ⟨hx1, hx2⟩
-    simp [IsEv, hx1, hx2]
+def evenPart : Subgroup G :=
+  (sign.comp (MonoidHom.fst _ _)).ker ⊓
+    (sign.comp (MonoidHom.snd _ _)).ker
 
 def dihedral (r a : G) (hr : IsOd r) (ha : IsEv a) : Subgroup G where
   carrier := {x | x ∈ entries r a}
@@ -66,7 +62,7 @@ lemma dihedral_case (r a : G) (hr : IsOd r) (ha : IsEv a)
     Subgroup.closure {u, v} ≠ ⊤ := by
   obtain ⟨b, hb, hn⟩ := (checked r a hr ha).2.2
   exact proper (dihedral r a hr ha) u v hu hv
-    ⟨b, mem_gamma.mpr (hb.1.trans hb.2.symm)⟩ hn
+    ⟨b, mem_gamma_gen.mpr (hb.1.trans hb.2.symm)⟩ hn
 
 end OMA.Rank33
 
@@ -76,7 +72,7 @@ lemma rank33 : ∀ u v : Arxiv.«2605.12342».gammaSubgroup 3 3,
   intro u v
   rcases signs u with hue | huo <;> rcases signs v with hve | hvo
   · obtain ⟨b, hb⟩ := odd_exists
-    refine proper evenPart u v hue hve ⟨b, mem_gamma.mpr (hb.1.trans hb.2.symm)⟩ ?_
+    refine proper evenPart u v hue hve ⟨b, mem_gamma_gen.mpr (hb.1.trans hb.2.symm)⟩ ?_
     intro he
     have he' : IsEv b := he
     exact (by decide : (1 : ℤˣ) ≠ -1) (he'.1.symm.trans hb.1)
@@ -87,8 +83,6 @@ lemma rank33 : ∀ u v : Arxiv.«2605.12342».gammaSubgroup 3 3,
     have h : u.val * (u.val * v.val) = v.val := by
       rw [← mul_assoc, odd_square _ huo, one_mul]
     exact dihedral_case u.val (u.val * v.val) huo ha u v (by simp [entries]) (by simp [entries, h])
-
-open Equiv Equiv.Perm
 
 def pairIdx (a b : Fin 4) : Fin 3 := ⟨((a.val ^^^ b.val) + 2) % 3, Nat.mod_lt _ (by norm_num)⟩
 
@@ -112,12 +106,6 @@ def phi : Perm (Fin 4) →* Perm (Fin 3) where
 lemma phi_sign : ∀ σ : Perm (Fin 4), sign (phiPerm σ) = sign σ := by decide
 
 lemma phi_surj : ∀ π : Perm (Fin 3), ∃ σ : Perm (Fin 4), phiPerm σ = π := by decide
-
-lemma mem_gamma_gen {m n : ℕ} {x : Perm (Fin m) × Perm (Fin n)} :
-    x ∈ Arxiv.«2605.12342».gammaSubgroup m n ↔ sign x.1 = sign x.2 := by
-  simp only [Arxiv.«2605.12342».gammaSubgroup, Arxiv.«2605.12342».signDiffHom, MonoidHom.mem_ker,
-    MonoidHom.mul_apply, MonoidHom.comp_apply, MonoidHom.coe_fst, MonoidHom.coe_snd,
-    MonoidHom.inv_apply, mul_inv_eq_one]
 
 /-- If a surjective homomorphism maps `Γ` onto `Γ_{3⊕3}`, then `Γ` is not 2-generated either. -/
 lemma transfer {H : Type*} [Group H] (f : H →* Arxiv.«2605.12342».gammaSubgroup 3 3)

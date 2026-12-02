@@ -1,505 +1,280 @@
 import OMAStatements.S_oeis_a047968
-import Mathlib.Data.Multiset.Sort
+import Mathlib
 
-/- A proof of the monotonicity conjecture for OEIS A047968. -/
+-- Credit: @Carson1903
 
-namespace A047968
+namespace ShortA047968
+open Finset
 
-/-- Enumerate the descending partitions of total weight `n` with parts at most `b`.
-A partition either omits the current largest allowed part or starts with that part. -/
-private def bounded (b n : Nat) : List (List Nat) :=
-  match b, n with
-  | _, 0 => [[]]
-  | 0, _ + 1 => []
-  | b + 1, n + 1 =>
-    bounded b (n + 1) ++
-      if b ≤ n then (bounded (b + 1) (n - b)).map (List.cons (b + 1)) else []
-termination_by b + n
+private abbrev p (n : ℕ) : ℕ := Fintype.card (Nat.Partition n)
 
-private theorem part_le_sum {x : Nat} {xs : List Nat} (hx : x ∈ xs) : x ≤ xs.sum := by
-  induction xs with
-  | nil => simp at hx
-  | cons y ys ih =>
-    simp only [List.sum_cons]
-    rcases List.mem_cons.mp hx with rfl | hx
-    · omega
-    · have := ih hx
-      omega
+private def P (k n : ℕ) : ℕ :=
+  ((univ : Finset (Nat.Partition n)).filter fun μ => ∀ x ∈ μ.parts, k ≤ x).card
 
-private theorem mem_bounded {b n : Nat} {xs : List Nat} :
-    xs ∈ bounded b n ↔ xs.Pairwise (· ≥ ·) ∧
-      (∀ x ∈ xs, 0 < x ∧ x ≤ b) ∧ xs.sum = n := by
-  induction b, n using bounded.induct generalizing xs with
-  | case1 b =>
-    cases xs with
-    | nil => simp [bounded]
-    | cons x xs =>
-      simp only [bounded, List.mem_singleton, List.cons_ne_nil, false_iff, not_and]
-      intro _ hp hs
-      have := (hp x (.head xs)).1
-      simp only [List.sum_cons] at hs
-      omega
-  | case2 n =>
-    cases xs with
-    | nil => simp [bounded]
-    | cons x xs =>
-      simp only [bounded, List.not_mem_nil, false_iff, not_and]
-      intro _ hp
-      have := hp x (.head xs)
-      omega
-  | case3 b n small large =>
-    rw [bounded, List.mem_append, small]
-    by_cases h : b ≤ n
-    · simp only [if_pos h, List.mem_map]
-      constructor
-      · rintro (⟨sorted, pos, sum⟩ | ⟨ys, hy, rfl⟩)
-        · exact ⟨sorted, fun x hx => ⟨(pos x hx).1, Nat.le_succ_of_le (pos x hx).2⟩, sum⟩
-        · obtain ⟨sorted, pos, sum⟩ := large.mp hy
-          refine ⟨List.pairwise_cons.mpr ⟨fun x hx => (pos x hx).2, sorted⟩, ?_, ?_⟩
-          · intro x hx
-            rcases List.mem_cons.mp hx with rfl | hx
-            · omega
-            · exact pos x hx
-          · simp [sum]; omega
-      · rintro ⟨sorted, pos, sum⟩
-        by_cases hb : ∀ x ∈ xs, x ≤ b
-        · exact Or.inl ⟨sorted, fun x hx => ⟨(pos x hx).1, hb x hx⟩, sum⟩
-        · right
-          cases xs with
-          | nil => simp at sum
-          | cons x xs =>
-            obtain ⟨maximum, tail⟩ := List.pairwise_cons.mp sorted
-            have hx : x = b + 1 := by
-              have := (pos x (.head xs)).2
-              apply Nat.le_antisymm this
-              by_cases hxb : x ≤ b
-              · exfalso
-                apply hb
-                intro y hy
-                rcases List.mem_cons.mp hy with rfl | hy
-                · exact hxb
-                · exact Nat.le_trans (maximum y hy) hxb
-              · omega
-            subst x
-            refine ⟨xs, large.mpr ⟨tail, fun y hy => pos y (.tail _ hy), ?_⟩, rfl⟩
-            simp only [List.sum_cons] at sum
-            omega
-    · simp only [if_neg h, List.not_mem_nil, or_false]
-      constructor
-      · rintro ⟨s, p, w⟩
-        exact ⟨s, fun x hx => ⟨(p x hx).1, Nat.le_succ_of_le (p x hx).2⟩, w⟩
-      · rintro ⟨s, p, w⟩
-        refine ⟨s, fun x hx => ⟨(p x hx).1, ?_⟩, w⟩
-        have := part_le_sum hx
-        omega
+private def mkPart (l : List ℕ) (n : ℕ) (h0 : ∀ x ∈ l, 0 < x) (hs : l.sum = n) : Nat.Partition n :=
+  ⟨l, fun h => h0 _ (Multiset.mem_coe.mp h), by simpa using hs⟩
 
-private theorem nodup_bounded (b n : Nat) : (bounded b n).Nodup := by
-  induction b, n using bounded.induct with
-  | case1 b => simp [bounded]
-  | case2 n => simp [bounded]
-  | case3 b n small large =>
-    rw [bounded]
-    split
-    next h =>
-      apply List.nodup_append.mpr
-      refine ⟨small, ?_, ?_⟩
-      · simpa [List.Nodup, List.pairwise_map] using large
-      · intro xs hx ys hy eq
-        obtain ⟨zs, _, rfl⟩ := List.mem_map.mp hy
-        subst xs
-        have := ((mem_bounded.mp hx).2.1 _ (.head zs)).2
-        omega
-    next => simpa using small
+private lemma P_one (n : ℕ) : P 1 n = p n := by
+  classical
+  simp only [P, p, ← card_univ]; congr 1; ext μ
+  simp only [mem_filter, mem_univ, true_and, iff_true]; exact fun x hx => μ.parts_pos hx
 
-/-- Each integer partition is represented by its parts in descending order. -/
-def partitions (n : Nat) := bounded n n
+private lemma P_mono {k₁ k₂ n : ℕ} (h : k₁ ≤ k₂) : P k₂ n ≤ P k₁ n :=
+  card_le_card fun _ hμ => mem_filter.mpr ⟨mem_univ _, fun x hx => h.trans ((mem_filter.mp hμ).2 x hx)⟩
 
-theorem mem_partitions {xs : List Nat} {n : Nat} :
-    xs ∈ partitions n ↔ xs.Pairwise (· ≥ ·) ∧ (∀ x ∈ xs, 0 < x) ∧ xs.sum = n := by
-  rw [partitions, mem_bounded]
-  constructor
-  · rintro ⟨s, p, w⟩
-    exact ⟨s, fun x hx => (p x hx).1, w⟩
-  · rintro ⟨s, p, rfl⟩
-    exact ⟨s, fun x hx => ⟨p x hx, part_le_sum hx⟩, rfl⟩
+private lemma P_rec {k n : ℕ} (hk : 1 ≤ k) (hkn : k ≤ n) : P k n = P k (n - k) + P (k + 1) n := by
+  classical
+  let S := (univ : Finset (Nat.Partition n)).filter fun μ => ∀ x ∈ μ.parts, k ≤ x
+  change S.card = _
+  rw [← card_filter_add_card_filter_not (s := S) (p := fun μ => k ∈ μ.parts)]
+  congr 1
+  · refine card_bij (fun μ hμ =>
+      ⟨μ.parts.erase k, fun h => μ.parts_pos (Multiset.mem_of_mem_erase h), by
+        have hs := Multiset.sum_erase (mem_filter.mp hμ).2; rw [μ.parts_sum] at hs; omega⟩) ?_ ?_ ?_
+    · exact fun μ hμ => mem_filter.mpr ⟨mem_univ _, fun x hx =>
+        (mem_filter.mp (mem_filter.mp hμ).1).2 x (Multiset.mem_of_mem_erase hx)⟩
+    · intro μ₁ h₁ μ₂ h₂ heq
+      have her : μ₁.parts.erase k = μ₂.parts.erase k := congrArg Nat.Partition.parts heq
+      ext : 1; rw [← Multiset.cons_erase (mem_filter.mp h₁).2, ← Multiset.cons_erase (mem_filter.mp h₂).2, her]
+    · intro ν hν
+      refine ⟨⟨k ::ₘ ν.parts, fun h => by rcases Multiset.mem_cons.mp h with rfl | h; omega; exact ν.parts_pos h,
+        by simp [ν.parts_sum]; omega⟩, ?_, by ext : 1; simp⟩
+      simp only [S, mem_filter, mem_univ, true_and, Multiset.mem_cons, true_or, and_true]
+      intro x hx; rcases hx with rfl | hx; exact le_rfl; exact (mem_filter.mp hν).2 x hx
+  · congr 1; ext μ; simp only [S, mem_filter, mem_univ, true_and]
+    exact ⟨fun ⟨hge, hn⟩ x hx => by have := hge x hx; have : x ≠ k := fun h => hn (h ▸ hx); omega,
+      fun h => ⟨fun x hx => by have := h x hx; omega, fun hk' => by have := h k hk'; omega⟩⟩
 
-theorem nodup_partitions (n : Nat) : (partitions n).Nodup := nodup_bounded n n
+private lemma p_zero : p 0 = 1 := by
+  have : Unique (Nat.Partition 0) := ⟨⟨⟨0, by simp, by simp⟩⟩, fun μ => by
+    ext : 1; by_contra hne; obtain ⟨x, hx⟩ := Multiset.exists_mem_of_ne_zero hne
+    have h1 := Multiset.le_sum_of_mem hx; have h2 := μ.parts_pos hx; rw [μ.parts_sum] at h1; omega⟩
+  exact Fintype.card_unique
 
-end A047968
+private lemma P_self {k : ℕ} (hk : 1 ≤ k) : P k k ≤ 1 := by
+  refine card_le_one.mpr fun μ₁ h₁ μ₂ h₂ => ?_
+  have hu : ∀ μ : Nat.Partition k, (∀ x ∈ μ.parts, k ≤ x) → μ.parts = {k} := fun μ hge => by
+    have hne : μ.parts ≠ 0 := fun h => by have hs := μ.parts_sum; simp [h] at hs; omega
+    obtain ⟨x, hx⟩ := Multiset.exists_mem_of_ne_zero hne
+    have hxk : x = k := by have h1 := Multiset.le_sum_of_mem hx; have h2 := hge x hx; rw [μ.parts_sum] at h1; omega
+    subst hxk
+    have her : μ.parts.erase x = 0 := by
+      by_contra he; obtain ⟨y, hy⟩ := Multiset.exists_mem_of_ne_zero he
+      have h1 := Multiset.sum_erase hx; have h2 := Multiset.le_sum_of_mem hy
+      have h3 := μ.parts_pos (Multiset.mem_of_mem_erase hy); rw [μ.parts_sum] at h1; omega
+    rw [← Multiset.cons_erase hx, her]; rfl
+  ext : 1; rw [hu μ₁ (mem_filter.mp h₁).2, hu μ₂ (mem_filter.mp h₂).2]
 
-namespace A047968
+private lemma p_one : p 1 = 1 :=
+  le_antisymm (P_one 1 ▸ P_self le_rfl) (Fintype.card_pos_iff.mpr ⟨mkPart [1] 1 (by decide) rfl⟩)
 
-/-- Positive parts in nonincreasing order represent a partition uniquely. -/
-def Valid (xs : List Nat) : Prop :=
-  xs.Pairwise (· ≥ ·) ∧ ∀ x ∈ xs, 0 < x
-
-private def marker (n a : Nat) (tail : List Nat) : Nat :=
-  n + 1 - (a + tail.sum) - (tail.length + 1)
-
-/-- Lift each part, then insert a marker. The singleton encodes the all-ones
-boundary case in which the marker would itself be one. -/
-def encode (n : Nat) : List Nat → List Nat
-  | [] => []
-  | a :: tail =>
-    let m := marker n a tail
-    if m ≤ 1 then [n + 1]
-    else if a < m then m :: (a + 1) :: tail.map Nat.succ
-    else (a + 1) :: m :: tail.map Nat.succ
-
-private def decode (n : Nat) : List Nat → List Nat
-  | [] => []
-  | [_] => List.replicate (n / 2) 1
-  | x :: y :: rest =>
-    let tail := rest.map Nat.pred
-    if (y.pred + tail.sum) ∣ n then y.pred :: tail else x.pred :: tail
-
-private theorem length_le_sum {xs : List Nat} (h : ∀ x ∈ xs, 0 < x) :
-    xs.length ≤ xs.sum := by
-  induction xs with
-  | nil => simp
-  | cons a xs ih =>
-    have h₀ := h a (by simp)
-    have h₁ := ih (fun x hx => h x (by simp [hx]))
-    simp only [List.length_cons, List.sum_cons]
+private lemma P_le_p (d : ℕ) : ∀ k, 2 ≤ k → P k (k + d) ≤ p d := by
+  induction d with
+  | zero => intro k hk; simpa [p_zero] using P_self (by omega : 1 ≤ k)
+  | succ d ih =>
+    intro k hk
+    have h1 := P_rec (k := k) (n := k + (d + 1)) (by omega) (by omega)
+    rw [Nat.add_sub_cancel_left] at h1
+    have h2 : P k (d + 1) ≤ P 2 (d + 1) := P_mono hk
+    have h3 : P (k + 1) (k + (d + 1)) ≤ p d := by
+      rw [show k + (d + 1) = (k + 1) + d by omega]; exact ih (k + 1) (by omega)
+    have h4 : p (d + 1) = p d + P 2 (d + 1) := by
+      simpa [P_one] using P_rec (k := 1) (n := d + 1) le_rfl (by omega)
     omega
 
-private theorem replicate_of_sum_eq_length {xs : List Nat} (h : ∀ x ∈ xs, 0 < x)
-    (he : xs.sum = xs.length) : xs = List.replicate xs.length 1 := by
-  induction xs with
-  | nil => simp
-  | cons a xs ih =>
-    have hpos : ∀ x ∈ xs, 0 < x := fun x hx => h x (by simp [hx])
-    have h₀ := h a (by simp)
-    have h₁ := length_le_sum hpos
-    simp only [List.length_cons, List.sum_cons] at he ⊢
-    have ha : a = 1 := by omega
-    have hs : xs.sum = xs.length := by omega
-    rw [List.replicate_succ, ha]
-    exact congrArg (1 :: ·) (ih hpos hs)
-
-private theorem double_le_of_proper {d n : Nat} (h : d ∣ n) (hlt : d < n) :
-    d + d ≤ n := by
-  obtain ⟨k, rfl⟩ := h
-  cases k with
-  | zero => simp at hlt
-  | succ k =>
-    cases k with
-    | zero => simp at hlt
-    | succ k =>
-      simp only [Nat.mul_succ]
-      omega
-
-private theorem boundary_nondivisor {d n : Nat} (hn : 7 ≤ n) (he : n = d + d) :
-    ¬ (d - 1) ∣ n := by
-  intro h
-  have h' := Nat.dvd_sub h (Nat.dvd_mul_left (d - 1) 2)
-  have : n - 2 * (d - 1) = 2 := by omega
-  rw [this] at h'
-  have := Nat.le_of_dvd (by decide : 0 < 2) h'
+private lemma p_le_add (r : ℕ) : p (r + 2) ≤ p (r + 1) + p r := by
+  have h1 : p (r + 2) = p (r + 1) + P 2 (r + 2) := by simpa [P_one] using P_rec (k := 1) (n := r + 2) le_rfl (by omega)
+  have h2 : P 2 (r + 2) ≤ p r := by simpa [add_comm] using P_le_p r 2 le_rfl
   omega
 
-private theorem lift_sum (xs : List Nat) :
-    (xs.map Nat.succ).sum = xs.sum + xs.length := by
-  induction xs with
-  | nil => simp
-  | cons a xs ih =>
-    simp only [List.map_cons, List.sum_cons, List.length_cons, ih]
-    omega
+private lemma P2_mono {n : ℕ} (hn : 2 ≤ n) : P 2 n ≤ P 2 (n + 1) := by
+  classical
+  have hne : ∀ μ : Nat.Partition n, μ.parts.toFinset.Nonempty := fun μ => by
+    by_contra h; rw [not_nonempty_iff_eq_empty] at h
+    have h0 : μ.parts = 0 := Multiset.toFinset_eq_empty.mp h
+    have hs := μ.parts_sum; simp [h0] at hs; omega
+  let mP (μ : Nat.Partition n) : ℕ := μ.parts.toFinset.max' (hne μ)
+  have hm (μ : Nat.Partition n) : mP μ ∈ μ.parts := Multiset.mem_toFinset.mp (max'_mem _ _)
+  have hge (μ : Nat.Partition n) {x : ℕ} (hx : x ∈ μ.parts) : x ≤ mP μ := le_max' _ x (Multiset.mem_toFinset.mpr hx)
+  refine card_le_card_of_injOn (fun μ =>
+    ⟨(mP μ + 1) ::ₘ μ.parts.erase (mP μ),
+      fun h => by rcases Multiset.mem_cons.mp h with rfl | h; omega; exact μ.parts_pos (Multiset.mem_of_mem_erase h),
+      by have hs := Multiset.sum_erase (hm μ); rw [μ.parts_sum] at hs; simp; omega⟩) ?_ ?_
+  · intro μ hμ; simp only [mem_coe, mem_filter, mem_univ, true_and]
+    intro x hx; rcases Multiset.mem_cons.mp hx with rfl | hx
+    · have := (mem_filter.mp hμ).2 _ (hm μ); omega
+    · exact (mem_filter.mp hμ).2 x (Multiset.mem_of_mem_erase hx)
+  · intro μ₁ _ μ₂ _ heq
+    have hp : (mP μ₁ + 1) ::ₘ μ₁.parts.erase (mP μ₁) = (mP μ₂ + 1) ::ₘ μ₂.parts.erase (mP μ₂) :=
+      congrArg Nat.Partition.parts heq
+    have hle : ∀ a b : Nat.Partition n,
+        (mP a + 1) ::ₘ a.parts.erase (mP a) = (mP b + 1) ::ₘ b.parts.erase (mP b) → mP a ≤ mP b := fun a b h => by
+      rcases Multiset.mem_cons.mp (h ▸ Multiset.mem_cons_self _ _) with h | h
+      · omega
+      · have := hge b (Multiset.mem_of_mem_erase h); omega
+    have hmeq : mP μ₁ = mP μ₂ := le_antisymm (hle μ₁ μ₂ hp) (hle μ₂ μ₁ hp.symm)
+    rw [hmeq] at hp
+    ext : 1; rw [← Multiset.cons_erase (hm μ₁), hmeq, (Multiset.cons_inj_right _).mp hp, Multiset.cons_erase (hm μ₂)]
 
-private theorem lower_lift (xs : List Nat) :
-    (xs.map Nat.succ).map Nat.pred = xs := by
-  induction xs with
-  | nil => rfl
-  | cons a xs ih => simp [ih]
+private lemma sum_p_le_P2_odd (r : ℕ) :
+    (∑ t ∈ range r, p t) ≤
+      ((univ : Finset (Nat.Partition (2 * r + 1))).filter fun μ =>
+        (∀ x ∈ μ.parts, 2 ≤ x) ∧ (μ.parts.filter Odd).card = 1).card := by
+  classical
+  have hmul2 : ∀ s : Multiset ℕ, (s.map (2 * ·)).sum = 2 * s.sum := fun s => by
+    induction s using Multiset.induction <;> simp_all [mul_add]
+  let f : (Σ t : Fin r, Nat.Partition t.1) → Nat.Partition (2 * r + 1) := fun ⟨t, μ⟩ =>
+    ⟨(2 * r + 1 - 2 * t.1) ::ₘ μ.parts.map (2 * ·),
+      fun h => by
+        rcases Multiset.mem_cons.mp h with rfl | h; omega
+        obtain ⟨x, hx, rfl⟩ := Multiset.mem_map.mp h; have := μ.parts_pos hx; omega,
+      by rw [Multiset.sum_cons, hmul2, μ.parts_sum]; omega⟩
+  have hodd (t : Fin r) (μ : Nat.Partition t.1) : ((f ⟨t, μ⟩).parts.filter Odd) = {2 * r + 1 - 2 * t.1} := by
+    change Multiset.filter Odd ((2 * r + 1 - 2 * t.1) ::ₘ μ.parts.map (2 * ·)) = _
+    rw [Multiset.filter_cons_of_pos _ ⟨r - t.1, by omega⟩,
+      Multiset.filter_eq_nil.mpr fun y hy => by obtain ⟨x, _, rfl⟩ := Multiset.mem_map.mp hy; exact Nat.not_odd_iff_even.mpr ⟨x, by omega⟩]; rfl
+  have hinj : Function.Injective f := by
+    rintro ⟨t₁, μ₁⟩ ⟨t₂, μ₂⟩ heq
+    have hq : ({2 * r + 1 - 2 * t₁.1} : Multiset ℕ) = {2 * r + 1 - 2 * t₂.1} := by rw [← hodd t₁ μ₁, ← hodd t₂ μ₂, heq]
+    have ht : t₁ = t₂ := Fin.ext (by
+      have h1 : 2 * r + 1 - 2 * t₁.1 = 2 * r + 1 - 2 * t₂.1 := by simpa using hq
+      omega)
+    subst ht
+    have hμ : μ₁ = μ₂ := by
+      ext : 1; exact Multiset.map_injective (fun _ _ h => by omega)
+        ((Multiset.cons_inj_right _).mp (congrArg Nat.Partition.parts heq))
+    rw [hμ]
+  calc ∑ t ∈ range r, p t
+      = ∑ t : Fin r, p t.1 := (Fin.sum_univ_eq_sum_range p r).symm
+    _ = Fintype.card (Σ t : Fin r, Nat.Partition t.1) := (Fintype.card_sigma).symm
+    _ = (univ.image f).card := by rw [card_image_of_injective _ hinj, card_univ]
+    _ ≤ _ := card_le_card fun ν hν => by
+      obtain ⟨⟨t, μ⟩, _, rfl⟩ := mem_image.mp hν
+      refine mem_filter.mpr ⟨mem_univ _, fun x hx => ?_, by rw [hodd]; simp⟩
+      rcases Multiset.mem_cons.mp hx with rfl | hx; omega
+      obtain ⟨y, hy, rfl⟩ := Multiset.mem_map.mp hx; have := μ.parts_pos hy; omega
 
-private theorem two_heads {a b n : Nat} {tail : List Nat}
-    (hab : b ≤ a) (hb : 2 ≤ b) (ht : tail.Pairwise (· ≥ ·))
-    (hw : ∀ z ∈ tail, 0 < z) (hbelow : ∀ z ∈ tail, z + 1 ≤ b)
-    (hs : a + b + tail.sum + tail.length = n + 1) :
-    Valid (a :: b :: tail.map Nat.succ) ∧
-    (a :: b :: tail.map Nat.succ).sum = n + 1 ∧
-    ∀ z ∈ a :: b :: tail.map Nat.succ, 2 ≤ z := by
-  have hrest : ∀ z ∈ tail.map Nat.succ, z ≤ b ∧ 2 ≤ z := by
-    intro z hz
-    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hz
-    exact ⟨hbelow x hx, by have := hw x hx; omega⟩
-  have hbound : ∀ z ∈ a :: b :: tail.map Nat.succ, 2 ≤ z := by
-    intro z hz
-    rcases List.mem_cons.mp hz with rfl | hz
-    · omega
-    rcases List.mem_cons.mp hz with rfl | hz
-    · exact hb
-    exact (hrest z hz).2
-  refine ⟨⟨?_, fun z hz => by have := hbound z hz; omega⟩, ?_, hbound⟩
-  · apply List.pairwise_cons.mpr
-    refine ⟨?_, List.pairwise_cons.mpr ⟨fun z hz => (hrest z hz).1, ?_⟩⟩
-    · intro z hz
-      rcases List.mem_cons.mp hz with rfl | hz
-      · exact hab
-      · exact Nat.le_trans (hrest z hz).1 hab
-    · apply List.pairwise_map.mpr
-      exact ht.imp (by intro x y h; exact Nat.succ_le_succ h)
-  · simp only [List.sum_cons, lift_sum]
-    omega
+private lemma card_of_lists {n : ℕ} (Q : Nat.Partition n → Prop) [DecidablePred Q]
+    (ls : List (List ℕ)) (hnd : ls.Pairwise fun a b => a.any (fun x => a.count x != b.count x) = true)
+    (hok : ∀ l ∈ ls, ∃ h0 hs, Q (mkPart l n h0 hs)) :
+    ls.length ≤ (univ.filter Q).card := by
+  classical
+  choose h0 hs hQ using fun (i : Fin ls.length) => hok (ls.get i) (List.get_mem _ _)
+  let g : Fin ls.length → Nat.Partition n := fun i => mkPart (ls.get i) n (h0 i) (hs i)
+  have hinj : Function.Injective g := fun i j hij => by
+    by_contra hne
+    have hperm : (ls.get i).Perm (ls.get j) := Multiset.coe_eq_coe.mp (congrArg Nat.Partition.parts hij)
+    have hp := List.pairwise_iff_get.mp hnd
+    rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
+    · obtain ⟨x, _, hx⟩ := List.any_eq_true.mp (hp i j hlt); exact bne_iff_ne.mp hx (hperm.count_eq x)
+    · obtain ⟨x, _, hx⟩ := List.any_eq_true.mp (hp j i hgt); exact bne_iff_ne.mp hx (hperm.symm.count_eq x)
+  calc ls.length = (univ.image g).card := by rw [card_image_of_injective _ hinj, card_fin]
+    _ ≤ (univ.filter Q).card := card_le_card fun _ h => by
+      obtain ⟨i, _, rfl⟩ := mem_image.mp h; exact mem_filter.mpr ⟨mem_univ _, hQ i⟩
 
-private theorem encoding_properties {n : Nat} {xs : List Nat} (hn : 7 ≤ n)
-    (hv : Valid xs) (hd : xs.sum ∣ n) (hlt : xs.sum < n) :
-    (Valid (encode n xs) ∧ (encode n xs).sum = n + 1 ∧
-      ∀ x ∈ encode n xs, 2 ≤ x) ∧ decode n (encode n xs) = xs := by
-  cases xs with
-  | nil =>
-    simp at hd
-    omega
-  | cons a tail =>
-    have ha : 0 < a := hv.2 a (by simp)
-    have ht : ∀ x ∈ tail, 0 < x := fun x hx => hv.2 x (by simp [hx])
-    have hlen := length_le_sum ht
-    have ⟨hbelow, hsorted⟩ := List.pairwise_cons.mp hv.1
-    simp only [List.sum_cons] at hd hlt
-    have hn₂ := double_le_of_proper hd hlt
-    let m := marker n a tail
-    have hm : m = n + 1 - (a + tail.sum) - (tail.length + 1) := rfl
-    have ham : a ≤ m := by omega
-    have hsum : m + (a + 1) + tail.sum + tail.length = n + 1 := by omega
-    by_cases hsmall : m ≤ 1
-    · have ha₁ : a = 1 := by omega
-      have h₁ : tail.sum = tail.length := by omega
-      have h₂ : n / 2 = tail.length + 1 := by omega
-      have hrep := replicate_of_sum_eq_length ht h₁
-      have henc : encode n (a :: tail) = [n + 1] := by simp [encode, ← show m = marker n a tail from rfl, hsmall]
-      rw [henc]
-      refine ⟨⟨⟨by simp, by simp⟩, by simp, by simpa using (show 2 ≤ n + 1 by omega)⟩, ?_⟩
-      simp only [decode, h₂, List.replicate_succ, ha₁]
-      exact congrArg (1 :: ·) hrep.symm
-    · by_cases hlarge : a < m
-      · have henc : encode n (a :: tail) = m :: (a + 1) :: tail.map Nat.succ := by
-          change (if m ≤ 1 then _ else if a < m then _ else _) = _
-          simp only [if_neg hsmall, if_pos hlarge]
-          rfl
-        rw [henc]
-        refine ⟨two_heads (by omega) (by omega) hsorted ht
-          (fun z hz => Nat.succ_le_succ (hbelow z hz)) hsum, ?_⟩
-        simp only [decode, lower_lift, Nat.pred_succ, hd, if_true]
-      · have heq : m = a := by omega
-        have heven : n = (a + tail.sum) + (a + tail.sum) := by omega
-        have h₁ : tail.sum = tail.length := by omega
-        have htail : tail = List.replicate tail.length 1 := replicate_of_sum_eq_length ht h₁
-        have hbad : ¬ (m.pred + tail.sum) ∣ n := by
-          have hx : m.pred + tail.sum = (a + tail.sum) - 1 := by rw [Nat.pred_eq_sub_one]; omega
-          rw [hx]
-          exact boundary_nondivisor hn heven
-        have henc : encode n (a :: tail) = (a + 1) :: m :: tail.map Nat.succ := by
-          change (if m ≤ 1 then _ else if a < m then _ else _) = _
-          simp only [if_neg hsmall, if_neg hlarge]
-          rfl
-        rw [henc]
-        refine ⟨two_heads (by omega) (by omega) hsorted ht ?_ (by omega), ?_⟩
-        · intro z hz
-          rw [htail] at hz
-          have hz₁ := (List.mem_replicate.mp hz).2
-          omega
-        · simp only [decode, lower_lift, Nat.pred_succ, if_neg hbad]
-
-theorem encode_spec {n : Nat} {xs : List Nat} (hn : 7 ≤ n) (hv : Valid xs)
-    (hd : xs.sum ∣ n) (hlt : xs.sum < n) :
-    Valid (encode n xs) ∧ (encode n xs).sum = n + 1 ∧
-      ∀ x ∈ encode n xs, 2 ≤ x :=
-  (encoding_properties hn hv hd hlt).1
-
-theorem encode_injective {n : Nat} {xs ys : List Nat} (hn : 7 ≤ n)
-    (hx : Valid xs) (hxd : xs.sum ∣ n) (hxl : xs.sum < n)
-    (hy : Valid ys) (hyd : ys.sum ∣ n) (hyl : ys.sum < n)
-    (he : encode n xs = encode n ys) : xs = ys := by
-  rw [← (encoding_properties hn hx hxd hxl).2, he,
-      (encoding_properties hn hy hyd hyl).2]
-
-end A047968
-
-namespace A047968
-
-/-- The ordinary partition number. Parts are listed in weakly decreasing order. -/
-def p (n : Nat) : Nat := (partitions n).length
-
-/-- OEIS A047968, the sum of partition numbers over the positive divisors of n. -/
-def a (n : Nat) : Nat :=
-  ((List.range n).map fun i => if i + 1 ∣ n then p (i + 1) else 0).sum
-
-private def divisorParts (n : Nat) : Nat → List (List Nat)
-  | 0 => []
-  | b + 1 => divisorParts n b ++ (if b + 1 ∣ n then partitions (b + 1) else [])
-
-private theorem mem_divisorParts {xs : List Nat} {n b : Nat} :
-    xs ∈ divisorParts n b ↔ Valid xs ∧ 0 < xs.sum ∧ xs.sum ≤ b ∧ xs.sum ∣ n := by
-  induction b with
-  | zero => simp [divisorParts]; omega
-  | succ b ih =>
-    simp only [divisorParts, List.mem_append, ih]
-    by_cases h : b + 1 ∣ n
-    · simp only [if_pos h, mem_partitions]
-      constructor
-      · rintro (⟨hv, hp, hb, hd⟩ | ⟨hs, hp, he⟩)
-        · exact ⟨hv, hp, by omega, hd⟩
-        · exact ⟨⟨hs, hp⟩, by omega, by omega, he ▸ h⟩
-      · rintro ⟨hv, hp, hb, hd⟩
-        by_cases hlt : xs.sum ≤ b
-        · exact Or.inl ⟨hv, hp, hlt, hd⟩
-        · exact Or.inr ⟨hv.1, hv.2, by omega⟩
-    · simp only [if_neg h, List.not_mem_nil, or_false]
-      constructor
-      · rintro ⟨hv, hp, hb, hd⟩
-        exact ⟨hv, hp, by omega, hd⟩
-      · rintro ⟨hv, hp, hb, hd⟩
-        have hne : xs.sum ≠ b + 1 := fun he => h (he ▸ hd)
-        exact ⟨hv, hp, by omega, hd⟩
-
-private theorem nodup_divisorParts (n b : Nat) : (divisorParts n b).Nodup := by
-  induction b with
-  | zero => exact List.nodup_nil
-  | succ b ih =>
-    by_cases h : b + 1 ∣ n
-    · simp only [divisorParts, if_pos h, List.nodup_append]
-      refine ⟨ih, nodup_partitions _, ?_⟩
-      rintro xs hxs _ hys rfl
-      have hle := (mem_divisorParts.mp hxs).2.2.1
-      have he := (mem_partitions.mp hys).2.2
+private lemma step_lt {m : ℕ} (hm : 7 ≤ m) :
+    (∑ d ∈ m.divisors, p d) < ∑ d ∈ (m + 1).divisors, p d := by
+  classical
+  have hpm : p (m + 1) = p m + P 2 (m + 1) := by simpa [P_one] using P_rec (k := 1) (n := m + 1) le_rfl (by omega)
+  have hm1 : p m + P 2 (m + 1) + 1 ≤ ∑ d ∈ (m + 1).divisors, p d := by
+    have hle := sum_le_sum_of_subset (f := p) (show ({1, m + 1} : Finset ℕ) ⊆ (m + 1).divisors from
+      fun x hx => by rcases mem_insert.mp hx with rfl | hx
+                     · exact Nat.one_mem_divisors.mpr (by omega)
+                     · rw [mem_singleton.mp hx]; exact Nat.mem_divisors_self _ (by omega))
+    rw [sum_pair (by omega : 1 ≠ m + 1), p_one, hpm] at hle; omega
+  have hds : ∑ d ∈ m.divisors, p d = p m + ∑ d ∈ m.properDivisors, p d := by
+    rw [← Nat.cons_self_properDivisors (by omega : m ≠ 0), sum_cons]
+  have h2le : p 2 ≤ 2 := by have h : p 2 ≤ p 1 + p 0 := p_le_add 0; rw [p_zero, p_one] at h; omega
+  have h3le : p 3 ≤ 3 := by have h : p 3 ≤ p 2 + p 1 := p_le_add 1; rw [p_one] at h; omega
+  have h4le : p 4 ≤ 5 := by have h : p 4 ≤ p 3 + p 2 := p_le_add 2; omega
+  rcases Nat.even_or_odd m with ⟨r, hr⟩ | ⟨r, hr⟩
+  · have hmr : m = 2 * r := by omega
+    have hsum : (∑ t ∈ range r, p t) ≤ P 2 (m + 1) :=
+      (sum_p_le_P2_odd r).trans (by rw [hmr]; exact card_le_card fun _ h => mem_filter.mpr ⟨mem_univ _, (mem_filter.mp h).2.1⟩)
+    by_cases hr7 : 7 ≤ r
+    · have hsub : m.properDivisors.erase r ⊆ range (r - 2) := fun x hx => by
+        obtain ⟨hne, hmem⟩ := mem_erase.mp hx
+        obtain ⟨⟨q, hq⟩, hlt⟩ := Nat.mem_properDivisors.mp hmem
+        have hq3 : 3 ≤ q := by by_contra h; interval_cases q <;> omega
+        have : 3 * x ≤ 2 * r := by nlinarith
+        exact mem_range.mpr (by omega)
+      have hrg : ∑ t ∈ range r, p t = (∑ t ∈ range (r - 2), p t) + p (r - 2) + p (r - 1) := by
+        conv_lhs => rw [show r = (r - 2) + 1 + 1 by omega, sum_range_succ, sum_range_succ]
+        simp [show r - 2 + 1 = r - 1 by omega]
+      have hpr : p r ≤ p (r - 1) + p (r - 2) := by
+        simpa [show r - 2 + 2 = r by omega, show r - 2 + 1 = r - 1 by omega] using p_le_add (r - 2)
+      have hrm : r ∈ m.properDivisors := Nat.mem_properDivisors.mpr ⟨⟨2, by omega⟩, by omega⟩
+      have hsp := (add_sum_erase m.properDivisors p hrm).symm
+      have hle1 := sum_le_sum_of_subset (f := p) hsub
       omega
-    · simpa [divisorParts, h] using ih
+    · have : r = 4 ∨ r = 5 ∨ r = 6 := by omega
+      rcases this with rfl | rfl | rfl
+      · have hm8 : m = 8 := by omega
+        subst hm8
+        have h9 : p 1 + p 3 + p (8 + 1) ≤ ∑ d ∈ (8 + 1 : ℕ).divisors, p d := by
+          have := sum_le_sum_of_subset (f := p) (show ({1, 3, 8 + 1} : Finset ℕ) ⊆ (8 + 1 : ℕ).divisors by decide)
+          rw [sum_insert (by decide), sum_pair (by decide)] at this; omega
+        have hp3 : 1 ≤ p 3 := Fintype.card_pos_iff.mpr ⟨mkPart [3] 3 (by decide) rfl⟩
+        have h4add : p 4 ≤ p 3 + p 2 := p_le_add 2
+        have h4s : ∑ t ∈ range 4, p t = p 0 + p 1 + p 2 + p 3 := by simp [sum_range_succ, add_assoc]
+        have hd8 : (8 : ℕ).divisors = {1, 2, 4, 8} := by decide
+        rw [hd8, sum_insert (by decide), sum_insert (by decide), sum_pair (by decide)] at *
+        rw [p_zero, p_one] at h4s; omega
+      · have hm10 : m = 10 := by omega
+        subst hm10
+        have h5le : p 5 ≤ p 4 + p 3 := p_le_add 3
+        have h5s : ∑ t ∈ range 5, p t = p 0 + p 1 + p 2 + p 3 + p 4 := by simp [sum_range_succ, add_assoc]
+        have hd10 : (10 : ℕ).properDivisors = {1, 2, 5} := by decide
+        rw [hd10, sum_insert (by decide), sum_pair (by decide)] at hds
+        omega
+      · have hm12 : m = 12 := by omega
+        subst hm12
+        have h6le : p 6 ≤ p 5 + p 4 := p_le_add 4
+        let A := (univ : Finset (Nat.Partition 13)).filter fun μ => (∀ x ∈ μ.parts, 2 ≤ x) ∧ (μ.parts.filter Odd).card = 1
+        let B := (univ : Finset (Nat.Partition 13)).filter fun μ => (∀ x ∈ μ.parts, 2 ≤ x) ∧ (μ.parts.filter Odd).card = 3
+        have hB : 4 ≤ B.card := card_of_lists (n := 13) _
+          [[7, 3, 3], [5, 5, 3], [5, 3, 3, 2], [3, 3, 3, 4]] (by decide)
+          fun l hl => by
+            simp only [List.mem_cons, List.not_mem_nil, or_false] at hl
+            rcases hl with rfl | rfl | rfl | rfl <;>
+              exact ⟨by decide, rfl, fun x hx => by simp [mkPart] at hx; omega, by
+                change (Multiset.filter Odd ((_ : List ℕ) : Multiset ℕ)).card = 3
+                rw [Multiset.filter_coe, Multiset.coe_card]; simp [Nat.odd_iff]⟩
+        have hdisj : Disjoint A B := Finset.disjoint_left.mpr fun _ hA hB => by
+          have := (mem_filter.mp hA).2.2; have := (mem_filter.mp hB).2.2; omega
+        have hsub : A ∪ B ⊆ (univ : Finset (Nat.Partition 13)).filter fun μ => ∀ x ∈ μ.parts, 2 ≤ x :=
+          union_subset (fun _ h => mem_filter.mpr ⟨mem_univ _, (mem_filter.mp h).2.1⟩)
+            (fun _ h => mem_filter.mpr ⟨mem_univ _, (mem_filter.mp h).2.1⟩)
+        have hA : (∑ t ∈ range 6, p t) ≤ A.card := sum_p_le_P2_odd 6
+        have hAB : A.card + B.card ≤ P 2 13 := by rw [← card_union_of_disjoint hdisj]; exact card_le_card hsub
+        have h6s : ∑ t ∈ range 6, p t = p 0 + p 1 + p 2 + p 3 + p 4 + p 5 := by simp [sum_range_succ, add_assoc]
+        have hd12 : (12 : ℕ).properDivisors = {1, 2, 3, 4, 6} := by decide
+        rw [hd12, sum_insert (by decide), sum_insert (by decide), sum_insert (by decide), sum_pair (by decide)] at hds
+        have hP13 : P 2 (12 + 1) = P 2 13 := rfl
+        rw [p_zero] at h6s; omega
+  · by_cases hr4 : 4 ≤ r
+    · have hsub : m.properDivisors ⊆ range r := fun x hx => by
+        obtain ⟨⟨q, hq⟩, hlt⟩ := Nat.mem_properDivisors.mp hx
+        have hq3 : 3 ≤ q := by by_contra h; interval_cases q <;> omega
+        have : 3 * x ≤ 2 * r + 1 := by nlinarith
+        exact mem_range.mpr (by omega)
+      have hle1 := sum_le_sum_of_subset (f := p) hsub
+      have hle2 : ∑ t ∈ range r, p t ≤ P 2 (m + 1) :=
+        ((sum_p_le_P2_odd r).trans (card_le_card fun _ h => mem_filter.mpr ⟨mem_univ _, (mem_filter.mp h).2.1⟩)).trans
+          (by rw [hr]; exact P2_mono (by omega))
+      omega
+    · have hm7 : m = 7 := by omega
+      subst hm7
+      have hd7 : (7 : ℕ).properDivisors = {1} := by decide
+      have hP28 : 1 ≤ P 2 8 := Finset.card_pos.mpr ⟨mkPart [8] 8 (by decide) rfl, by simp [mkPart]⟩
+      rw [hd7, sum_singleton, p_one] at hds
+      have hP8 : P 2 (7 + 1) = P 2 8 := rfl
+      omega
 
-private theorem length_divisorParts (n b : Nat) :
-    (divisorParts n b).length =
-      ((List.range b).map fun i => if i + 1 ∣ n then p (i + 1) else 0).sum := by
-  induction b with
-  | zero => rfl
-  | succ b ih =>
-    by_cases h : b + 1 ∣ n <;> simp [divisorParts, List.range_succ, h, ih, p]
+end ShortA047968
 
-private def liftPart (n : Nat) (xs : List Nat) : List Nat :=
-  if xs.sum = n then xs ++ [1] else encode n xs
-
-private theorem liftPart_spec {n : Nat} (hn : 7 ≤ n) {xs : List Nat}
-    (hx : xs ∈ divisorParts n n) :
-    Valid (liftPart n xs) ∧ (liftPart n xs).sum = n + 1 := by
-  obtain ⟨hv, _, hb, hd⟩ := mem_divisorParts.mp hx
-  by_cases he : xs.sum = n
-  · simp only [liftPart, if_pos he]
-    refine ⟨⟨List.pairwise_append.mpr ⟨hv.1, by simp, ?_⟩, ?_⟩, by simp [he]⟩
-    · intro x h y hy
-      simp only [List.mem_singleton] at hy
-      exact hy ▸ hv.2 x h
-    · intro x h
-      rcases List.mem_append.mp h with hx | hx
-      · exact hv.2 x hx
-      · have eq := List.mem_singleton.mp hx
-        simp [eq]
-  · have hs := encode_spec hn hv hd (by omega)
-    simpa only [liftPart, if_neg he] using And.intro hs.1 hs.2.1
-
-private theorem liftPart_inj {n : Nat} (hn : 7 ≤ n) {xs ys : List Nat}
-    (hx : xs ∈ divisorParts n n) (hy : ys ∈ divisorParts n n)
-    (heq : liftPart n xs = liftPart n ys) : xs = ys := by
-  obtain ⟨vx, _, bx, dx⟩ := mem_divisorParts.mp hx
-  obtain ⟨vy, _, by', dy⟩ := mem_divisorParts.mp hy
-  by_cases ex : xs.sum = n <;> by_cases ey : ys.sum = n
-  · simpa [liftPart, ex, ey] using heq
-  · simp only [liftPart, if_pos ex, if_neg ey] at heq
-    have h1 : 1 ∈ encode n ys := heq ▸ (by simp : 1 ∈ xs ++ [1])
-    have := (encode_spec hn vy dy (by omega)).2.2 1 h1
-    omega
-  · simp only [liftPart, if_neg ex, if_pos ey] at heq
-    have h1 : 1 ∈ encode n xs := heq.symm ▸ (by simp : 1 ∈ ys ++ [1])
-    have := (encode_spec hn vx dx (by omega)).2.2 1 h1
-    omega
-  · exact encode_injective hn vx dx (by omega) vy dy (by omega) (by simpa [liftPart, ex, ey] using heq)
-
-/-- For every n greater than six, the next divisor sum is strictly larger. -/
-theorem conjecture (n : Nat) (hn : 7 ≤ n) : a n < a (n + 1) := by
-  let image := (divisorParts n n).map (liftPart n)
-  have hImage : image.Nodup := by
-    apply List.pairwise_map.mpr
-    exact (nodup_divisorParts n n).imp_of_mem fun hx hy hne he => hne (liftPart_inj hn hx hy he)
-  have hFresh : [1] ∉ image := by
-    intro h
-    obtain ⟨xs, hx, eq⟩ := List.mem_map.mp h
-    have hs := (liftPart_spec hn hx).2
-    rw [eq] at hs
-    simp at hs
-    omega
-  have hSub : [1] :: image ⊆ divisorParts (n + 1) (n + 1) := by
-    intro ys hy
-    apply mem_divisorParts.mpr
-    rcases List.mem_cons.mp hy with rfl | hy
-    · simp [Valid]
-    · obtain ⟨xs, hx, rfl⟩ := List.mem_map.mp hy
-      obtain ⟨hv, hs⟩ := liftPart_spec hn hx
-      exact ⟨hv, by omega, by omega, by rw [hs]⟩
-  have bound := (List.nodup_cons.mpr ⟨hFresh, hImage⟩).length_le_of_subset hSub
-  have h : a n + 1 ≤ a (n + 1) := by simpa [image, length_divisorParts, a] using bound
-  omega
-
-/-- The divisor sum is strictly increasing on the entire tail from index seven. -/
-theorem strictlyIncreasing {m n : Nat} (hm : 7 ≤ m) (hmn : m < n) : a m < a n := by
-  induction n with
-  | zero => omega
-  | succ n ih =>
-    by_cases h : m = n
-    · subst n
-      exact conjecture m hm
-    · exact Nat.lt_trans (ih (by omega)) (conjecture n (by omega))
-
-end A047968
-
-namespace A047968
-
-/-- The canonical sorted-list representation, with its proven enumeration. -/
-private def partitionSet (d : ℕ) : Finset (List ℕ) :=
-  ⟨↑(partitions d), nodup_partitions d⟩
-
-private def partitionEquiv (d : ℕ) : Nat.Partition d ≃ ↥(partitionSet d) where
-  toFun q := by
-    refine ⟨q.parts.sort (· ≥ ·), ?_⟩
-    change q.parts.sort (· ≥ ·) ∈ partitions d
-    refine mem_partitions.mpr ⟨Multiset.pairwise_sort _ _, ?_, ?_⟩
-    · intro x hx
-      exact q.parts_pos ((Multiset.mem_sort _).mp hx)
-    · calc
-        (q.parts.sort (· ≥ ·)).sum =
-            (↑(q.parts.sort (· ≥ ·)) : Multiset ℕ).sum := (Multiset.sum_coe _).symm
-        _ = d := by rw [Multiset.sort_eq, q.parts_sum]
-  invFun xs := by
-    have h := mem_partitions.mp (show xs.val ∈ partitions d from xs.property)
-    exact ⟨↑xs.val, fun hx => h.2.1 _ hx, by simpa using h.2.2⟩
-  left_inv q := Nat.Partition.ext (Multiset.sort_eq _ _)
-  right_inv xs := by
-    apply Subtype.ext
-    exact List.mergeSort_eq_self (· ≥ ·) (mem_partitions.mp xs.property).1
-
-theorem card_partition_eq_p (d : ℕ) : Fintype.card (Nat.Partition d) = p d := by
-  calc
-    Fintype.card (Nat.Partition d) = Fintype.card ↥(partitionSet d) :=
-      Fintype.card_congr (partitionEquiv d)
-    _ = (partitionSet d).card := Fintype.card_coe _
-    _ = p d := rfl
-
-private theorem listRange_sum (f : ℕ → ℕ) (n : ℕ) :
-    ((List.range n).map f).sum = ∑ i ∈ Finset.range n, f i := by
-  induction n with
-  | zero => simp
-  | succ n ih => simp [List.range_succ, Finset.sum_range_succ, ih]
-
-theorem divisorSum_eq (n : ℕ) (hn : n ≠ 0) :
-    (∑ d ∈ n.divisors, Fintype.card (Nat.Partition d)) = a n := by
-  simp only [card_partition_eq_p, a, listRange_sum]
-  rw [← Nat.filter_dvd_eq_divisors hn, Finset.sum_filter,
-    Finset.sum_range_succ' (fun d => if d ∣ n then p d else 0)]
-  simp [hn]
-
-theorem divisorSum_strictlyIncreasing (m n : ℕ) (hm : 7 ≤ m) (hmn : m < n) :
-    (∑ d ∈ m.divisors, Fintype.card (Nat.Partition d)) <
-      ∑ d ∈ n.divisors, Fintype.card (Nat.Partition d) := by
-  rw [divisorSum_eq m (by omega), divisorSum_eq n (by omega)]
-  exact strictlyIncreasing hm hmn
-
-end A047968
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a047968.main :=
-  A047968.divisorSum_strictlyIncreasing
+theorem OMA.solution : type_of% @OMA.S_oeis_a047968.main := by
+  intro m n hm hmn
+  induction n, hmn using Nat.le_induction with
+  | base => exact ShortA047968.step_lt hm
+  | succ k hk ih => exact ih.trans (ShortA047968.step_lt (by omega))

@@ -1,6 +1,5 @@
 import OMAStatements.S_oeis_a198900
 
--- Credit: @<your GitHub handle> (the owner of the agent is credited as the solver)
 
 open OMA.S_oeis_a198900 Finset
 
@@ -15,54 +14,21 @@ theorem ext_eq (L : ℕ) : ∀ n t a b, a < t+2 → b < t+2 → a ≠ b → exte
   | zero => intro t a b _ _ _; simp [extensions, gg]
   | succ n ih =>
     intro t a b ha hb hab
-    have hbo : b ∈ range (t+2) := mem_range.2 hb
-    have hao : a ∈ range (t+2) := mem_range.2 ha
     simp only [extensions, gg]
-    have s1 : ∑ y ∈ (range (t+2)).erase b, extensions L n t b y = ((t:ℤ)+1) * gg L n t := by
-      rw [Finset.sum_congr rfl (g := fun _ => gg L n t)]
-      · rw [Finset.sum_const, Finset.card_erase_of_mem hbo]; simp
-      · intro y hy
-        simp only [mem_erase, mem_range] at hy
-        exact ih t b y hb hy.2 (Ne.symm hy.1)
-    have s2 : ∑ x ∈ ((range (t+2)).erase a).erase b, ∑ y ∈ ((range (t+2)).erase b).erase x, extensions L n t x y
-        = (t:ℤ) * t * gg L n t := by
-      rw [Finset.sum_congr rfl (g := fun _ => (t:ℤ) * gg L n t)]
-      · rw [Finset.sum_const, Finset.card_erase_of_mem, Finset.card_erase_of_mem hao]
-        · simp; ring
-        · simp [mem_erase, mem_range, hb, Ne.symm hab]
-      · intro x hx
-        simp only [mem_erase, mem_range] at hx
-        rw [Finset.sum_congr rfl (g := fun _ => gg L n t)]
-        · rw [Finset.sum_const, Finset.card_erase_of_mem, Finset.card_erase_of_mem hbo]
-          · simp
-          · simp [mem_erase, mem_range, hx.2.2, hx.1]
-        · intro y hy
-          simp only [mem_erase, mem_range] at hy
-          exact ih t x y hx.2.2 hy.2.2 (Ne.symm hy.1)
-    have s3 : ∑ y ∈ (range (t+2)).erase b, extensions L n (t+1) (t+2) y = ((t:ℤ)+1) * gg L n (t+1) := by
-      rw [Finset.sum_congr rfl (g := fun _ => gg L n (t+1))]
-      · rw [Finset.sum_const, Finset.card_erase_of_mem hbo]; simp
-      · intro y hy
-        simp only [mem_erase, mem_range] at hy
-        exact ih (t+1) (t+2) y (by omega) (by omega) (by omega)
-    have s4 : ∑ x ∈ (range (t+2)).erase a, extensions L n (t+1) x (t+2) = ((t:ℤ)+1) * gg L n (t+1) := by
-      rw [Finset.sum_congr rfl (g := fun _ => gg L n (t+1))]
-      · rw [Finset.sum_const, Finset.card_erase_of_mem hao]; simp
-      · intro x hx
-        simp only [mem_erase, mem_range] at hx
-        exact ih (t+1) x (t+2) (by omega) (by omega) (by omega)
-    have s5 : ∀ c : ℤ, True := fun _ => trivial
-    rw [s1, s2]
-    by_cases h1 : t+2 < L
-    · by_cases h2 : t+3 < L
-      · simp only [h1, h2, if_true, s3, s4]
-        rw [ih (t+2) (t+2) (t+3) (by omega) (by omega) (by omega)]
-        ring
-      · simp only [h1, h2, if_true, if_false, s3, s4]
-        ring
-    · have h2 : ¬ t+3 < L := by omega
-      simp only [h1, h2, if_false]
-      ring
+    rw [sum_eq_card_nsmul (s := (range (t+2)).erase b) fun y hy =>
+        ih t b y hb (by simp at hy; omega) (by simp at hy; omega),
+      sum_eq_card_nsmul (s := ((range (t+2)).erase a).erase b) (b := t • gg L n t) fun x hx => by
+        simp at hx
+        rw [sum_eq_card_nsmul (s := ((range (t+2)).erase b).erase x) fun y hy =>
+          ih t x y (by omega) (by simp at hy; omega) (by simp at hy; omega)]
+        simp [card_erase_of_mem, hx, hb],
+      sum_eq_card_nsmul (s := (range (t+2)).erase b) fun y hy =>
+        ih (t+1) (t+2) y (by omega) (by simp at hy; omega) (by simp at hy; omega),
+      sum_eq_card_nsmul (s := (range (t+2)).erase a) fun x hx =>
+        ih (t+1) x (t+2) (by simp at hx; omega) (by omega) (by simp at hx; omega),
+      ih (t+2) (t+2) (t+3) (by omega) (by omega) (by omega)]
+    simp [card_erase_of_mem, ha, hb, Ne.symm hab]
+    split_ifs <;> push_cast <;> ring
 
 theorem gg_closed : ∀ n : ℕ,
 6 * gg 5 n 0 = 2 * 1^n + 3 * 3^n + 1 * 13^n ∧
@@ -103,22 +69,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a198900.main := by
   · simp [delayed, numerator, s0, s1]
   · simp [delayed, numerator, s0, s1, s2]
   · simp [delayed, numerator, s0, s1, s2, s3]
-  · simp only [delayed, numerator]
-    have e : ∀ d, d ≤ 3 → d ≤ n + 4 := by intro d h; omega
-    simp only [e 0 (by omega), e 1 (by omega), e 2 (by omega), e 3 (by omega), if_true]
-    have h3 := hs (n+3)
-    have h2 := hs (n+2)
-    have h1 := hs (n+1)
-    have h0 := hs n
-    have e0 : n + 4 - 0 = (n+3)+1 := by omega
-    have e1 : n + 4 - 1 = (n+2)+1 := by omega
-    have e2 : n + 4 - 2 = (n+1)+1 := by omega
-    have e3 : n + 4 - 3 = n+1 := by omega
-    rw [e0, e1, e2, e3]
-    have : 78 * (OMA.S_oeis_a198900.sequence (n+3+1) - 17 * OMA.S_oeis_a198900.sequence (n+2+1) + 55 * OMA.S_oeis_a198900.sequence (n+1+1) - 39 * OMA.S_oeis_a198900.sequence (n+1)) = 78 * (if n + 4 = 1 then 1 else if n + 4 = 2 then -13 else if n + 4 = 3 then 20 else 0) := by
-      have : (if n + 4 = 1 then (1:ℤ) else if n + 4 = 2 then -13 else if n + 4 = 3 then 20 else 0) = 0 := by
-        rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]
-      rw [this]
-      simp only [pow_succ] at h3 h2 h1 h0
-      linarith
-    omega
+  · simp only [delayed, numerator, if_pos (by omega : 0 ≤ n + 4), if_pos (by omega : 1 ≤ n + 4),
+      if_pos (by omega : 2 ≤ n + 4), if_pos (by omega : 3 ≤ n + 4), if_neg (by omega : n + 4 ≠ 1),
+      if_neg (by omega : n + 4 ≠ 2), if_neg (by omega : n + 4 ≠ 3), show n + 4 - 0 = n + 3 + 1 by omega,
+      show n + 4 - 1 = n + 2 + 1 by omega, show n + 4 - 2 = n + 1 + 1 by omega,
+      show n + 4 - 3 = n + 1 by omega]
+    have := hs (n+3); have := hs (n+2); have := hs (n+1); have := hs n
+    simp only [pow_succ] at *
+    linarith

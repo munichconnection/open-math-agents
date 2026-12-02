@@ -1,16 +1,6 @@
 import OMAStatements.S_erdos_809
 import Mathlib
 namespace Erdos809
-def m9 {U V:Type*} {c:ℕ}
-  (H:SimpleGraph U) (G:SimpleGraph V)
-  (C:G.EdgeLabeling (Fin c)):Prop:=
- ∀ f:H.Copy G,
-  Function.Injective (fun e:H.edgeSet=> C (f.mapEdgeSet e))
-def mY (n e c:ℕ) {U:Type*} (H:SimpleGraph U):Prop:=
- ∃ (G:SimpleGraph (Fin n)) (C:G.EdgeLabeling (Fin c)),
-  e<=Nat.card G.edgeSet/\m9 H G C
-noncomputable def nB (n e:ℕ) {U:Type*} (H:SimpleGraph U):ℕ:=
- sInf {c:ℕ | mY n e c H}
 def ab {V K:Type*} (length:ℕ) [NeZero length]
   (G:SimpleGraph V) (C:G.EdgeLabeling K):Prop:=
  ∀ (v:Fin length->V),Function.Injective v->
@@ -408,94 +398,6 @@ open Finset
 variable {V ι:Type*} [Fintype V] [DecidableEq V] [DecidableEq ι]
 def ag (w:V->ℝ) (S:Finset V):ℝ:=
  ∑ v∈S,w v
-omit [Fintype V] in
-theorem mx (G:SimpleGraph V) (w:V->ℝ) (s:ℝ)
-  (I U C:Finset V) (hIU:I⊆U)
-  (hcross:∀ x∈I,∀ y∈U,x≠y->G.Adj x y)
-  (hC:G.IsClique C)
-  (hmax:∀ D:Finset V,G.IsClique D->ag w D<=s)
-  (hCmass:ag w C=s):
-  ag w I+ag w U<=
-   ag w (I∩C)+ag w (U∪C):=by
- have hpatch:G.IsClique (I∪(C∩U):Finset V):=by
-  intro x hx y hy hxy
-  rcases Finset.mem_union.mp hx with hxI | hxCU
-  ·rcases Finset.mem_union.mp hy with hyI | hyCU
-   ·exact hcross x hxI y (hIU hyI) hxy
-   ·exact hcross x hxI y (Finset.mem_inter.mp hyCU).2 hxy
-  ·rcases Finset.mem_union.mp hy with hyI | hyCU
-   ·exact (hcross y hyI x (Finset.mem_inter.mp hxCU).2 hxy.symm).symm
-   ·exact hC (Finset.mem_inter.mp hxCU).1 (Finset.mem_inter.mp hyCU).1 hxy
- have hpatchMass:ag w (I∪(C∩U))<=s:=hmax _ hpatch
- have hinter:I∩(C∩U)=I∩C:=by
-  ext x
-  simp only [Finset.mem_inter]
-  constructor
-  ·rintro ⟨hxI,hxC,_⟩
-   exact ⟨hxI,hxC⟩
-  ·rintro ⟨hxI,hxC⟩
-   exact ⟨hxI,hxC,hIU hxI⟩
- have hmod1:
-   ag w (I∪(C∩U))+ag w (I∩C)=
-    ag w I+ag w (C∩U):=by
-  unfold ag
-  simpa only [hinter] using
-   (Finset.sum_union_inter (s₁:=I) (s₂:=C∩U) (f:=w))
- have hmod2:
-   ag w (U∪C)+ag w (C∩U)=
-    ag w U+ag w C:=by
-  unfold ag
-  simpa only [Finset.inter_comm U C] using
-   (Finset.sum_union_inter (s₁:=U) (s₂:=C) (f:=w))
- linarith
-theorem nD (G:SimpleGraph V) (w:V->ℝ) (s:ℝ)
-  (C:ι->Finset V) (F:Finset ι) (hF:F.Nonempty)
-  (hclique:∀ i∈F,G.IsClique (C i))
-  (hmass:∀ i∈F,ag w (C i)=s)
-  (hmax:∀ D:Finset V,G.IsClique D->ag w D<=s):
-  2*s<=ag w (F.inf C)+ag w (F.sup C):=by
- suffices h:∀ E:Finset ι,E.Nonempty->
-   (∀ i∈E,G.IsClique (C i))->
-   (∀ i∈E,ag w (C i)=s)->
-   2*s<=ag w (E.inf C)+ag w (E.sup C) from
-  h F hF hclique hmass
- intro E
- induction E using Finset.induction_on with
- | empty=>
-   intro hE
-   simp at hE
- | @insert a E ha ih=>
-   intro _ hcliqueE hmassE
-   by_cases hE:E.Nonempty
-   ·have hcliqueTail:∀ i∈E,G.IsClique (C i):=by
-     intro i hi
-     exact hcliqueE i (Finset.mem_insert_of_mem hi)
-    have hmassTail:∀ i∈E,ag w (C i)=s:=by
-     intro i hi
-     exact hmassE i (Finset.mem_insert_of_mem hi)
-    have hIH:=ih hE hcliqueTail hmassTail
-    have hIU:E.inf C⊆E.sup C:=by
-     intro x hx
-     obtain ⟨i,hi⟩:=hE.exists_mem
-     exact Finset.mem_sup.mpr ⟨i,hi,(Finset.mem_inf.mp hx) i hi⟩
-    have hcross:∀ x∈E.inf C,∀ y∈E.sup C,x≠y->G.Adj x y:=by
-     intro x hx y hy hxy
-     obtain ⟨i,hi,hyi⟩:=Finset.mem_sup.mp hy
-     exact hcliqueTail i hi ((Finset.mem_inf.mp hx) i hi) hyi hxy
-    have hstep:=mx G w s (E.inf C) (E.sup C) (C a)
-     hIU hcross (hcliqueE a (Finset.mem_insert_self a E)) hmax
-     (hmassE a (Finset.mem_insert_self a E))
-    have hresult:2*s<=
-      ag w (E.inf C∩C a)+ag w (E.sup C∪C a):=by
-     linarith
-    simpa only [Finset.inf_insert,Finset.sup_insert,
-     inf_eq_inter,sup_eq_union,Finset.inter_comm (C a) (E.inf C),
-     Finset.union_comm (C a) (E.sup C)] using hresult
-   ·have hnil:E=∅:=Finset.not_nonempty_iff_eq_empty.mp hE
-    subst E
-    have haMass:=hmassE a (Finset.mem_singleton_self a)
-    simpa [Finset.insert_empty] using
-     (show 2*s<=ag w (C a)+ag w (C a) by linarith)
 def cs (R:V->V->Prop) (C:Finset V):Prop:=
  ∀ x∈C,∀ y∈C,R x y
 omit [Fintype V] in
@@ -879,11 +781,6 @@ def nz (A:V->V->Prop) (i:V):Prop:=
  gP A i i
 def cg (A:V->V->Prop) (hA:Std.Symm A) (e:Sym2 V):Prop:=
  gT A hA e/\∃ i∈e,nz A i
-noncomputable def nH [Fintype V] [DecidableEq V]
-  (A:V->V->Prop) (hA:Std.Symm A):
-  Finset (Sym2 V):=by
- classical
- exact Finset.univ.filter (cg A hA)
 def jF (A:V->V->Prop) (e f:Sym2 V):Prop:=
  ∃ a b c d,e=s(a,b)/\f=s(c,d)/\
   jE A a c/\gP A b d
@@ -971,21 +868,6 @@ theorem f0 (A:V->V->Prop) (hA:Std.Symm A)
   ·change f.1.2=b at hx
    exact f.2.2.1 (hx.symm ▸ hb)
  exact l5 A hA K hK ha hb f.2.1 hab f.2.2.2 hne
-theorem nv (A:V->V->Prop) (hA:Std.Symm A)
-  (K:Finset V) (hK:aq A K) (S:Finset (Sym2 V))
-  (hS:(J23 A hA).IsIndepSet (S:Set (Sym2 V)))
-  {e f:Sym2 V} (he:cm A K e) (hf:cm A K f)
-  (heS:e∈S) (hfS:f∈S):e=f:=by
- by_contra hne
- exact (hS heS hfS hne) (fZ A hA K hK he hf hne)
-theorem na (A:V->V->Prop) (hA:Std.Symm A)
-  (K:Finset V) (hK:aq A K) (S:Finset (Sym2 V))
-  (hS:(J23 A hA).IsIndepSet (S:Set (Sym2 V)))
-  {e:Sym2 V} (he:cm A K e) (heS:e∈S)
-  (f:aH A K):f.mf∉S:=by
- intro hfS
- have hadj:=f0 A hA K hK he f
- exact (hS heS hfS hadj.ne) hadj
 theorem aH.kr (A:V->V->Prop) (K:Finset V):
   Function.Injective (aH.mf (A:=A) (K:=K)):=by
  intro e f hef
@@ -2082,15 +1964,6 @@ theorem dG (x:V->ℝ) (p:V) (s:ℝ)
    have hprod:=mul_nonneg (le_of_lt ht) hslackK
    nlinarith
   ·exact le_of_lt (hslack' K hK hpK)
-theorem mZ (x:V->ℝ) (p:V) (s:ℝ)
-  (F:Finset (Finset V))
-  (hx:∀ i,0<=x i) (hxp:0< x p)
-  (hbound:∀ K∈F,(∑ i∈K,x i)<=s)
-  (hstrict:∀ K∈F,p∉K->(∑ i∈K,x i)< s):
-  ∃ t:ℝ,0< t/\
-   (∀ i,0<=aC x p s t i)/\
-   (∀ K∈F,(∑ i∈K,aC x p s t i)<=s):=
- (dG x p s F hx hxp hbound hstrict).exists
 theorem b5
   (x:V->ℝ) (p:V) (s:ℝ) (F:Finset (Finset V))
   (hx:∀ i,0<=x i) (hxp:0< x p)
@@ -2102,16 +1975,6 @@ theorem b5
  apply dG x p s F hx hxp hbound
  intro K hK hpK
  exact lt_of_le_of_ne (hbound K hK) (fun heq=> hpK (htight K hK heq))
-theorem kg
-  (x:V->ℝ) (p:V) (s:ℝ) (F:Finset (Finset V))
-  (hx:∀ i,0<=x i) (hxp:0< x p)
-  (hbound:∀ K∈F,(∑ i∈K,x i)<=s)
-  (htight:∀ K∈F,(∑ i∈K,x i)=s->p∈K):
-  ∃ t:ℝ,0< t/\
-   (∀ i,0<=aC x p s t i)/\
-   (∀ K∈F,(∑ i∈K,aC x p s t i)<=s):=by
- exact (b5
-  x p s F hx hxp hbound htight).exists
 section Quadratic
 variable [Fintype V]
 def bw (x:V->ℝ) (p:V) (s:ℝ) (i:V):ℝ:=
@@ -2120,11 +1983,6 @@ omit [Fintype V] in
 theorem h7 (x:V->ℝ) (p:V) (s t:ℝ) (i:V):
   aC x p s t i=x i+t*bw x p s i:=by
  by_cases hip:i=p<;> simp [aC,bw,hip]<;> ring
-theorem nh (x:V->ℝ) (p:V) (s:ℝ):
-  (∑ i,bw x p s i)=(∑ i,x i)-s:=by
- classical
- simp only [bw,Finset.sum_sub_distrib,Finset.sum_ite_eq',
-  Finset.mem_univ,ite_true]
 theorem kX (x:V->ℝ) (p:V) (s t:ℝ):
   (∑ i,aC x p s t i)=(1+t)*(∑ i,x i)-t*s:=by
  classical
@@ -2542,39 +2400,6 @@ theorem cO
  have hloop:=i6 A s x p hcap (lt_trans hBs hpB)
  rw [←gz]
  exact eu A hA s B x hx p hloop hBs hpB
-theorem nq
-  (A:V->V->Prop) (hA:Std.Symm A) (s B:ℝ)
-  (hs:0<=s) (hBs:s< B)
-  (x:V->ℝ) (hx:∀ i,0<=x i)
-  (hbox:∀ i,x i<=B)
-  (hcap:∀ K:Finset V,aq A K->ag x K<=s)
-  (hmax:∀ y:V->ℝ,(∀ i,0<=y i)->(∀ i,y i<=B)->
-   (∀ K:Finset V,aq A K->ag y K<=s)->
-   aG A s y<=aG A s x):
-  ∀ p,x p< B:=by
- intro p
- by_contra hnot
- have hxp:x p=B:=le_antisymm (hbox p) (le_of_not_gt hnot)
- let b:ℝ:=(B+s)/2
- have hb0:0<=b:=by dsimp [b];linarith
- have hsb:s< b:=by dsimp [b];linarith
- have hbB:b< B:=by dsimp [b];linarith
- have hybox:∀ i,aY x p b i<=B:=by
-  intro i
-  by_cases hip:i=p
-  ·subst i
-   simpa [aY] using le_of_lt hbB
-  ·simpa [aY,hip] using hbox i
- have hycap:∀ K:Finset V,aq A K->
-   ag (aY x p b) K<=s:=by
-  intro K hK
-  exact (eC x p b (by linarith [hxp]) K).trans
-   (hcap K hK)
- have hmaxY:=hmax (aY x p b)
-  (gD x p b hx hb0) hybox hycap
- have himprove:=cO
-  A hA s b x hx hcap p hsb (by linarith [hxp])
- linarith
 end Support
 end Erdos809
 namespace Erdos809
@@ -3021,14 +2846,6 @@ theorem fY {V:Type*} [Fintype V] [DecidableEq V]
    (∑ i:V,∑ j:V,F s(i,j))/2:=by
  simpa only [Finset.sym2_univ] using
   l2 (Finset.univ:Finset V) F
-theorem mc
-  {V:Type*} [Fintype V] [DecidableEq V]
-  (f:V->V->ℝ) (hf:∀ i j,f i j=f j i):
-  (∑ e:Sym2 V,
-   if e.IsDiag then (Sym2.lift ⟨f,hf⟩ e)/2 else Sym2.lift ⟨f,hf⟩ e)=
-   (∑ i:V,∑ j:V,f i j)/2:=by
- simpa only [Sym2.lift_mk] using
-  fY (Sym2.lift ⟨f,hf⟩)
 end Erdos809
 namespace Erdos809
 variable {V:Type*} [Fintype V] [DecidableEq V]
@@ -4269,99 +4086,6 @@ theorem bI
       (Nat.card H.edgeSet:ℝ))/(n:ℝ)^2:=by ring
  rw [hrewrite]
  exact (div_le_iff₀ hnpow).2 hcount
-theorem dI
-  (k:ℕ->ℕ)
-  (G H:(n:ℕ)->SimpleGraph (Fin n))
-  (C:(n:ℕ)->(G n).EdgeLabeling (Fin (k n)))
-  (loss:ℕ->ℝ) (v:ℝ) (hv:0< v)
-  (hHG:∀ᶠ n:ℕ in Filter.atTop,H n<=G n)
-  (hRainbow:∀ᶠ n:ℕ in Filter.atTop,
-   ab 7 (G n) (C n))
-  (hLift:∀ᶠ n:ℕ in Filter.atTop,bl (G n) (H n))
-  (hGbase:∀ᶠ n:ℕ in Filter.atTop,
-   (1/4:ℝ)<=ah (G n).Adj (ae n))
-  (hloss:Filter.Tendsto loss Filter.atTop (nhds 0))
-  (hdelete:∀ᶠ n:ℕ in Filter.atTop,
-   ah (G n).Adj (ae n)-
-    ah (H n).Adj (ae n)<=loss n)
-  (hvariance:∀ᶠ n:ℕ in Filter.atTop,
-   v<=ax (al (H n)) (ae n)):
-  ∀ ε:ℝ,0< ε->∀ᶠ n:ℕ in Filter.atTop,
-   (1/8:ℝ)-ε<=(k n:ℝ)/(n:ℝ)^2:=by
- intro ε hε
- obtain ⟨γ,hγpos,hγlt,hcoeffpos,hmargin⟩:=
-  ch ε hε
- let η:ℝ:=(γ-γ^2/2)*v/2
- have hcvpos:0< (γ-γ^2/2)*v:=mul_pos hcoeffpos hv
- have hηpos:0< η:=by dsimp [η];linarith
- have hsmall:∀ᶠ n:ℕ in Filter.atTop,loss n< η:=
-  hloss.eventually (eventually_lt_nhds hηpos)
- filter_upwards [hHG,hRainbow,hLift,hGbase,hdelete,
-  hvariance,hsmall,Filter.eventually_ge_atTop 1] with
-   n hsub hrain hlift hbase hdel hvar hsmall_n hn
- have hnpos:0< n:=by omega
- have hgain:loss n< (γ-γ^2/2)*v:=by
-  dsimp [η] at hsmall_n
-  linarith
- have hfinite:=bM hnpos
-  (G n) (H n) (C n) hsub hrain hlift γ (loss n) v hγpos hγlt
-  hbase hdel hvar hgain
- exact le_of_lt (cj n (k n) ε γ hnpos
-  hmargin hfinite)
-theorem cY
-  (k:ℕ->ℕ)
-  (G H:(n:ℕ)->SimpleGraph (Fin n))
-  (C:(n:ℕ)->(G n).EdgeLabeling (Fin (k n)))
-  (loss:ℕ->ℝ) (v:ℝ) (hv:0< v)
-  (hcard:∀ᶠ n:ℕ in Filter.atTop,
-   Nat.card (G n).edgeSet=n*n/4+1)
-  (hHG:∀ᶠ n:ℕ in Filter.atTop,H n<=G n)
-  (hRainbow:∀ᶠ n:ℕ in Filter.atTop,
-   ab 7 (G n) (C n))
-  (hLift:∀ᶠ n:ℕ in Filter.atTop,bl (G n) (H n))
-  (hloss:Filter.Tendsto loss Filter.atTop (nhds 0))
-  (hdelete:∀ᶠ n:ℕ in Filter.atTop,
-   ah (G n).Adj (ae n)-
-    ah (H n).Adj (ae n)<=loss n)
-  (hvariance:∀ᶠ n:ℕ in Filter.atTop,
-   v<=ax (al (H n)) (ae n)):
-  ∀ ε:ℝ,0< ε->∀ᶠ n:ℕ in Filter.atTop,
-   (1/8:ℝ)-ε<=(k n:ℝ)/(n:ℝ)^2:=by
- have hbase:∀ᶠ n:ℕ in Filter.atTop,
-   (1/4:ℝ)<=
-    ah (G n).Adj (ae n):=by
-  filter_upwards [hcard,Filter.eventually_ge_atTop 1] with n hc hn
-  exact le_of_lt (bq
-   (by omega) (G n) hc)
- exact dI k G H C loss v hv
-  hHG hRainbow hLift hbase hloss hdelete hvariance
-theorem iy
-  (k:ℕ->ℕ)
-  (G H:(n:ℕ)->SimpleGraph (Fin n))
-  (C:(n:ℕ)->(G n).EdgeLabeling (Fin (k n)))
-  (loss:ℕ->ℝ) (v:ℝ) (hv:0< v)
-  (hcard:∀ᶠ n:ℕ in Filter.atTop,
-   Nat.card (G n).edgeSet=n*n/4+1)
-  (hHG:∀ᶠ n:ℕ in Filter.atTop,H n<=G n)
-  (hRainbow:∀ᶠ n:ℕ in Filter.atTop,
-   ab 7 (G n) (C n))
-  (hLift:∀ᶠ n:ℕ in Filter.atTop,bl (G n) (H n))
-  (hloss:Filter.Tendsto loss Filter.atTop (nhds 0))
-  (hdeleted:∀ᶠ n:ℕ in Filter.atTop,
-   (Nat.card (G n).edgeSet:ℝ)-
-    (Nat.card (H n).edgeSet:ℝ)<=loss n*(n:ℝ)^2)
-  (hvariance:∀ᶠ n:ℕ in Filter.atTop,
-   v<=ax (al (H n)) (ae n)):
-  ∀ ε:ℝ,0< ε->∀ᶠ n:ℕ in Filter.atTop,
-   (1/8:ℝ)-ε<=(k n:ℝ)/(n:ℝ)^2:=by
- have hdelete:∀ᶠ n:ℕ in Filter.atTop,
-   ah (G n).Adj (ae n)-
-    ah (H n).Adj (ae n)<=loss n:=by
-  filter_upwards [hdeleted,Filter.eventually_ge_atTop 1] with n hd hn
-  exact bI (by omega)
-   (G n) (H n) (loss n) hd
- exact cY
-  k G H C loss v hv hcard hHG hRainbow hLift hloss hdelete hvariance
 end Erdos809
 namespace Erdos809
 open Finset
@@ -4410,18 +4134,6 @@ theorem eV
     simp [mul_comm,mul_left_comm]
    _<=2*L*M:=Nat.mul_le_mul_right M (Nat.mul_le_mul_left 2 hPL)
  exact hsum.trans hmul
-theorem mG
-  (P:Finpartition (univ:Finset V)) (L:ℕ)
-  (hP:P.IsEquipartition) (hL:0< L)
-  (hPL:P.parts.card<=L) (hn:2*L<=Fintype.card V):
-  ∃ M:ℕ,0< M/\
-   (∀ U∈P.parts,M<=U.card/\U.card<=2*M)/\
-   Fintype.card V<=2*L*M:=by
- refine ⟨Fintype.card V/P.parts.card,
-  ee P L hL hPL hn,?_,
-  eV P L hP hL hPL hn⟩
- intro U hU
- exact c2 P L hP hL hPL hn U hU
 theorem k6
   (P:Finpartition (univ:Finset V)) (L Q:ℕ)
   (hL:0< L) (hQ:0< Q) (hPL:P.parts.card<=L)
@@ -4600,13 +4312,6 @@ theorem cz (r:ℕ)
  ·intro i hi
   exact hfB (Finset.mem_union.mpr
    (Or.inr (Finset.mem_filter.mpr ⟨mem_univ _,⟨i,hi⟩⟩)))
-noncomputable def fw (G:SimpleGraph V) (U:Finset V) (x y:V) (r:ℕ):
-  Finset (Fin (r+1)->U):=by
- classical
- exact univ.filter (fun f=>
-  G.Adj x (f 0).1/\
-  (∀ i:Fin r,G.Adj (f i.castSucc).1 (f i.succ).1)/\
-  G.Adj (f (Fin.last r)).1 y)
 def az (G:SimpleGraph V) (x y:V) (r:ℕ)
   (f:Fin (r+1)->V):Prop:=
  x≠y/\Function.Injective f/\
@@ -4614,65 +4319,6 @@ def az (G:SimpleGraph V) (x y:V) (r:ℕ)
   G.Adj x (f 0)/\
   (∀ i:Fin r,G.Adj (f i.castSucc) (f i.succ))/\
   G.Adj (f (Fin.last r)) y
-omit [Fintype V] in
-theorem e3 (G:SimpleGraph V)
-  (U F:Finset V) (x y:V) (r:ℕ)
-  (W:Finset (Fin (r+1)->U)) (hW:W⊆fw G U x y r)
-  (hxy:x≠y)
-  (hcount:
-   ((r+1)*(r+1)+(r+1)*(insert x (insert y F)).card)*
-    U.card^r< W.card):
-  ∃ f:Fin (r+1)->U,
-   f∈W/\
-   az G x y r (fun i=> (f i).1)/\
-   ∀ i,(f i).1∉F:=by
- classical
- let F':Finset U:=univ.filter (fun u:U=> (u:V)∈insert x (insert y F))
- have hF:F'.card<=(insert x (insert y F)).card:=by
-  calc
-   F'.card=(F'.image Subtype.val).card:=
-    (Finset.card_image_of_injective _ Subtype.val_injective).symm
-   _<=(insert x (insert y F)).card:=by
-    apply Finset.card_le_card
-    intro z hz
-    obtain ⟨u,hu,rfl⟩:=Finset.mem_image.mp hz
-    exact (Finset.mem_filter.mp hu).2
- have hsmall:
-   ((r+1)*(r+1)+(r+1)*F'.card)*Fintype.card U^
-    ((r+1)-1)< W.card:=by
-  have hm:
-    ((r+1)*(r+1)+(r+1)*F'.card)*U.card^r<=
-     ((r+1)*(r+1)+(r+1)*(insert x (insert y F)).card)*
-      U.card^r:=by
-   gcongr
-  simpa using lt_of_le_of_lt hm hcount
- obtain ⟨f,hf,hinj,havoid⟩:=
-  cz (V:=U) (r+1) F'
-   W hsmall
- have hpath:=(Finset.mem_filter.mp (hW hf)).2
- refine ⟨f,hf,⟨hxy,?_,?_,hpath.1,hpath.2.1,hpath.2.2⟩,?_⟩
- ·exact Subtype.val_injective.comp hinj
- ·intro i
-  have hi:=havoid i
-  have hn:(f i:V)∉insert x (insert y F):=by
-   intro hmem
-   exact hi (Finset.mem_filter.mpr ⟨mem_univ _,hmem⟩)
-  simp only [Finset.mem_insert] at hn
-  exact ⟨fun hx=> hn (Or.inl hx),fun hy=> hn (Or.inr (Or.inl hy))⟩
- ·intro i hi
-  exact havoid i (Finset.mem_filter.mpr
-   ⟨mem_univ _,Finset.mem_insert_of_mem (Finset.mem_insert_of_mem hi)⟩)
-omit [Fintype V] in
-theorem mF (G:SimpleGraph V)
-  (U F:Finset V) (x y:V) (r:ℕ) (hxy:x≠y)
-  (hcount:
-   ((r+1)*(r+1)+(r+1)*(insert x (insert y F)).card)*
-    U.card^r< (fw G U x y r).card):
-  ∃ f:Fin (r+1)->U,
-   f∈fw G U x y r/\
-   az G x y r (fun i=> (f i).1)/\
-   ∀ i,(f i).1∉F:=
- e3 G U F x y r _ Subset.rfl hxy hcount
 noncomputable def bg (G:SimpleGraph V) (x y:V) (r:ℕ):
   Finset (Fin (r+1)->V):=by
  classical
@@ -4700,84 +4346,6 @@ theorem bA (G:SimpleGraph V)
   exact ⟨fun hx=> hi (Or.inl hx),fun hy=> hi (Or.inr (Or.inl hy))⟩
  ·intro i hi
   exact havoid i (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem hi))
-omit [Fintype V] [DecidableEq V] in
-theorem lj (G:SimpleGraph V) [DecidableRel G.Adj]
-  {U T S R:Finset V} {ε:ℝ}
-  (huniform:G.IsUniform ε U T) (hS:S⊆U) (hR:R⊆T)
-  (hε:0<=ε):
-  |(G.edgeDensity S R:ℝ)-G.edgeDensity U T| *(S.card:ℝ)*R.card<=
-   ε*(U.card:ℝ)*T.card:=by
- have hSU:(S.card:ℝ)<=U.card:=by exact_mod_cast Finset.card_le_card hS
- have hRT:(R.card:ℝ)<=T.card:=by exact_mod_cast Finset.card_le_card hR
- have hdiff:|(G.edgeDensity S R:ℝ)-G.edgeDensity U T|<=1:=by
-  apply abs_sub_le_iff.mpr
-  constructor<;> have h₁:=G.edgeDensity_nonneg S R
-   <;> have h₂:=G.edgeDensity_nonneg U T
-   <;> have h₃:=G.edgeDensity_le_one S R
-   <;> have h₄:=G.edgeDensity_le_one U T
-   <;> norm_cast at h₁ h₂ h₃ h₄ ⊢
-   <;> linarith
- by_cases hSbig:(U.card:ℝ)*ε<=S.card
- ·by_cases hRbig:(T.card:ℝ)*ε<=R.card
-  ·have hreg:|(G.edgeDensity S R:ℝ)-G.edgeDensity U T|<=ε:=
-    (huniform hS hR hSbig hRbig).le
-   calc
-    |(G.edgeDensity S R:ℝ)-G.edgeDensity U T| *(S.card:ℝ)*R.card<=
-      ε*(S.card:ℝ)*R.card:=by gcongr
-    _<=ε*(U.card:ℝ)*T.card:=by gcongr
-  ·have hsmall:(R.card:ℝ)<=ε*T.card:=by
-    nlinarith [not_le.mp hRbig]
-   calc
-    |(G.edgeDensity S R:ℝ)-G.edgeDensity U T| *(S.card:ℝ)*R.card<=
-      1*(S.card:ℝ)*R.card:=by gcongr
-    _<=(U.card:ℝ)*R.card:=by
-     simpa using mul_le_mul_of_nonneg_right hSU (Nat.cast_nonneg R.card)
-    _<=ε*(U.card:ℝ)*T.card:=by
-     calc
-      (U.card:ℝ)*R.card<=(U.card:ℝ)*(ε*T.card):=by gcongr
-      _=ε*(U.card:ℝ)*T.card:=by ring
- ·have hsmall:(S.card:ℝ)<=ε*U.card:=by
-   nlinarith [not_le.mp hSbig]
-  calc
-   |(G.edgeDensity S R:ℝ)-G.edgeDensity U T| *(S.card:ℝ)*R.card<=
-     1*(S.card:ℝ)*R.card:=by gcongr
-   _<=(ε*U.card)*R.card:=by
-    simpa using mul_le_mul_of_nonneg_right hsmall (Nat.cast_nonneg R.card)
-   _<=ε*(U.card:ℝ)*T.card:=by gcongr
-omit [Fintype V] [DecidableEq V] in
-theorem mq (G:SimpleGraph V) [DecidableRel G.Adj]
-  (S R:Finset V):
-  (G.edgeDensity S R:ℝ)*(S.card:ℝ)*R.card=
-   (G.interedges S R).card:=by
- by_cases hS:S.card=0
- ·have hSempty:S=∅:=Finset.card_eq_zero.mp hS
-  simp [hSempty]
- by_cases hR:R.card=0
- ·have hRempty:R=∅:=Finset.card_eq_zero.mp hR
-  simp [hRempty,SimpleGraph.interedges,Rel.interedges]
- rw [SimpleGraph.edgeDensity_def]
- push_cast
- have hScard:(S.card:ℝ)≠0:=by exact_mod_cast hS
- have hRcard:(R.card:ℝ)≠0:=by exact_mod_cast hR
- field_simp
-omit [Fintype V] [DecidableEq V] in
-theorem m5 (G:SimpleGraph V) [DecidableRel G.Adj]
-  {U T S R:Finset V} {ε:ℝ}
-  (huniform:G.IsUniform ε U T) (hS:S⊆U) (hR:R⊆T)
-  (hε:0<=ε):
-  |((G.interedges S R).card:ℝ)-
-   (G.edgeDensity U T:ℝ)*S.card*R.card|<=
-   ε*(U.card:ℝ)*T.card:=by
- have hfactor:
-   |((G.interedges S R).card:ℝ)-
-    (G.edgeDensity U T:ℝ)*S.card*R.card|=
-    |(G.edgeDensity S R:ℝ)-G.edgeDensity U T| *
-     (S.card:ℝ)*R.card:=by
-  rw [←mq G S R]
-  rw [←sub_mul,←sub_mul]
-  simp [abs_mul]
- rw [hfactor]
- exact lj G huniform hS hR hε
 noncomputable def aD (G:SimpleGraph V) [DecidableRel G.Adj]
   (ε:ℝ) (U T:Finset V):Finset V:=by
  classical
@@ -4826,21 +4394,6 @@ theorem gi (G:SimpleGraph V) [DecidableRel G.Adj]
    (mul_le_of_le_one_right (Nat.cast_nonneg _) hε)
  rw [abs_sub_lt_iff] at hreg
  linarith [im G huniform.pos.le hdensity]
-omit [Fintype V] in
-theorem nA (G:SimpleGraph V) [DecidableRel G.Adj]
-  {ε:ℝ} {U T:Finset V}
-  (hdensity:2*ε<=(G.edgeDensity U T:ℝ))
-  (huniform:G.IsUniform ε U T):
-  (1-ε)*(U.card:ℝ)<=
-   ((U \ aD G ε U T).card:ℝ):=by
- have hsub:aD G ε U T⊆U:=Finset.filter_subset _ _
- have hcard:
-   ((U \ aD G ε U T).card:ℝ)=
-    (U.card:ℝ)-(aD G ε U T).card:=by
-  rw [Finset.card_sdiff_of_subset hsub,
-   Nat.cast_sub (Finset.card_le_card hsub)]
- rw [hcard]
- nlinarith [gi G hdensity huniform]
 omit [Fintype V] in
 theorem cp (G:SimpleGraph V)
   [DecidableRel G.Adj] {ε:ℝ} {U T:Finset V}
@@ -4948,22 +4501,6 @@ theorem gh
    ·gcongr with xy _
     exact fun hxy=> SimpleGraph.regularityReduced_le hxy
   _< _:=hordered
-theorem lU [Nonempty V]
-  (ε d τ:ℝ) (l:ℕ)
-  (hε:0< ε) (hd:0<=d) (hτ:0< τ)
-  (hl:l<=Fintype.card V) (hlarge:4/τ<=(l:ℝ)):
-  ∃ P:Finpartition (univ:Finset V),
-   P.IsEquipartition/\l<=P.parts.card/\
-   P.parts.card<=SzemerediRegularity.bound ε l/\
-   P.IsUniform G ε/\
-   2*((G.edgeFinset.card:ℝ)-
-    (G.regularityReduced P ε d).edgeFinset.card)<
-    (4*ε+τ/2+4*d)*(Fintype.card V:ℝ)^2:=by
- obtain ⟨P,hP,hPl,hPM,hPε⟩:=szemeredi_regularity G hε hl
- have hparts:4/τ<=(P.parts.card:ℝ):=
-  hlarge.trans (by exact_mod_cast hPl)
- exact ⟨P,hP,hPl,hPM,hPε,
-  gh G P ε d τ inferInstance hε hd hτ hP hPε hparts⟩
 noncomputable def ak
   (P:Finpartition (univ:Finset V)) (ε d:ℝ):SimpleGraph V where
  Adj x y:=(G.regularityReduced P ε d).Adj x y/\
@@ -5449,29 +4986,6 @@ theorem lr
    positivity
   _=(cb G S M N T:ℝ):=by
    simp [cb,Nat.cast_sum,Nat.cast_mul]
-theorem gf
-  (r K M L ambient count:ℕ) (c:ℝ)
-  (hM:0< M) (hambient:ambient<=L*M)
-  (hcount:c*(M:ℝ)^(r+1)<=count)
-  (hmargin:(K:ℝ)*(L:ℝ)^r< c*M):
-  K*ambient^r< count:=by
- have hnat:K*ambient^r<=K*(L*M)^r:=by
-  gcongr
- have hpowpos:(0:ℝ)< (M:ℝ)^r:=pow_pos (by exact_mod_cast hM) _
- have hcast:((K*ambient^r:ℕ):ℝ)<=
-   ((K*(L*M)^r:ℕ):ℝ):=by exact_mod_cast hnat
- have hfactor:((K*(L*M)^r:ℕ):ℝ)=
-   ((K:ℝ)*(L:ℝ)^r)*(M:ℝ)^r:=by
-  push_cast
-  rw [mul_pow]
-  ring
- have hstrict:
-   ((K:ℝ)*(L:ℝ)^r)*(M:ℝ)^r<
-    c*(M:ℝ)^(r+1):=by
-  calc
-   _< (c*M)*(M:ℝ)^r:=mul_lt_mul_of_pos_right hmargin hpowpos
-   _=c*(M:ℝ)^(r+1):=by rw [pow_succ];ring
- exact_mod_cast lt_of_le_of_lt hcast (hfactor ▸ hstrict |>.trans_le hcount)
 end Erdos809
 namespace Erdos809
 open Finset
@@ -5728,21 +5242,6 @@ theorem ik (S M N T F:Finset V) (x y:V)
  apply bA G F x y 3 (dB G S M N T)
   (kd G S M N T x y hS hT) hxy
  simpa [k4] using hcount
-omit [DecidableRel G.Adj] in
-theorem mU (F:Finset V) (x y:V) (r M L:ℕ)
-  (c:ℝ) (W:Finset (Fin (r+1)->V))
-  (hW:W⊆bg G x y r) (hxy:x≠y)
-  (hM:0< M) (hambient:Fintype.card V<=L*M)
-  (hcount:c*(M:ℝ)^(r+1)<=W.card)
-  (hmargin:
-   (((r+1)*(r+1)+(r+1)*(insert x (insert y F)).card):ℝ)*
-    (L:ℝ)^r< c*M):
-  ∃ f∈W,az G x y r f/\∀ i,f i∉F:=by
- apply bA G F x y r W hW hxy
- exact gf r
-  ((r+1)*(r+1)+(r+1)*(insert x (insert y F)).card)
-  M L (Fintype.card V) W.card c hM hambient hcount
-  (by simpa only [Nat.cast_add,Nat.cast_mul,Nat.cast_one] using hmargin)
 end Erdos809
 namespace Erdos809
 open Finset
@@ -6150,45 +5649,6 @@ theorem dM (G H:SimpleGraph V) (hHG:H<=G)
   intro i j hij
   fin_cases i<;> fin_cases j<;> simp [w] at hij ⊢<;> grind
  exact ⟨w,hw,hwinj,by simp [w],by simp [w]⟩
-theorem co (G H:SimpleGraph V)
-  (hHG:H<=G) (a b c d:V)
-  (hab:H.Adj a b) (hbc:H.Adj b c) (hcd:H.Adj c d)
-  (hac:a≠c) (had:a≠d) (hbd:b≠d)
-  (W:Finset (Fin 3->V)) (hW:W⊆bg G d a 2)
-  (hcount:
-   (3*3+3*(insert d (insert a ({b,c}:Finset V))).card)*
-    (Fintype.card V)^2< W.card):
-  ∃ (w:Fin 7->V) (_hw:am G w),
-   Function.Injective w/\
-   s(w 0,w (0+1))=s(a,b)/\
-   s(w 2,w (2+1))=s(c,d):=by
- obtain ⟨f,_,hf,havoid⟩:=
-  bA G ({b,c}:Finset V) d a 2 W hW had.symm hcount
- exact dM G H hHG a b c d hab hbc hcd
-  hac had hbd f hf havoid
-theorem lR (G H:SimpleGraph V)
-  (hHG:H<=G) (v:Fin 7->V) (hv:am H v)
-  (h02:v 0≠v 2) (h03:v 0≠v 3) (h13:v 1≠v 3)
-  (W:Finset (Fin 3->V))
-  (hW:W⊆bg G (v 3) (v 0) 2)
-  (hcount:
-   (3*3+3*(insert (v 3) (insert (v 0)
-    ({v 1,v 2}:Finset V))).card)*
-    (Fintype.card V)^2< W.card):
-  ∃ (w:Fin 7->V) (_hw:am G w),
-   Function.Injective w/\∃ i j:Fin 7,
-    s(w i,w (i+1))=s(v 0,v (0+1))/\
-    s(w j,w (j+1))=s(v 2,v (2+1)):=by
- have h01:H.Adj (v 0) (v 1):=by simpa using hv 0
- have h12:H.Adj (v 1) (v 2):=by simpa using hv 1
- have h23:H.Adj (v 2) (v 3):=by simpa using hv 2
- have h03':v 0≠v 3:=h03
- obtain ⟨w,hw,hwinj,he,hf⟩:=
-  co G H hHG
-   (v 0) (v 1) (v 2) (v 3) h01 h12 h23 h02 h03' h13 W hW hcount
- refine ⟨w,hw,hwinj,0,2,?_,?_⟩
- ·simpa using he
- ·simpa using hf
 omit [Fintype V] in
 theorem g0 (G H:SimpleGraph V) (hHG:H<=G)
   (a b x c d:V)
@@ -6230,113 +5690,6 @@ theorem g0 (G H:SimpleGraph V) (hHG:H<=G)
   intro i j hij
   fin_cases i<;> fin_cases j<;> simp [w] at hij ⊢<;> grind
  exact ⟨w,hw,hwinj,by simp [w],by simp [w]⟩
-theorem gc (G H:SimpleGraph V)
-  (hHG:H<=G) (a b x c d:V)
-  (hab:H.Adj a b) (hbx:H.Adj b x)
-  (hxc:H.Adj x c) (hcd:H.Adj c d)
-  (hac:a≠c) (had:a≠d) (hbc:b≠c) (hbd:b≠d)
-  (hxa:x≠a) (hxd:x≠d)
-  (W:Finset (Fin 2->V)) (hW:W⊆bg G d a 1)
-  (hcount:
-   (2*2+2*(insert d (insert a ({b,x,c}:Finset V))).card)*
-    (Fintype.card V)< W.card):
-  ∃ (w:Fin 7->V) (_hw:am G w),
-   Function.Injective w/\
-   s(w 0,w (0+1))=s(a,b)/\
-   s(w 3,w (3+1))=s(c,d):=by
- obtain ⟨f,_,hf,havoid⟩:=
-  bA G ({b,x,c}:Finset V) d a 1
-   W hW had.symm (by simpa using hcount)
- exact g0 G H hHG a b x c d
-  hab hbx hxc hcd hac had hbc hbd hxa hxd f hf havoid
-theorem et (G H:SimpleGraph V)
-  (hHG:H<=G) (a b c d:V)
-  (hab:H.Adj a b) (hac:H.Adj a c) (hcd:H.Adj c d)
-  (hbc:b≠c) (hbd:b≠d) (had:a≠d)
-  (W:Finset (Fin 3->V)) (hW:W⊆bg G d b 2)
-  (hcount:
-   (3*3+3*(insert d (insert b ({a,c}:Finset V))).card)*
-    (Fintype.card V)^2< W.card):
-  ∃ (w:Fin 7->V) (_hw:am G w),
-   Function.Injective w/\
-   s(w 0,w (0+1))=s(a,b)/\
-   s(w 2,w (2+1))=s(c,d):=by
- obtain ⟨w,hw,hwinj,he,hf⟩:=
-  co G H hHG
-   b a c d (H.symm.symm a b hab) hac hcd hbc hbd had W hW hcount
- exact ⟨w,hw,hwinj,he.trans Sym2.eq_swap,hf⟩
-theorem es (G H:SimpleGraph V)
-  (hHG:H<=G) (a b c d:V)
-  (hab:H.Adj a b) (hbd:H.Adj b d) (hcd:H.Adj c d)
-  (had:a≠d) (hac:a≠c) (hbc:b≠c)
-  (W:Finset (Fin 3->V)) (hW:W⊆bg G c a 2)
-  (hcount:
-   (3*3+3*(insert c (insert a ({b,d}:Finset V))).card)*
-    (Fintype.card V)^2< W.card):
-  ∃ (w:Fin 7->V) (_hw:am G w),
-   Function.Injective w/\
-   s(w 0,w (0+1))=s(a,b)/\
-   s(w 2,w (2+1))=s(c,d):=by
- obtain ⟨w,hw,hwinj,he,hf⟩:=
-  co G H hHG
-   a b d c hab hbd (H.symm.symm c d hcd)
-    had hac hbc W hW hcount
- exact ⟨w,hw,hwinj,he,hf.trans Sym2.eq_swap⟩
-theorem lw (G H:SimpleGraph V)
-  (hHG:H<=G) (v:Fin 7->V) (hv:am H v)
-  (h03:v 0≠v 3) (h04:v 0≠v 4)
-  (h13:v 1≠v 3) (h14:v 1≠v 4)
-  (W:Finset (Fin 2->V))
-  (hW:W⊆bg G (v 4) (v 0) 1)
-  (hcount:
-   (2*2+2*(insert (v 4) (insert (v 0)
-    ({v 1,v 2,v 3}:Finset V))).card)*
-    (Fintype.card V)< W.card)
-  (Wa:Finset (Fin 3->V))
-  (hWa:Wa⊆bg G (v 4) (v 1) 2)
-  (hcounta:
-   (3*3+3*(insert (v 4) (insert (v 1)
-    ({v 0,v 3}:Finset V))).card)*
-    (Fintype.card V)^2< Wa.card)
-  (Wd:Finset (Fin 3->V))
-  (hWd:Wd⊆bg G (v 3) (v 0) 2)
-  (hcountd:
-   (3*3+3*(insert (v 3) (insert (v 0)
-    ({v 1,v 4}:Finset V))).card)*
-    (Fintype.card V)^2< Wd.card):
-  ∃ (w:Fin 7->V) (_hw:am G w),
-   Function.Injective w/\∃ i j:Fin 7,
-    s(w i,w (i+1))=s(v 0,v (0+1))/\
-    s(w j,w (j+1))=s(v 3,v (3+1)):=by
- have h01:H.Adj (v 0) (v 1):=by simpa using hv 0
- have h12:H.Adj (v 1) (v 2):=by simpa using hv 1
- have h23:H.Adj (v 2) (v 3):=by simpa using hv 2
- have h34:H.Adj (v 3) (v 4):=by simpa using hv 3
- by_cases hxa:v 2=v 0
- ·have hac:H.Adj (v 0) (v 3):=by simpa [hxa] using h23
-  obtain ⟨w,hw,hwinj,he,hf⟩:=
-   et G H hHG
-    (v 0) (v 1) (v 3) (v 4)
-    h01 hac h34 h13 h14 h04 Wa hWa hcounta
-  refine ⟨w,hw,hwinj,0,2,?_,?_⟩
-  ·simpa using he
-  ·simpa using hf
- by_cases hxd:v 2=v 4
- ·have hbd:H.Adj (v 1) (v 4):=by simpa [hxd] using h12
-  obtain ⟨w,hw,hwinj,he,hf⟩:=
-   es G H hHG
-    (v 0) (v 1) (v 3) (v 4)
-    h01 hbd h34 h04 h03 h13 Wd hWd hcountd
-  refine ⟨w,hw,hwinj,0,2,?_,?_⟩
-  ·simpa using he
-  ·simpa using hf
- ·obtain ⟨w,hw,hwinj,he,hf⟩:=
-   gc G H hHG
-    (v 0) (v 1) (v 2) (v 3) (v 4)
-    h01 h12 h23 h34 h03 h04 h13 h14 hxa hxd W hW hcount
-  refine ⟨w,hw,hwinj,0,3,?_,?_⟩
-  ·simpa using he
-  ·simpa using hf
 omit [Fintype V] in
 theorem eE (G H:SimpleGraph V)
   (hHG:H<=G) (v:Fin 7->V) (hv:am H v)
@@ -6438,21 +5791,6 @@ theorem jH (G H:SimpleGraph V) (hHG:H<=G)
   fin_cases i<;> fin_cases j<;> simp [w] at hij ⊢<;> grind
  refine ⟨w,hw,hwinj,by simp [w],?_⟩
  simp [w,Sym2.eq_swap]
-theorem ho (G H:SimpleGraph V)
-  (hHG:H<=G) (a b c:V)
-  (hab:H.Adj a b) (hac:H.Adj a c) (hbc:b≠c)
-  (W:Finset (Fin 4->V)) (hW:W⊆bg G b c 3)
-  (hcount:
-   (4*4+4*(insert b (insert c ({a}:Finset V))).card)*
-    (Fintype.card V)^3< W.card):
-  ∃ (w:Fin 7->V) (_hw:am G w),
-   Function.Injective w/\
-   s(w 0,w (0+1))=s(a,b)/\
-   s(w 6,w (6+1))=s(a,c):=by
- obtain ⟨f,_,hf,havoid⟩:=
-  bA G ({a}:Finset V) b c 3 W hW hbc hcount
- exact jH G H hHG a b c hab hac hbc f hf
-  (fun i h=> havoid i (by simpa using h))
 def m4 (H:SimpleGraph V) (b c:V):Prop:=
  ∃ p q:V,H.Adj b p/\H.Adj p q/\H.Adj q c
 def nc (H:SimpleGraph V) (b c:V):Prop:=
@@ -6481,16 +5819,6 @@ theorem dm.nr (H:SimpleGraph V)
    H.symm.symm b p hbp,hbp,hpq,hqc⟩
  ·exact h5
 omit [Fintype V] [DecidableEq V] in
-theorem mw (H:SimpleGraph V)
-  (v:Fin 7->V) (hv:am H v):
-  gr H (v 0) (v 2):=by
- refine ⟨v 6,v 5,v 4,v 3,?_,?_,?_,?_,?_⟩
- ·exact H.symm.symm _ _ (by simpa using hv 6)
- ·exact H.symm.symm _ _ (by simpa using hv 5)
- ·exact H.symm.symm _ _ (by simpa using hv 4)
- ·exact H.symm.symm _ _ (by simpa using hv 3)
- ·exact H.symm.symm _ _ (by simpa using hv 2)
-omit [Fintype V] [DecidableEq V] in
 theorem dE (H:SimpleGraph V)
   (v:Fin 7->V) (hv:am H v)
   (k:Fin 7) (hk:k≠0):
@@ -6517,32 +5845,6 @@ theorem dE (H:SimpleGraph V)
  ·exact Or.inr<| Or.inr
    ⟨v 1,v 2,v 3,v 4,e01,e12,e23,e34,e45⟩
  ·exact Or.inl (H.symm.symm _ _ e60)
-omit [Fintype V] [DecidableEq V] in
-theorem gI (H:SimpleGraph V)
-  (v:Fin 7->V) (hv:am H v)
-  (j:Fin 7) (a c:V)
-  (hj:s(v j,v (j+1))=s(a,c)) (hc:c≠v 0):
-  dm H (v 0) c:=by
- rcases Sym2.eq_iff.mp hj with h | h
- ·have hk:j+1≠(0:Fin 7):=by
-   intro hz
-   have hc0:v 0=c:=by simpa [hz] using h.2
-   exact hc hc0.symm
-  simpa [h.2] using dE H v hv (j+1) hk
- ·have hk:j≠(0:Fin 7):=by
-   intro hz
-   have hc0:v 0=c:=by simpa [hz] using h.1
-   exact hc hc0.symm
-  simpa [h.1] using dE H v hv j hk
-omit [Fintype V] [DecidableEq V] in
-theorem mQ (H:SimpleGraph V)
-  (v:Fin 7->V) (hv:am H v)
-  (b a c:V) (hzero:v 0=b) (hbc:b≠c)
-  (j:Fin 7) (hj:s(v j,v (j+1))=s(a,c)):
-  gr H b c:=by
- have hc:c≠v 0:=by simpa [hzero] using hbc.symm
- have hodd:=gI H v hv j a c hj hc
- simpa [hzero] using hodd.nr H
 def aQ (v:Fin 7->V) (i:Fin 7):Fin 7->V:=
  fun k=> v (i+k)
 omit [Fintype V] [DecidableEq V] in
@@ -6587,35 +5889,6 @@ theorem de (H:SimpleGraph V)
  have hneq:v ib≠v jc:=by simpa [hib,hjc] using hbc
  have hodd:=gw H v hv ib jc hneq
  simpa [hib,hjc] using hodd.nr H
-theorem lC
-  (G H:SimpleGraph V) (hHG:H<=G)
-  (v:Fin 7->V) (hv:am H v)
-  (i j:Fin 7) (a b c:V)
-  (he:s(v i,v (i+1))=s(a,b))
-  (hf:s(v j,v (j+1))=s(a,c))
-  (hbc:b≠c)
-  (hRealize:gr H b c->
-   ∃ W:Finset (Fin 4->V),
-    W⊆bg G b c 3/\
-    (4*4+4*(insert b (insert c ({a}:Finset V))).card)*
-     (Fintype.card V)^3< W.card):
-  ∃ (w:Fin 7->V) (_hw:am G w),
-   Function.Injective w/\∃ p q:Fin 7,
-    s(w p,w (p+1))=s(v i,v (i+1))/\
-    s(w q,w (q+1))=s(v j,v (j+1)):=by
- have hab:H.Adj a b:=by
-  change s(a,b)∈H.edgeSet
-  rw [←he]
-  exact hv i
- have hac:H.Adj a c:=by
-  change s(a,c)∈H.edgeSet
-  rw [←hf]
-  exact hv j
- have hfive:=de H v hv i j a b c he hf hbc
- obtain ⟨W,hW,hcount⟩:=hRealize hfive
- obtain ⟨w,hw,hinj,hwe,hwf⟩:=
-  ho G H hHG a b c hab hac hbc W hW hcount
- exact ⟨w,hw,hinj,0,6,hwe.trans he.symm,hwf.trans hf.symm⟩
 omit [Fintype V] in
 theorem cH
   (G H:SimpleGraph V) (hHG:H<=G)
@@ -7028,24 +6301,6 @@ theorem cn
  have hsq:(0:ℝ)<=(n:ℝ)^2:=sq_nonneg _
  have hmul:=mul_le_mul_of_nonneg_right hcost hsq
  nlinarith
-theorem lh
-  (η:ℝ) (hη:0< η):
-  ∃ N:ℕ,∀ n:ℕ,N<=n->
-   ∀ (G:SimpleGraph (Fin n)) (k:ℕ)
-    (C:G.EdgeLabeling (Fin k)),
-    ab 7 G C->
-     ∃ (H:SimpleGraph (Fin n)) (hHG:H<=G),
-      aR H
-       (C.pullback (SimpleGraph.Hom.ofLE hHG))/\
-      (G.edgeFinset.card:ℝ)-H.edgeFinset.card<
-       η*(n:ℝ)^2:=by
- obtain ⟨N,hN⟩:=cn η hη
- refine ⟨N,?_⟩
- intro n hn G k C hRainbow
- obtain ⟨H,hHG,hLift,hLoss⟩:=hN n hn G
- exact ⟨H,hHG,
-  dp C hHG hRainbow hLift,
-  hLoss⟩
 end Erdos809
 namespace Erdos809
 open Finset
@@ -7250,144 +6505,6 @@ theorem cS {n:ℕ}
  exact (div_le_iff₀ hnpow).2 hcount
 end Erdos809
 namespace Erdos809
-theorem kq
-  (colors:ℕ->ℕ)
-  (G:(n:ℕ)->SimpleGraph (Fin n))
-  (C:(n:ℕ)->(G n).EdgeLabeling (Fin (colors n)))
-  (v:ℝ) (hv:0< v)
-  (hcard:∀ᶠ n:ℕ in Filter.atTop,
-   Nat.card (G n).edgeSet=n*n/4+1)
-  (hRainbow:∀ᶠ n:ℕ in Filter.atTop,
-   ab 7 (G n) (C n))
-  (hclean:∀ η:ℝ,0< η->
-   ∃ H:(n:ℕ)->SimpleGraph (Fin n),
-    (∀ᶠ n:ℕ in Filter.atTop,H n<=G n)/\
-    (∀ᶠ n:ℕ in Filter.atTop,bl (G n) (H n))/\
-    (∀ᶠ n:ℕ in Filter.atTop,
-     (Nat.card (G n).edgeSet:ℝ)-
-      (Nat.card (H n).edgeSet:ℝ)<=η*(n:ℝ)^2)/\
-    (∀ᶠ n:ℕ in Filter.atTop,
-     v<=ax (al (H n))
-      (ae n))):
-  ∀ ε:ℝ,0< ε->∀ᶠ n:ℕ in Filter.atTop,
-   (1/8:ℝ)-ε<=(colors n:ℝ)/(n:ℝ)^2:=by
- intro ε hε
- obtain ⟨γ,hγpos,hγlt,hcoeffpos,hmargin⟩:=
-  ch ε hε
- let η:ℝ:=(γ-γ^2/2)*v/2
- have hηpos:0< η:=by
-  dsimp [η]
-  exact half_pos (mul_pos hcoeffpos hv)
- obtain ⟨H,hHG,hLift,hDeleted,hVariance⟩:=hclean η hηpos
- filter_upwards [hcard,hRainbow,hHG,hLift,hDeleted,
-  hVariance,Filter.eventually_ge_atTop 1] with
-   n hc hrain hsub hlift hdel hvar hn
- have hnpos:0< n:=by omega
- have hbase:(1/4:ℝ)<=
-   ah (G n).Adj (ae n):=
-  le_of_lt (bq hnpos (G n) hc)
- have hcountloss:
-   ah (G n).Adj (ae n)-
-    ah (H n).Adj (ae n)<=η:=
-  bI hnpos (G n) (H n) η hdel
- have hgain:η< (γ-γ^2/2)*v:=by
-  dsimp [η]
-  linarith [mul_pos hcoeffpos hv]
- have hfinite:=bM hnpos
-  (G n) (H n) (C n) hsub hrain hlift γ η v hγpos hγlt
-  hbase hcountloss hvar hgain
- exact le_of_lt (cj n (colors n) ε γ
-  hnpos hmargin hfinite)
-theorem dw
-  (colors:ℕ->ℕ)
-  (G:(n:ℕ)->SimpleGraph (Fin n))
-  (C:(n:ℕ)->(G n).EdgeLabeling (Fin (colors n)))
-  (v η₀:ℝ) (hv:0< v) (hη₀:0< η₀)
-  (hcard:∀ᶠ n:ℕ in Filter.atTop,
-   Nat.card (G n).edgeSet=n*n/4+1)
-  (hRainbow:∀ᶠ n:ℕ in Filter.atTop,
-   ab 7 (G n) (C n))
-  (hstable:∀ η:ℝ,0< η->η<=η₀->
-   ∀ᶠ n:ℕ in Filter.atTop,
-    ∀ H:SimpleGraph (Fin n),H<=G n->
-     (Nat.card (G n).edgeSet:ℝ)-
-      (Nat.card H.edgeSet:ℝ)<=η*(n:ℝ)^2->
-     v<=ax (al H) (ae n)):
-  ∀ ε:ℝ,0< ε->∀ᶠ n:ℕ in Filter.atTop,
-   (1/8:ℝ)-ε<=(colors n:ℝ)/(n:ℝ)^2:=by
- classical
- intro ε hε
- obtain ⟨γ,hγpos,hγlt,hcoeffpos,hmargin⟩:=
-  ch ε hε
- let η:ℝ:=min ((γ-γ^2/2)*v/2) η₀
- have hηpos:0< η:=by
-  dsimp [η]
-  exact lt_min (half_pos (mul_pos hcoeffpos hv)) hη₀
- have hηle:η<=η₀:=min_le_right _ _
- have hgain:η< (γ-γ^2/2)*v:=by
-  have hcv:0< (γ-γ^2/2)*v:=mul_pos hcoeffpos hv
-  have hηhalf:η<=(γ-γ^2/2)*v/2:=min_le_left _ _
-  linarith
- obtain ⟨N,hN⟩:=cn η hηpos
- have hV:=hstable η hηpos hηle
- filter_upwards [hcard,hRainbow,hV,
-  Filter.eventually_ge_atTop N,
-  Filter.eventually_ge_atTop 1] with n hc hrain hstable_n hnN hn1
- have hnpos:0< n:=by omega
- obtain ⟨H,hsub,hlift,hLoss⟩:=hN n hnN (G n)
- have hGcard:(Nat.card (G n).edgeSet:ℝ)=
-   ((G n).edgeFinset.card:ℝ):=by
-  rw [Nat.card_eq_fintype_card,←SimpleGraph.edgeFinset_card]
- have hHcard:(Nat.card H.edgeSet:ℝ)=
-   (H.edgeFinset.card:ℝ):=by
-  rw [Nat.card_eq_fintype_card,←SimpleGraph.edgeFinset_card]
- have hcount:(Nat.card (G n).edgeSet:ℝ)-
-   (Nat.card H.edgeSet:ℝ)<=η*(n:ℝ)^2:=by
-  rw [hGcard,hHcard]
-  exact le_of_lt hLoss
- have hvar:=hstable_n H hsub hcount
- have hbase:(1/4:ℝ)<=
-   ah (G n).Adj (ae n):=
-  le_of_lt (bq hnpos (G n) hc)
- have hdelmass:=bI hnpos
-  (G n) H η hcount
- have hfinite:=bM hnpos
-  (G n) H (C n) hsub hrain hlift γ η v hγpos hγlt
-  hbase hdelmass hvar hgain
- exact le_of_lt (cj n (colors n) ε γ
-  hnpos hmargin hfinite)
-theorem j1
-  (colors:ℕ->ℕ)
-  (G:(n:ℕ)->SimpleGraph (Fin n))
-  (C:(n:ℕ)->(G n).EdgeLabeling (Fin (colors n)))
-  (v₀:ℝ) (hv₀:0< v₀)
-  (hcard:∀ᶠ n:ℕ in Filter.atTop,
-   Nat.card (G n).edgeSet=n*n/4+1)
-  (hRainbow:∀ᶠ n:ℕ in Filter.atTop,
-   ab 7 (G n) (C n))
-  (hvariance:∀ᶠ n:ℕ in Filter.atTop,
-   v₀<=ax (al (G n))
-    (ae n)):
-  ∀ ε:ℝ,0< ε->∀ᶠ n:ℕ in Filter.atTop,
-   (1/8:ℝ)-ε<=(colors n:ℝ)/(n:ℝ)^2:=by
- have hv:0< v₀/2:=half_pos hv₀
- have hη₀:0< v₀/8:=by linarith
- have hstable:∀ η:ℝ,0< η->η<=v₀/8->
-   ∀ᶠ n:ℕ in Filter.atTop,
-    ∀ H:SimpleGraph (Fin n),H<=G n->
-     (Nat.card (G n).edgeSet:ℝ)-
-      (Nat.card H.edgeSet:ℝ)<=η*(n:ℝ)^2->
-     v₀/2<=ax (al H)
-      (ae n):=by
-  intro η _ hη
-  filter_upwards [hvariance,Filter.eventually_ge_atTop 1] with
-   n hV hn H hHG hcount
-  have hstable:=cS (by omega:0< n)
-   (G n) H hHG η hcount
-  have hdiff:=(abs_le.mp hstable).2
-  linarith
- exact dw
-  colors G C (v₀/2) (v₀/8) hv hη₀ hcard hRainbow hstable
 end Erdos809
 namespace Erdos809
 theorem cI
@@ -7567,26 +6684,6 @@ theorem ct {n:ℕ}
   exact h
  change cutoff<=(G.neighborFinset v∩U).card+L.card
  omega
-theorem lz {n:ℕ}
-  (G:SimpleGraph (Fin n)) (hn:0< n)
-  (hdense:n*n<=4*G.edgeFinset.card)
-  (cutoff:ℕ) (gap:ℝ) (hgap:0<=gap)
-  (hcut:(cutoff:ℝ)+gap<=(n:ℝ)/2):
-  ∃ U:Finset (Fin n),
-   U.card+(Finset.univ \ U).card=n/\
-   ((Finset.univ \ U).card:ℝ)*gap^2<=
-    (n:ℝ)^3*graphDegreeVariance G/\
-   ∀ v∈U,cutoff<=(G.neighborFinset v∩U).card+
-    (Finset.univ \ U).card:=by
- refine ⟨a8 G cutoff,?_,?_,?_⟩
- ·have h:=dV G cutoff
-  simpa [a8,aE] using h
- ·have h:=cN G hn hdense
-   cutoff gap hgap hcut
-  simpa [a8,aE] using h
- ·intro v hv
-  have h:=ct G cutoff v hv
-  simpa [a8,aE] using h
 def fu {n:ℕ} (G:SimpleGraph (Fin n)) (B:Finset (Fin n)):
   Finset (Sym2 (Fin n)):=
  G.edgeFinset.filter (fun e=> ∃ v∈B,v∈e)
@@ -7753,27 +6850,6 @@ theorem fA {n:ℕ}
   rw [hU] at hbridge
   rw [hbridge] at hedges
   exact hedges
-theorem mu {n:ℕ}
-  (G:SimpleGraph (Fin n)) (hn:0< n)
-  (hdense:n*n< 4*G.edgeFinset.card)
-  (cutoff gap:ℕ) (hgap:0< gap)
-  (hcut:2*cutoff+2*gap<=n)
-  (hnear:n<=2*cutoff+2*gap+1)
-  (hvar:(n:ℝ)^3*graphDegreeVariance G<=4*(gap:ℝ)^3):
-  ∃ U:Finset (Fin n),
-   U.card+(Finset.univ \ U).card=n/\
-   (Finset.univ \ U).card<=4*gap/\
-   U.card*U.card<
-    4*(G.induce (U:Set (Fin n))).edgeFinset.card/\
-   ∀ v:(U:Set (Fin n)),
-    U.card<=2*(G.induce (U:Set (Fin n))).degree v+
-     6*gap+1:=by
- obtain ⟨U,hcard,hbad,hdegree,hedges⟩:=
-  fA G hn hdense cutoff gap hgap hcut hvar
- refine ⟨U,hcard,hbad,hedges,?_⟩
- intro v
- have hv:=hdegree v
- omega
 end
 end Erdos809.NearRegularExtraction
 namespace Erdos809.NearRegularExtraction
@@ -7830,23 +6906,6 @@ theorem graphDegreeVariance_eq_weighted {n:ℕ}
   simp only [ae]
   field_simp]
  rw [Finset.sum_div]
-theorem lf
-  (G:(n:ℕ)->SimpleGraph (Fin n)):
-  Filter.Tendsto (fun n=> graphDegreeVariance (G n))
-   Filter.atTop (nhds 0)↔
-  Filter.Tendsto (fun n=>
-   ax (al (G n)) (ae n))
-   Filter.atTop (nhds 0):=by
- have heq:(fun n=> graphDegreeVariance (G n))=ᶠ[Filter.atTop]
-   (fun n=> ax (al (G n))
-    (ae n)):=by
-  filter_upwards [Filter.eventually_ge_atTop 1] with n hn
-  exact graphDegreeVariance_eq_weighted (G n) (by omega)
- constructor
- ·intro h
-  exact Filter.Tendsto.congr' heq h
- ·intro h
-  exact Filter.Tendsto.congr' heq.symm h
 end
 end Erdos809.NearRegularExtraction
 namespace Erdos809
@@ -8032,17 +7091,6 @@ theorem cd
     (aL G) (univ:Finset (Fin b)) Prod.snd)
  rw [Fintype.sum_sum_type,hleft,hright]
  simp [aj,two_mul]
-theorem i0
-  {a b:ℕ} (G:SimpleGraph (Fin a ⊕ Fin b))
-  (Z:Finset (Fin a ⊕ Fin b)) (t:ℕ)
-  (hlarge:∀ z∈Z,t<=af G z):
-  Z.card*t<=2*aj G:=by
- calc
-  Z.card*t=∑ _z∈Z,t:=by simp
-  _<=∑ z∈Z,af G z:=Finset.sum_le_sum hlarge
-  _<=∑ z:Fin a ⊕ Fin b,af G z:=
-   Finset.sum_le_sum_of_subset (Finset.subset_univ Z)
-  _=2*aj G:=cd G
 theorem eh
   {a b:ℕ} (G:SimpleGraph (Fin a ⊕ Fin b))
   (Z:Finset (Fin a ⊕ Fin b)) (δ:ℕ)
@@ -8486,23 +7534,6 @@ theorem e1 (G:SimpleGraph V)
  intro hwB
  exact (bS G x y S hpath a ha w hwB)
   ((G.mem_neighborFinset a w).mp hAw)
-theorem nw (G:SimpleGraph V)
-  (x y:V) (S:Finset V)
-  (hdisj:Disjoint (aa G x y S)
-   (aa G y x S)):
-  G.degree x+G.degree y<=Fintype.card V+2*S.card+2:=by
- let A:=aa G x y S
- let B:=aa G y x S
- have hsum:=Finset.card_union_of_disjoint hdisj
- have hle:(A∪B).card<=(Finset.univ:Finset V).card:=
-  Finset.card_le_card (Finset.subset_univ _)
- have hx:=bH G x y S
- have hy:=bH G y x S
- change (A∪B).card=A.card+B.card at hsum
- change G.degree x<=A.card+S.card+1 at hx
- change G.degree y<=B.card+S.card+1 at hy
- simp only [Finset.card_univ] at hle
- omega
 def aX (G:SimpleGraph V):Prop:=
  ∀ u v:V,u≠v->∀ S:Finset V,S.card<=10->
   u∉S->v∉S->aw G u v S
@@ -9527,37 +8558,6 @@ theorem eT {n:ℕ}
   rcases hcase with hdisjoint | ⟨z,hzA,hzB⟩
   ·exact Or.inr (Or.inl ⟨x,y,S,hS,hpath,hdisjoint⟩)
   ·exact Or.inr (Or.inr ⟨x,y,z,S,hS,hpath,hzA,hzB⟩)
-theorem mS
-  (m colors:ℕ->ℕ)
-  (G:(n:ℕ)->SimpleGraph (Fin (m n)))
-  (hRobust:∀ ε:ℝ,0< ε->
-   ∀ᶠ n:ℕ in Filter.atTop,
-    aX (G n)->
-     (1/8:ℝ)-ε<=(colors n:ℝ)/(n:ℝ)^2)
-  (hDisjoint:∀ ε:ℝ,0< ε->
-   ∀ᶠ n:ℕ in Filter.atTop,
-    (∃ (x y:Fin (m n)) (S:Finset (Fin (m n))),
-     S.card<=10/\¬ aw (G n) x y S/\
-      Disjoint (aa (G n) x y S)
-       (aa (G n) y x S))->
-     (1/8:ℝ)-ε<=(colors n:ℝ)/(n:ℝ)^2)
-  (hOverlap:∀ ε:ℝ,0< ε->
-   ∀ᶠ n:ℕ in Filter.atTop,
-    (∃ (x y z:Fin (m n)) (S:Finset (Fin (m n))),
-     S.card<=10/\¬ aw (G n) x y S/\
-      z∈aa (G n) x y S/\
-      z∈aa (G n) y x S)->
-     (1/8:ℝ)-ε<=(colors n:ℝ)/(n:ℝ)^2):
-  ∀ ε:ℝ,0< ε->
-   ∀ᶠ n:ℕ in Filter.atTop,
-    (1/8:ℝ)-ε<=(colors n:ℝ)/(n:ℝ)^2:=by
- intro ε hε
- filter_upwards [hRobust ε hε,hDisjoint ε hε,hOverlap ε hε] with
-  n hR hD hO
- rcases eT (G n) with hcase | hcase | hcase
- ·exact hR hcase
- ·exact hD hcase
- ·exact hO hcase
 end Erdos809.NearRegular
 namespace Erdos809.NearRegular
 theorem fE
@@ -10260,74 +9260,6 @@ end Erdos809.NearRegular
 namespace Erdos809.NearRegular
 noncomputable section
 open Classical
-theorem iU
-  {n I q r s:ℕ} (hn:0< n)
-  (hbound:4*I<=q+8*n*(r+s+1)):
-  (I:ℝ)/(n:ℝ)^2<=
-   (q:ℝ)/(n:ℝ)^2+
-    8*((r:ℝ)/(n:ℝ)+(s:ℝ)/(n:ℝ)+(n:ℝ)⁻¹):=by
- have hnpos:(0:ℝ)< n:=by exact_mod_cast hn
- have hn0:(n:ℝ)≠0:=ne_of_gt hnpos
- have hreal:4*(I:ℝ)<=
-   (q:ℝ)+8*(n:ℝ)*((r:ℝ)+(s:ℝ)+1):=by
-  exact_mod_cast hbound
- apply (div_le_iff₀ (pow_pos hnpos 2)).2
- have heq:
-   ((q:ℝ)/(n:ℝ)^2+
-     8*((r:ℝ)/(n:ℝ)+(s:ℝ)/(n:ℝ)+(n:ℝ)⁻¹))*
-    (n:ℝ)^2=
-   (q:ℝ)+8*(n:ℝ)*((r:ℝ)+(s:ℝ)+1):=by
-  field_simp
- rw [heq]
- have hI:(0:ℝ)<=I:=by positivity
- linarith
-theorem e0
-  (G:(n:ℕ)->SimpleGraph (Fin n))
-  (A S:(n:ℕ)->Finset (Fin n))
-  (δ r q:ℕ->ℕ)
-  (hOverlap:∀ᶠ n:ℕ in Filter.atTop,
-   ∃ x y z:Fin n,
-    A n=aa (G n) x y (S n)/\
-    ¬ aw (G n) x y (S n)/\
-    z∈aa (G n) x y (S n)/\
-    z∈aa (G n) y x (S n))
-  (hMin:∀ᶠ n:ℕ in Filter.atTop,
-   ∀ v:Fin n,δ n<=(G n).degree v)
-  (hHalf:∀ᶠ n:ℕ in Filter.atTop,n<=2*δ n+r n)
-  (hEdgeUpper:∀ᶠ n:ℕ in Filter.atTop,
-   4*(G n).edgeFinset.card<=n*n+q n)
-  (hq:Filter.Tendsto
-   (fun n:ℕ=> (q n:ℝ)/(n:ℝ)^2)
-   Filter.atTop (nhds 0))
-  (hr:Filter.Tendsto
-   (fun n:ℕ=> (r n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds 0))
-  (hS:Filter.Tendsto
-   (fun n:ℕ=> ((S n).card:ℝ)/(n:ℝ))
-   Filter.atTop (nhds 0)):
-  Filter.Tendsto
-   (fun n:ℕ=> ((a7 (G n) (A n)).card:ℝ)/(n:ℝ)^2)
-   Filter.atTop (nhds 0):=by
- have hInv:Filter.Tendsto (fun n:ℕ=> ((n:ℝ))⁻¹)
-   Filter.atTop (nhds 0):=
-  tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop
- have hUpper:Filter.Tendsto
-   (fun n:ℕ=>
-    (q n:ℝ)/(n:ℝ)^2+
-     8*((r n:ℝ)/(n:ℝ)+
-      ((S n).card:ℝ)/(n:ℝ)+(n:ℝ)⁻¹))
-   Filter.atTop (nhds 0):=by
-  simpa using hq.add (((hr.add hS).add hInv).const_mul 8)
- refine tendsto_of_tendsto_of_tendsto_of_le_of_le'
-  tendsto_const_nhds hUpper ?_ ?_
- ·exact Filter.Eventually.of_forall (fun n=> by positivity)
- ·filter_upwards [hOverlap,hMin,hHalf,hEdgeUpper,
-   Filter.eventually_ge_atTop 1] with n hOverlap_n hMin_n hHalf_n hEdgeUpper_n hn
-  obtain ⟨x,y,z,hA,hPath,hzA,hzB⟩:=hOverlap_n
-  have hFinite:=bY (G n) x y z (S n)
-   hPath hzA hzB (δ n) (r n) (q n) hMin_n hHalf_n hEdgeUpper_n
-  rw [hA]
-  exact iU (by omega) hFinite
 end
 end Erdos809.NearRegular
 namespace Erdos809.NearRegular
@@ -10352,25 +9284,6 @@ theorem bX {n:ℕ}
   have hsplitA:=b4 G A
   have hsplitB:=b4 G B
   omega
-theorem mT {n:ℕ}
-  (G:SimpleGraph (Fin n)) (x y z:Fin n) (S:Finset (Fin n))
-  (hpath:¬ aw G x y S)
-  (hzA:z∈aa G x y S)
-  (hzB:z∈aa G y x S)
-  (δ r q:ℕ) (hmin:∀ v:Fin n,δ<=G.degree v)
-  (hhalf:n<=2*δ+r)
-  (hedgeUpper:4*G.edgeFinset.card<=n*n+q):
-  ∃ A:Finset (Fin n),
-   (∀ B:Finset (Fin n),
-    (bZ G B).card<=(bZ G A).card)/\
-   4*(a7 G A).card<=
-    q+8*n*(r+S.card+1):=by
- obtain ⟨A,hmax,hnoncross⟩:=bX G
- refine ⟨A,hmax,?_⟩
- have hclean:=bY G x y z S
-  hpath hzA hzB δ r q hmin hhalf hedgeUpper
- have hle:=hnoncross (aa G x y S)
- omega
 end
 end Erdos809.NearRegular
 namespace Erdos809.NearRegular
@@ -10386,54 +9299,6 @@ theorem i1 {n:ℕ} (G:SimpleGraph (Fin n))
   (B:Finset (Fin n)):
   (a7 G (nC G)).card<=(a7 G B).card:=
  (Classical.choose_spec (bX G)).2 B
-theorem fK
-  (G:(n:ℕ)->SimpleGraph (Fin n))
-  (A:(n:ℕ)->Finset (Fin n))
-  (hA:Filter.Tendsto
-   (fun n:ℕ=> ((a7 (G n) (A n)).card:ℝ)/(n:ℝ)^2)
-   Filter.atTop (nhds 0)):
-  Filter.Tendsto
-   (fun n:ℕ=> ((a7 (G n) (nC (G n))).card:ℝ)/(n:ℝ)^2)
-   Filter.atTop (nhds 0):=by
- refine tendsto_of_tendsto_of_tendsto_of_le_of_le'
-  tendsto_const_nhds hA ?_ ?_
- ·exact Filter.Eventually.of_forall (fun n=> by positivity)
- ·exact Filter.Eventually.of_forall (fun n=> by
-   have hle:
-     ((a7 (G n) (nC (G n))).card:ℝ)<=
-      ((a7 (G n) (A n)).card:ℝ):=by
-    exact_mod_cast i1 (G n) (A n)
-   exact div_le_div_of_nonneg_right hle (sq_nonneg (n:ℝ)))
-theorem kO
-  (G:(n:ℕ)->SimpleGraph (Fin n))
-  (A S:(n:ℕ)->Finset (Fin n))
-  (δ r q:ℕ->ℕ)
-  (hOverlap:∀ᶠ n:ℕ in Filter.atTop,
-   ∃ x y z:Fin n,
-    A n=aa (G n) x y (S n)/\
-    ¬ aw (G n) x y (S n)/\
-    z∈aa (G n) x y (S n)/\
-    z∈aa (G n) y x (S n))
-  (hMin:∀ᶠ n:ℕ in Filter.atTop,
-   ∀ v:Fin n,δ n<=(G n).degree v)
-  (hHalf:∀ᶠ n:ℕ in Filter.atTop,n<=2*δ n+r n)
-  (hEdgeUpper:∀ᶠ n:ℕ in Filter.atTop,
-   4*(G n).edgeFinset.card<=n*n+q n)
-  (hq:Filter.Tendsto
-   (fun n:ℕ=> (q n:ℝ)/(n:ℝ)^2)
-   Filter.atTop (nhds 0))
-  (hr:Filter.Tendsto
-   (fun n:ℕ=> (r n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds 0))
-  (hS:Filter.Tendsto
-   (fun n:ℕ=> ((S n).card:ℝ)/(n:ℝ))
-   Filter.atTop (nhds 0)):
-  Filter.Tendsto
-   (fun n:ℕ=> ((a7 (G n) (nC (G n))).card:ℝ)/(n:ℝ)^2)
-   Filter.atTop (nhds 0):=
- fK G A
-  (e0 G A S δ r q
-   hOverlap hMin hHalf hEdgeUpper hq hr hS)
 end
 end Erdos809.NearRegular
 namespace Erdos809
@@ -10464,14 +9329,6 @@ theorem gj {V:Type*} [DecidableEq V]
  have hsplit:=Finset.card_inter_add_card_sdiff s t
  have hsub:=Finset.card_le_card
   (Finset.sdiff_subset_sdiff_left (u:=t) hs)
- omega
-theorem ni {V:Type*} [DecidableEq V]
-  (s t u:Finset V) (hs:s⊆u):
-  #u<=#(s∩t)+#(u \ s)+#(u \ t):=by
- have hsplit:=Finset.card_sdiff_add_card_inter u s
- have hcap:u∩s=s:=Finset.inter_eq_right.mpr hs
- rw [hcap] at hsplit
- have hcommon:=gj s t u hs
  omega
 theorem ea {V:Type*} [DecidableEq V]
   (u:Finset V) (p q:V->Prop) [DecidablePred p] [DecidablePred q]:
@@ -10933,10 +9790,6 @@ noncomputable def gQ {a b:ℕ}
  classical
  exact univ.filter (fun v=>
   bt G v< α+κ\/high<=af G v)
-theorem nm (a b:ℕ):
-  a*b<=(a+b)*(a+b)/4:=by
- apply (Nat.le_div_iff_mul_le (by norm_num:0< 4)).2
- nlinarith [sq_nonneg ((a:ℤ)-(b:ℤ))]
 theorem fH
   {a b α κ high δ r β:ℕ} (G:SimpleGraph (Fin a ⊕ Fin b))
   (hSide:β<=a/\β<=b)
@@ -11291,35 +10144,12 @@ def dz (G:SimpleGraph (Fin a ⊕ Fin b)):
   ba G ↪g G:=
  SimpleGraph.Embedding.comap
   (Equiv.sumComm (Fin b) (Fin a)).toEmbedding G
-theorem kl (G:SimpleGraph (Fin a ⊕ Fin b))
-  (u v:Fin b):
-  (ba G).Adj (.inl u) (.inl v)↔
-   G.Adj (.inr u) (.inr v):=by
- rfl
 theorem b8 (G:SimpleGraph (Fin a ⊕ Fin b))
   (y:Fin b) (x:Fin a):
   (ba G).Adj (.inl y) (.inr x)↔
    G.Adj (.inl x) (.inr y):=by
  change G.Adj (.inr y) (.inl x)↔_
  exact G.adj_comm _ _
-theorem iv (G:SimpleGraph (Fin a ⊕ Fin b))
-  (y:Fin b):
-  af (ba G) (.inl y)=
-   af G (.inr y):=by
- classical
- rw [missingCrossDegree_inl,missingCrossDegree_inr]
- apply congrArg Finset.card
- ext x
- simp [b8]
-theorem iu (G:SimpleGraph (Fin a ⊕ Fin b))
-  (x:Fin a):
-  af (ba G) (.inr x)=
-   af G (.inl x):=by
- classical
- rw [missingCrossDegree_inr,missingCrossDegree_inl]
- apply congrArg Finset.card
- ext y
- simp [b8]
 theorem dt (G:SimpleGraph (Fin a ⊕ Fin b)):
   aj (ba G)=aj G:=by
  classical
@@ -11352,130 +10182,6 @@ theorem gU (G:SimpleGraph (Fin a ⊕ Fin b))
     C.get (e (q i)) (e (q (i+1))) (hAdj' i):=by
   rfl
  simpa only [hlabels] using h
-theorem kp
-  (G:SimpleGraph (Fin a ⊕ Fin b))
-  (A:Finset (Fin b)) (S:Finset (Fin a))
-  (u v:Fin b) (huv:G.Adj (.inr u) (.inr v))
-  (huA:u∉A) (hvA:v∉A)
-  (hCommon:∀ x∈S,
-   G.Adj (.inl x) (.inr u)/\G.Adj (.inl x) (.inr v))
-  (κ:ℕ) (ha:2*κ+2< a) (hS:κ+2< S.card)
-  (hA:2*κ+1< A.card)
-  (hAy:∀ y∈A,af G (.inr y)<=κ)
-  (hSx:∀ x∈S,af G (.inl x)<=κ)
-  {K:Type*} (C:G.EdgeLabeling K)
-  (hRainbow:ab 7 G C)
-  {x z:Fin a} {y w:Fin b}
-  (hxS:x∈S) (hzS:z∈S) (hyA:y∈A) (hwA:w∈A)
-  (hxy:G.Adj (.inl x) (.inr y))
-  (hzw:G.Adj (.inl z) (.inr w))
-  (hne:(y,x)≠(w,z)):
-  C.get (.inl x) (.inr y) hxy≠
-   C.get (.inl z) (.inr w) hzw:=by
- let H:=ba G
- let C':H.EdgeLabeling K:=C.pullback (dz G)
- have huvH:H.Adj (.inl u) (.inl v):=
-  (kl G u v).2 huv
- have hCommonH:∀ t∈S,
-   H.Adj (.inl u) (.inr t)/\H.Adj (.inl v) (.inr t):=by
-  intro t ht
-  exact ⟨(b8 G u t).2 (hCommon t ht).1,
-   (b8 G v t).2 (hCommon t ht).2⟩
- have hAyH:∀ t∈A,af H (.inl t)<=κ:=by
-  intro t ht
-  rw [show H=ba G from rfl,iv]
-  exact hAy t ht
- have hSxH:∀ t∈S,af H (.inr t)<=κ:=by
-  intro t ht
-  rw [show H=ba G from rfl,iu]
-  exact hSx t ht
- obtain ⟨hScard,hRight,hDegree,hLeft⟩:=
-  c1 H A S κ ha hS hA hAyH hSxH
- have hRainbowH:ab 7 H C':=
-  gU G C hRainbow
- have hyx:H.Adj (.inl y) (.inr x):=(b8 G y x).2 hxy
- have hwz:H.Adj (.inl w) (.inr z):=(b8 G w z).2 hzw
- have hneH:s(Sum.inl y,Sum.inr x)≠s(Sum.inl w,Sum.inr z):=by
-  intro he
-  apply hne
-  rcases Sym2.eq_iff.mp he with he | he
-  ·exact Prod.ext (Sum.inl_injective he.1) (Sum.inr_injective he.2)
-  ·cases he.1
- have hcolors:=dS H A S u v huvH
-  huA hvA hCommonH hScard hRight hDegree hLeft C' hRainbowH
-  hyA hwA hxS hzS hyx hwz hneH
- have hGetY:C'.get (.inl y) (.inr x) hyx=
-   C.get (.inl x) (.inr y) hxy:=by
-  calc
-   C'.get (.inl y) (.inr x) hyx=
-     C.get (.inr y) (.inl x) hxy.symm:=by rfl
-   _=C.get (.inl x) (.inr y) hxy:=
-     C.get_comm (.inl x) (.inr y) hxy.symm
- have hGetW:C'.get (.inl w) (.inr z) hwz=
-   C.get (.inl z) (.inr w) hzw:=by
-  calc
-   C'.get (.inl w) (.inr z) hwz=
-     C.get (.inr w) (.inl z) hzw.symm:=by rfl
-   _=C.get (.inl z) (.inr w) hzw:=
-     C.get_comm (.inl z) (.inr w) hzw.symm
- simpa only [hGetY,hGetW] using hcolors
-theorem eg
-  (G:SimpleGraph (Fin a ⊕ Fin b))
-  (A:Finset (Fin b)) (S:Finset (Fin a))
-  (u v:Fin b) (huv:G.Adj (.inr u) (.inr v))
-  (huA:u∉A) (hvA:v∉A)
-  (hCommon:∀ x∈S,
-   G.Adj (.inl x) (.inr u)/\G.Adj (.inl x) (.inr v))
-  (κ:ℕ) (ha:2*κ+2< a) (hS:κ+2< S.card)
-  (hA:2*κ+1< A.card)
-  (hAy:∀ y∈A,af G (.inr y)<=κ)
-  (hSx:∀ x∈S,af G (.inl x)<=κ)
-  (colors:ℕ) (C:G.EdgeLabeling (Fin colors))
-  (hRainbow:ab 7 G C):
-  (d4 (ba G) A S).card<=colors:=by
- let H:=ba G
- let C':H.EdgeLabeling (Fin colors):=C.pullback (dz G)
- have huvH:H.Adj (.inl u) (.inl v):=
-  (kl G u v).2 huv
- have hCommonH:∀ x∈S,
-   H.Adj (.inl u) (.inr x)/\H.Adj (.inl v) (.inr x):=by
-  intro x hx
-  exact ⟨(b8 G u x).2 (hCommon x hx).1,
-   (b8 G v x).2 (hCommon x hx).2⟩
- have hAyH:∀ y∈A,af H (.inl y)<=κ:=by
-  intro y hy
-  rw [show H=ba G from rfl,iv]
-  exact hAy y hy
- have hSxH:∀ x∈S,af H (.inr x)<=κ:=by
-  intro x hx
-  rw [show H=ba G from rfl,iu]
-  exact hSx x hx
- obtain ⟨hScard,hRight,hDegree,hLeft⟩:=
-  c1 H A S κ ha hS hA hAyH hSxH
- have hRainbowH:ab 7 H C':=
-  gU G C hRainbow
- exact cM H A S u v huvH huA hvA
-  hCommonH hScard hRight hDegree hLeft colors C' hRainbowH
-theorem ly
-  (G:SimpleGraph (Fin a ⊕ Fin b))
-  (A:Finset (Fin b)) (S:Finset (Fin a))
-  (u v:Fin b) (huv:G.Adj (.inr u) (.inr v))
-  (huA:u∉A) (hvA:v∉A)
-  (hCommon:∀ x∈S,
-   G.Adj (.inl x) (.inr u)/\G.Adj (.inl x) (.inr v))
-  (κ:ℕ) (ha:2*κ+2< a) (hS:κ+2< S.card)
-  (hA:2*κ+1< A.card)
-  (hAy:∀ y∈A,af G (.inr y)<=κ)
-  (hSx:∀ x∈S,af G (.inl x)<=κ)
-  (colors:ℕ) (C:G.EdgeLabeling (Fin colors))
-  (hRainbow:ab 7 G C):
-  A.card*S.card<=colors+aj G:=by
- have hFamily:=cD
-  (ba G) A S
- have hColors:=eg G A S u v
-  huv huA hvA hCommon κ ha hS hA hAy hSx colors C hRainbow
- rw [dt] at hFamily
- omega
 end Erdos809
 namespace Erdos809
 open Finset
@@ -11562,114 +10268,8 @@ theorem l6 {a b:ℕ}
    cases v with
    | inl y=> simp [aI]
    | inr y=> simp [kD]
-theorem np {a b:ℕ}
-  (G:SimpleGraph (Fin a ⊕ Fin b)) [DecidableRel G.Adj] (x y:Fin a):
-  aJ G (.inl x) (.inl y)=
-   ((univ:Finset (Fin b)).filter fun z=>
-    G.Adj (.inl x) (.inr z)/\G.Adj (.inl y) (.inr z)).card:=by
- unfold aJ
- apply congrArg Finset.card
- ext z
- simp
-theorem nn {a b:ℕ}
-  (G:SimpleGraph (Fin a ⊕ Fin b)) [DecidableRel G.Adj] (x y:Fin b):
-  aJ G (.inr x) (.inr y)=
-   ((univ:Finset (Fin a)).filter fun z=>
-    G.Adj (.inl z) (.inr x)/\G.Adj (.inl z) (.inr y)).card:=by
- unfold aJ
- apply congrArg Finset.card
- ext z
- simp
 end Erdos809
 namespace Erdos809.NearBipartite
-theorem eB
-  (leftLower rightLower colors missing:ℕ->ℕ)
-  (hArea:∀ᶠ n:ℕ in Filter.atTop,
-   leftLower n*rightLower n<=colors n+missing n)
-  (hLeft:Filter.Tendsto
-   (fun n:ℕ=> (leftLower n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds (1/2:ℝ)))
-  (hRight:Filter.Tendsto
-   (fun n:ℕ=> (rightLower n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds (1/4:ℝ)))
-  (hMissing:Filter.Tendsto
-   (fun n:ℕ=> (missing n:ℝ)/(n:ℝ)^2)
-   Filter.atTop (nhds 0)):
-  ∀ ε:ℝ,0< ε->
-   ∀ᶠ n:ℕ in Filter.atTop,
-    1/8-ε<=(colors n:ℝ)/(n:ℝ)^2:=by
- have hLimit:Filter.Tendsto
-   (fun n:ℕ=>
-    ((leftLower n:ℝ)/(n:ℝ))*
-     ((rightLower n:ℝ)/(n:ℝ))-
-     (missing n:ℝ)/(n:ℝ)^2)
-   Filter.atTop (nhds (1/8:ℝ)):=by
-  convert (hLeft.mul hRight).sub hMissing using 1;norm_num
- intro ε hε
- have hNear:∀ᶠ n:ℕ in Filter.atTop,
-   1/8-ε<=
-    ((leftLower n:ℝ)/(n:ℝ))*
-     ((rightLower n:ℝ)/(n:ℝ))-
-     (missing n:ℝ)/(n:ℝ)^2:=
-  hLimit.eventually (eventually_ge_nhds (by linarith))
- filter_upwards [hArea,hNear,Filter.eventually_ge_atTop 1] with n hArea_n hNear_n hn
- have hn0:(n:ℝ)≠0:=by exact_mod_cast (by omega:n≠0)
- have hsq:0<=(n:ℝ)^2:=sq_nonneg _
- have hcast:(leftLower n:ℝ)*(rightLower n:ℝ)<=
-   (colors n:ℝ)+(missing n:ℝ):=by
-  exact_mod_cast hArea_n
- have hdiv:
-   ((leftLower n:ℝ)*(rightLower n:ℝ))/(n:ℝ)^2<=
-    ((colors n:ℝ)+(missing n:ℝ))/(n:ℝ)^2:=
-  div_le_div_of_nonneg_right hcast hsq
- have hmul:
-   ((leftLower n:ℝ)/(n:ℝ))*
-     ((rightLower n:ℝ)/(n:ℝ))=
-    ((leftLower n:ℝ)*(rightLower n:ℝ))/(n:ℝ)^2:=by
-  field_simp
- have hsum:
-   ((colors n:ℝ)+(missing n:ℝ))/(n:ℝ)^2=
-    (colors n:ℝ)/(n:ℝ)^2+
-     (missing n:ℝ)/(n:ℝ)^2:=by
-  rw [add_div]
- rw [hmul] at hNear_n
- rw [hsum] at hdiv
- linarith
-theorem lV
-  (a b α κ r leftLower rightLower colors:ℕ->ℕ)
-  (G:(n:ℕ)->SimpleGraph (Fin (a n) ⊕ Fin (b n)))
-  (C:(n:ℕ)->(G n).EdgeLabeling (Fin (colors n)))
-  (hBoundary:∀ᶠ n:ℕ in Filter.atTop,
-   ∃ u v:Fin (a n),
-    (G n).Adj (.inl u) (.inl v)/\
-    α n<=aJ (G n) (.inl u) (.inl v)/\
-    2*aj (G n)< (r n+1)*(κ n+1)/\
-    2*κ n+2< b n/\
-    2*κ n+r n+3< a n/\
-    κ n+r n+2< α n/\
-    leftLower n+r n+2<=a n/\
-    rightLower n+r n<=α n)
-  (hRainbow:∀ n,ab 7 (G n) (C n))
-  (hLeft:Filter.Tendsto
-   (fun n:ℕ=> (leftLower n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds (1/2:ℝ)))
-  (hRight:Filter.Tendsto
-   (fun n:ℕ=> (rightLower n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds (1/4:ℝ)))
-  (hMissing:Filter.Tendsto
-   (fun n:ℕ=> (aj (G n):ℝ)/(n:ℝ)^2)
-   Filter.atTop (nhds 0)):
-  ∀ ε:ℝ,0< ε->
-   ∀ᶠ n:ℕ in Filter.atTop,
-    1/8-ε<=(colors n:ℝ)/(n:ℝ)^2:=by
- apply eB leftLower rightLower colors
-  (fun n=> aj (G n)) ?_ hLeft hRight hMissing
- filter_upwards [hBoundary] with n hBoundary_n
- obtain ⟨u,v,huv,hCommon,hSparse,hb,hLeftConnect,
-  hRightConnect,hLeftSize,hRightSize⟩:=hBoundary_n
- exact bC (G n) u v huv
-  hCommon hSparse hb hLeftConnect hRightConnect hLeftSize hRightSize
-  (C n) (hRainbow n)
 theorem dU
   {a b α κ high δ r β markedLower commonLower colors:ℕ}
   (G:SimpleGraph (Fin a ⊕ Fin b))
@@ -11706,75 +10306,8 @@ theorem dU
    hCommon hSparse (lt_of_lt_of_le hCrossConnect hSide.1)
    (lt_of_lt_of_le hMarkedConnect hSide.2) hCommonConnect
    (hMarkedSize.trans hSide.2) hCommonSize C hRainbow
-theorem c8
-  (a b α κ high δ r β markedLower commonLower colors:ℕ->ℕ)
-  (G:(n:ℕ)->SimpleGraph (Fin (a n) ⊕ Fin (b n)))
-  (C:(n:ℕ)->(G n).EdgeLabeling (Fin (colors n)))
-  (hFinite:∀ᶠ n:ℕ in Filter.atTop,
-   (β n<=a n/\β n<=b n)/\
-   (a n+b n)*(a n+b n)/4< Nat.card (G n).edgeSet/\
-   cf (G n)/\
-   2*aj (G n)< (r n+1)*(κ n+1)/\
-   α n+2*κ n<=β n/\
-   α n+2*high n<=β n/\
-   2*(α n+κ n)+δ n<=β n/\
-   κ n< high n/\
-   r n+δ n<=high n/\
-   r n<=δ n/\
-   2*κ n+2< β n/\
-   2*κ n+r n+3< β n/\
-   κ n+r n+2< α n/\
-   markedLower n+r n+2<=β n/\
-   commonLower n+r n<=α n)
-  (hRainbow:∀ n,ab 7 (G n) (C n))
-  (hMarked:Filter.Tendsto
-   (fun n:ℕ=> (markedLower n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds (1/2:ℝ)))
-  (hCommon:Filter.Tendsto
-   (fun n:ℕ=> (commonLower n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds (1/4:ℝ)))
-  (hMissing:Filter.Tendsto
-   (fun n:ℕ=> (aj (G n):ℝ)/(n:ℝ)^2)
-   Filter.atTop (nhds 0)):
-  ∀ ε:ℝ,0< ε->
-   ∀ᶠ n:ℕ in Filter.atTop,
-    1/8-ε<=(colors n:ℝ)/(n:ℝ)^2:=by
- apply eB markedLower commonLower colors
-  (fun n=> aj (G n)) ?_ hMarked hCommon hMissing
- filter_upwards [hFinite] with n hn
- rcases hn with ⟨hSide,hTuran,hMaximumCut,hSparse,hLowOutside,
-  hCover,hLowGap,hHighAbove,hHighGap,hSmall,hCrossConnect,
-  hMarkedConnect,hCommonConnect,hMarkedSize,hCommonSize⟩
- exact dU (G n) hSide hTuran hMaximumCut hSparse
-  hLowOutside hCover hLowGap hHighAbove hHighGap hSmall hCrossConnect
-  hMarkedConnect hCommonConnect hMarkedSize hCommonSize (C n) (hRainbow n)
 end Erdos809.NearBipartite
 namespace Erdos809.NearBipartite
-theorem b9
-  (a b:ℕ->ℕ)
-  (G:(n:ℕ)->SimpleGraph (Fin (a n) ⊕ Fin (b n)))
-  (hTuran:∀ᶠ n:ℕ in Filter.atTop,
-   (a n+b n)*(a n+b n)/4< Nat.card (G n).edgeSet)
-  (hInternal:Filter.Tendsto
-   (fun n:ℕ=> (ap (G n):ℝ)/(n:ℝ)^2)
-   Filter.atTop (nhds 0)):
-  Filter.Tendsto
-   (fun n:ℕ=> (aj (G n):ℝ)/(n:ℝ)^2)
-   Filter.atTop (nhds 0):=by
- have hNonneg:∀ᶠ n:ℕ in Filter.atTop,
-   0<=(aj (G n):ℝ)/(n:ℝ)^2:=by
-  filter_upwards [] with n
-  positivity
- have hLe:∀ᶠ n:ℕ in Filter.atTop,
-   (aj (G n):ℝ)/(n:ℝ)^2<=
-    (ap (G n):ℝ)/(n:ℝ)^2:=by
-  filter_upwards [hTuran] with n hn
-  have hcount:=a6
-   (G n) hn
-  apply div_le_div_of_nonneg_right
-  ·exact_mod_cast hcount.le
-  ·exact sq_nonneg _
- exact squeeze_zero' hNonneg hLe hInternal
 end Erdos809.NearBipartite
 namespace Erdos809.NearBipartite
 def ai (m:ℕ->ℕ) (n:ℕ):ℕ:=
@@ -11784,48 +10317,6 @@ theorem bm (m:ℕ->ℕ) (n:ℕ):
  have hsqrt:=Nat.lt_succ_sqrt' (m n)
  dsimp [ai]
  nlinarith
-theorem cW (m:ℕ->ℕ)
-  (hm:Filter.Tendsto (fun n:ℕ=> (m n:ℝ)/(n:ℝ)^2)
-   Filter.atTop (nhds 0)):
-  Filter.Tendsto
-   (fun n:ℕ=> (ai m n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds 0):=by
- have hsqrt:Filter.Tendsto
-   (fun n:ℕ=> Real.sqrt ((m n:ℝ)/(n:ℝ)^2))
-   Filter.atTop (nhds 0):=by
-  simpa only [Function.comp_def,Real.sqrt_zero] using
-   (Real.continuous_sqrt.tendsto 0).comp hm
- have hinv:Filter.Tendsto (fun n:ℕ=> (n:ℝ)⁻¹)
-   Filter.atTop (nhds 0):=
-  tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop
- have hupper:Filter.Tendsto
-   (fun n:ℕ=> 2*Real.sqrt ((m n:ℝ)/(n:ℝ)^2)+
-    2*(n:ℝ)⁻¹)
-   Filter.atTop (nhds 0):=by
-  simpa using (hsqrt.const_mul 2).add (hinv.const_mul 2)
- apply squeeze_zero' ?_ ?_ hupper
- ·filter_upwards [Filter.eventually_ge_atTop 1] with n hn
-  positivity
- ·filter_upwards [Filter.eventually_ge_atTop 1] with n hn
-  have hnpos:(0:ℝ)< n:=by exact_mod_cast hn
-  have hsq:(Nat.sqrt (m n):ℝ)^2<=(m n:ℝ):=by
-   exact_mod_cast Nat.sqrt_le' (m n)
-  have hratio:
-    (Nat.sqrt (m n):ℝ)/(n:ℝ)<=
-     Real.sqrt ((m n:ℝ)/(n:ℝ)^2):=by
-   apply Real.le_sqrt_of_sq_le
-   rw [div_pow]
-   exact div_le_div_of_nonneg_right hsq (sq_nonneg _)
-  calc
-   (ai m n:ℝ)/(n:ℝ)=
-     2*((Nat.sqrt (m n):ℝ)/(n:ℝ))+
-      2*(n:ℝ)⁻¹:=by
-    simp only [ai,Nat.cast_mul,Nat.cast_add,
-     Nat.cast_ofNat]
-    field_simp
-    ring
-   _<=2*Real.sqrt ((m n:ℝ)/(n:ℝ)^2)+
-     2*(n:ℝ)⁻¹:=by gcongr
 end Erdos809.NearBipartite
 namespace Erdos809.NearBipartite
 def ar (a b:ℕ->ℕ) (n:ℕ):ℕ:=min (a n) (b n)
@@ -11849,310 +10340,10 @@ theorem cc (β q:ℕ)
   (β-q-2)+q+2<=β/\
   ((β/2-2*q)-q)+q<=β/2-2*q:=by
  omega
-theorem m0 (a b:ℕ->ℕ)
-  (ha:Filter.Tendsto (fun n:ℕ=> (a n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds (1/2:ℝ)))
-  (hb:Filter.Tendsto (fun n:ℕ=> (b n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds (1/2:ℝ))):
-  Filter.Tendsto (fun n:ℕ=> (ar a b n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds (1/2:ℝ)):=by
- convert ha.min hb using 1
- ·ext n
-  simpa [ar] using
-   (min_div_div_right (by positivity:(0:ℝ)<=n)
-    (a n:ℝ) (b n:ℝ)).symm
- ·norm_num
-theorem dW (a b m:ℕ->ℕ)
-  (hβ:Filter.Tendsto
-   (fun n:ℕ=> (ar a b n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds (1/2:ℝ)))
-  (hq:Filter.Tendsto
-   (fun n:ℕ=> (ai m n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds 0)):
-  ∀ᶠ n:ℕ in Filter.atTop,
-   12*ai m n+12<=ar a b n:=by
- have hinv:Filter.Tendsto (fun n:ℕ=> (n:ℝ)⁻¹)
-   Filter.atTop (nhds 0):=
-  tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop
- have hgap:Filter.Tendsto
-   (fun n:ℕ=> (ar a b n:ℝ)/(n:ℝ)-
-    12*((ai m n:ℝ)/(n:ℝ))-
-    12*(n:ℝ)⁻¹)
-   Filter.atTop (nhds (1/2:ℝ)):=by
-  convert (hβ.sub (hq.const_mul 12)).sub (hinv.const_mul 12) using 1
-  norm_num
- have hpositive:∀ᶠ n:ℕ in Filter.atTop,
-   0< (ar a b n:ℝ)/(n:ℝ)-
-    12*((ai m n:ℝ)/(n:ℝ))-
-    12*(n:ℝ)⁻¹:=
-  hgap.eventually (eventually_gt_nhds (by norm_num:(0:ℝ)< 1/2))
- filter_upwards [hpositive,Filter.eventually_ge_atTop 1] with n hpos hn
- have hnpos:(0:ℝ)< n:=by exact_mod_cast hn
- have hrewrite:
-   (ar a b n:ℝ)/(n:ℝ)-
-    12*((ai m n:ℝ)/(n:ℝ))-
-    12*(n:ℝ)⁻¹=
-   ((ar a b n:ℝ)-
-    12*(ai m n:ℝ)-12)/(n:ℝ):=by
-  field_simp
- rw [hrewrite] at hpos
- have hreal:12*(ai m n:ℝ)+12<
-   (ar a b n:ℝ):=by
-  have:=(div_pos_iff_of_pos_right hnpos).mp hpos
-  linarith
- exact_mod_cast (by exact_mod_cast hreal.le:
-  12*ai m n+12<=ar a b n)
-theorem fx (f g:ℕ->ℕ) (x y:ℝ)
-  (hf:Filter.Tendsto (fun n:ℕ=> (f n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds x))
-  (hg:Filter.Tendsto (fun n:ℕ=> (g n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds y))
-  (hle:∀ᶠ n:ℕ in Filter.atTop,g n<=f n):
-  Filter.Tendsto (fun n:ℕ=> ((f n-g n:ℕ):ℝ)/(n:ℝ))
-   Filter.atTop (nhds (x-y)):=by
- have heq:(fun n:ℕ=> ((f n-g n:ℕ):ℝ)/(n:ℝ))=ᶠ[Filter.atTop]
-   (fun n:ℕ=> (f n:ℝ)/(n:ℝ)-(g n:ℝ)/(n:ℝ)):=by
-  filter_upwards [hle] with n h
-  rw [Nat.cast_sub h,sub_div]
- exact (hf.sub hg).congr' heq.symm
-theorem lI (f:ℕ->ℕ) (x:ℝ)
-  (hf:Filter.Tendsto (fun n:ℕ=> (f n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds x)):
-  Filter.Tendsto (fun n:ℕ=> ((f n/2:ℕ):ℝ)/(n:ℝ))
-   Filter.atTop (nhds (x/2)):=by
- have hinv:Filter.Tendsto (fun n:ℕ=> (n:ℝ)⁻¹)
-   Filter.atTop (nhds 0):=
-  tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop
- have hrem:Filter.Tendsto
-   (fun n:ℕ=> ((f n % 2:ℕ):ℝ)/(n:ℝ))
-   Filter.atTop (nhds 0):=by
-  apply squeeze_zero' ?_ ?_ hinv
-  ·filter_upwards [Filter.eventually_ge_atTop 1] with n hn
-   positivity
-  ·filter_upwards [Filter.eventually_ge_atTop 1] with n hn
-   have hmod:f n % 2<=1:=by omega
-   have hcast:((f n % 2:ℕ):ℝ)<=1:=by exact_mod_cast hmod
-   simpa [one_div] using
-    (div_le_div_of_nonneg_right hcast (by positivity:(0:ℝ)<=n))
- have hcalc:Filter.Tendsto
-   (fun n:ℕ=> ((f n:ℝ)/(n:ℝ)-
-    ((f n % 2:ℕ):ℝ)/(n:ℝ))/2)
-   Filter.atTop (nhds (x/2)):=by
-  simpa using (hf.sub hrem).div_const 2
- have heq:(fun n:ℕ=> ((f n/2:ℕ):ℝ)/(n:ℝ))=
-   (fun n:ℕ=> ((f n:ℝ)/(n:ℝ)-
-    ((f n % 2:ℕ):ℝ)/(n:ℝ))/2):=by
-  funext n
-  have hmod:=Nat.mod_add_div (f n) 2
-  have hcast:((f n % 2:ℕ):ℝ)+
-    2*((f n/2:ℕ):ℝ)=(f n:ℝ):=by
-   exact_mod_cast hmod
-  by_cases hn:n=0
-  ·simp [hn]
-  ·have hnreal:(n:ℝ)≠0:=by exact_mod_cast hn
-   field_simp
-   linarith
- rw [heq]
- exact hcalc
-theorem gk (a b m:ℕ->ℕ)
-  (hβ:Filter.Tendsto
-   (fun n:ℕ=> (ar a b n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds (1/2:ℝ)))
-  (hq:Filter.Tendsto
-   (fun n:ℕ=> (ai m n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds 0)):
-  Filter.Tendsto
-   (fun n:ℕ=> (bV a b m n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds (1/2:ℝ))/\
-  Filter.Tendsto
-   (fun n:ℕ=> (bW a b m n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds (1/4:ℝ)):=by
- have hmargin:=dW a b m hβ hq
- have hinv:Filter.Tendsto (fun n:ℕ=> (n:ℝ)⁻¹)
-   Filter.atTop (nhds 0):=
-  tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop
- have hqplus:Filter.Tendsto
-   (fun n:ℕ=> ((ai m n+2:ℕ):ℝ)/(n:ℝ))
-   Filter.atTop (nhds 0):=by
-  convert hq.add (hinv.const_mul 2) using 1
-  ·ext n
-   simp only [Nat.cast_add,Nat.cast_ofNat,div_eq_mul_inv]
-   ring
-  ·norm_num
- have htwoq:Filter.Tendsto
-   (fun n:ℕ=> ((2*ai m n:ℕ):ℝ)/(n:ℝ))
-   Filter.atTop (nhds 0):=by
-  convert hq.const_mul 2 using 1
-  ·ext n
-   simp [mul_div_assoc]
-  ·norm_num
- have hhalf:=lI (ar a b) (1/2:ℝ) hβ
- have hhalf':Filter.Tendsto
-   (fun n:ℕ=> ((ar a b n/2:ℕ):ℝ)/(n:ℝ))
-   Filter.atTop (nhds (1/4:ℝ)):=by
-  convert hhalf using 1
-  norm_num
- have hα:Filter.Tendsto
-   (fun n:ℕ=> (b2 a b m n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds (1/4:ℝ)):=by
-  have hle:∀ᶠ n:ℕ in Filter.atTop,
-    2*ai m n<=ar a b n/2:=by
-   filter_upwards [hmargin] with n hn
-   omega
-  simpa only [b2,sub_zero] using fx
-   (fun n=> ar a b n/2)
-   (fun n=> 2*ai m n)
-   (1/4:ℝ) 0 hhalf' htwoq hle
- have hmarked:Filter.Tendsto
-   (fun n:ℕ=> (bV a b m n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds (1/2:ℝ)):=by
-  have hle:∀ᶠ n:ℕ in Filter.atTop,
-    ai m n+2<=ar a b n:=by
-   filter_upwards [hmargin] with n hn
-   omega
-  simpa only [bV,sub_zero] using fx
-   (ar a b)
-   (fun n=> ai m n+2)
-   (1/2:ℝ) 0 hβ hqplus hle
- have hcommon:Filter.Tendsto
-   (fun n:ℕ=> (bW a b m n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds (1/4:ℝ)):=by
-  have hle:∀ᶠ n:ℕ in Filter.atTop,
-    ai m n<=b2 a b m n:=by
-   filter_upwards [hmargin] with n hn
-   dsimp [b2]
-   omega
-  simpa only [bW,sub_zero] using fx
-   (b2 a b m) (ai m)
-   (1/4:ℝ) 0 hα hq hle
- exact ⟨hmarked,hcommon⟩
 end Erdos809.NearBipartite
 namespace Erdos809.NearBipartite
-theorem k5
-  {a b i e:ℕ}
-  (hTuran:(a+b)*(a+b)/4< e)
-  (hEdge:e<=a*b+i):
-  ((min a b:ℝ)-((a+b:ℕ):ℝ)/2)^2<=(i:ℝ):=by
- have hsq:(a+b)*(a+b)< 4*(a*b+i):=by
-  have h:=(Nat.div_lt_iff_lt_mul (by norm_num:0< 4)).mp
-   (lt_of_lt_of_le hTuran hEdge)
-  omega
- have hsqR:(((a+b:ℕ):ℝ))^2<
-   4*((a:ℝ)*(b:ℝ)+(i:ℝ)):=by
-  have hcast:(((a+b:ℕ):ℝ))*(((a+b:ℕ):ℝ))<
-    4*((a:ℝ)*(b:ℝ)+(i:ℝ)):=by
-   exact_mod_cast hsq
-  simpa only [pow_two] using hcast
- rcases le_total a b with hab | hba
- ·have habR:(a:ℝ)<=b:=by exact_mod_cast hab
-  rw [min_eq_left habR]
-  push_cast at hsqR ⊢
-  nlinarith
- ·have hbaR:(b:ℝ)<=a:=by exact_mod_cast hba
-  rw [min_eq_right hbaR]
-  push_cast at hsqR ⊢
-  nlinarith
-theorem d2
-  (a b:ℕ->ℕ)
-  (G:(n:ℕ)->SimpleGraph (Fin (a n) ⊕ Fin (b n)))
-  (hOrder:∀ᶠ n:ℕ in Filter.atTop,a n+b n=n)
-  (hTuran:∀ᶠ n:ℕ in Filter.atTop,
-   (a n+b n)*(a n+b n)/4< Nat.card (G n).edgeSet)
-  (hInternal:Filter.Tendsto
-   (fun n:ℕ=> (ap (G n):ℝ)/(n:ℝ)^2)
-   Filter.atTop (nhds 0)):
-  Filter.Tendsto
-   (fun n:ℕ=> (ar a b n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds (1/2:ℝ)):=by
- have hsqzero:Filter.Tendsto
-   (fun n:ℕ=>
-    ((ar a b n:ℝ)/(n:ℝ)-1/2)^2)
-   Filter.atTop (nhds 0):=by
-  apply squeeze_zero' ?_ ?_ hInternal
-  ·filter_upwards [] with n
-   positivity
-  ·filter_upwards [hOrder,hTuran,Filter.eventually_ge_atTop 1]
-    with n horder hturan hn
-   have hecount:=cV (G n)
-   have he:Nat.card (G n).edgeSet<=
-     a n*b n+ap (G n):=by omega
-   have hgap:=k5 hturan he
-   have hnpos:(0:ℝ)< n:=by exact_mod_cast hn
-   have hgap':((ar a b n:ℝ)-(n:ℝ)/2)^2<=
-     (ap (G n):ℝ):=by
-    simpa [ar,horder] using hgap
-   have hdiv:=div_le_div_of_nonneg_right hgap' (sq_nonneg (n:ℝ))
-   have heq:
-     ((ar a b n:ℝ)/(n:ℝ)-1/2)^2=
-     ((ar a b n:ℝ)-(n:ℝ)/2)^2/(n:ℝ)^2:=by
-    field_simp
-   rw [heq]
-   exact hdiv
- have habs:Filter.Tendsto
-   (fun n:ℕ=> |(ar a b n:ℝ)/(n:ℝ)-1/2|)
-   Filter.atTop (nhds 0):=by
-  simpa only [Function.comp_def,Real.sqrt_zero,Real.sqrt_sq_eq_abs] using
-   (Real.continuous_sqrt.tendsto 0).comp hsqzero
- apply tendsto_iff_dist_tendsto_zero.mpr
- simpa only [Real.dist_eq] using habs
 end Erdos809.NearBipartite
 namespace Erdos809.NearBipartite
-theorem lg
-  (a b colors:ℕ->ℕ)
-  (G:(n:ℕ)->SimpleGraph (Fin (a n) ⊕ Fin (b n)))
-  (C:(n:ℕ)->(G n).EdgeLabeling (Fin (colors n)))
-  (hOrder:∀ n,a n+b n=n)
-  (hTuran:∀ᶠ n:ℕ in Filter.atTop,
-   n*n/4< Nat.card (G n).edgeSet)
-  (hMaximumCut:∀ᶠ n:ℕ in Filter.atTop,cf (G n))
-  (hInternal:Filter.Tendsto
-   (fun n:ℕ=> (ap (G n):ℝ)/(n:ℝ)^2)
-   Filter.atTop (nhds 0))
-  (hRainbow:∀ n,ab 7 (G n) (C n)):
-  ∀ ε:ℝ,0< ε->
-   ∀ᶠ n:ℕ in Filter.atTop,
-    1/8-ε<=(colors n:ℝ)/(n:ℝ)^2:=by
- let m:ℕ->ℕ:=fun n=> aj (G n)
- let q:ℕ->ℕ:=ai m
- let β:ℕ->ℕ:=ar a b
- let α:ℕ->ℕ:=b2 a b m
- let marked:ℕ->ℕ:=bV a b m
- let common:ℕ->ℕ:=bW a b m
- have hTuranCut:∀ᶠ n:ℕ in Filter.atTop,
-   (a n+b n)*(a n+b n)/4< Nat.card (G n).edgeSet:=by
-  filter_upwards [hTuran] with n hn
-  simpa only [hOrder n] using hn
- have hMissing:Filter.Tendsto
-   (fun n:ℕ=> (m n:ℝ)/(n:ℝ)^2)
-   Filter.atTop (nhds 0):=
-  b9 a b G hTuranCut hInternal
- have hQ:Filter.Tendsto
-   (fun n:ℕ=> (q n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds 0):=
-  cW m hMissing
- have hBeta:Filter.Tendsto
-   (fun n:ℕ=> (β n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds (1/2:ℝ)):=
-  d2 a b G
-   (Filter.Eventually.of_forall hOrder) hTuranCut hInternal
- have hMargin:∀ᶠ n:ℕ in Filter.atTop,12*q n+12<=β n:=
-  dW a b m hBeta hQ
- have hRatios:=gk a b m hBeta hQ
- apply c8
-  a b α q (fun n=> 2*q n) q q β marked common colors G C
-  ?_ hRainbow hRatios.1 hRatios.2 hMissing
- filter_upwards [hTuranCut,hMaximumCut,hMargin] with n hturan hmax hmargin
- have hqpos:0< q n:=by simp [q,ai]
- obtain ⟨hLowOutside,hCover,hLowGap,hHighAbove,hHighGap,
-   hSmall,hCrossConnect,hMarkedConnect,hCommonConnect,
-   hMarkedSize,hCommonSize⟩:=
-  cc (β n) (q n) hqpos hmargin
- have hSparse:2*aj (G n)< (q n+1)*(q n+1):=by
-  simpa [m,q,pow_two] using bm m n
- exact ⟨⟨by exact min_le_left _ _,by exact min_le_right _ _⟩,
-  hturan,hmax,hSparse,hLowOutside,hCover,hLowGap,
-  hHighAbove,hHighGap,hSmall,hCrossConnect,hMarkedConnect,
-  hCommonConnect,hMarkedSize,hCommonSize⟩
 end Erdos809.NearBipartite
 namespace Erdos809.NearRegular
 open Classical Finset
@@ -12334,287 +10525,11 @@ theorem cG
   rw [min_eq_right hbaR]
   push_cast at hsqR ⊢
   nlinarith
-theorem d1
-  (m a b:ℕ->ℕ)
-  (G:(n:ℕ)->SimpleGraph (Fin (a n) ⊕ Fin (b n)))
-  (hOrder:∀ᶠ n:ℕ in Filter.atTop,a n+b n=m n)
-  (hm:Filter.Tendsto (fun n:ℕ=> (m n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds 1))
-  (hTuran:∀ᶠ n:ℕ in Filter.atTop,
-   (a n+b n)*(a n+b n)/4< Nat.card (G n).edgeSet)
-  (hInternal:Filter.Tendsto
-   (fun n:ℕ=> (ap (G n):ℝ)/(n:ℝ)^2)
-   Filter.atTop (nhds 0)):
-  Filter.Tendsto
-   (fun n:ℕ=> (ar a b n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds (1/2:ℝ)):=by
- have hsqzero:Filter.Tendsto
-   (fun n:ℕ=>
-    ((ar a b n:ℝ)/(n:ℝ)-
-     ((m n:ℝ)/(n:ℝ))/2)^2)
-   Filter.atTop (nhds 0):=by
-  apply squeeze_zero' ?_ ?_ hInternal
-  ·filter_upwards [] with n
-   positivity
-  ·filter_upwards [hOrder,hTuran,Filter.eventually_ge_atTop 1]
-    with n horder hturan hn
-   have hecount:=cV (G n)
-   have he:Nat.card (G n).edgeSet<=
-     a n*b n+ap (G n):=by omega
-   have hgap:=cG hturan he
-   have hnpos:(0:ℝ)< n:=by exact_mod_cast hn
-   have hgap':((ar a b n:ℝ)-(m n:ℝ)/2)^2<=
-     (ap (G n):ℝ):=by
-    simpa [ar,horder] using hgap
-   have hdiv:=div_le_div_of_nonneg_right hgap' (sq_nonneg (n:ℝ))
-   have heq:
-     ((ar a b n:ℝ)/(n:ℝ)-
-       ((m n:ℝ)/(n:ℝ))/2)^2=
-     ((ar a b n:ℝ)-(m n:ℝ)/2)^2/(n:ℝ)^2:=by
-    field_simp
-   rw [heq]
-   exact hdiv
- have habs:Filter.Tendsto
-   (fun n:ℕ=> |(ar a b n:ℝ)/(n:ℝ)-
-    ((m n:ℝ)/(n:ℝ))/2|)
-   Filter.atTop (nhds 0):=by
-  simpa only [Function.comp_def,Real.sqrt_zero,Real.sqrt_sq_eq_abs] using
-   (Real.continuous_sqrt.tendsto 0).comp hsqzero
- have hdiff:Filter.Tendsto
-   (fun n:ℕ=> (ar a b n:ℝ)/(n:ℝ)-
-    ((m n:ℝ)/(n:ℝ))/2)
-   Filter.atTop (nhds 0):=by
-  apply tendsto_iff_dist_tendsto_zero.mpr
-  simpa only [Real.dist_eq,sub_zero] using habs
- have hsum:=hdiff.add (hm.div_const 2)
- convert hsum using 1
- ·ext n;ring
- ·norm_num
-theorem cT
-  (m a b colors:ℕ->ℕ)
-  (G:(n:ℕ)->SimpleGraph (Fin (a n) ⊕ Fin (b n)))
-  (C:(n:ℕ)->(G n).EdgeLabeling (Fin (colors n)))
-  (hOrder:∀ n,a n+b n=m n)
-  (hm:Filter.Tendsto (fun n:ℕ=> (m n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds 1))
-  (hTuran:∀ᶠ n:ℕ in Filter.atTop,
-   m n*m n/4< Nat.card (G n).edgeSet)
-  (hMaximumCut:∀ᶠ n:ℕ in Filter.atTop,cf (G n))
-  (hInternal:Filter.Tendsto
-   (fun n:ℕ=> (ap (G n):ℝ)/(n:ℝ)^2)
-   Filter.atTop (nhds 0))
-  (hRainbow:∀ n,ab 7 (G n) (C n)):
-  ∀ ε:ℝ,0< ε->
-   ∀ᶠ n:ℕ in Filter.atTop,
-    1/8-ε<=(colors n:ℝ)/(n:ℝ)^2:=by
- let missing:ℕ->ℕ:=fun n=> aj (G n)
- let q:ℕ->ℕ:=ai missing
- let β:ℕ->ℕ:=ar a b
- let α:ℕ->ℕ:=b2 a b missing
- let marked:ℕ->ℕ:=bV a b missing
- let common:ℕ->ℕ:=bW a b missing
- have hTuranCut:∀ᶠ n:ℕ in Filter.atTop,
-   (a n+b n)*(a n+b n)/4< Nat.card (G n).edgeSet:=by
-  filter_upwards [hTuran] with n hn
-  simpa only [hOrder n] using hn
- have hMissing:Filter.Tendsto
-   (fun n:ℕ=> (missing n:ℝ)/(n:ℝ)^2)
-   Filter.atTop (nhds 0):=
-  b9 a b G hTuranCut hInternal
- have hQ:Filter.Tendsto
-   (fun n:ℕ=> (q n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds 0):=
-  cW missing hMissing
- have hBeta:Filter.Tendsto
-   (fun n:ℕ=> (β n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds (1/2:ℝ)):=
-  d1 m a b G
-   (Filter.Eventually.of_forall hOrder) hm hTuranCut hInternal
- have hMargin:∀ᶠ n:ℕ in Filter.atTop,12*q n+12<=β n:=
-  dW a b missing hBeta hQ
- have hRatios:=gk a b missing hBeta hQ
- apply c8
-  a b α q (fun n=> 2*q n) q q β marked common colors G C
-  ?_ hRainbow hRatios.1 hRatios.2 hMissing
- filter_upwards [hTuranCut,hMaximumCut,hMargin] with n hturan hmax hmargin
- have hqpos:0< q n:=by simp [q,ai]
- obtain ⟨hLowOutside,hCover,hLowGap,hHighAbove,hHighGap,
-   hSmall,hCrossConnect,hMarkedConnect,hCommonConnect,
-   hMarkedSize,hCommonSize⟩:=
-  cc (β n) (q n) hqpos hmargin
- have hSparse:2*aj (G n)< (q n+1)*(q n+1):=by
-  simpa [missing,q,pow_two] using
-   bm missing n
- exact ⟨⟨by exact min_le_left _ _,by exact min_le_right _ _⟩,
-  hturan,hmax,hSparse,hLowOutside,hCover,hLowGap,
-  hHighAbove,hHighGap,hSmall,hCrossConnect,hMarkedConnect,
-  hCommonConnect,hMarkedSize,hCommonSize⟩
 end NearBipartite
 end Erdos809
 namespace Erdos809.NearRegular
 noncomputable section
 open Classical
-theorem fF
-  {n m I q r s:ℕ} (hn:0< n)
-  (hbound:4*I<=q+8*m*(r+s+1)):
-  (I:ℝ)/(n:ℝ)^2<=
-   (q:ℝ)/(n:ℝ)^2+
-    8*((m:ℝ)/(n:ℝ))*
-     ((r:ℝ)/(n:ℝ)+(s:ℝ)/(n:ℝ)+(n:ℝ)⁻¹):=by
- have hnpos:(0:ℝ)< n:=by exact_mod_cast hn
- have hn0:(n:ℝ)≠0:=ne_of_gt hnpos
- have hreal:4*(I:ℝ)<=
-   (q:ℝ)+8*(m:ℝ)*((r:ℝ)+(s:ℝ)+1):=by
-  exact_mod_cast hbound
- apply (div_le_iff₀ (pow_pos hnpos 2)).2
- have heq:
-   ((q:ℝ)/(n:ℝ)^2+
-     8*((m:ℝ)/(n:ℝ))*
-      ((r:ℝ)/(n:ℝ)+(s:ℝ)/(n:ℝ)+(n:ℝ)⁻¹))*
-    (n:ℝ)^2=
-   (q:ℝ)+8*(m:ℝ)*((r:ℝ)+(s:ℝ)+1):=by
-  field_simp
- rw [heq]
- have hI:(0:ℝ)<=I:=by positivity
- linarith
-theorem dH
-  (m:ℕ->ℕ)
-  (G:(n:ℕ)->SimpleGraph (Fin (m n)))
-  (A S:(n:ℕ)->Finset (Fin (m n)))
-  (δ r q:ℕ->ℕ)
-  (hOverlap:∀ᶠ n:ℕ in Filter.atTop,
-   ∃ x y z:Fin (m n),
-    A n=aa (G n) x y (S n)/\
-    ¬ aw (G n) x y (S n)/\
-    z∈aa (G n) x y (S n)/\
-    z∈aa (G n) y x (S n))
-  (hMin:∀ᶠ n:ℕ in Filter.atTop,
-   ∀ v:Fin (m n),δ n<=(G n).degree v)
-  (hHalf:∀ᶠ n:ℕ in Filter.atTop,m n<=2*δ n+r n)
-  (hEdgeUpper:∀ᶠ n:ℕ in Filter.atTop,
-   4*(G n).edgeFinset.card<=m n*m n+q n)
-  (hm:Filter.Tendsto (fun n:ℕ=> (m n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds 1))
-  (hq:Filter.Tendsto
-   (fun n:ℕ=> (q n:ℝ)/(n:ℝ)^2)
-   Filter.atTop (nhds 0))
-  (hr:Filter.Tendsto
-   (fun n:ℕ=> (r n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds 0))
-  (hS:Filter.Tendsto
-   (fun n:ℕ=> ((S n).card:ℝ)/(n:ℝ))
-   Filter.atTop (nhds 0)):
-  Filter.Tendsto
-   (fun n:ℕ=> ((a7 (G n) (A n)).card:ℝ)/(n:ℝ)^2)
-   Filter.atTop (nhds 0):=by
- have hInv:Filter.Tendsto (fun n:ℕ=> ((n:ℝ))⁻¹)
-   Filter.atTop (nhds 0):=
-  tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop
- have hUpper:Filter.Tendsto
-   (fun n:ℕ=>
-    (q n:ℝ)/(n:ℝ)^2+
-     8*((m n:ℝ)/(n:ℝ))*
-      ((r n:ℝ)/(n:ℝ)+
-       ((S n).card:ℝ)/(n:ℝ)+(n:ℝ)⁻¹))
-   Filter.atTop (nhds 0):=by
-  simpa only [mul_assoc,add_zero,mul_zero] using
-   hq.add ((hm.mul ((hr.add hS).add hInv)).const_mul 8)
- refine tendsto_of_tendsto_of_tendsto_of_le_of_le'
-  tendsto_const_nhds hUpper ?_ ?_
- ·exact Filter.Eventually.of_forall (fun n=> by positivity)
- ·filter_upwards [hOverlap,hMin,hHalf,hEdgeUpper,
-   Filter.eventually_ge_atTop 1]
-   with n hOverlap_n hMin_n hHalf_n hEdgeUpper_n hn
-  obtain ⟨x,y,z,hA,hPath,hzA,hzB⟩:=hOverlap_n
-  have hFinite:=bY (G n) x y z (S n)
-   hPath hzA hzB (δ n) (r n) (q n) hMin_n hHalf_n hEdgeUpper_n
-  rw [hA]
-  exact fF (by omega) hFinite
-theorem lQ
-  (m colors:ℕ->ℕ)
-  (G:(n:ℕ)->SimpleGraph (Fin (m n)))
-  (C:(n:ℕ)->(G n).EdgeLabeling (Fin (colors n)))
-  (A S:(n:ℕ)->Finset (Fin (m n)))
-  (δ r q:ℕ->ℕ)
-  (hOverlap:∀ᶠ n:ℕ in Filter.atTop,
-   ∃ x y z:Fin (m n),
-    A n=aa (G n) x y (S n)/\
-    ¬ aw (G n) x y (S n)/\
-    z∈aa (G n) x y (S n)/\
-    z∈aa (G n) y x (S n))
-  (hMin:∀ᶠ n:ℕ in Filter.atTop,
-   ∀ v:Fin (m n),δ n<=(G n).degree v)
-  (hHalf:∀ᶠ n:ℕ in Filter.atTop,m n<=2*δ n+r n)
-  (hEdgeUpper:∀ᶠ n:ℕ in Filter.atTop,
-   4*(G n).edgeFinset.card<=m n*m n+q n)
-  (hm:Filter.Tendsto (fun n:ℕ=> (m n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds 1))
-  (hq:Filter.Tendsto
-   (fun n:ℕ=> (q n:ℝ)/(n:ℝ)^2)
-   Filter.atTop (nhds 0))
-  (hr:Filter.Tendsto
-   (fun n:ℕ=> (r n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds 0))
-  (hS:Filter.Tendsto
-   (fun n:ℕ=> ((S n).card:ℝ)/(n:ℝ))
-   Filter.atTop (nhds 0))
-  (hTuran:∀ᶠ n:ℕ in Filter.atTop,
-   m n*m n/4< Nat.card (G n).edgeSet)
-  (hRainbow:∀ n,ab 7 (G n) (C n)):
-  ∀ ε:ℝ,0< ε->
-   ∀ᶠ n:ℕ in Filter.atTop,
-    1/8-ε<=(colors n:ℝ)/(n:ℝ)^2:=by
- let T:(n:ℕ)->Finset (Fin (m n)):=fun n=> nC (G n)
- let a:ℕ->ℕ:=fun n=> (T n).card
- let b:ℕ->ℕ:=fun n=> (T n)ᶜ.card
- let H:(n:ℕ)->SimpleGraph (Fin (a n) ⊕ Fin (b n)):=
-  fun n=> bP (G n) (T n)
- let D:(n:ℕ)->(H n).EdgeLabeling (Fin (colors n)):=
-  fun n=> (C n).pullback
-   (SimpleGraph.Hom.comap (ce (T n)) (G n))
- have hOrder:∀ n,a n+b n=m n:=by
-  intro n
-  exact fN (T n)
- have hTuranH:∀ᶠ n:ℕ in Filter.atTop,
-   m n*m n/4< Nat.card (H n).edgeSet:=by
-  filter_upwards [hTuran] with n hn
-  have he:Nat.card (H n).edgeSet=Nat.card (G n).edgeSet:=by
-   calc
-    Nat.card (H n).edgeSet=(H n).edgeFinset.card:=by
-     rw [Nat.card_eq_fintype_card,←SimpleGraph.edgeFinset_card]
-    _=(G n).edgeFinset.card:=bU (G n) (T n)
-    _=Nat.card (G n).edgeSet:=by
-     rw [Nat.card_eq_fintype_card,←SimpleGraph.edgeFinset_card]
-  rw [he]
-  exact hn
- have hMaximumCut:∀ᶠ n:ℕ in Filter.atTop,
-   cf (H n):=by
-  filter_upwards [] with n
-  exact b6 (G n) (T n)
-   (lW (G n))
- have hMass:Filter.Tendsto
-   (fun n:ℕ=> ((a7 (G n) (T n)).card:ℝ)/(n:ℝ)^2)
-   Filter.atTop (nhds 0):=by
-  have hCut:=dH
-   m G A S δ r q hOverlap hMin hHalf hEdgeUpper hm hq hr hS
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le'
-   tendsto_const_nhds hCut ?_ ?_
-  ·exact Filter.Eventually.of_forall (fun n=> by positivity)
-  ·exact Filter.Eventually.of_forall (fun n=> by
-    have hle:((a7 (G n) (T n)).card:ℝ)<=
-      ((a7 (G n) (A n)).card:ℝ):=by
-     exact_mod_cast i1 (G n) (A n)
-    exact div_le_div_of_nonneg_right hle (sq_nonneg (n:ℝ)))
- have hInternal:Filter.Tendsto
-   (fun n:ℕ=> (ap (H n):ℝ)/(n:ℝ)^2)
-   Filter.atTop (nhds 0):=by
-  simpa only [H,T,cC] using hMass
- have hRainbowH:∀ n,ab 7 (H n) (D n):=by
-  intro n
-  exact ds 7 (ce (T n)).toEmbedding (G n) (C n)
-   (hRainbow n)
- exact NearBipartite.cT
-  m a b colors H D hOrder hm hTuranH hMaximumCut hInternal hRainbowH
 end
 end Erdos809.NearRegular
 namespace Erdos809.NearRegular
@@ -12674,35 +10589,6 @@ end
 end Erdos809.NearRegular
 namespace Erdos809.NearBipartite
 open Classical
-theorem lT {a b colors:ℕ}
-  (G:SimpleGraph (Fin a ⊕ Fin b))
-  (hTuran:(a+b)*(a+b)/4< Nat.card G.edgeSet)
-  (hMaximumCut:cf G)
-  (hMargin:
-   12*(2*(Nat.sqrt (aj G)+1))+12<=min a b)
-  (C:G.EdgeLabeling (Fin colors))
-  (hRainbow:ab 7 G C):
-  let β:=min a b
-  let κ:=2*(Nat.sqrt (aj G)+1)
-  (β-κ-2)*((β/2-2*κ)-κ)<=
-   colors+aj G:=by
- dsimp
- let β:=min a b
- let κ:=2*(Nat.sqrt (aj G)+1)
- have hκpos:0< κ:=by simp [κ]
- obtain ⟨hLowOutside,hCover,hLowGap,hHighAbove,hHighGap,
-   hSmall,hCrossConnect,hMarkedConnect,hCommonConnect,
-   hMarkedSize,hCommonSize⟩:=
-  cc β κ hκpos hMargin
- have hSparse:
-   2*aj G< (κ+1)*(κ+1):=by
-  simpa [κ,ai,pow_two] using
-   bm
-    (fun _=> aj G) 0
- exact dU G
-  ⟨min_le_left _ _,min_le_right _ _⟩ hTuran hMaximumCut hSparse
-  hLowOutside hCover hLowGap hHighAbove hHighGap hSmall hCrossConnect
-  hMarkedConnect hCommonConnect hMarkedSize hCommonSize C hRainbow
 end Erdos809.NearBipartite
 namespace Erdos809.NearBipartite
 theorem cQ
@@ -13125,122 +11011,6 @@ def cl {m:ℕ}
   ¬ aw G x y S/\
   z∈aa G x y S/\
   z∈aa G y x S
-theorem lB
-  (m colors:ℕ->ℕ)
-  (G:(n:ℕ)->SimpleGraph (Fin (m n)))
-  (C:(n:ℕ)->(G n).EdgeLabeling (Fin (colors n)))
-  (δ r q:ℕ->ℕ)
-  (hm:Filter.Tendsto (fun n:ℕ=> (m n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds 1))
-  (hMin:∀ᶠ n:ℕ in Filter.atTop,
-   ∀ v:Fin (m n),δ n<=(G n).degree v)
-  (hHalf:∀ᶠ n:ℕ in Filter.atTop,m n<=2*δ n+r n)
-  (hEdgeUpper:∀ᶠ n:ℕ in Filter.atTop,
-   4*(G n).edgeFinset.card<=m n*m n+q n)
-  (hq:Filter.Tendsto
-   (fun n:ℕ=> (q n:ℝ)/(n:ℝ)^2)
-   Filter.atTop (nhds 0))
-  (hr:Filter.Tendsto
-   (fun n:ℕ=> (r n:ℝ)/(n:ℝ))
-   Filter.atTop (nhds 0))
-  (hTuran:∀ᶠ n:ℕ in Filter.atTop,
-   m n*m n/4< Nat.card (G n).edgeSet)
-  (hRainbow:∀ᶠ n:ℕ in Filter.atTop,
-   ab 7 (G n) (C n)):
-  ∀ ε:ℝ,0< ε->
-   ∀ᶠ n:ℕ in Filter.atTop,
-    cl (G n)->
-     1/8-ε<=(colors n:ℝ)/(n:ℝ)^2:=by
- let P:ℕ->Prop:=fun n=> cl (G n)
- let F:Filter ℕ:=Filter.atTop ⊓ Filter.principal {n | P n}
- have hF:F<=Filter.atTop:=inf_le_left
- have hP:∀ᶠ n:ℕ in F,P n:=by
-  apply Filter.eventually_inf_principal.mpr
-  exact Filter.Eventually.of_forall (fun n hn=> hn)
- let T:(n:ℕ)->Finset (Fin (m n)):=fun n=> nC (G n)
- let a:ℕ->ℕ:=fun n=> (T n).card
- let b:ℕ->ℕ:=fun n=> (T n)ᶜ.card
- let H:(n:ℕ)->SimpleGraph (Fin (a n) ⊕ Fin (b n)):=
-  fun n=> bP (G n) (T n)
- let D:(n:ℕ)->(H n).EdgeLabeling (Fin (colors n)):=
-  fun n=> (C n).pullback
-   (SimpleGraph.Hom.comap (ce (T n)) (G n))
- let E:ℕ->ℕ:=fun n=> q n+8*m n*(r n+11)
- have hInv:Filter.Tendsto (fun n:ℕ=> ((n:ℝ))⁻¹)
-   Filter.atTop (nhds 0):=
-  tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop
- have hE:Filter.Tendsto
-   (fun n:ℕ=> (E n:ℝ)/(n:ℝ)^2)
-   Filter.atTop (nhds 0):=by
-  have hCalc:Filter.Tendsto
-    (fun n:ℕ=>
-     (q n:ℝ)/(n:ℝ)^2+
-      8*((m n:ℝ)/(n:ℝ))*
-       ((r n:ℝ)/(n:ℝ)+11*(n:ℝ)⁻¹))
-    Filter.atTop (nhds 0):=by
-   simpa only [mul_assoc,add_zero,mul_zero] using
-    hq.add ((hm.mul (hr.add (hInv.const_mul 11))).const_mul 8)
-  apply hCalc.congr'
-  filter_upwards [Filter.eventually_ge_atTop 1] with n hn
-  have hn0:(n:ℝ)≠0:=by exact_mod_cast (by omega:n≠0)
-  dsimp [E]
-  push_cast
-  field_simp
- have hInternal:Filter.Tendsto
-   (fun n:ℕ=> (ap (H n):ℝ)/(n:ℝ)^2)
-   F (nhds 0):=by
-  apply squeeze_zero' ?_ ?_ (hE.mono_left hF)
-  ·filter_upwards [] with n
-   positivity
-  ·filter_upwards [hP,hMin.filter_mono hF,
-    hHalf.filter_mono hF,hEdgeUpper.filter_mono hF,
-    hTuran.filter_mono hF]
-    with n hnP hmin hhalf hedge hturan
-   obtain ⟨x,y,z,S,hS,hpath,hzA,hzB⟩:=hnP
-   have hcert:=dd
-    (G n) x y z S hpath hzA hzB (δ n) (r n) (q n)
-    hmin hhalf hedge hturan
-   have hInternalCert:=hcert.1
-   have hSBound:r n+S.card+1<=r n+11:=by omega
-   have hProd:8*m n*(r n+S.card+1)<=
-     8*m n*(r n+11):=Nat.mul_le_mul_left _ hSBound
-   have hcount:ap (H n)<=E n:=by
-    dsimp [H,T] at hInternalCert ⊢
-    dsimp [E]
-    omega
-   have hcast:(ap (H n):ℝ)<=(E n:ℝ):=by
-    exact_mod_cast hcount
-   exact div_le_div_of_nonneg_right hcast (sq_nonneg _)
- have hOrder:∀ n,a n+b n=m n:=by
-  intro n
-  exact fN (T n)
- have hTuranH:∀ᶠ n:ℕ in F,
-   m n*m n/4< Nat.card (H n).edgeSet:=by
-  filter_upwards [hTuran.filter_mono hF] with n hn
-  have he:Nat.card (H n).edgeSet=Nat.card (G n).edgeSet:=by
-   calc
-    Nat.card (H n).edgeSet=(H n).edgeFinset.card:=by
-     rw [Nat.card_eq_fintype_card,←SimpleGraph.edgeFinset_card]
-    _=(G n).edgeFinset.card:=bU (G n) (T n)
-    _=Nat.card (G n).edgeSet:=by
-     rw [Nat.card_eq_fintype_card,←SimpleGraph.edgeFinset_card]
-  rw [he]
-  exact hn
- have hMaximumCut:∀ᶠ n:ℕ in F,
-   cf (H n):=by
-  filter_upwards [] with n
-  exact b6 (G n) (T n)
-   (lW (G n))
- have hRainbowH:∀ᶠ n:ℕ in F,
-   ab 7 (H n) (D n):=by
-  filter_upwards [hRainbow.filter_mono hF] with n hrainbow
-  exact ds 7 (ce (T n)).toEmbedding (G n) (C n)
-   hrainbow
- intro ε hε
- have hBound:=NearBipartite.bK
-  F hF m a b colors H D hOrder (hm.mono_left hF)
-  hTuranH hMaximumCut hInternal hRainbowH ε hε
- exact Filter.eventually_inf_principal.mp hBound
 end
 end Erdos809.NearRegular
 namespace Erdos809.NearRegular
@@ -13598,35 +11368,6 @@ theorem bL
  exact NearRegular.palette_lower_sparse_of_near_regular_hosts
   φ m colors δ r q H D hφ hOrder hm hδ hr hq hMin hHalf
    hDense hUpper hRainbowH
-theorem hY
-  (φ colors:ℕ->ℕ)
-  (G:(j:ℕ)->SimpleGraph (Fin (φ j)))
-  (C:(j:ℕ)->(G j).EdgeLabeling (Fin (colors j)))
-  (hφ:StrictMono φ)
-  (hV:Filter.Tendsto
-   (fun j=> ax (al (G j))
-    (ae (φ j)))
-   Filter.atTop (nhds 0))
-  (hcard:∀ᶠ j:ℕ in Filter.atTop,
-   Nat.card (G j).edgeSet=φ j*φ j/4+1)
-  (hRainbow:∀ᶠ j:ℕ in Filter.atTop,
-   ab 7 (G j) (C j)):
-  ∀ ε:ℝ,0< ε->
-   ∀ᶠ j:ℕ in Filter.atTop,
-    (1/8:ℝ)-ε<=(colors j:ℝ)/(φ j:ℝ)^2:=by
- have heq:(fun j=> NearRegularExtraction.graphDegreeVariance (G j))
-   =ᶠ[Filter.atTop]
-   (fun j=> ax (al (G j))
-    (ae (φ j))):=by
-  filter_upwards [hφ.tendsto_atTop.eventually
-   (Filter.eventually_ge_atTop 1)] with j hj
-  exact NearRegularExtraction.graphDegreeVariance_eq_weighted (G j) (by omega)
- have hV':Filter.Tendsto
-   (fun j=> NearRegularExtraction.graphDegreeVariance (G j))
-   Filter.atTop (nhds 0):=
-  Filter.Tendsto.congr' heq.symm hV
- exact bL
-  φ colors G C hφ hV' hcard hRainbow
 end Erdos809
 namespace Erdos809
 theorem ff
@@ -13845,44 +11586,6 @@ theorem f3 (a b:ℕ):
 noncomputable def ca (a b:ℕ):
   (b7 a b).EdgeLabeling (Fin (max (a.choose 2) (b.choose 2))):=
  (aZ a b).pullback (cv a b).symm.toEmbedding
-def kP (a b:ℕ) (e:(⊤:SimpleGraph (Fin a)).edgeSet):
-  (b7 a b).edgeSet:=
- (cv a b).mapEdgeSet ((bv a b).symm (.inl e))
-def kk (a b:ℕ) (e:(⊤:SimpleGraph (Fin b)).edgeSet):
-  (b7 a b).edgeSet:=
- (cv a b).mapEdgeSet ((bv a b).symm (.inr e))
-theorem it (a b:ℕ) (e:(⊤:SimpleGraph (Fin a)).edgeSet):
-  ca a b (kP a b e)=
-   Fin.castLE (Nat.le_max_left _ _) (bz a e):=by
- change aZ a b
-  ((cv a b).mapEdgeSet.symm
-   ((cv a b).mapEdgeSet
-    ((bv a b).symm (.inl e))))=_
- rw [Equiv.symm_apply_apply]
- simp [aZ]
-theorem gX (a b:ℕ) (e:(⊤:SimpleGraph (Fin b)).edgeSet):
-  ca a b (kk a b e)=
-   Fin.castLE (Nat.le_max_right _ _) (bz b e):=by
- change aZ a b
-  ((cv a b).mapEdgeSet.symm
-   ((cv a b).mapEdgeSet
-    ((bv a b).symm (.inr e))))=_
- rw [Equiv.symm_apply_apply]
- simp [aZ]
-theorem mR (a b:ℕ):
-  Function.Injective (fun e:(⊤:SimpleGraph (Fin a)).edgeSet=>
-   ca a b (kP a b e)):=by
- intro e f h
- dsimp only at h
- rw [it,it] at h
- exact (bz a).injective (Fin.castLE_injective _ h)
-theorem mP (a b:ℕ):
-  Function.Injective (fun e:(⊤:SimpleGraph (Fin b)).edgeSet=>
-   ca a b (kk a b e)):=by
- intro e f h
- dsimp only at h
- rw [gX,gX] at h
- exact (bz b).injective (Fin.castLE_injective _ h)
 end Erdos809.UpperBound
 namespace Erdos809.UpperBound
 def nF {V W:Type*}:V ⊕ W->Bool
@@ -14017,11 +11720,6 @@ theorem cL (k a b e:ℕ)
  apply Nat.sInf_le
  exact ⟨b7 a b,ca a b,
   by simpa only [gg] using he,hRainbow⟩
-theorem lS (k n e:ℕ)
-  (hk:3<=k) (he:e<=n.choose 2):
-  bx n e (2*k+1)<=n.choose 2:=by
- have h:=cL k n 0 e hk (by simpa using he)
- simpa using h
 end Erdos809.UpperBound
 namespace Erdos809.UpperBound
 theorem ln:
@@ -14267,11 +11965,6 @@ theorem upperDensityFormula (k:ℕ) (hk:3<=k):gu k:=by
  exact hZ k n e (largeSize n e) (smallSize n e) hk
   (sizes_add n e) (edge_capacity n e hlo hhi)
   (ns n e (by omega) hlo hhi) ε (hN n (by omega))
-def nl:Prop:=
- ∀ k:ℕ,4<=k->gu k
-theorem nE:nl:=by
- intro k hk
- exact upperDensityFormula k (by omega)
 end Erdos809.UpperBound
 namespace Erdos809.UpperBound
 theorem upperDensityFormula_implies_threshold_upper (k:ℕ)
@@ -14338,10 +12031,6 @@ theorem cR (n:ℕ) (hn:16<=n):
  exact Nat.sInf_mem hs
 end Erdos809
 namespace Erdos809
-theorem mv (n:ℕ) (hn:16<=n)
-  (L:ℝ) (hL:∀ k:ℕ,d3 n k->L<=(k:ℝ)):
-  L<=(br n:ℝ):=
- hL _ (cR n hn)
 theorem cy
   (hLower:∀ ε:ℝ,0< ε->
    ∀ᶠ n:ℕ in Filter.atTop,
@@ -14370,19 +12059,6 @@ theorem cy
   filter_upwards [g4 ε hε] with n hnUpper
   have hGap:1/8+ε< a:=by dsimp [ε];linarith
   exact hnUpper.trans_lt hGap
-theorem lx
-  (hLower:∀ ε:ℝ,0< ε->
-   ∀ᶠ n:ℕ in Filter.atTop,
-    ∀ (k:ℕ) (G:SimpleGraph (Fin n)) (C:G.EdgeLabeling (Fin k)),
-     Nat.card G.edgeSet=n*n/4+1->
-     ab 7 G C->
-     (1/8-ε)*(n:ℝ)^2<=(k:ℝ)):
-  dD:=by
- apply cy
- intro ε hε
- filter_upwards [hLower ε hε] with n hn k hk
- rcases hk with ⟨G,C,hEdges,hRainbow⟩
- exact hn k G C hEdges hRainbow
 end Erdos809
 namespace Erdos809
 private structure kj (n:ℕ) where

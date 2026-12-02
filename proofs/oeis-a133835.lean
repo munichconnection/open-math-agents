@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a133835
 
+open OMA.S_oeis_a133835
+
 /-! Every admissible seed's sequence passes through a large prime containing every
 decimal digit at least twice (Dirichlet's theorem for primes ending in a block that
 holds each digit twice), so it meets the sequence from 11. Same argument as the
@@ -45,12 +47,12 @@ lemma a133835_digits_count_sum (p : ℕ) :
 
 lemma a133835_common (p q : ℕ) (hp : 10 ≤ p)
     (hq : ∀ d : ℕ, d < 10 → 2 ≤ (Nat.digits 10 q).count d) :
-    2 ≤ OMA.S_oeis_a133835.commonDigitCount p q := by
+    2 ≤ commonDigitCount p q := by
   have hlen : 2 ≤ (Nat.digits 10 p).length := by
     have h := (Nat.lt_digits_length_iff (b := 10) (k := 1) (by decide) p).2
       (by simpa using hp)
     omega
-  unfold OMA.S_oeis_a133835.commonDigitCount
+  unfold commonDigitCount
   by_cases h : ∃ d ∈ Finset.range 10, 2 ≤ (Nat.digits 10 p).count d
   · obtain ⟨d, hd, hpd⟩ := h
     have hqd := hq d (Finset.mem_range.mp hd)
@@ -70,18 +72,18 @@ lemma a133835_common (p q : ℕ) (hp : 10 ≤ p)
         exact (Nat.le_of_lt (h d hd)).trans (hq d (Finset.mem_range.mp hd))
 
 lemma a133835_term_next (seed i : ℕ) :
-    OMA.S_oeis_a133835.term (OMA.S_oeis_a133835.nextPrime seed) i =
-      OMA.S_oeis_a133835.term seed (i + 1) := by
+    term (nextPrime seed) i =
+      term seed (i + 1) := by
   induction i with
   | zero => rfl
   | succ i hi =>
-    simp only [OMA.S_oeis_a133835.term, hi]
+    simp only [term, hi]
 
 lemma a133835_reaches (q seed : ℕ) (hq : q.Prime) (hs : 10 ≤ seed) (hsq : seed ≤ q)
-    (hcommon : ∀ p : ℕ, 10 ≤ p → 2 ≤ OMA.S_oeis_a133835.commonDigitCount p q) :
-    ∃ i, OMA.S_oeis_a133835.term seed i = q := by
+    (hcommon : ∀ p : ℕ, 10 ≤ p → 2 ≤ commonDigitCount p q) :
+    ∃ i, term seed i = q := by
   have hall : ∀ d seed : ℕ, q - seed = d → 10 ≤ seed → seed ≤ q →
-      ∃ i, OMA.S_oeis_a133835.term seed i = q := by
+      ∃ i, term seed i = q := by
     intro d
     induction d using Nat.strong_induction_on with
     | h d ih =>
@@ -89,14 +91,14 @@ lemma a133835_reaches (q seed : ℕ) (hq : q.Prime) (hs : 10 ≤ seed) (hsq : se
       by_cases heq : seed = q
       · exact ⟨0, heq⟩
       let S : Set ℕ := {r | seed < r ∧ r.Prime ∧
-        2 ≤ OMA.S_oeis_a133835.commonDigitCount seed r}
+        2 ≤ commonDigitCount seed r}
       have hmemq : q ∈ S := ⟨by omega, hq, hcommon seed hs⟩
-      have hmem : OMA.S_oeis_a133835.nextPrime seed ∈ S :=
+      have hmem : nextPrime seed ∈ S :=
         Nat.sInf_mem ⟨q, hmemq⟩
-      have hnext : OMA.S_oeis_a133835.nextPrime seed ≤ q := csInf_le' hmemq
-      have hlt : seed < OMA.S_oeis_a133835.nextPrime seed := hmem.1
-      obtain ⟨i, hi⟩ := ih (q - OMA.S_oeis_a133835.nextPrime seed) (by omega)
-        (OMA.S_oeis_a133835.nextPrime seed) rfl (by omega) hnext
+      have hnext : nextPrime seed ≤ q := csInf_le' hmemq
+      have hlt : seed < nextPrime seed := hmem.1
+      obtain ⟨i, hi⟩ := ih (q - nextPrime seed) (by omega)
+        (nextPrime seed) rfl (by omega) hnext
       exact ⟨i + 1, (a133835_term_next seed i).symm.trans hi⟩
   exact hall (q - seed) seed rfl hs hsq
 
@@ -104,7 +106,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a133835.main := by
   intro seed _ hseed
   obtain ⟨q, hbound, hprime, hcounts⟩ := a133835_universal_prime (max seed 11)
   have hcommon : ∀ p : ℕ, 10 ≤ p →
-      2 ≤ OMA.S_oeis_a133835.commonDigitCount p q :=
+      2 ≤ commonDigitCount p q :=
     fun p hp => a133835_common p q hp hcounts
   obtain ⟨i, hi⟩ := a133835_reaches q seed hprime hseed
     ((le_max_left seed 11).trans hbound.le) hcommon

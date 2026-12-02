@@ -138,41 +138,10 @@ private lemma coeff_X_pow_mul_mod2 (s k : ℕ) (P : PowerSeries (ZMod 2)) :
 private lemma choose_mul_choose_eq (j r m : ℕ) :
     (j + r).choose j * (m + (j + r)).choose (j + r) =
       (j + r + m).choose j * (r + m).choose r := by
-  have h1 : (j + r).choose j * j.factorial * r.factorial = (j + r).factorial := by
-    simpa [Nat.add_sub_cancel_left] using Nat.choose_mul_factorial_mul_factorial (Nat.le_add_right j r)
-  have h2 : (m + (j + r)).choose (j + r) * (j + r).factorial * m.factorial =
-      (j + r + m).factorial := by
-    have hsub : m + (j + r) - (j + r) = m := by omega
-    have hadd : m + (j + r) = j + r + m := by omega
-    simpa [hsub, hadd] using
-      Nat.choose_mul_factorial_mul_factorial (Nat.le_add_left (j + r) m)
-  have h3 : (j + r + m).choose j * j.factorial * (r + m).factorial = (j + r + m).factorial := by
-    have hsub : j + r + m - j = r + m := by omega
-    simpa [hsub] using Nat.choose_mul_factorial_mul_factorial (show j ≤ j + r + m by omega)
-  have h4 : (r + m).choose r * r.factorial * m.factorial = (r + m).factorial := by
-    simpa [Nat.add_sub_cancel_left] using Nat.choose_mul_factorial_mul_factorial (Nat.le_add_right r m)
-  have hmul :
-      ((j + r).choose j * (m + (j + r)).choose (j + r)) *
-        (j.factorial * r.factorial * m.factorial * (j + r).factorial * (r + m).factorial) =
-      ((j + r + m).choose j * (r + m).choose r) *
-        (j.factorial * r.factorial * m.factorial * (j + r).factorial * (r + m).factorial) := by
-    calc
-      ((j + r).choose j * (m + (j + r)).choose (j + r)) *
-          (j.factorial * r.factorial * m.factorial * (j + r).factorial * (r + m).factorial)
-        = ((j + r).choose j * j.factorial * r.factorial) *
-          ((m + (j + r)).choose (j + r) * (j + r).factorial * m.factorial) * (r + m).factorial := by
-            ring
-      _ = (j + r).factorial * (j + r + m).factorial * (r + m).factorial := by rw [h1, h2]
-      _ = ((j + r + m).choose j * j.factorial * (r + m).factorial) *
-          ((r + m).choose r * r.factorial * m.factorial) * (j + r).factorial := by
-            rw [h3, h4]; ring
-      _ = ((j + r + m).choose j * (r + m).choose r) *
-          (j.factorial * r.factorial * m.factorial * (j + r).factorial * (r + m).factorial) := by
-            ring
-  have hpos :
-      0 < j.factorial * r.factorial * m.factorial * (j + r).factorial * (r + m).factorial := by
-    positivity
-  exact Nat.eq_of_mul_eq_mul_right hpos hmul
+  simpa only [Nat.add_sub_cancel_left,
+    show m + (j + r) = j + r + m by omega,
+    show j + r + m - j = r + m by omega, mul_comm] using
+      (Nat.choose_mul (n := m + (j + r)) (k := j + r) (s := j) (by omega))
 
 lemma choose_two_mul_even (r : ℕ) (hr : 0 < r) :
     Even ((2 * r).choose r) := by

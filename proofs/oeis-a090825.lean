@@ -1,45 +1,17 @@
 import OMAStatements.S_oeis_a090825
-import Mathlib
 
-/-!
-# A090825: Cloitre's conjecture fails at n = 833 = 7^2 * 17
-
+/-! A090825: Cloitre's conjecture fails at n = 833 = 7^2 * 17.
 Both prime factors 7 and 17 lie in A053176 (15 and 35 are composite). By the von
 Staudt-Clausen theorem, B(1666) has the prime 239 in its denominator (238 divides 1666), and
 the other factors of the expression do not cancel it, so the expression is not an integer.
+This version works directly with the statement's definitions. It shortens the earlier proof, which was
+adapted from the-omega-institute/trureturing
+(D5/S3/Arith/Congruence/CloitreBernoulliIntegralityRefutation.lean, Apache License 2.0). -/
 
-Source of the Lean proof: the-omega-institute/trureturing, file
-D5/S3/Arith/Congruence/CloitreBernoulliIntegralityRefutation.lean at commit
-2f6852af52bff80c0ef75470fe248a9cc2b8e2b6.
-Copyright the trureturing contributors. Used and adapted under the Apache License, Version 2.0
-(http://www.apache.org/licenses/LICENSE-2.0). Changes: imports and axiom printouts removed, and
-the final theorem restated as a disproof of the statement.
--/
-
-section
-
-namespace D5.S3.Arith.Congruence.CloitreBernoulliIntegralityRefutation
-
-/-- The rational expression defining OEIS A090825. Mathlib's `bernoulli`
-uses the convention `B₁ = -1/2`; the index here is always even. -/
-def F (n : ℕ) : ℚ :=
-  (3 / 2) * (1 / (n : ℚ)) * (2 * n + 1) * (3 ^ n + 1) * bernoulli (2 * n)
-
-/-- The prime sequence A053176: primes `p` for which `2p+1` is composite. -/
-def A053176 (p : ℕ) : Prop :=
-  Nat.Prime p ∧ ¬ Nat.Prime (2 * p + 1)
-
-/-- Cloitre's 2004 conjecture in OEIS A090825. -/
-def claim : Prop :=
-  ∀ n : ℕ, 1 < n → ¬ Nat.Prime n →
-    (∀ p : ℕ, Nat.Prime p → p ∣ n → A053176 p) →
-      ∃ z : ℤ, F n = z
-
-/-- The von Staudt-Clausen theorem at index `1666` refutes the conjecture. -/
-theorem result : ¬ claim := by
+open OMA.S_oeis_a090825 in
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a090825.main) := by
   intro hclaim
-  unfold claim at hclaim
-  have hpremise : ∀ p : ℕ, Nat.Prime p → p ∣ 833 → A053176 p := by
+  have hpremise : ∀ p : ℕ, Nat.Prime p → p ∣ 833 → InA053176 p := by
     intro p hp hpd
     have hprod : p ∣ 7 * (7 * 17) := by
       norm_num at hpd ⊢
@@ -56,7 +28,7 @@ theorem result : ¬ claim := by
         · rcases (Nat.dvd_prime (by decide +kernel : Nat.Prime 17)).mp h17 with hp1 | hp17
           · exact (hp.ne_one hp1).elim
           · exact Or.inr hp17
-    rcases hp_eq with rfl | rfl <;> unfold A053176 <;> decide +kernel
+    rcases hp_eq with rfl | rfl <;> unfold InA053176 <;> decide +kernel
   obtain ⟨z, hFz⟩ :=
     hclaim 833 (by norm_num) (by decide +kernel) hpremise
 
@@ -212,11 +184,3 @@ theorem result : ¬ claim := by
     exact Int.natCast_nonneg (padicValInt 239 z)
   rw [hFz] at hFval
   omega
-
-end D5.S3.Arith.Congruence.CloitreBernoulliIntegralityRefutation
-
-end
-
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a090825.main) :=
-  D5.S3.Arith.Congruence.CloitreBernoulliIntegralityRefutation.result

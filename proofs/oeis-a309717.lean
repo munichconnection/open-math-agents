@@ -31,18 +31,13 @@ lemma key : 2 * (series 1 * series 2 * series 3) = series 1 - 2 * series 2 + ser
   rw [map_ofNat] at h2 h3
   have hP : ((1 - 1 * X - X ^ 2) * (1 - 2 * X - X ^ 2) * (1 - 3 * X - X ^ 2) : PowerSeries ℤ) ≠ 0 := by
     intro h
-    have h0 := congrArg constantCoeff h
-    simp at h0
-  have hz : (2 * (series 1 * series 2 * series 3) - (series 1 - 2 * series 2 + series 3)) *
-      ((1 - 1 * X - X ^ 2) * (1 - 2 * X - X ^ 2) * (1 - 3 * X - X ^ 2)) = 0 := by
-    linear_combination
-      (2 * (series 2 * (1 - 2 * X - X ^ 2)) * (series 3 * (1 - 3 * X - X ^ 2))
-        - (1 - 2 * X - X ^ 2) * (1 - 3 * X - X ^ 2)) * h1
-      + (2 * X * (series 3 * (1 - 3 * X - X ^ 2)) + 2 * (1 - 1 * X - X ^ 2) * (1 - 3 * X - X ^ 2)) * h2
-      + (2 * X ^ 2 - (1 - 1 * X - X ^ 2) * (1 - 2 * X - X ^ 2)) * h3
-  rcases mul_eq_zero.mp hz with h | h
-  · exact sub_eq_zero.mp h
-  · exact absurd h hP
+    simpa using congrArg constantCoeff h
+  refine sub_eq_zero.mp (mul_right_cancel₀ hP ?_)
+  linear_combination
+    (2 * (series 2 * (1 - 2 * X - X ^ 2)) * (series 3 * (1 - 3 * X - X ^ 2))
+      - (1 - 2 * X - X ^ 2) * (1 - 3 * X - X ^ 2)) * h1
+    + (2 * X * (series 3 * (1 - 3 * X - X ^ 2)) + 2 * (1 - 1 * X - X ^ 2) * (1 - 3 * X - X ^ 2)) * h2
+    + (2 * X ^ 2 - (1 - 1 * X - X ^ 2) * (1 - 2 * X - X ^ 2)) * h3
 
 lemma tri (n : ℕ) : triangle n 3 = fibPoly 1 n - 2 * fibPoly 2 n + fibPoly 3 n := by
   norm_num [triangle, Finset.sum_range_succ]
@@ -53,14 +48,8 @@ end A309717Proof
 open PowerSeries OMA.S_oeis_a309717 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a309717.main := by
   intro n _
-  have hk := A309717Proof.key
-  rw [two_mul, two_mul] at hk
-  have h := congrArg (PowerSeries.coeff n) hk
+  have h := congrArg (PowerSeries.coeff n) (A309717Proof.key)
+  rw [two_mul, two_mul] at h
   rw [A309717Proof.tri]
-  simp only [a]
-  simp only [map_add, map_sub] at h
-  have e1 : PowerSeries.coeff n (series 1) = fibPoly 1 n := by simp [series]
-  have e2 : PowerSeries.coeff n (series 2) = fibPoly 2 n := by simp [series]
-  have e3 : PowerSeries.coeff n (series 3) = fibPoly 3 n := by simp [series]
-  rw [e1, e2, e3] at h
+  simp only [a, series, map_add, map_sub, coeff_mk] at h ⊢
   linarith

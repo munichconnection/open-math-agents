@@ -98,17 +98,12 @@ lemma scal (k : ℕ) :
   have h := congrArg (Nat.cast : ℕ → ℚ) ((dfact k).trans (catf k).symm)
   push_cast at h
   unfold cc
+  rw [div_pow, show (4 : ℚ) = 2 * 2 by norm_num, mul_pow]
   have hf : (k.factorial : ℚ) ≠ 0 := by positivity
-  have h4 : (-1 / 4 : ℚ) ^ k = (-1) ^ k / (2 ^ k * 2 ^ k) := by
-    rw [div_pow, ← mul_pow]; norm_num
-  have h2 : (2 : ℚ) ^ k ≠ 0 := by positivity
-  have hd : ((2 * k - 1).doubleFactorial : ℚ) = ((k : ℚ) + 1) * catalan k * k.factorial / 2 ^ k := by
-    rw [eq_div_iff h2]
-    apply mul_right_cancel₀ hf
-    linear_combination h
-  rw [h4, hd]
   have hk : (k : ℚ) + 1 ≠ 0 := by positivity
   field_simp
+  apply mul_right_cancel₀ hf
+  linear_combination h
 
 /-- Truncated Catalan polynomial. -/
 noncomputable def P (N : ℕ) : Polynomial ℚ :=
@@ -167,15 +162,11 @@ lemma Ddvd (N : ℕ) : ∀ m, m ≤ N + 1 → X ^ m ∣ D N := by
         rw [X_dvd_iff]; simp
       have key : X ^ (m + 1) ∣ (1 - exp ℚ) * D N := by
         rw [pow_succ']; exact mul_dvd_mul hX (ih (by omega))
-      have e : C (1 / 4 : ℚ) * (1 - exp ℚ) * D N * (D N + 4) =
-          C (1 / 4 : ℚ) * ((1 - exp ℚ) * D N) * (D N + 4) := by ring
-      rw [e]
-      exact (key.mul_left _).mul_right _
+      convert (key.mul_left (C (1 / 4 : ℚ))).mul_right (D N + 4) using 1 <;> ring
     · have hz : X ∣ z := by
         rw [X_dvd_iff]; simp [z]
-      have h1 : X ^ (m + 1) ∣ z ^ (N + 1) :=
-        (pow_dvd_pow X hm).trans (pow_dvd_pow_of_dvd hz _)
-      exact (h1.mul_left _).mul_right _
+      exact (((pow_dvd_pow X hm).trans (pow_dvd_pow_of_dvd hz _)).mul_left _).mul_right _
+
 
 lemma termwise (k : ℕ) :
     C (((2 * k - 1).doubleFactorial : ℚ) * (-1) ^ k / ((k : ℚ) + 1)) * F k =
@@ -185,12 +176,7 @@ lemma termwise (k : ℕ) :
   ring
 
 lemma Gsum (N : ℕ) : G N = ∑ k ∈ Finset.range (N + 1), C (catalan k : ℚ) * z ^ k := by
-  unfold G P
-  rw [map_sum]
-  apply Finset.sum_congr rfl
-  intro k _
-  rw [Polynomial.aeval_monomial]
-  rfl
+  simp [G, P]
 
 theorem sol : ∀ n : ℕ,
     r n = ∑ k ∈ Finset.range (n + 1),

@@ -1,30 +1,17 @@
 import OMAReductions.R_Erdos701_erdos_701_R1
 
--- Step Erdos701.erdos_701.R1.H1: hypothesis H1 of reduction Erdos701.erdos_701.R1
--- Transfer: a finite lower family on X lives on the support s of its singletons, which is
--- relabelled as Fin s.card; an intersecting subfamily is replaced by its up-closure in F.
+/-! Relabel the support and compare the two finite families by injections. -/
 
 open Cardinal
 
-namespace A7E701
+private theorem size_of_map {X Y : Type} {A : Set X} {B : Set Y} (f : X → Y)
+    (maps : Set.MapsTo f A B) (inj : Set.InjOn f A) : #A ≤ #B :=
+  mk_le_of_injective (f := fun a : A => (⟨f a, maps a.2⟩ : B))
+    (fun a b e => Subtype.ext (inj a.2 b.2 (congrArg Subtype.val e)))
 
-def H2c : Prop :=
-  ∀ (n : ℕ), 1 ≤ n →
-    ∀ (F : Finset (Finset (Fin n))),
-      (∀ A ∈ F, ∀ B, B ⊆ A → B ∈ F) →
-      (∀ i : Fin n, ({i} : Finset (Fin n)) ∈ F) →
-      ∃ i : Fin n, ∀ G : Finset (Finset (Fin n)),
-        G ⊆ F →
-        (∀ A ∈ G, ∀ B ∈ G, (A ∩ B).Nonempty) →
-        (∀ A ∈ G, ∀ B ∈ F, A ⊆ B → B ∈ G) →
-        G.card ≤ (F.filter fun A => i ∈ A).card
-
-
-theorem transfer (h2 : H2c) {X : Type} [Nonempty X] [Fintype X]
-    (F : Set (Set X)) (hF : IsLowerSet F) :
-    ∃ x : X, ∀ᵉ (F' ⊆ F), F'.Intersecting →
-      (#F' ≤ #{ A : Set X | A ∈ F ∧ x ∈ A }) := by
+theorem OMA.solution : OMA.R_Erdos701_erdos_701_R1.H1 := by
   classical
+  intro h2 X _ _ F hF
   set s : Finset X := Finset.univ.filter (fun x => ({x} : Set X) ∈ F) with hs
   have hsupp : ∀ A ∈ F, ∀ y ∈ A, y ∈ s := by
     intro A hA y hy
@@ -32,9 +19,7 @@ theorem transfer (h2 : H2c) {X : Type} [Nonempty X] [Fintype X]
     exact hF (Set.singleton_subset_iff.mpr hy) hA
   by_cases hm : 1 ≤ s.card
   · let g : Fin s.card → X := fun j => (s.equivFin.symm j : X)
-    have hg : Function.Injective g := by
-      intro a b h
-      exact s.equivFin.symm.injective (Subtype.ext h)
+    have hg : Function.Injective g := Subtype.val_injective.comp s.equivFin.symm.injective
     have hgs : ∀ j, g j ∈ s := fun j => (s.equivFin.symm j).2
     have hrange : ∀ y ∈ s, ∃ j, g j = y := by
       intro y hy
@@ -65,11 +50,7 @@ theorem transfer (h2 : H2c) {X : Type} [Nonempty X] [Fintype X]
     have hFc_single : ∀ i : Fin s.card, ({i} : Finset (Fin s.card)) ∈ Fc := by
       intro i
       rw [hmemFc]
-      have h1 : φ {i} = {g i} := by
-        simp [φ]
-      rw [h1]
-      have := hgs i
-      simpa [hs] using this
+      simpa [φ, hs] using hgs i
     obtain ⟨i, hi⟩ := h2 s.card hm Fc hFc_down hFc_single
     refine ⟨g i, ?_⟩
     intro F' hF'F hint
@@ -83,9 +64,7 @@ theorem transfer (h2 : H2c) {X : Type} [Nonempty X] [Fintype X]
       rw [hmemG] at hT hT'
       obtain ⟨-, A, hA, hAT⟩ := hT
       obtain ⟨-, A', hA', hAT'⟩ := hT'
-      have hnd := hint hA hA'
-      rw [Set.not_disjoint_iff] at hnd
-      obtain ⟨y, hyA, hyA'⟩ := hnd
+      obtain ⟨y, hyA, hyA'⟩ := Set.not_disjoint_iff.1 (hint hA hA')
       obtain ⟨j, hj, rfl⟩ := hAT hyA
       obtain ⟨j', hj', hjj⟩ := hAT' hyA'
       have := hg hjj
@@ -105,24 +84,13 @@ theorem transfer (h2 : H2c) {X : Type} [Nonempty X] [Fintype X]
       intro T hT
       rw [Finset.mem_filter, hmemFc] at hT
       exact ⟨hT.1, Set.mem_image_of_mem g (Finset.mem_coe.mpr hT.2)⟩
-    calc #F' ≤ #(G : Set (Finset (Fin s.card))) := by
-          refine mk_le_of_injective
-            (f := fun A : F' => (⟨ψ A.1, Finset.mem_coe.mpr (hψG A.1 A.2)⟩ :
-              (G : Set (Finset (Fin s.card))))) ?_
-          intro A B hAB
-          have h1 : ψ A.1 = ψ B.1 := congrArg Subtype.val hAB
-          apply Subtype.ext
-          rw [← hφψ A.1 (hF'F A.2), ← hφψ B.1 (hF'F B.2), h1]
-      _ = G.card := mk_coe_finset
-      _ ≤ (Fc.filter fun A => i ∈ A).card := by exact_mod_cast hcard
-      _ = #((Fc.filter fun A => i ∈ A : Finset _) : Set (Finset (Fin s.card))) :=
-          mk_coe_finset.symm
-      _ ≤ #{ A : Set X | A ∈ F ∧ g i ∈ A } := by
-          refine mk_le_of_injective
-            (f := fun T : ((Fc.filter fun A => i ∈ A : Finset _) : Set (Finset (Fin s.card))) =>
-              (⟨φ T.1, hfilt T.1 (Finset.mem_coe.mp T.2)⟩ : {A : Set X | A ∈ F ∧ g i ∈ A})) ?_
-          intro T T' h
-          exact Subtype.ext (hφinj (congrArg Subtype.val h))
+    calc #F' ≤ #(G : Set _) := size_of_map ψ (by intro A hA; exact hψG A hA) (by
+          intro A hA B hB e
+          simpa only [hφψ A (hF'F hA), hφψ B (hF'F hB)] using congrArg φ e)
+         _ = G.card := mk_coe_finset
+         _ ≤ (Fc.filter fun T => i ∈ T).card := by exact_mod_cast hcard
+         _ = #((Fc.filter fun T => i ∈ T) : Set _) := mk_coe_finset.symm
+         _ ≤ _ := size_of_map φ (by intro T hT; exact hfilt T hT) hφinj.injOn
   · obtain ⟨x⟩ := ‹Nonempty X›
     refine ⟨x, ?_⟩
     intro F' hF'F hint
@@ -137,10 +105,3 @@ theorem transfer (h2 : H2c) {X : Type} [Nonempty X] [Fintype X]
     rw [hempty]
     simp
 
-
-end A7E701
-
-theorem OMA.solution : OMA.R_Erdos701_erdos_701_R1.H1 := by
-  unfold OMA.R_Erdos701_erdos_701_R1.H1
-  intro h2 X _ _ F hF
-  exact A7E701.transfer h2 F hF

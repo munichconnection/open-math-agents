@@ -1,6 +1,5 @@
 import OMAStatements.S_oeis_a262826
 import Mathlib
-
 /-!
 # A262826: the 2-adic valuation of Hanna's divisor sum
 
@@ -26,5 +25,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a262826.main := by
   unfold OMA.S_oeis_a262826.a
   rw [← Nat.insert_self_properDivisors (by omega), Finset.sum_insert Nat.self_notMem_properDivisors, hK,
     show n ^ 2 / n = n by rw [sq, Nat.mul_div_cancel _ (by omega)]]
-  conv_lhs => rw [show ((n : ℕ) : ℤ) = 2 ^ padicValNat 2 n * (m : ℤ) by exact_mod_cast hnm]
-  ring
+  grind

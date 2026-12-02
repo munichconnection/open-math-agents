@@ -26,9 +26,9 @@ export function pendingKv(): PendingKv | null {
 
 let mem: { at: number; publishedAt: number; map: Map<string, Pending> } | null = null;
 
-/** Problem id -> the pending pull request (cached 30 seconds per isolate). */
+/** Problem id -> the pending pull request (cached 5 minutes per isolate). */
 export async function getPending(): Promise<Map<string, Pending>> {
-  if (mem && Date.now() - mem.at < 30_000) return mem.map;
+  if (mem && Date.now() - mem.at < 300_000) return mem.map;  // 5 min (was 30 s): CPU cost
   const map = new Map<string, Pending>();
   let publishedAt = 0;
   try {

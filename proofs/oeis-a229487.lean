@@ -4,69 +4,6 @@ import Mathlib
 namespace OMA.P_oeis_a229487
 open OMA.S_oeis_a229487
 
-/-- trial division: true when some e with d ≤ e, e * e ≤ m divides m (searching fuel steps). -/
-def fd (m : ℕ) : ℕ → ℕ → Bool
-  | _, 0 => false
-  | d, fuel + 1 => if m < d * d then false else if m % d = 0 then true else fd m (d + 1) fuel
-
-theorem fd_true (m : ℕ) : ∀ fuel d, fd m d fuel = true → ∃ e, d ≤ e ∧ e * e ≤ m ∧ m % e = 0 := by
-  intro fuel
-  induction fuel with
-  | zero => intro d h; simp [fd] at h
-  | succ f ih =>
-    intro d h
-    simp only [fd] at h
-    split_ifs at h with h1 h2
-    · exact ⟨d, le_rfl, by omega, h2⟩
-    · obtain ⟨e, he, he2, he3⟩ := ih (d + 1) h
-      exact ⟨e, by omega, he2, he3⟩
-
-theorem fd_false (m : ℕ) : ∀ fuel d, fd m d fuel = false → m < (d + fuel) * (d + fuel) →
-    ∀ e, d ≤ e → e * e ≤ m → m % e ≠ 0 := by
-  intro fuel
-  induction fuel with
-  | zero =>
-    intro d _ hm e he he2
-    have : d * d ≤ e * e := Nat.mul_le_mul he he
-    simp at hm; omega
-  | succ f ih =>
-    intro d h hm e he he2
-    simp only [fd] at h
-    split_ifs at h with h1 h2
-    · have : d * d ≤ e * e := Nat.mul_le_mul he he
-      omega
-    · rcases Nat.eq_or_lt_of_le he with h3 | h3
-      · subst h3; exact h2
-      · exact ih (d + 1) h (by rw [show d + 1 + f = d + (f + 1) by omega]; exact hm) e h3 he2
-
-def isP (m : ℕ) : Bool := decide (2 ≤ m) && !fd m 2 m
-
-theorem isP_iff (m : ℕ) : isP m = true ↔ m.Prime := by
-  unfold isP
-  constructor
-  · intro h
-    simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at h
-    obtain ⟨h1, h2⟩ := h
-    by_contra hp
-    have hsq := Nat.minFac_sq_le_self (by omega) hp
-    have hmp : (Nat.minFac m).Prime := Nat.minFac_prime (by omega)
-    have h2le := hmp.two_le
-    have hlt : m < (2 + m) * (2 + m) := by nlinarith
-    exact fd_false m m 2 h2 hlt (Nat.minFac m) h2le (by nlinarith)
-      (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd m))
-  · intro hp
-    have h2 := hp.two_le
-    simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true']
-    refine ⟨h2, ?_⟩
-    cases hf : fd m 2 m
-    · rfl
-    · obtain ⟨e, he, he2, he3⟩ := fd_true m m 2 hf
-      have hd : e ∣ m := Nat.dvd_of_mod_eq_zero he3
-      rcases hp.eq_one_or_self_of_dvd e hd with h | h
-      · omega
-      · subst h; nlinarith
-
-
 def dl (m : ℕ) : ℕ → ℕ → List ℕ
   | _, 0 => []
   | d, fuel + 1 => if m < d * d then [] else
@@ -108,6 +45,38 @@ theorem divL_mem {m d : ℕ} (hm : 0 < m) (hd : d ∣ m) : d ∈ divL m := by
     have h6 : m / e = d := by rw [he, Nat.mul_div_cancel _ he0]
     rw [h6] at h5
     exact h5
+
+-- Reuse the kernel-reducible divisor list for the certificate's primality test.
+theorem dl_sound (m : ℕ) : ∀ fuel d t, t ∈ dl m d fuel → t ∣ m := by
+  intro fuel
+  induction fuel with
+  | zero => simp [dl]
+  | succ fuel ih =>
+    intro d t h
+    simp only [dl] at h
+    split_ifs at h with hsq hmod
+    · simp at h
+    · simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at h
+      rcases h with (rfl | rfl) | h
+      · exact Nat.dvd_of_mod_eq_zero hmod
+      · exact ⟨d, (Nat.div_mul_cancel (Nat.dvd_of_mod_eq_zero hmod)).symm⟩
+      · exact ih _ _ h
+    · exact ih _ _ (by simpa using h)
+
+def isP (m : ℕ) : Bool :=
+  decide (2 ≤ m) && (divL m).all (fun d => decide (d < 2 ∨ m ≤ d))
+
+theorem isP_iff (m : ℕ) : isP m = true ↔ m.Prime := by
+  simp only [isP, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq]
+  constructor
+  · rintro ⟨hm, hall⟩
+    refine Nat.prime_def_lt'.2 ⟨hm, fun d hd hdm hdiv => ?_⟩
+    have := hall d (divL_mem (by omega) hdiv)
+    omega
+  · intro hm
+    refine ⟨hm.two_le, fun d hd => ?_⟩
+    rcases hm.eq_one_or_self_of_dvd d (dl_sound m m 1 d hd) with h | h <;> omega
+
 
 def Q (m : ℕ) : List ℕ := (((divL m).filter (fun d => isP (d + 1))).map (· + 1)).dedup
 
@@ -306,14 +275,8 @@ theorem count_eq (n : ℕ) : Nat.count Nat.Prime n = cntP n := by
   | succ n ih =>
     rw [Nat.count_succ, ih, cntP, cntP, List.range_succ, List.filter_append, List.length_append]
     congr 1
-    by_cases h : n.Prime
-    · have h' := (isP_iff n).mpr h
-      simp [h, h']
-    · have h' : isP n = false := by
-        cases hh : isP n
-        · rfl
-        · exact absurd ((isP_iff n).mp hh) h
-      simp [h, h']
+    have ht := isP_iff n
+    cases hb : isP n <;> simp_all
 
 def D : List (ℕ × ℕ × List ℕ × List ℕ) :=
   [(2, 2, [0, 1, 2], [2]),
@@ -427,8 +390,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a229487.main := by
   set e := D.getD i (0, 0, [], [])
   have hp : e.1.Prime := (isP_iff _).mp hpr
   have hnth : Nat.nth Nat.Prime i = e.1 := by
-    have hc : Nat.count Nat.Prime e.1 = i := by rw [count_eq]; exact hcnt
-    rw [← hc]; exact Nat.nth_count hp
+    rw [← hcnt, ← count_eq]
+    exact Nat.nth_count hp
   rw [hnth, ← hv]
   have hcl := closure_mem _ _ _ _ hok
   unfold okTree at hok

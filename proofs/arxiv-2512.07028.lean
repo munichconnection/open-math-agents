@@ -1,61 +1,17 @@
 import OMAStatements.S_arxiv_2512_07028
-import Mathlib
 
-/-!
-# The Gurland remainder tends to zero for all positive arguments
-
-Euler's product for the Gamma function writes `ln G*(x, y)` as a series of nonnegative
+/-! The Gurland remainder tends to zero for all positive arguments.
+Euler's product for the Gamma function writes ln G*(x, y) as a series of nonnegative
 logarithmic terms; expanding each term gives the Hurwitz zeta partial sums, and the remainder
-is bounded by tails that tend to zero for every `x, y > 0`.
+is bounded by tails that tend to zero for every x, y > 0.
+This version works directly with the statement's definitions. It shortens the earlier proof, which was
+adapted from the-omega-institute/trureturing
+(D5/S3/Analytic/SeriesInequalities/GurlandLogRemainder.lean, Apache License 2.0). -/
 
-Source of the Lean proof: the-omega-institute/trureturing, file
-D5/S3/Analytic/SeriesInequalities/GurlandLogRemainder.lean at commit
-2f6852af52bff80c0ef75470fe248a9cc2b8e2b6.
-Copyright the trureturing contributors. Used and adapted under the Apache License, Version 2.0
-(http://www.apache.org/licenses/LICENSE-2.0). Changes: module header, imports and axiom
-printouts removed, and a final bridge to the statement's definitions added.
--/
-
-section
-/-!
-# The original Gurland logarithmic remainder
-
-The real Euler limit identifies the Gamma logarithm with a nonnegative logarithmic
-series. Its absolutely summable logarithmic power series gives the original
-positive-shift Hurwitz expansion for every positive pair.
--/
-
-section
-
-namespace D5.S3.Analytic.SeriesInequalities.GurlandLogRemainder
-
-open Filter Finset
-open scoped Topology BigOperators
+open Filter Finset OMA.S_arxiv_2512_07028
+open scoped Topology
 
 noncomputable section
-
-/-- The source real Hurwitz series, with its actual positive shift. -/
-def sourceHurwitz (s : ℕ) (b : ℝ) : ℝ :=
-  ∑' j : ℕ, 1 / ((j : ℝ) + b) ^ s
-
-/-- The modified Gamma ratio in the original question. -/
-def gammaRatio (x y : ℝ) : ℝ :=
-  Real.Gamma (1 + x) * Real.Gamma (1 + y) /
-    Real.Gamma (1 + (x + y) / 2) ^ 2
-
-/-- The finite source expansion, with precisely the indices 1 through m-1. -/
-def partialExpansion (x y : ℝ) (m : ℕ) : ℝ :=
-  ∑ k ∈ Ico 1 m, ((x - y) / 2) ^ (2 * k) *
-    sourceHurwitz (2 * k) (1 + (x + y) / 2) / (k : ℝ)
-
-/-- Equation (4) determines the original remainder as this difference. -/
-def remainder (x y : ℝ) (m : ℕ) : ℝ :=
-  Real.log (gammaRatio x y) - partialExpansion x y m
-
-/-- Open Problem 1, including the diagonal and positive integer arguments. -/
-def claim : Prop :=
-  ∀ x y : ℝ, 0 < x → 0 < y →
-    Tendsto (remainder x y) atTop (𝓝 0)
 
 private def c (x y : ℝ) (n : ℕ) : ℝ :=
   ((x - y) / 2) ^ 2 / ((n : ℝ) + 1 + (x + y) / 2) ^ 2
@@ -139,9 +95,9 @@ private theorem power_term (x y : ℝ) (n k : ℕ) :
 private theorem coefficient_eq (x y : ℝ) (k : ℕ) :
     (∑' n : ℕ, c x y n ^ (k + 1) / ((k : ℝ) + 1)) =
       ((x - y) / 2) ^ (2 * (k + 1)) *
-        sourceHurwitz (2 * (k + 1)) (1 + (x + y) / 2) / (k + 1) := by
+        hurwitz (2 * (k + 1)) (1 + (x + y) / 2) / (k + 1) := by
   simp_rw [power_term]
-  rw [tsum_div_const, sourceHurwitz, ← tsum_mul_left]
+  rw [tsum_div_const, hurwitz, ← tsum_mul_left]
   congr 1
   apply tsum_congr
   intro n
@@ -161,7 +117,7 @@ private theorem column_summable {x y : ℝ} (hx : 0 < x) (hy : 0 < y) (k : ℕ) 
 private theorem finite_interchange {x y : ℝ} (hx : 0 < x) (hy : 0 < y) (m : ℕ) :
     (∑' n : ℕ, ∑ k ∈ range m, c x y n ^ (k + 1) / ((k : ℝ) + 1)) =
       ∑ k ∈ range m, ((x - y) / 2) ^ (2 * (k + 1)) *
-        sourceHurwitz (2 * (k + 1)) (1 + (x + y) / 2) / (k + 1) := by
+        hurwitz (2 * (k + 1)) (1 + (x + y) / 2) / (k + 1) := by
   rw [Summable.tsum_finsetSum (fun k _ => column_summable hx hy k)]
   simp_rw [coefficient_eq]
 
@@ -170,7 +126,7 @@ private theorem diagonal {x : ℝ} (hx : 0 < x) (m : ℕ) : remainder x x m = 0 
   have hratio : gammaRatio x x = 1 := by
     unfold gammaRatio
     rw [show (x + x) / 2 = x by ring, ← pow_two, div_self (pow_ne_zero 2 hG.ne')]
-  have hpartial : partialExpansion x x m = 0 := by
+  have hpartial : partialSum x x m = 0 := by
     apply sum_eq_zero
     intro k hk
     have hkpos : 0 < 2 * k := by have := (mem_Ico.mp hk).1; omega
@@ -179,7 +135,7 @@ private theorem diagonal {x : ℝ} (hx : 0 < x) (m : ℕ) : remainder x x m = 0 
 
 private theorem hasSum_coefficients {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
     HasSum (fun k : ℕ => ((x - y) / 2) ^ (2 * (k + 1)) *
-      sourceHurwitz (2 * (k + 1)) (1 + (x + y) / 2) / (k + 1))
+      hurwitz (2 * (k + 1)) (1 + (x + y) / 2) / (k + 1))
         (Real.log (gammaRatio x y)) := by
   let f : ℕ → ℕ → ℝ := fun n k => c x y n ^ (k + 1) / (k + 1)
   have hrow : ∀ n, HasSum (f n) (-Real.log (1 - c x y n)) := by
@@ -202,8 +158,7 @@ private theorem hasSum_coefficients {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
     exact hprod.prod_symm.prod.hasSum
   simpa only [f, coefficient_eq] using hswap
 
-/-- The full original positive-real Gurland remainder tends to zero. -/
-theorem result : claim := by
+theorem OMA.solution : type_of% @OMA.S_arxiv_2512_07028.main := by
   intro x y hx hy
   by_cases hxy : x = y
   · subst y
@@ -217,13 +172,13 @@ theorem result : claim := by
       ∑ k ∈ range (m - 1), c x y n ^ (k + 1) / ((k : ℝ) + 1)
     have hp : Tendsto p atTop (𝓝 (Real.log (gammaRatio x y))) := by
       have heq : p = fun m => ∑ k ∈ range (m - 1), ((x - y) / 2) ^ (2 * (k + 1)) *
-          sourceHurwitz (2 * (k + 1)) (1 + (x + y) / 2) / (k + 1) :=
+          hurwitz (2 * (k + 1)) (1 + (x + y) / 2) / (k + 1) :=
         funext (fun m => finite_interchange hx hy (m - 1))
       rw [heq]
       simpa only [Function.comp_def] using hshift
     have heq : remainder x y = fun m => Real.log (gammaRatio x y) - p m := by
       funext m
-      unfold remainder partialExpansion p
+      unfold remainder partialSum p
       rw [finite_interchange hx hy, sum_Ico_eq_sum_range]
       simp only [Nat.add_comm, Nat.cast_add, Nat.cast_one]
     change Tendsto (remainder x y) atTop (𝓝 0)
@@ -232,12 +187,3 @@ theorem result : claim := by
       (tendsto_const_nhds (x := Real.log (gammaRatio x y))).sub hp
 
 end
-end D5.S3.Analytic.SeriesInequalities.GurlandLogRemainder
-
-end
-
-
-open D5.S3.Analytic.SeriesInequalities.GurlandLogRemainder in
-theorem OMA.solution : type_of% @OMA.S_arxiv_2512_07028.main := by
-  intro x y hx hy
-  exact result x y hx hy

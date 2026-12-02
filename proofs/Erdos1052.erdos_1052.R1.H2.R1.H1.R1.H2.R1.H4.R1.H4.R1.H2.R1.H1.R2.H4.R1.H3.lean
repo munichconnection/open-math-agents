@@ -4,7 +4,7 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1_H2_
 The path estimate uses a reduced weight at 3 because any simple prime
 supplying its factor is at least 83. Splitting the terminal primes into
 Mersenne primes and shifts supported on 2 and 17 gives a rational upper
-bound strictly below two.
+bound strictly below two. The leaf estimate is from the merged proof.
 -/
 
 namespace Erdos1052DistantSupplier
@@ -33,49 +33,21 @@ private theorem weightBounds {q : ℕ} (hq : q.Prime) :
     simp only [weight, h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2, if_false, le_refl, and_true]
     exact one_add_le_B hq.two_le
 
-private theorem supplierSeven {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hd : 7 ∣ p + 1) :
-    p = 13 ∨ 27 ≤ p := by
-  obtain ⟨j,hj⟩ := hd
-  obtain ⟨k,hk⟩ := hp.odd_of_ne_two hp2
-  omega
+-- A finite divisibility check gives all the small prime suppliers at once.
+private theorem supplierBelow {p c b : ℕ} (hp : p.Prime) (hd : c ∣ p + 1)
+    {Q : ℕ → Prop} (checked : ∀ q : Fin b, c ∣ q.val + 1 → q.val.Prime → Q q.val) :
+    b ≤ p ∨ Q p := by
+  by_cases h : p < b
+  · exact Or.inr (checked ⟨p, h⟩ hd hp)
+  · exact Or.inl (by omega)
 
-private theorem supplierThirteen {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hd : 13 ∣ p + 1) :
-    103 ≤ p := by
-  by_contra! hb
-  obtain ⟨j,hj⟩ := hd
-  obtain ⟨k,hk⟩ := hp.odd_of_ne_two hp2
-  have hex : p = 25 ∨ p = 51 ∨ p = 77 := by omega
-  rcases hex with rfl | rfl | rfl <;> norm_num at hp
-
-private theorem supplierThirtyOne {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hd : 31 ∣ p + 1) :
-    p = 61 ∨ 123 ≤ p := by
-  obtain ⟨j,hj⟩ := hd
-  obtain ⟨k,hk⟩ := hp.odd_of_ne_two hp2
-  omega
-
-private theorem supplierSixtyOne {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hd : 61 ∣ p + 1) :
-    487 ≤ p := by
-  by_contra! hb
-  obtain ⟨j,hj⟩ := hd
-  obtain ⟨k,hk⟩ := hp.odd_of_ne_two hp2
-  have hex : p = 121 ∨ p = 243 ∨ p = 365 := by omega
-  rcases hex with rfl | rfl | rfl <;> norm_num at hp
-
-private theorem supplierOneTwentySeven {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hd : 127 ∣ p + 1) :
-    507 ≤ p := by
-  by_contra! hb
-  obtain ⟨j,hj⟩ := hd
-  obtain ⟨k,hk⟩ := hp.odd_of_ne_two hp2
-  have hex : p = 253 := by omega
-  rw [hex] at hp
-  norm_num at hp
-
+set_option maxRecDepth 4096 in
 private theorem weightStep {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
     (hfar : ∀ p ∈ P, 3 ∣ p + 1 → 83 ≤ p)
     {p c : ℕ} (hp : p ∈ P) (hc : c ∈ P) (hd : c ∣ p + 1)
     (hcw : weight c ≠ B c) :
     (1 + 1 / (c : ℚ)) * weight p ≤ weight c := by
-  obtain ⟨hpp, hp2⟩ := hP p hp
+  have hpp := (hP p hp).1
   have scaled {u c' : ℕ} (hu : 2 ≤ u) (hle : u ≤ p) :
       (1 + 1 / (c' : ℚ)) * weight p ≤ (1 + 1 / (c' : ℚ)) * B u :=
     mul_le_mul_of_nonneg_left ((weightBounds hpp).2.trans (B_anti hu hle)) (by positivity)
@@ -84,17 +56,17 @@ private theorem weightStep {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠
     exact hcw (by simp [weight, h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2])
   rcases special with rfl | rfl | rfl | rfl | rfl | rfl
   · exact (scaled (c' := 3) (by decide) (hfar p hp hd)).trans (by norm_num [weight])
-  · rcases supplierSeven hpp hp2 hd with rfl | hlarge
-    · norm_num [weight, B]
+  · rcases supplierBelow (b := 27) (Q := fun q => q = 13) hpp hd (by decide +kernel) with hlarge | rfl
     · exact (scaled (c' := 7) (by decide) hlarge).trans (by norm_num [weight, B])
-  · exact (scaled (c' := 13) (by decide) (supplierThirteen hpp hp2 hd)).trans
-      (by norm_num [weight, B])
-  · rcases supplierThirtyOne hpp hp2 hd with rfl | hlarge
     · norm_num [weight, B]
-    · exact (scaled (c' := 31) (by decide) hlarge).trans (by norm_num [weight, B])
-  · exact (scaled (c' := 61) (by decide) (supplierSixtyOne hpp hp2 hd)).trans
+  · exact (scaled (c' := 13) (by decide) ((supplierBelow (b := 103) (Q := fun _ => False) hpp hd (by decide +kernel)).resolve_right id)).trans
       (by norm_num [weight, B])
-  · exact (scaled (c' := 127) (by decide) (supplierOneTwentySeven hpp hp2 hd)).trans
+  · rcases supplierBelow (b := 123) (Q := fun q => q = 61) hpp hd (by decide +kernel) with hlarge | rfl
+    · exact (scaled (c' := 31) (by decide) hlarge).trans (by norm_num [weight, B])
+    · norm_num [weight, B]
+  · exact (scaled (c' := 61) (by decide) ((supplierBelow (b := 487) (Q := fun _ => False) hpp hd (by decide +kernel)).resolve_right id)).trans
+      (by norm_num [weight, B])
+  · exact (scaled (c' := 127) (by decide) ((supplierBelow (b := 507) (Q := fun _ => False) hpp hd (by decide +kernel)).resolve_right id)).trans
       (by norm_num [weight, B])
 
 private theorem leavesSeventeen {L : Finset ℕ}

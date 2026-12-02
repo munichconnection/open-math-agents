@@ -220,23 +220,6 @@ private lemma generation_ready (k : ℕ) : unread (generationStart k) = generati
     have h := (consume (generation k) (generationStart k) [] (by simpa using ih)).2
     simpa [generationStart, generation] using h
 
-/-- Each entire row of the substitution appears, in order, in the run-length sequence. -/
-theorem reads_generations (k : ℕ) :
-    (List.range' (generationStart k) (generation k).length).map runLength = generation k :=
-  (consume (generation k) (generationStart k) [] (by simpa using generation_ready k)).1
-
-/-- At original index 2^k the sequence takes the value 2^k-1. -/
-theorem at_powers_of_two (k : ℕ) : term (2^k-1) = 2^k-1 := by
-  induction k with
-  | zero => simpa using (Nat.eq_zero_of_le_zero (term_le_index 0))
-  | succ k ih =>
-    have pos : 0 < 2^k := by positivity
-    have eq : event (2^k) = 2^(k+1)-1 := calc
-      event (2^k) = event ((2^k-1)+1) := congrArg event (by omega)
-      _ = term (2^k-1) + (2^k-1) + 1 := rfl
-      _ = 2^(k+1)-1 := by rw [ih, pow_succ]; omega
-    simpa only [eq] using ((phase (2^k) (event (2^k))).mpr ⟨le_rfl, grows _⟩)
-
 end OMA.Tolunsky
 
 open OMA.Tolunsky

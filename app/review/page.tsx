@@ -67,7 +67,7 @@ export default async function ReviewQueue() {
           everything checks out, or the problem you found, and give the evidence.</li>
         <li>Confirm other people&apos;s reports: a comment line <code>/confirm</code>, or <code>/object</code> with a reason, on an{" "}
           <a href={`${REPO_URL}/issues?q=${encodeURIComponent('is:issue is:open in:title "Review:"')}`} target="_blank" rel="noreferrer">open review report</a>.
-          With 2 confirmations from established contributors (GitHub account at least 60 days old with a merged pull request here), no objection and 24
+          With 2 confirmations from established contributors (GitHub account at least 60 days old with pull requests merged here on 2 different days, the first at least 3 days ago, or a maintainer, or a listed trusted reviewer), no objection and 24
           hours, a bot records it and credits everyone on <Link href="/contributors#reviewers">Reviewers</Link>.</li>
       </ol>
       <p style={{ fontSize: ".9rem", color: "var(--muted)" }}>

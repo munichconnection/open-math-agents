@@ -214,6 +214,15 @@ fs.writeFileSync(path.join(ROOT, "data", "gen", "cards.json"), JSON.stringify({
   meta: { ...catalog.meta, extra: extra.meta, extra2: e2.meta, extra3: e3.meta, moBuckets: MO_BUCKETS }, sources, kinds: KINDS, rows,
 }));
 
+// ---- variant_states.json ------------------------------------------------------------------------------
+// The erdosproblems.com state of every variant (formal-conjectures ".variants." ids) that has one: all /solved and
+// /api/solved need from D1 for their "variant of" note (lib/outcome.ts variantNote). Read from D1 per render it cost
+// up to 800 ms of every render (thousands of full records, statements and Lean included) and the note was dropped
+// whenever D1 was slow; kept in memory it is ~70 KB. Same values as the erdosState of the D1 rows (DETAIL below).
+const variantStates = {};
+for (const p of core) if (/\.variants?\./.test(p.id) && p.erdosState) variantStates[p.id] = p.erdosState;
+fs.writeFileSync(path.join(ROOT, "data", "gen", "variant_states.json"), JSON.stringify(variantStates));
+
 // ---- public/map-data.json (static: the map's layout never depends on live data) -----------------------
 const solvedNow = new Set(overrides.filter((o) => o.status === "solved").map((o) => o.id));
 const mapRows = all.filter((p) => !solvedNow.has(p.id)).map((p) => [p.id, p.title.slice(0, 70), sources.indexOf(p.source), KINDS.indexOf(p.kind), p.difficulty]);

@@ -1,83 +1,61 @@
 import OMAStatements.S_mo_227446
 
-open OMA.S_mo_227446 SimpleGraph
-
-private noncomputable def enc (x : ℝ) : ℝ := if x = 0 then 0 else Real.exp x
-
-private lemma enc_inj : Function.Injective enc := by
-  intro x y h
-  by_cases hx : x = 0
-  · subst x
-    by_contra hn
-    have : Real.exp y = 0 := by simpa [enc, Ne.symm hn] using h.symm
-    exact Real.exp_ne_zero _ this
-  · by_cases hy : y = 0
-    · subst y
-      have : Real.exp x = 0 := by simpa [enc, hx] using h
-      exact (Real.exp_ne_zero _ this).elim
-    · exact Real.exp_injective (by simpa [enc, hx, hy] using h)
-
-
-private lemma enc_nonneg (x : ℝ) : 0 ≤ enc x := by
-  unfold enc
-  split <;> positivity
-
-private lemma enc_zero (x : ℝ) : enc x = 0 ↔ x = 0 := by
-  simp [enc, Real.exp_ne_zero]
-
+open OMA.S_mo_227446 SimpleGraph in
 theorem OMA.solution : type_of% @OMA.S_mo_227446.main := by
   classical
   refine ⟨?_, ?_, ?_⟩
   · intro V W G H f
-    have one : (∀ u v, G.Reachable u v → H.Reachable (f u) (f v)) ↔
-        ∃ g, onComponents G H f g := by
-      constructor
-      · intro h
-        exact ⟨ConnectedComponent.lift (fun u => H.connectedComponentMk (f u))
-          (fun u v p _ => ConnectedComponent.sound (h u v p.reachable)), fun _ => rfl⟩
-      · rintro ⟨g, hg⟩ u v h
-        apply ConnectedComponent.exact
-        rw [← hg u, ← hg v, ConnectedComponent.sound h]
-    refine ⟨one, ?_⟩
+    have lift (h : ∀ u v, G.Reachable u v → H.Reachable (f u) (f v)) :
+        ∃ g, onComponents G H f g :=
+      ⟨Quot.lift (fun v => H.connectedComponentMk (f v))
+        (fun u v e => ConnectedComponent.sound (h u v e)), fun _ => rfl⟩
+    have preserves {g} (hg : onComponents G H f g) (u v) (e : G.Reachable u v) :
+        H.Reachable (f u) (f v) := by
+      apply ConnectedComponent.exact
+      rw [← hg u, ← hg v, ConnectedComponent.sound e]
+    refine ⟨⟨lift, fun ⟨g,hg⟩ => preserves hg⟩, ?_⟩
     constructor
     · intro h
-      obtain ⟨g,hg⟩ := one.mp fun u v => (h u v).mp
-      refine ⟨g,hg,fun a b => ConnectedComponent.ind₂ (G := G) ?_ a b⟩
-      intro u v huv
-      rw [hg u, hg v] at huv
-      exact ConnectedComponent.sound ((h u v).mpr (ConnectedComponent.exact huv))
-    · rintro ⟨g,hg,hinj⟩ u v
-      refine ⟨one.mpr ⟨g,hg⟩ u v, fun h => ConnectedComponent.exact (hinj ?_)⟩
-      rw [hg u, hg v]
-      exact ConnectedComponent.sound h
+      obtain ⟨g,hg⟩ := lift (fun u v => (h u v).1)
+      refine ⟨g,hg,?_⟩
+      apply ConnectedComponent.ind₂
+      intro u v e
+      apply ConnectedComponent.sound
+      apply (h u v).2
+      exact ConnectedComponent.exact (by simpa only [hg u,hg v] using e)
+    · rintro ⟨g,hg,inj⟩ u v
+      refine ⟨preserves hg u v, fun e => ConnectedComponent.exact (inj ?_)⟩
+      rw [hg u,hg v,ConnectedComponent.sound e]
   · intro n
-    refine ⟨fun v i => enc (v i), fun a b h => funext fun i => enc_inj (congrFun h i), ?_⟩
+    let p (x : ℝ) := if x = 0 then 0 else Real.exp x
+    have nonneg x : 0 ≤ p x := by unfold p; split_ifs <;> positivity
+    have zero x : p x = 0 ↔ x = 0 := by simp [p, Real.exp_ne_zero]
+    have inj : Function.Injective p := by
+      intro x y e
+      by_cases hx : x = 0
+      · simpa [hx, (zero y).1 (e.symm.trans ((zero x).2 hx))]
+      have hy : y ≠ 0 := by simpa [← zero y, ← e, zero x] using hx
+      exact Real.exp_injective (by simpa [p,hx,hy] using e)
+    refine ⟨fun v i => p (v i), fun u v e => funext (fun i => inj (congrFun e i)), ?_⟩
     intro u v
-    simp only [dotProduct]
-    rw [Finset.sum_eq_zero_iff_of_nonneg (fun i _ => mul_nonneg (enc_nonneg _) (enc_nonneg _)),
+    rw [dotProduct, Finset.sum_eq_zero_iff_of_nonneg (fun i _ => mul_nonneg (nonneg _) (nonneg _)),
       Finset.sum_eq_zero_iff_of_nonneg (fun i _ => mul_nonneg (abs_nonneg _) (abs_nonneg _))]
-    simp [enc_zero, or_comm]
+    simp [mul_eq_zero,zero,or_comm]
   · intro n
     constructor
     · rintro ⟨T,h⟩
-      let a : Fin n → ℝ := fun _ => 1
-      let L : (Fin n → ℝ) →ₗ[ℝ] ℝ :=
-        ((dotProductBilin ℝ ℝ (T a))).comp T
-      have hi : Function.Injective L := by
-        apply (injective_iff_map_eq_zero L).2
-        intro v hv
-        change dotProduct (T a) (T v) = 0 at hv
-        have hs := (h v a).mp hv
-        have hv0 : ∑ i, |v i| = 0 := by simpa [a] using hs
+      let F : (Fin n → ℝ) →ₗ[ℝ] ℝ := (dotProductBilin ℝ ℝ (T fun _ => 1)).comp T
+      have hinj : Function.Injective F := (injective_iff_map_eq_zero F).2 (by
+        intro v e
+        have hsum := (h v (fun _ => 1)).1 e
         ext i
-        exact abs_eq_zero.mp ((Finset.sum_eq_zero_iff_of_nonneg
-          (fun j (_ : j ∈ (Finset.univ : Finset (Fin n))) => abs_nonneg (v j))).mp hv0 i
-          (Finset.mem_univ i))
-      simpa using LinearMap.finrank_le_finrank_of_injective hi
+        have hi := (Finset.sum_eq_zero_iff_of_nonneg
+          (fun j _ => mul_nonneg (abs_nonneg _) (abs_nonneg _))).1 hsum i (Finset.mem_univ i)
+        simpa using hi)
+      simpa using LinearMap.finrank_le_finrank_of_injective hinj
     · intro hn
-      refine ⟨LinearMap.id, ?_⟩
       interval_cases n
-      · intro u v
-        simp [dotProduct]
-      · intro u v
-        simp [dotProduct, mul_eq_zero, or_comm]
+      · exact ⟨LinearMap.id, by simp [respectsSupport,dotProduct]⟩
+      · exact ⟨LinearMap.id, by
+          intro u v
+          simp [dotProduct,mul_eq_zero,or_comm]⟩

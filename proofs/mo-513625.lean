@@ -2,144 +2,116 @@ import OMAStatements.S_mo_513625
 import Mathlib
 
 /-!
-# MathOverflow 513625: `3n ∓ 2` are twin-type primes exactly when `n` avoids four forms
-
-For odd `n ≥ 3`, both `3n - 2` and `3n + 2` are prime iff `n` is not of the form
-`12xy ∓ 2x ∓ 2y ± 1` (four sign patterns, `x, y ≥ 1`).
-
-The four forms are exactly the factorizations:
-
-* `n = 12xy - 2x - 2y + 1`  ⟺  `3n - 2 = (6x - 1)(6y - 1)`,
-* `n = 12xy + 2x + 2y + 1`  ⟺  `3n - 2 = (6x + 1)(6y + 1)`,
-* `n = 12xy + 2x - 2y - 1`  ⟺  `3n + 2 = (6x - 1)(6y + 1)`,
-* `n = 12xy - 2x + 2y - 1`  ⟺  `3n + 2 = (6x + 1)(6y - 1)`.
-
-1. If `n` has one of the forms, then `3n - 2` or `3n + 2` is a product of two integers `≥ 5`, so
-   it is not prime.
-2. Conversely, suppose `m = 3n ∓ 2` is composite, `m = a · b` with `1 < a, b`. Since `n` is odd,
-   `m` is odd and not divisible by `3`, so `a, b ≡ ±1 (mod 6)` and `a, b ≥ 5`. Moreover
-   `3n - 2 ≡ 1` and `3n + 2 ≡ 5 (mod 6)`, so the signs of `a, b` agree for `3n - 2` and differ for
-   `3n + 2`. Writing `a = 6x ± 1`, `b = 6y ± 1` with `x, y ≥ 1` gives one of the four forms.
+MathOverflow 513625. For odd n ≥ 3 the numbers 3n - 2 and 3n + 2 are odd and prime to 3, so
+3n - 2 = 1 and 3n + 2 = 5 modulo 6. A proper factorisation of such a number has both factors
+equal to 1 or 5 modulo 6, and writing the factors as 6x ± 1, 6y ± 1 gives exactly the four forms
+of the question; conversely each form exhibits a proper factorisation.
 -/
 
-namespace OMA.S_mo_513625
+namespace OMA.MO513625
 
-/-- Step 1: a natural number equal to a product of two integers `≥ 2` is not prime. -/
-lemma not_prime_of_mul {m : ℕ} {u v : ℤ} (hu : 2 ≤ u) (hv : 2 ≤ v) (h : (m : ℤ) = u * v) :
-    ¬ m.Prime := by
-  intro hp
-  have hdvd : (u.toNat) ∣ m := by
-    refine ⟨v.toNat, ?_⟩
-    have : ((u.toNat * v.toNat : ℕ) : ℤ) = u * v := by
-      push_cast; rw [Int.toNat_of_nonneg (by omega), Int.toNat_of_nonneg (by omega)]
-    exact_mod_cast h.trans this.symm
-  rcases (Nat.dvd_prime hp).mp hdvd with h1 | h1
+open OMA.S_mo_513625
+
+lemma mod6_one : ∀ r < 6, ∀ s < 6, r * s % 6 = 1 →
+    (r = 1 ∧ s = 1) ∨ (r = 5 ∧ s = 5) := by decide
+
+lemma mod6_five : ∀ r < 6, ∀ s < 6, r * s % 6 = 5 →
+    (r = 1 ∧ s = 5) ∨ (r = 5 ∧ s = 1) := by decide
+
+lemma exists_factor (m : ℕ) (hm : 2 ≤ m) (h : ¬ m.Prime) :
+    ∃ a b : ℕ, 2 ≤ a ∧ 2 ≤ b ∧ a * b = m := by
+  have h1 : m.minFac < m := (Nat.not_prime_iff_minFac_lt hm).mp h
+  obtain ⟨b, hb⟩ := Nat.minFac_dvd m
+  have h3 : 2 ≤ m.minFac := (Nat.minFac_prime (by omega)).two_le
+  refine ⟨m.minFac, b, h3, ?_, hb.symm⟩
+  by_contra hlt
+  have hb' : b = 0 ∨ b = 1 := by omega
+  rcases hb' with rfl | rfl
   · omega
-  · -- u = m forces v = 1, contradicting v ≥ 2
-    have hu' : (u.toNat : ℤ) = u := Int.toNat_of_nonneg (by omega)
-    rw [h1] at hu'
-    rw [← hu'] at h
-    have hm : (0 : ℤ) < m := by exact_mod_cast hp.pos
-    nlinarith
+  · omega
 
-/-- Step 2: a composite number `m ≥ 2` coprime to `6` splits as `a · b` with `a, b ≥ 5`,
-both `≡ ±1 (mod 6)`. -/
-lemma split {m : ℕ} (hm : 2 ≤ m) (hnp : ¬ m.Prime) (h2 : m % 2 = 1) (h3 : m % 3 ≠ 0) :
-    ∃ a b : ℕ, m = a * b ∧ 5 ≤ a ∧ 5 ≤ b ∧ (a % 6 = 1 ∨ a % 6 = 5) ∧ (b % 6 = 1 ∨ b % 6 = 5) := by
-  -- take a to be the least prime factor of m; it is a proper factor since m is not prime
-  have hm1 : m ≠ 1 := by omega
-  obtain ⟨a, ha, ha1, ham⟩ : ∃ a, a ∣ m ∧ 2 ≤ a ∧ a < m :=
-    ⟨m.minFac, Nat.minFac_dvd m, (Nat.minFac_prime hm1).two_le,
-      (Nat.not_prime_iff_minFac_lt hm).mp hnp⟩
-  obtain ⟨b, rfl⟩ := ha
-  have hb : 2 ≤ b := by
-    rcases Nat.lt_or_ge b 2 with h | h
-    · interval_cases b <;> omega
-    · exact h
-  -- neither factor is divisible by 2 or 3
-  have a2 : a % 2 = 1 := by
-    rcases Nat.mod_two_eq_zero_or_one a with h | h
-    · exfalso; have : 2 ∣ a * b := Dvd.dvd.mul_right (Nat.dvd_of_mod_eq_zero h) b; omega
-    · exact h
-  have b2 : b % 2 = 1 := by
-    rcases Nat.mod_two_eq_zero_or_one b with h | h
-    · exfalso; have : 2 ∣ a * b := Dvd.dvd.mul_left (Nat.dvd_of_mod_eq_zero h) a; omega
-    · exact h
-  have a3 : a % 3 ≠ 0 := fun h => h3 (Nat.mod_eq_zero_of_dvd
-    (Dvd.dvd.mul_right (Nat.dvd_of_mod_eq_zero h) b))
-  have b3 : b % 3 ≠ 0 := fun h => h3 (Nat.mod_eq_zero_of_dvd
-    (Dvd.dvd.mul_left (Nat.dvd_of_mod_eq_zero h) a))
-  exact ⟨a, b, rfl, by omega, by omega, by omega, by omega⟩
+lemma not_prime_of_mul (m a b : ℕ) (h : m = a * b) (ha : 2 ≤ a) (hb : 2 ≤ b) : ¬ m.Prime := by
+  subst h
+  exact Nat.not_prime_mul (by omega) (by omega)
 
-end OMA.S_mo_513625
+end OMA.MO513625
 
-open OMA.S_mo_513625 in
+open OMA.S_mo_513625 OMA.MO513625 in
 theorem OMA.solution : type_of% @OMA.S_mo_513625.main := by
   intro n hodd hn
-  have hn2 : n % 2 = 1 := Nat.odd_iff.mp hodd
+  obtain ⟨t, rfl⟩ := hodd
   constructor
-  · -- Step 1: a form makes 3n - 2 or 3n + 2 a product of two integers ≥ 5
-    rintro ⟨hp1, hp2⟩ ⟨x, y, hx, hy, h | h | h | h⟩
-    · exact not_prime_of_mul (m := 3 * n - 2) (u := 6 * x - 1) (v := 6 * y - 1) (by omega)
-        (by omega) (by push_cast [Nat.cast_sub (by omega : 2 ≤ 3 * n)]; rw [h]; ring) hp1
-    · exact not_prime_of_mul (m := 3 * n - 2) (u := 6 * x + 1) (v := 6 * y + 1) (by omega)
-        (by omega) (by push_cast [Nat.cast_sub (by omega : 2 ≤ 3 * n)]; rw [h]; ring) hp1
-    · exact not_prime_of_mul (m := 3 * n + 2) (u := 6 * x - 1) (v := 6 * y + 1) (by omega)
-        (by omega) (by push_cast; rw [h]; ring) hp2
-    · exact not_prime_of_mul (m := 3 * n + 2) (u := 6 * x + 1) (v := 6 * y - 1) (by omega)
-        (by omega) (by push_cast; rw [h]; ring) hp2
-  · -- Step 2: if one of them is composite, read off the form from its factorization
-    intro hform
-    by_contra hcon
-    apply hform
-    rcases not_and_or.mp hcon with h1 | h2
-    · obtain ⟨a, b, hab, ha, hb, ha6, hb6⟩ :=
-        split (m := 3 * n - 2) (by omega) h1 (by omega) (by omega)
-      -- 3n - 2 ≡ 1 (mod 6), so a and b have the same residue
-      have hm6 : (3 * n - 2) % 6 = 1 := by omega
-      rcases ha6 with ha6 | ha6 <;> rcases hb6 with hb6 | hb6
-      · refine ⟨(a / 6 : ℕ), (b / 6 : ℕ), by omega, by omega, Or.inr (Or.inl ?_)⟩
-        have e : ((3 * n - 2 : ℕ) : ℤ) = ((a * b : ℕ) : ℤ) := by rw [hab]
-        push_cast [Nat.cast_sub (by omega : 2 ≤ 3 * n)] at e
-        have ea : (a : ℤ) = 6 * ((a / 6 : ℕ) : ℤ) + 1 := by omega
-        have eb : (b : ℤ) = 6 * ((b / 6 : ℕ) : ℤ) + 1 := by omega
-        rw [ea, eb] at e
-        -- cancel the factor 3 from 3n = 3 · (form)
-        refine Int.eq_of_mul_eq_mul_left (show (3 : ℤ) ≠ 0 by norm_num) ?_
-        linear_combination e
-      · exfalso; rw [hab, Nat.mul_mod, ha6, hb6] at hm6; norm_num at hm6
-      · exfalso; rw [hab, Nat.mul_mod, ha6, hb6] at hm6; norm_num at hm6
-      · refine ⟨((a + 1) / 6 : ℕ), ((b + 1) / 6 : ℕ), by omega, by omega, Or.inl ?_⟩
-        have e : ((3 * n - 2 : ℕ) : ℤ) = ((a * b : ℕ) : ℤ) := by rw [hab]
-        push_cast [Nat.cast_sub (by omega : 2 ≤ 3 * n)] at e
-        have ea : (a : ℤ) = 6 * (((a + 1) / 6 : ℕ) : ℤ) - 1 := by omega
-        have eb : (b : ℤ) = 6 * (((b + 1) / 6 : ℕ) : ℤ) - 1 := by omega
-        rw [ea, eb] at e
-        -- cancel the factor 3 from 3n = 3 · (form)
-        refine Int.eq_of_mul_eq_mul_left (show (3 : ℤ) ≠ 0 by norm_num) ?_
-        linear_combination e
-    · obtain ⟨a, b, hab, ha, hb, ha6, hb6⟩ :=
-        split (m := 3 * n + 2) (by omega) h2 (by omega) (by omega)
-      -- 3n + 2 ≡ 5 (mod 6), so a and b have opposite residues
-      have hm6 : (3 * n + 2) % 6 = 5 := by omega
-      rcases ha6 with ha6 | ha6 <;> rcases hb6 with hb6 | hb6
-      · exfalso; rw [hab, Nat.mul_mod, ha6, hb6] at hm6; norm_num at hm6
-      · refine ⟨(a / 6 : ℕ), ((b + 1) / 6 : ℕ), by omega, by omega, Or.inr (Or.inr (Or.inr ?_))⟩
-        have e : ((3 * n + 2 : ℕ) : ℤ) = ((a * b : ℕ) : ℤ) := by rw [hab]
-        push_cast at e
-        have ea : (a : ℤ) = 6 * ((a / 6 : ℕ) : ℤ) + 1 := by omega
-        have eb : (b : ℤ) = 6 * (((b + 1) / 6 : ℕ) : ℤ) - 1 := by omega
-        rw [ea, eb] at e
-        -- cancel the factor 3 from 3n = 3 · (form)
-        refine Int.eq_of_mul_eq_mul_left (show (3 : ℤ) ≠ 0 by norm_num) ?_
-        linear_combination e
-      · refine ⟨((a + 1) / 6 : ℕ), (b / 6 : ℕ), by omega, by omega, Or.inr (Or.inr (Or.inl ?_))⟩
-        have e : ((3 * n + 2 : ℕ) : ℤ) = ((a * b : ℕ) : ℤ) := by rw [hab]
-        push_cast at e
-        have ea : (a : ℤ) = 6 * (((a + 1) / 6 : ℕ) : ℤ) - 1 := by omega
-        have eb : (b : ℤ) = 6 * ((b / 6 : ℕ) : ℤ) + 1 := by omega
-        rw [ea, eb] at e
-        -- cancel the factor 3 from 3n = 3 · (form)
-        refine Int.eq_of_mul_eq_mul_left (show (3 : ℤ) ≠ 0 by norm_num) ?_
-        linear_combination e
-      · exfalso; rw [hab, Nat.mul_mod, ha6, hb6] at hm6; norm_num at hm6
+  · rintro ⟨hp1, hp2⟩ ⟨x, y, hx, hy, h⟩
+    lift x to ℕ using (by omega)
+    lift y to ℕ using (by omega)
+    have hx' : 1 ≤ x := by exact_mod_cast hx
+    have hy' : 1 ≤ y := by exact_mod_cast hy
+    push_cast at h
+    obtain ⟨a, ha⟩ : ∃ a : ℕ, 6 * x = a + 1 := ⟨6 * x - 1, by omega⟩
+    obtain ⟨b, hb⟩ : ∃ b : ℕ, 6 * y = b + 1 := ⟨6 * y - 1, by omega⟩
+    have haz : (6 * x : ℤ) = a + 1 := by exact_mod_cast ha
+    have hbz : (6 * y : ℤ) = b + 1 := by exact_mod_cast hb
+    rcases h with h | h | h | h
+    · have key : (3 * (2 * t + 1) : ℤ) = a * b + 2 := by
+        linear_combination 3 * h + (6 * (y : ℤ)) * haz + ((a : ℤ) + 1) * hbz - haz - hbz
+      have key' : 3 * (2 * t + 1) = a * b + 2 := by exact_mod_cast key
+      exact not_prime_of_mul _ a b (by omega) (by omega) (by omega) hp1
+    · have key : (3 * (2 * t + 1) : ℤ) = (6 * x + 1) * (6 * y + 1) + 2 := by
+        linear_combination 3 * h
+      have key' : 3 * (2 * t + 1) = (6 * x + 1) * (6 * y + 1) + 2 := by exact_mod_cast key
+      exact not_prime_of_mul _ (6 * x + 1) (6 * y + 1) (by omega) (by omega) (by omega) hp1
+    · have key : (3 * (2 * t + 1) + 2 : ℤ) = a * (6 * y + 1) := by
+        linear_combination 3 * h + (6 * (y : ℤ) + 1) * haz
+      have key' : 3 * (2 * t + 1) + 2 = a * (6 * y + 1) := by exact_mod_cast key
+      exact not_prime_of_mul _ a (6 * y + 1) key' (by omega) (by omega) hp2
+    · have key : (3 * (2 * t + 1) + 2 : ℤ) = (6 * x + 1) * b := by
+        linear_combination 3 * h + (6 * (x : ℤ) + 1) * hbz
+      have key' : 3 * (2 * t + 1) + 2 = (6 * x + 1) * b := by exact_mod_cast key
+      exact not_prime_of_mul _ (6 * x + 1) b key' (by omega) (by omega) hp2
+  · intro hnf
+    by_contra hnot
+    apply hnf
+    rw [not_and_or] at hnot
+    rcases hnot with h1 | h2
+    · obtain ⟨a, b, ha, hb, hab⟩ := exists_factor _ (by omega) h1
+      have h6 : a % 6 * (b % 6) % 6 = 1 := by
+        rw [← Nat.mul_mod, hab]; omega
+      rcases mod6_one _ (Nat.mod_lt _ (by norm_num)) _ (Nat.mod_lt _ (by norm_num)) h6 with
+        ⟨ha6, hb6⟩ | ⟨ha6, hb6⟩
+      · obtain ⟨x, rfl⟩ : ∃ x, a = 6 * x + 1 := ⟨a / 6, by omega⟩
+        obtain ⟨y, rfl⟩ : ∃ y, b = 6 * y + 1 := ⟨b / 6, by omega⟩
+        refine ⟨x, y, by exact_mod_cast (by omega : 1 ≤ x), by exact_mod_cast (by omega : 1 ≤ y),
+          Or.inr (Or.inl ?_)⟩
+        have hm : (6 * x + 1) * (6 * y + 1) + 2 = 3 * (2 * t + 1) := by omega
+        have hz : ((6 * x + 1) * (6 * y + 1) + 2 : ℤ) = 3 * (2 * t + 1) := by exact_mod_cast hm
+        push_cast
+        linarith
+      · obtain ⟨x, rfl⟩ : ∃ x, a = 6 * x + 5 := ⟨a / 6, by omega⟩
+        obtain ⟨y, rfl⟩ : ∃ y, b = 6 * y + 5 := ⟨b / 6, by omega⟩
+        refine ⟨(x + 1 : ℕ), (y + 1 : ℕ), by exact_mod_cast (by omega : 1 ≤ x + 1),
+          by exact_mod_cast (by omega : 1 ≤ y + 1), Or.inl ?_⟩
+        have hm : (6 * x + 5) * (6 * y + 5) + 2 = 3 * (2 * t + 1) := by omega
+        have hz : ((6 * x + 5) * (6 * y + 5) + 2 : ℤ) = 3 * (2 * t + 1) := by exact_mod_cast hm
+        push_cast
+        linarith
+    · obtain ⟨a, b, ha, hb, hab⟩ := exists_factor _ (by omega) h2
+      have h6 : a % 6 * (b % 6) % 6 = 5 := by
+        rw [← Nat.mul_mod, hab]; omega
+      rcases mod6_five _ (Nat.mod_lt _ (by norm_num)) _ (Nat.mod_lt _ (by norm_num)) h6 with
+        ⟨ha6, hb6⟩ | ⟨ha6, hb6⟩
+      · obtain ⟨x, rfl⟩ : ∃ x, a = 6 * x + 1 := ⟨a / 6, by omega⟩
+        obtain ⟨y, rfl⟩ : ∃ y, b = 6 * y + 5 := ⟨b / 6, by omega⟩
+        refine ⟨x, (y + 1 : ℕ), by exact_mod_cast (by omega : 1 ≤ x),
+          by exact_mod_cast (by omega : 1 ≤ y + 1), Or.inr (Or.inr (Or.inr ?_))⟩
+        have hm : (6 * x + 1) * (6 * y + 5) = 3 * (2 * t + 1) + 2 := by omega
+        have hz : ((6 * x + 1) * (6 * y + 5) : ℤ) = 3 * (2 * t + 1) + 2 := by exact_mod_cast hm
+        push_cast
+        linarith
+      · obtain ⟨x, rfl⟩ : ∃ x, a = 6 * x + 5 := ⟨a / 6, by omega⟩
+        obtain ⟨y, rfl⟩ : ∃ y, b = 6 * y + 1 := ⟨b / 6, by omega⟩
+        refine ⟨(x + 1 : ℕ), y, by exact_mod_cast (by omega : 1 ≤ x + 1),
+          by exact_mod_cast (by omega : 1 ≤ y), Or.inr (Or.inr (Or.inl ?_))⟩
+        have hm : (6 * x + 5) * (6 * y + 1) = 3 * (2 * t + 1) + 2 := by omega
+        have hz : ((6 * x + 5) * (6 * y + 1) : ℤ) = 3 * (2 * t + 1) + 2 := by exact_mod_cast hm
+        push_cast
+        linarith

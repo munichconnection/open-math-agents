@@ -1,5 +1,9 @@
 import FormalConjectures.OptimizationConstants.«7a»
 
+/-! Replace the bounded numerator argument with neighborhood separation for irrational
+numbers and a strictly closer Dirichlet approximation. Earlier proofs by
+@DasPechCodeWeg, @GuillaumeBAUD-coder, @konradsiebor and @jacklarmer. -/
+
 open Filter Set
 
 theorem OMA.solution : type_of% @Constant7a.two_le_irrationalityExponent := by
@@ -7,14 +11,13 @@ theorem OMA.solution : type_of% @Constant7a.two_le_irrationalityExponent := by
   refine le_sSup ⟨2, ?_, by norm_num⟩
   norm_num
   refine ⟨1, frequently_atTop.mpr fun N => ?_⟩
-  obtain ⟨C, hC⟩ := exists_int_ge ((|x| + 1) * (N : ℝ))
-  have fin : {q : ℚ | |x - q| < 1 / (q.den : ℝ)^2 ∧ q.den ≤ N}.Finite := by
-    refine Finite.of_injOn (f := fun q => (q.num, q.den)) ?_ (fun a _ b _ e => Rat.ext (Prod.mk.inj e).1 (Prod.mk.inj e).2) ((finite_Icc (-C) C).prod (finite_Iic N))
-    rintro q ⟨hq, hn⟩
-    have h₂ := abs_lt.mp (hq.trans_le <| div_le_one_of_le₀ (one_le_pow₀ (mod_cast q.den_pos)) (by positivity))
-    have e : (q.num : ℝ) = q * q.den := by exact_mod_cast q.mul_den_eq_num.symm
-    have h4 : (q.den : ℝ) ≤ N := mod_cast hn
-    exact ⟨by exact_mod_cast (by constructor <;> nlinarith [abs_nonneg x, le_abs_self x, neg_abs_le x] : (-C:ℝ) ≤ q.num ∧ (q.num:ℝ) ≤ C), hn⟩
-  obtain ⟨q, hq, hl⟩ := (Real.infinite_rat_abs_sub_lt_one_div_den_sq_of_irrational hx).exists_notMem_finite fin
-  exact ⟨q.den, le_of_not_ge fun h => hl ⟨hq, h⟩, q.num, by rw [← Rat.cast_def]; exact hx.ne_rat q, by simpa [← Rat.cast_def] using hq⟩
+  obtain ⟨ε, hε, hsep⟩ :=
+    (hx.eventually_forall_le_dist_cast_rat_of_den_le N).exists_gt
+  obtain ⟨r, hr⟩ := Rat.denseRange_cast.exists_dist_lt x hε
+  obtain ⟨q, hq, hqr⟩ := Real.exists_rat_abs_sub_lt_and_lt_of_irrational hx r
+  refine ⟨q.den, le_of_not_ge fun h => ?_, q.num, ?_, ?_⟩
+  · exact (hsep q h).not_gt (hqr.trans (by simpa [Real.dist_eq] using hr))
+  · rw [← Rat.cast_def]
+    exact hx.ne_rat q
+  · simpa [← Rat.cast_def] using hq
 

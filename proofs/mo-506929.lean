@@ -449,6 +449,14 @@ private lemma part2 (r : ℕ) :
 
 private lemma bernoulli_odd_val {n : ℕ} (h : n % 2 = 1) (hlt : 1 < n) : _root_.bernoulli n = 0 :=
   _root_.bernoulli_eq_zero_of_odd (Nat.odd_iff.mpr h) hlt
+private lemma h3 : _root_.bernoulli 3 = 0 := bernoulli_odd_val (by decide) (by decide)
+private lemma h5 : _root_.bernoulli 5 = 0 := bernoulli_odd_val (by decide) (by decide)
+private lemma h7 : _root_.bernoulli 7 = 0 := bernoulli_odd_val (by decide) (by decide)
+private lemma h9 : _root_.bernoulli 9 = 0 := bernoulli_odd_val (by decide) (by decide)
+private lemma h11 : _root_.bernoulli 11 = 0 := bernoulli_odd_val (by decide) (by decide)
+private lemma h13 : _root_.bernoulli 13 = 0 := bernoulli_odd_val (by decide) (by decide)
+private lemma h15 : _root_.bernoulli 15 = 0 := bernoulli_odd_val (by decide) (by decide)
+private lemma h17 : _root_.bernoulli 17 = 0 := bernoulli_odd_val (by decide) (by decide)
 
 private lemma bernoulli_step (n : ℕ) (hn : 1 ≤ n) :
     _root_.bernoulli n =
@@ -467,27 +475,18 @@ private lemma bernoulli_four : _root_.bernoulli 4 = -1 / 30 := by
 
 private lemma bernoulli_six : _root_.bernoulli 6 = 1 / 42 := by
   rw [bernoulli_step 6 (by omega)]
-  have h3 : _root_.bernoulli 3 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h5 : _root_.bernoulli 5 = 0 := bernoulli_odd_val (by decide) (by decide)
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, _root_.bernoulli_zero,
     _root_.bernoulli_one, _root_.bernoulli_two, h3, bernoulli_four, h5]
   norm_num [Nat.choose]
 
 private lemma bernoulli_eight : _root_.bernoulli 8 = -1 / 30 := by
   rw [bernoulli_step 8 (by omega)]
-  have h3 : _root_.bernoulli 3 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h5 : _root_.bernoulli 5 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h7 : _root_.bernoulli 7 = 0 := bernoulli_odd_val (by decide) (by decide)
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, _root_.bernoulli_zero,
     _root_.bernoulli_one, _root_.bernoulli_two, h3, bernoulli_four, h5, bernoulli_six, h7]
   norm_num [Nat.choose]
 
 private lemma bernoulli_ten : _root_.bernoulli 10 = 5 / 66 := by
   rw [bernoulli_step 10 (by omega)]
-  have h3 : _root_.bernoulli 3 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h5 : _root_.bernoulli 5 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h7 : _root_.bernoulli 7 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h9 : _root_.bernoulli 9 = 0 := bernoulli_odd_val (by decide) (by decide)
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, _root_.bernoulli_zero,
     _root_.bernoulli_one, _root_.bernoulli_two, h3, bernoulli_four, h5, bernoulli_six, h7,
     bernoulli_eight, h9]
@@ -495,11 +494,6 @@ private lemma bernoulli_ten : _root_.bernoulli 10 = 5 / 66 := by
 
 private lemma bernoulli_twelve : _root_.bernoulli 12 = -691 / 2730 := by
   rw [bernoulli_step 12 (by omega)]
-  have h3 : _root_.bernoulli 3 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h5 : _root_.bernoulli 5 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h7 : _root_.bernoulli 7 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h9 : _root_.bernoulli 9 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h11 : _root_.bernoulli 11 = 0 := bernoulli_odd_val (by decide) (by decide)
   have c0 : Nat.choose 13 0 = 1 := by decide
   have c1 : Nat.choose 13 1 = 13 := by decide
   have c2 : Nat.choose 13 2 = 78 := by decide
@@ -514,12 +508,6 @@ private lemma bernoulli_twelve : _root_.bernoulli 12 = -691 / 2730 := by
 
 private lemma bernoulli_fourteen : _root_.bernoulli 14 = 7 / 6 := by
   rw [bernoulli_step 14 (by omega)]
-  have h3 : _root_.bernoulli 3 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h5 : _root_.bernoulli 5 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h7 : _root_.bernoulli 7 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h9 : _root_.bernoulli 9 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h11 : _root_.bernoulli 11 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h13 : _root_.bernoulli 13 = 0 := bernoulli_odd_val (by decide) (by decide)
   have c0 : Nat.choose 15 0 = 1 := by decide
   have c1 : Nat.choose 15 1 = 15 := by decide
   have c2 : Nat.choose 15 2 = 105 := by decide
@@ -536,13 +524,6 @@ private lemma bernoulli_fourteen : _root_.bernoulli 14 = 7 / 6 := by
 
 private lemma bernoulli_sixteen : _root_.bernoulli 16 = -3617 / 510 := by
   rw [bernoulli_step 16 (by omega)]
-  have h3 : _root_.bernoulli 3 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h5 : _root_.bernoulli 5 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h7 : _root_.bernoulli 7 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h9 : _root_.bernoulli 9 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h11 : _root_.bernoulli 11 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h13 : _root_.bernoulli 13 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h15 : _root_.bernoulli 15 = 0 := bernoulli_odd_val (by decide) (by decide)
   have c0 : Nat.choose 17 0 = 1 := by decide
   have c1 : Nat.choose 17 1 = 17 := by decide
   have c2 : Nat.choose 17 2 = 136 := by decide
@@ -560,14 +541,6 @@ private lemma bernoulli_sixteen : _root_.bernoulli 16 = -3617 / 510 := by
 
 private lemma bernoulli_eighteen : _root_.bernoulli 18 = 43867 / 798 := by
   rw [bernoulli_step 18 (by omega)]
-  have h3 : _root_.bernoulli 3 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h5 : _root_.bernoulli 5 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h7 : _root_.bernoulli 7 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h9 : _root_.bernoulli 9 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h11 : _root_.bernoulli 11 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h13 : _root_.bernoulli 13 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h15 : _root_.bernoulli 15 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h17 : _root_.bernoulli 17 = 0 := bernoulli_odd_val (by decide) (by decide)
   have c0 : Nat.choose 19 0 = 1 := by decide
   have c1 : Nat.choose 19 1 = 19 := by decide
   have c2 : Nat.choose 19 2 = 171 := by decide
@@ -588,8 +561,6 @@ private lemma bernoulli_eighteen : _root_.bernoulli 18 = 43867 / 798 := by
 private lemma part3 :
     1 < OMA.S_mo_506929.value (2 :: List.replicate 14 1) ∧
       OMA.S_mo_506929.value (2 :: List.replicate 16 1) < -1 := by
-  have h15 : _root_.bernoulli 15 = 0 := bernoulli_odd_val (by decide) (by decide)
-  have h17 : _root_.bernoulli 17 = 0 := bernoulli_odd_val (by decide) (by decide)
   rw [part2 14, part2 16]
   norm_num [bernoulli_sixteen, h15, bernoulli_eighteen, h17]
 

@@ -31,18 +31,12 @@ theorem E_eq (n : ℕ) : ∏ i ∈ Finset.range n, (((2 * n : ℕ) : ℚ) - 2 * 
 
 theorem O_eq (n : ℕ) : ∏ i ∈ Finset.range (n + 1), (((2 * n : ℕ) : ℚ) + 1 - 2 * (i : ℚ)) =
     ((∏ i ∈ Finset.range (n + 1), (2 * i + 1) : ℕ) : ℚ) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Finset.prod_range_succ']
-    have h : ∏ i ∈ Finset.range (n + 1), (((2 * (n + 1) : ℕ) : ℚ) + 1 - 2 * ((i + 1 : ℕ) : ℚ)) =
-        ∏ i ∈ Finset.range (n + 1), (((2 * n : ℕ) : ℚ) + 1 - 2 * (i : ℚ)) := by
-      refine Finset.prod_congr rfl (fun i _ => ?_)
-      push_cast
-      ring
-    rw [h, ih, Finset.prod_range_succ (fun i => 2 * i + 1) (n + 1),
-      Nat.cast_mul (∏ i ∈ Finset.range (n + 1), (2 * i + 1)) (2 * (n + 1) + 1),
-      Nat.cast_add_one (2 * (n + 1)), Nat.cast_zero, mul_zero, sub_zero]
+  push_cast
+  rw [← Finset.prod_range_reflect (fun i : ℕ => 2 * (i : ℚ) + 1) (n + 1)]
+  refine Finset.prod_congr rfl fun i hi => ?_
+  have hi' : i ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+  rw [Nat.add_sub_cancel, Nat.cast_sub hi']
+  ring
 
 theorem O_odd (n : ℕ) : (∏ i ∈ Finset.range (n + 1), (2 * i + 1)) % 2 = 1 := by
   induction n with

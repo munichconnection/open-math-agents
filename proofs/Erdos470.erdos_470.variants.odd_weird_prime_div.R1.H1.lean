@@ -12,14 +12,6 @@ theorem deficient_iff_index_lt_two (n : ℕ) (hn : n ≠ 0) :
   unfold Nat.Deficient
   omega
 
-theorem deficient_of_dvd {m n : ℕ} (hn : n.Deficient) (hm : m ∣ n) :
-    m.Deficient := by
-  have hn0 : n ≠ 0 := Nat.ne_of_gt hn.pos
-  have hm0 : m ≠ 0 := by intro hm0; subst m; simp at hm; exact hn0 hm
-  rw [deficient_iff_index_lt_two m hm0]
-  exact lt_of_le_of_lt (Nat.abundancyIndex_le_of_dvd hn0 hm)
-    ((deficient_iff_index_lt_two n hn0).mp hn)
-
 theorem index_mul_of_coprime (a b : ℕ) (h : a.Coprime b) :
     (a * b).abundancyIndex = a.abundancyIndex * b.abundancyIndex := by
   simp only [Nat.abundancyIndex, Nat.Coprime.sum_divisors_mul h, Nat.cast_mul]
@@ -118,12 +110,6 @@ theorem prime_power_index_mono (p a b : ℕ) (hp : p.Prime) (h : a ≤ b) :
   apply Nat.abundancyIndex_le_of_dvd (pow_ne_zero _ hp.ne_zero)
   exact pow_dvd_pow p h
 
-theorem prime_power_index_box (p e cap : ℕ) (hp : p.Prime) :
-    (p ^ min e cap).abundancyIndex ≤ (p ^ e).abundancyIndex ∧
-    (p ^ e).abundancyIndex < (p : ℚ) / ((p : ℚ) - 1) := by
-  exact ⟨prime_power_index_mono p (min e cap) e hp (min_le_left _ _),
-    prime_power_index_lt p e hp⟩
-
 theorem prime_power_index_formula (p e : ℕ) (hp : p.Prime) :
     (p ^ e).abundancyIndex = (((p : ℚ) ^ (e + 1)) - 1) /
       (((p : ℚ) - 1) * (p : ℚ) ^ e) := by
@@ -139,13 +125,6 @@ theorem prime_power_index_formula (p e : ℕ) (hp : p.Prime) :
 
 def indexBoxUpper (p e cap : ℕ) : ℚ :=
   if e < cap then (p ^ e).abundancyIndex else (p : ℚ) / ((p : ℚ) - 1)
-
-theorem indexBoxUpper_valid (p e cap : ℕ) (hp : p.Prime) :
-    (p ^ e).abundancyIndex ≤ indexBoxUpper p (min e cap) cap := by
-  unfold indexBoxUpper
-  split_ifs with h
-  · rw [min_eq_left (by omega : e ≤ cap)]
-  · exact le_of_lt (prime_power_index_lt p e hp)
 
 theorem index_prod_prime_powers (s : Finset ℕ) (e : ℕ → ℕ)
     (hs : ∀ p ∈ s, p.Prime) :
@@ -614,9 +593,6 @@ def certTriple : List ℕ → ℕ → Frac → Frac → Bool
   if safe (mulF l (minRest (p::ps))) (mulF (mulF u (maxRest (p::ps))) (last+1,last)) then true
   else (List.range 15).all fun i => certTriple ps last (mulF l (lowF p (i+1))) (mulF u (highF p (i+1)))
 
-def fullcert : Bool := [[3,5,7],[3,5,11],[3,5,13],[3,5,17],[3,5,19],[3,5,23],[3,5,29],[3,7,11],[3,7,13]].all fun ps =>
- match ps with | [_,_,c] => certTriple ps c (1,1) (1,1) | _ => false
-
 def certBound : List ℕ → Frac → Frac → Bool
 | [], l, u => safe l (mulF u (388,387))
 | p::ps, l, u =>
@@ -643,10 +619,6 @@ theorem safe_sound (l u : Frac) (hl : 0 < l.2) (hu : 0 < u.2)
 theorem valueF_mul (l u : Frac) : valueF (mulF l u) = valueF l * valueF u := by
   simp only [valueF, mulF, Nat.cast_mul]
   ring
-
-theorem valueF_pos (f : Frac) (hn : 0 < f.1) (hd : 0 < f.2) : 0 < valueF f := by
-  unfold valueF
-  positivity
 
 theorem fold_mulF (f : ℕ → Frac) (xs : List ℕ) (a : Frac) :
     xs.foldl (fun b x => mulF b (f x)) a =
@@ -1020,14 +992,6 @@ theorem lowF_den_pos (p a : ℕ) (hp : p.Prime) : 0 < (lowF p a).2 := by
   simp only [lowF]
   exact Nat.mul_pos (by have := hp.one_lt; omega) (pow_pos hp.pos _)
 
-theorem highF_den_pos (p a : ℕ) (hp : p.Prime) : 0 < (highF p a).2 := by
-  unfold highF
-  split_ifs
-  · simp only
-    have := hp.one_lt
-    omega
-  · exact lowF_den_pos p a hp
-
 theorem index_min_factor (p e : ℕ) (hp : p.Prime) (he : 0 < e) :
     valueF (p+1,p) ≤ (p^e).abundancyIndex := by
   calc
@@ -1213,615 +1177,93 @@ theorem near_two_core_bounded_patterns (n : ℕ) (hn : n ≠ 0) (ho : Odd n)
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-theorem cert_3_5_7_1 : certTriple [5,7] 7 (lowF 3 1) (highF 3 1) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_7_2 : certTriple [5,7] 7 (lowF 3 2) (highF 3 2) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_7_3 : certTriple [5,7] 7 (lowF 3 3) (highF 3 3) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_7_4 : certTriple [5,7] 7 (lowF 3 4) (highF 3 4) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_7_5 : certTriple [5,7] 7 (lowF 3 5) (highF 3 5) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_7_6 : certTriple [5,7] 7 (lowF 3 6) (highF 3 6) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_7_7 : certTriple [5,7] 7 (lowF 3 7) (highF 3 7) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_7_8 : certTriple [5,7] 7 (lowF 3 8) (highF 3 8) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_7_9 : certTriple [5,7] 7 (lowF 3 9) (highF 3 9) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_7_10 : certTriple [5,7] 7 (lowF 3 10) (highF 3 10) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_7_11 : certTriple [5,7] 7 (lowF 3 11) (highF 3 11) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_7_12 : certTriple [5,7] 7 (lowF 3 12) (highF 3 12) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_7_13 : certTriple [5,7] 7 (lowF 3 13) (highF 3 13) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_7_14 : certTriple [5,7] 7 (lowF 3 14) (highF 3 14) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_7_15 : certTriple [5,7] 7 (lowF 3 15) (highF 3 15) = true := by decide
 theorem cert_3_5_7_all : certTriple [3,5,7] 7 (1,1) (1,1) = true := by
   rw [certTriple]
   split_ifs with h
   · rfl
   · simp only [List.all_eq_true, List.mem_range]
     intro i hi
-    interval_cases i
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_7_1
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_7_2
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_7_3
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_7_4
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_7_5
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_7_6
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_7_7
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_7_8
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_7_9
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_7_10
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_7_11
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_7_12
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_7_13
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_7_14
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_7_15
+    interval_cases i <;> simp only [Nat.reduceAdd, mulF, one_mul] <;> decide
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-theorem cert_3_5_11_1 : certTriple [5,11] 11 (lowF 3 1) (highF 3 1) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_11_2 : certTriple [5,11] 11 (lowF 3 2) (highF 3 2) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_11_3 : certTriple [5,11] 11 (lowF 3 3) (highF 3 3) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_11_4 : certTriple [5,11] 11 (lowF 3 4) (highF 3 4) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_11_5 : certTriple [5,11] 11 (lowF 3 5) (highF 3 5) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_11_6 : certTriple [5,11] 11 (lowF 3 6) (highF 3 6) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_11_7 : certTriple [5,11] 11 (lowF 3 7) (highF 3 7) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_11_8 : certTriple [5,11] 11 (lowF 3 8) (highF 3 8) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_11_9 : certTriple [5,11] 11 (lowF 3 9) (highF 3 9) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_11_10 : certTriple [5,11] 11 (lowF 3 10) (highF 3 10) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_11_11 : certTriple [5,11] 11 (lowF 3 11) (highF 3 11) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_11_12 : certTriple [5,11] 11 (lowF 3 12) (highF 3 12) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_11_13 : certTriple [5,11] 11 (lowF 3 13) (highF 3 13) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_11_14 : certTriple [5,11] 11 (lowF 3 14) (highF 3 14) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_11_15 : certTriple [5,11] 11 (lowF 3 15) (highF 3 15) = true := by decide
 theorem cert_3_5_11_all : certTriple [3,5,11] 11 (1,1) (1,1) = true := by
   rw [certTriple]
   split_ifs with h
   · rfl
   · simp only [List.all_eq_true, List.mem_range]
     intro i hi
-    interval_cases i
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_11_1
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_11_2
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_11_3
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_11_4
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_11_5
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_11_6
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_11_7
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_11_8
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_11_9
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_11_10
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_11_11
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_11_12
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_11_13
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_11_14
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_11_15
+    interval_cases i <;> simp only [Nat.reduceAdd, mulF, one_mul] <;> decide
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-theorem cert_3_5_13_1 : certTriple [5,13] 13 (lowF 3 1) (highF 3 1) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_13_2 : certTriple [5,13] 13 (lowF 3 2) (highF 3 2) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_13_3 : certTriple [5,13] 13 (lowF 3 3) (highF 3 3) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_13_4 : certTriple [5,13] 13 (lowF 3 4) (highF 3 4) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_13_5 : certTriple [5,13] 13 (lowF 3 5) (highF 3 5) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_13_6 : certTriple [5,13] 13 (lowF 3 6) (highF 3 6) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_13_7 : certTriple [5,13] 13 (lowF 3 7) (highF 3 7) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_13_8 : certTriple [5,13] 13 (lowF 3 8) (highF 3 8) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_13_9 : certTriple [5,13] 13 (lowF 3 9) (highF 3 9) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_13_10 : certTriple [5,13] 13 (lowF 3 10) (highF 3 10) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_13_11 : certTriple [5,13] 13 (lowF 3 11) (highF 3 11) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_13_12 : certTriple [5,13] 13 (lowF 3 12) (highF 3 12) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_13_13 : certTriple [5,13] 13 (lowF 3 13) (highF 3 13) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_13_14 : certTriple [5,13] 13 (lowF 3 14) (highF 3 14) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_13_15 : certTriple [5,13] 13 (lowF 3 15) (highF 3 15) = true := by decide
 theorem cert_3_5_13_all : certTriple [3,5,13] 13 (1,1) (1,1) = true := by
   rw [certTriple]
   split_ifs with h
   · rfl
   · simp only [List.all_eq_true, List.mem_range]
     intro i hi
-    interval_cases i
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_13_1
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_13_2
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_13_3
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_13_4
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_13_5
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_13_6
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_13_7
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_13_8
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_13_9
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_13_10
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_13_11
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_13_12
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_13_13
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_13_14
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_13_15
+    interval_cases i <;> simp only [Nat.reduceAdd, mulF, one_mul] <;> decide
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-theorem cert_3_5_17_1 : certTriple [5,17] 17 (lowF 3 1) (highF 3 1) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_17_2 : certTriple [5,17] 17 (lowF 3 2) (highF 3 2) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_17_3 : certTriple [5,17] 17 (lowF 3 3) (highF 3 3) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_17_4 : certTriple [5,17] 17 (lowF 3 4) (highF 3 4) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_17_5 : certTriple [5,17] 17 (lowF 3 5) (highF 3 5) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_17_6 : certTriple [5,17] 17 (lowF 3 6) (highF 3 6) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_17_7 : certTriple [5,17] 17 (lowF 3 7) (highF 3 7) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_17_8 : certTriple [5,17] 17 (lowF 3 8) (highF 3 8) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_17_9 : certTriple [5,17] 17 (lowF 3 9) (highF 3 9) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_17_10 : certTriple [5,17] 17 (lowF 3 10) (highF 3 10) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_17_11 : certTriple [5,17] 17 (lowF 3 11) (highF 3 11) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_17_12 : certTriple [5,17] 17 (lowF 3 12) (highF 3 12) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_17_13 : certTriple [5,17] 17 (lowF 3 13) (highF 3 13) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_17_14 : certTriple [5,17] 17 (lowF 3 14) (highF 3 14) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_17_15 : certTriple [5,17] 17 (lowF 3 15) (highF 3 15) = true := by decide
 theorem cert_3_5_17_all : certTriple [3,5,17] 17 (1,1) (1,1) = true := by
   rw [certTriple]
   split_ifs with h
   · rfl
   · simp only [List.all_eq_true, List.mem_range]
     intro i hi
-    interval_cases i
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_17_1
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_17_2
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_17_3
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_17_4
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_17_5
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_17_6
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_17_7
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_17_8
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_17_9
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_17_10
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_17_11
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_17_12
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_17_13
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_17_14
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_17_15
+    interval_cases i <;> simp only [Nat.reduceAdd, mulF, one_mul] <;> decide
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-theorem cert_3_5_19_1 : certTriple [5,19] 19 (lowF 3 1) (highF 3 1) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_19_2 : certTriple [5,19] 19 (lowF 3 2) (highF 3 2) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_19_3 : certTriple [5,19] 19 (lowF 3 3) (highF 3 3) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_19_4 : certTriple [5,19] 19 (lowF 3 4) (highF 3 4) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_19_5 : certTriple [5,19] 19 (lowF 3 5) (highF 3 5) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_19_6 : certTriple [5,19] 19 (lowF 3 6) (highF 3 6) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_19_7 : certTriple [5,19] 19 (lowF 3 7) (highF 3 7) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_19_8 : certTriple [5,19] 19 (lowF 3 8) (highF 3 8) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_19_9 : certTriple [5,19] 19 (lowF 3 9) (highF 3 9) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_19_10 : certTriple [5,19] 19 (lowF 3 10) (highF 3 10) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_19_11 : certTriple [5,19] 19 (lowF 3 11) (highF 3 11) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_19_12 : certTriple [5,19] 19 (lowF 3 12) (highF 3 12) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_19_13 : certTriple [5,19] 19 (lowF 3 13) (highF 3 13) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_19_14 : certTriple [5,19] 19 (lowF 3 14) (highF 3 14) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_19_15 : certTriple [5,19] 19 (lowF 3 15) (highF 3 15) = true := by decide
 theorem cert_3_5_19_all : certTriple [3,5,19] 19 (1,1) (1,1) = true := by
   rw [certTriple]
   split_ifs with h
   · rfl
   · simp only [List.all_eq_true, List.mem_range]
     intro i hi
-    interval_cases i
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_19_1
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_19_2
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_19_3
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_19_4
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_19_5
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_19_6
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_19_7
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_19_8
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_19_9
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_19_10
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_19_11
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_19_12
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_19_13
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_19_14
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_19_15
+    interval_cases i <;> simp only [Nat.reduceAdd, mulF, one_mul] <;> decide
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-theorem cert_3_5_23_1 : certTriple [5,23] 23 (lowF 3 1) (highF 3 1) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_23_2 : certTriple [5,23] 23 (lowF 3 2) (highF 3 2) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_23_3 : certTriple [5,23] 23 (lowF 3 3) (highF 3 3) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_23_4 : certTriple [5,23] 23 (lowF 3 4) (highF 3 4) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_23_5 : certTriple [5,23] 23 (lowF 3 5) (highF 3 5) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_23_6 : certTriple [5,23] 23 (lowF 3 6) (highF 3 6) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_23_7 : certTriple [5,23] 23 (lowF 3 7) (highF 3 7) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_23_8 : certTriple [5,23] 23 (lowF 3 8) (highF 3 8) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_23_9 : certTriple [5,23] 23 (lowF 3 9) (highF 3 9) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_23_10 : certTriple [5,23] 23 (lowF 3 10) (highF 3 10) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_23_11 : certTriple [5,23] 23 (lowF 3 11) (highF 3 11) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_23_12 : certTriple [5,23] 23 (lowF 3 12) (highF 3 12) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_23_13 : certTriple [5,23] 23 (lowF 3 13) (highF 3 13) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_23_14 : certTriple [5,23] 23 (lowF 3 14) (highF 3 14) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_23_15 : certTriple [5,23] 23 (lowF 3 15) (highF 3 15) = true := by decide
 theorem cert_3_5_23_all : certTriple [3,5,23] 23 (1,1) (1,1) = true := by
   rw [certTriple]
   split_ifs with h
   · rfl
   · simp only [List.all_eq_true, List.mem_range]
     intro i hi
-    interval_cases i
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_23_1
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_23_2
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_23_3
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_23_4
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_23_5
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_23_6
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_23_7
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_23_8
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_23_9
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_23_10
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_23_11
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_23_12
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_23_13
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_23_14
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_23_15
+    interval_cases i <;> simp only [Nat.reduceAdd, mulF, one_mul] <;> decide
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-theorem cert_3_5_29_1 : certTriple [5,29] 29 (lowF 3 1) (highF 3 1) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_29_2 : certTriple [5,29] 29 (lowF 3 2) (highF 3 2) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_29_3 : certTriple [5,29] 29 (lowF 3 3) (highF 3 3) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_29_4 : certTriple [5,29] 29 (lowF 3 4) (highF 3 4) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_29_5 : certTriple [5,29] 29 (lowF 3 5) (highF 3 5) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_29_6 : certTriple [5,29] 29 (lowF 3 6) (highF 3 6) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_29_7 : certTriple [5,29] 29 (lowF 3 7) (highF 3 7) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_29_8 : certTriple [5,29] 29 (lowF 3 8) (highF 3 8) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_29_9 : certTriple [5,29] 29 (lowF 3 9) (highF 3 9) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_29_10 : certTriple [5,29] 29 (lowF 3 10) (highF 3 10) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_29_11 : certTriple [5,29] 29 (lowF 3 11) (highF 3 11) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_29_12 : certTriple [5,29] 29 (lowF 3 12) (highF 3 12) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_29_13 : certTriple [5,29] 29 (lowF 3 13) (highF 3 13) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_29_14 : certTriple [5,29] 29 (lowF 3 14) (highF 3 14) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_5_29_15 : certTriple [5,29] 29 (lowF 3 15) (highF 3 15) = true := by decide
 theorem cert_3_5_29_all : certTriple [3,5,29] 29 (1,1) (1,1) = true := by
   rw [certTriple]
   split_ifs with h
   · rfl
   · simp only [List.all_eq_true, List.mem_range]
     intro i hi
-    interval_cases i
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_29_1
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_29_2
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_29_3
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_29_4
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_29_5
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_29_6
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_29_7
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_29_8
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_29_9
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_29_10
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_29_11
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_29_12
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_29_13
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_29_14
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_5_29_15
+    interval_cases i <;> simp only [Nat.reduceAdd, mulF, one_mul] <;> decide
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-theorem cert_3_7_11_1 : certTriple [7,11] 11 (lowF 3 1) (highF 3 1) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_7_11_2 : certTriple [7,11] 11 (lowF 3 2) (highF 3 2) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_7_11_3 : certTriple [7,11] 11 (lowF 3 3) (highF 3 3) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_7_11_4 : certTriple [7,11] 11 (lowF 3 4) (highF 3 4) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_7_11_5 : certTriple [7,11] 11 (lowF 3 5) (highF 3 5) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_7_11_6 : certTriple [7,11] 11 (lowF 3 6) (highF 3 6) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_7_11_7 : certTriple [7,11] 11 (lowF 3 7) (highF 3 7) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_7_11_8 : certTriple [7,11] 11 (lowF 3 8) (highF 3 8) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_7_11_9 : certTriple [7,11] 11 (lowF 3 9) (highF 3 9) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_7_11_10 : certTriple [7,11] 11 (lowF 3 10) (highF 3 10) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_7_11_11 : certTriple [7,11] 11 (lowF 3 11) (highF 3 11) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_7_11_12 : certTriple [7,11] 11 (lowF 3 12) (highF 3 12) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_7_11_13 : certTriple [7,11] 11 (lowF 3 13) (highF 3 13) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_7_11_14 : certTriple [7,11] 11 (lowF 3 14) (highF 3 14) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_7_11_15 : certTriple [7,11] 11 (lowF 3 15) (highF 3 15) = true := by decide
 theorem cert_3_7_11_all : certTriple [3,7,11] 11 (1,1) (1,1) = true := by
   rw [certTriple]
   split_ifs with h
   · rfl
   · simp only [List.all_eq_true, List.mem_range]
     intro i hi
-    interval_cases i
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_11_1
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_11_2
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_11_3
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_11_4
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_11_5
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_11_6
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_11_7
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_11_8
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_11_9
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_11_10
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_11_11
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_11_12
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_11_13
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_11_14
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_11_15
+    interval_cases i <;> simp only [Nat.reduceAdd, mulF, one_mul] <;> decide
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-theorem cert_3_7_13_1 : certTriple [7,13] 13 (lowF 3 1) (highF 3 1) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_7_13_2 : certTriple [7,13] 13 (lowF 3 2) (highF 3 2) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_7_13_3 : certTriple [7,13] 13 (lowF 3 3) (highF 3 3) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_7_13_4 : certTriple [7,13] 13 (lowF 3 4) (highF 3 4) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_7_13_5 : certTriple [7,13] 13 (lowF 3 5) (highF 3 5) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_7_13_6 : certTriple [7,13] 13 (lowF 3 6) (highF 3 6) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_7_13_7 : certTriple [7,13] 13 (lowF 3 7) (highF 3 7) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_7_13_8 : certTriple [7,13] 13 (lowF 3 8) (highF 3 8) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_7_13_9 : certTriple [7,13] 13 (lowF 3 9) (highF 3 9) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_7_13_10 : certTriple [7,13] 13 (lowF 3 10) (highF 3 10) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_7_13_11 : certTriple [7,13] 13 (lowF 3 11) (highF 3 11) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_7_13_12 : certTriple [7,13] 13 (lowF 3 12) (highF 3 12) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_7_13_13 : certTriple [7,13] 13 (lowF 3 13) (highF 3 13) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_7_13_14 : certTriple [7,13] 13 (lowF 3 14) (highF 3 14) = true := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cert_3_7_13_15 : certTriple [7,13] 13 (lowF 3 15) (highF 3 15) = true := by decide
 theorem cert_3_7_13_all : certTriple [3,7,13] 13 (1,1) (1,1) = true := by
   rw [certTriple]
   split_ifs with h
   · rfl
   · simp only [List.all_eq_true, List.mem_range]
     intro i hi
-    interval_cases i
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_13_1
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_13_2
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_13_3
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_13_4
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_13_5
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_13_6
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_13_7
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_13_8
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_13_9
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_13_10
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_13_11
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_13_12
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_13_13
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_13_14
-    · simpa only [Nat.reduceAdd, mulF, one_mul] using cert_3_7_13_15
+    interval_cases i <;> simp only [Nat.reduceAdd, mulF, one_mul] <;> decide
 
 theorem certTriple_patterns (b c : ℕ)
     (h : (b = 5 ∧ c ∈ ({7,11,13,17,19,23,29} : Finset ℕ)) ∨

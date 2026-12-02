@@ -21,17 +21,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a068318.main := by
       ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ s.primeFactorsList.sum = p + q := by
     intro s hs
     obtain ⟨p, q, hpq⟩ := List.length_eq_two.mp hs
-    have hp : p ∈ s.primeFactorsList := by simp [hpq]
-    have hq : q ∈ s.primeFactorsList := by simp [hpq]
-    exact ⟨p, q, Nat.prime_of_mem_primeFactorsList hp, Nat.prime_of_mem_primeFactorsList hq,
-      by simp [hpq]⟩
-  have hinf : (Set.ofPred (fun s : ℕ => s.primeFactorsList.length = 2)).Infinite := by
-    apply Set.infinite_of_not_bddAbove
-    rintro ⟨M, hM⟩
-    obtain ⟨p, hpM, hp⟩ := Nat.exists_infinite_primes (M + 1)
-    have h2 : (2 * p).primeFactorsList.length = 2 := (pq 2 p Nat.prime_two hp).1
-    have hle : 2 * p ≤ M := mem_upperBounds.mp hM (2 * p) h2
-    omega
+    exact ⟨p, q, Nat.prime_of_mem_primeFactorsList (n := s) (by simp [hpq]),
+      Nat.prime_of_mem_primeFactorsList (n := s) (by simp [hpq]), by simp [hpq]⟩
+  have hinf : (Set.ofPred (fun s : ℕ => s.primeFactorsList.length = 2)).Infinite :=
+    Set.infinite_of_forall_exists_gt fun M => by
+      obtain ⟨p, hpM, hp⟩ := Nat.exists_infinite_primes (M + 1)
+      exact ⟨2 * p, (pq 2 p Nat.prime_two hp).1, by omega⟩
   have term : ∀ k : ℕ, (∃ n : ℕ, 1 ≤ n ∧ a n = k) ↔
       ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ p + q = k := by
     intro k
@@ -52,15 +47,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a068318.main := by
     rw [term k]
     constructor
     · rintro ⟨p, q, hp, hq, rfl⟩
-      rcases hp.eq_two_or_odd with h2 | h2
-      · rw [h2, show 2 + q - 2 = q by omega]
-        exact hq
-      · rcases hq.eq_two_or_odd with h3 | h3
-        · rw [h3, show p + 2 - 2 = p by omega]
-          exact hp
-        · exfalso
-          obtain ⟨r, hr⟩ := hk
-          omega
+      obtain ⟨r, hr⟩ := hk
+      rcases hp.eq_two_or_odd with rfl | h2
+      · simpa using hq
+      · rcases hq.eq_two_or_odd with rfl | h3
+        · simpa using hp
+        · omega
     · intro hk2
       refine ⟨2, k - 2, Nat.prime_two, hk2, ?_⟩
       have h4 := hk2.two_le

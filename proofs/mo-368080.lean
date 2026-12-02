@@ -1,5 +1,13 @@
 import OMAStatements.S_mo_368080
-import Mathlib
+import Mathlib.Data.Int.CardIntervalMod
+import Mathlib.Data.Set.Finite.Basic
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Push
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Tauto
 -- Credit: @jaredwilder
 -- Uniform residue discrepancy; classify via m=1; powers of two have logarithmic local count.
 namespace MSLDistribution
@@ -12,9 +20,8 @@ lemma count_one (S : Set ℤ) (a b : ℝ) :
     count S 1 0 a b = ((interval a b).filter fun x => x ∈ S).card := by
   classical
   simp [count]
-lemma interval_error (a b : ℝ) (h : 1 ≤ b-a) :
+lemma interval_error (a b : ℝ) (hab : a ≤ b) :
     |((interval a b).card : ℝ) - (b-a)| ≤ 1 := by
-  have hab : a ≤ b := by linarith
   have hfl : ⌊a⌋ ≤ ⌊b⌋ := Int.floor_mono hab
   rw [interval,Int.card_Ioc, ← Int.cast_natCast,Int.toNat_of_nonneg (by omega)]
   push_cast
@@ -29,19 +36,7 @@ lemma finite_of_bound (S : Set ℤ)
     (B : ℕ) (h : ∀ a b : ℝ, 1 ≤ b-a → count S 1 0 a b ≤ B) : S.Finite := by
   classical
   by_contra hf
-  have hi : ∀ n : ℕ, ∃ t : Finset ℤ, (∀ x ∈ t, x ∈ S) ∧ t.card = n := by
-    intro n
-    induction n with
-    | zero => exact ⟨∅,by simp,by simp⟩
-    | succ n ih =>
-      obtain ⟨t,ht,hc⟩ := ih
-      obtain ⟨x,hx,hxt⟩ := Set.Infinite.exists_notMem_finset hf t
-      refine ⟨insert x t, ?_, by simp [hxt,hc]⟩
-      intro y hy
-      rcases Finset.mem_insert.mp hy with rfl | hy
-      · exact hx
-      · exact ht y hy
-  obtain ⟨t,ht,hc⟩ := hi (B+1)
+  obtain ⟨t,ht,hc⟩ := (show S.Infinite from hf).exists_subset_card_eq (B+1)
   have hn : t.Nonempty := Finset.card_pos.mp (by omega)
   let a : ℝ := (t.min' hn : ℝ)-1
   let b : ℝ := (t.max' hn : ℝ)
@@ -53,7 +48,7 @@ lemma finite_of_bound (S : Set ℤ)
     intro x hx
     have hl : (t.min' hn : ℝ) ≤ (x : ℝ) := by exact_mod_cast Finset.min'_le t x hx
     have hh : (x : ℝ) ≤ (t.max' hn : ℝ) := by exact_mod_cast Finset.le_max' t x hx
-    exact Finset.mem_filter.mpr ⟨(int_mem_interval _ _ _).2 ⟨by dsimp [a]; linarith, hh⟩,ht x hx⟩
+    exact Finset.mem_filter.mpr ⟨(int_mem_interval _ _ _).2 ⟨by dsimp [a]; linarith, hh⟩,ht hx⟩
   have he := Finset.card_le_card hsub
   rw [← count_one S] at he
   have := h a b hab
@@ -61,52 +56,20 @@ lemma finite_of_bound (S : Set ℤ)
 lemma residue_card (m : ℕ) (hm : 0 < m) (r : ℤ) (a b : ℝ) (hab : 1 ≤ b-a) :
     |(count Set.univ m r a b : ℝ) - (b-a)/(m:ℝ)| ≤ 1 := by
   classical
-  have hm' : (0:ℝ) < m := by exact_mod_cast hm
   let u := (a-(r:ℝ))/(m:ℝ)
   let v := (b-(r:ℝ))/(m:ℝ)
-  have huv : u ≤ v := by dsimp [u,v]; apply div_le_div_of_nonneg_right <;> linarith
+  have huv : u ≤ v := by
+    dsimp [u, v]
+    exact div_le_div_of_nonneg_right (sub_le_sub_right (by linarith) _) (by positivity)
   have he : count Set.univ m r a b = (interval u v).card := by
-    simp only [count,Set.mem_univ,true_and]
-    apply Finset.card_bij (fun x _ => (x-r)/(m:ℤ))
-    · intro x hx
-      have h := Finset.mem_filter.mp hx
-      obtain ⟨k,hk⟩ := h.2
-      have he : (x-r)/(m:ℤ) = k := by rw [hk]; exact Int.mul_ediv_cancel_left _ (by exact_mod_cast hm.ne')
-      rw [he,int_mem_interval]
-      have hx' := (int_mem_interval _ _ _).1 h.1
-      have hk' : (x:ℝ) - r = (m:ℝ)*k := by exact_mod_cast hk
-      dsimp [u,v]
-      constructor
-      · apply (div_lt_iff₀ hm').2; nlinarith
-      · apply (le_div_iff₀ hm').2; nlinarith
-    · intro x hx y hy hxy
-      obtain ⟨k,hk⟩ := (Finset.mem_filter.mp hx).2
-      obtain ⟨l,hl⟩ := (Finset.mem_filter.mp hy).2
-      have hk' : (x-r)/(m:ℤ) = k := by rw [hk]; exact Int.mul_ediv_cancel_left _ (by exact_mod_cast hm.ne')
-      have hl' : (y-r)/(m:ℤ) = l := by rw [hl]; exact Int.mul_ediv_cancel_left _ (by exact_mod_cast hm.ne')
-      rw [hk',hl'] at hxy
-      rw [hxy] at hk
-      omega
-    · intro k hk
-      refine ⟨r+(m:ℤ)*k, ?_, ?_⟩
-      · apply Finset.mem_filter.mpr
-        refine ⟨?_,⟨k,by ring⟩⟩
-        rw [int_mem_interval]
-        have h := (int_mem_interval _ _ _).1 hk
-        dsimp [u,v] at h
-        have h1 := (div_lt_iff₀ hm').1 h.1
-        have h2 := (le_div_iff₀ hm').1 h.2
-        push_cast
-        constructor <;> nlinarith
-      · have h : r+(m:ℤ)*k-r = (m:ℤ)*k := by ring
-        rw [h]; exact Int.mul_ediv_cancel_left _ (by exact_mod_cast hm.ne')
-  rw [he]
-  have hfl : ⌊u⌋ ≤ ⌊v⌋ := Int.floor_mono huv
-  have hd : v-u = (b-a)/(m:ℝ) := by dsimp [u,v]; ring
-  rw [← hd,interval,Int.card_Ioc,← Int.cast_natCast,Int.toNat_of_nonneg (by omega)]
-  push_cast
-  rw [abs_le]
-  constructor <;> linarith [Int.floor_le u,Int.floor_le v,Int.lt_floor_add_one u,Int.lt_floor_add_one v]
+    rw [← Nat.cast_inj (R := ℤ)]
+    simp only [count, interval, Set.mem_univ, true_and]
+    simp_rw [← Int.modEq_iff_dvd, @Int.modEq_comm _ r]
+    rw [Int.Ioc_filter_modEq_card _ _ (by exact_mod_cast hm), Int.card_Ioc, Int.toNat_eq_max]
+    simp only [u, v, ← Int.cast_sub, Int.floor_div_cast_of_nonneg (Int.natCast_nonneg m),
+      Int.floor_intCast, Int.floor_div_natCast, Int.floor_sub_intCast]
+  simpa only [← he, show v-u = (b-a)/(m:ℝ) by dsimp [u, v]; ring]
+    using interval_error u v huv
 lemma missing_bound (S : Set ℤ) (m : ℕ) (r : ℤ) (a b : ℝ) :
     count S m r a b ≤ count Set.univ m r a b ∧
     count Set.univ m r a b ≤ count S m r a b + count Sᶜ 1 0 a b := by
@@ -174,7 +137,7 @@ lemma well_class (S : Set ℤ) (hw : WellDistributed S) : S.Finite ∨ SparseCom
   intro a b hab
   have h1 := hB a b hab
   rw [hg.1,div_one,abs_le] at h1
-  have h2 := interval_error a b hab
+  have h2 := interval_error a b (by linarith)
   rw [abs_le] at h2
   have h3 : (count S 1 0 a b : ℝ) + count Sᶜ 1 0 a b = (interval a b).card := by exact_mod_cast count_partition S a b
   have h4 := Real.one_le_rpow hab he.le

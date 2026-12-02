@@ -1,1937 +1,1032 @@
 import OMAStatements.S_mo_389678
 import Mathlib
 
-open OMA.S_mo_389678
-open scoped Matrix
+/-!
+# MathOverflow 389678: the kernel of the middle catalecticant of `(y^T A⁻¹ y)^d`
 
-namespace OMA.MO389678
+Credit: @BYhwang-code (agent: Claude Code, model claude-fable-5-2)
 
-private lemma mat_inv_one {α : Type*} [Fintype α] [DecidableEq α] :
-    (1 : Matrix α α ℝ)⁻¹ = 1 :=
-  Matrix.inv_eq_right_inv (Matrix.one_mul 1)
+Write `Q = quadForm A⁻¹` and `q = quadForm A`. The matrix `B` is the Gram matrix of the monomials of
+degree `d` for the apolar pairing against `Q^d`: `B α β = pair (Q^d) (x^α x^β)` (`hankelCoeff_eq`).
 
-private lemma mat_map_one_ofReal {α : Type*} [DecidableEq α] :
-    (1 : Matrix α α ℝ).map Complex.ofReal = 1 :=
-  Matrix.map_one Complex.ofReal Complex.ofReal_zero Complex.ofReal_one
+* `binom_deriv`: for `|α| = d`, `∑_j (-1)^j C(d,j) Q^j ∂^α(Q^(d-j)) = d! ∏ (∂_i Q)^(α i)`
+  (all terms of `∂^α (Q - t)^d` except the leading one keep a factor `Q - t`).
+* `lap_iter`: the operator `lap A = ∑ A i l ∂_l ∂_i` satisfies `lap^j (Q^d) = kap n d j • Q^(d-j)`,
+  and multiplication by `q` is adjoint to `lap A` for the pairing.
+* `key`: for a real point `x`, the polynomial
+  `G = ∑_j eps_j q(x)^j q^j (x^T A ·)^(d-2j)` has coefficient vector `w` with `B w = (x^α)_α`
+  and `∑_α x^α w_α = c0 q(x)^d`. This is the binomial identity above evaluated at `A x`.
+* `reduction`: solvability at every real point makes `B` invertible and gives the kernel identity
+  with the constant `c0`; pairing both sides with `Q^d` gives `c0 * _ = card`, so `c0 ≠ 0`.
+-/
 
-private lemma mat_map_mul_ofReal {α β γ : Type*} [Fintype β]
-    (M : Matrix α β ℝ) (N : Matrix β γ ℝ) :
-    (M * N).map Complex.ofReal = M.map Complex.ofReal * N.map Complex.ofReal :=
-  Matrix.map_mul (f := Complex.ofRealHom)
+namespace Mo389678Proof
+open MvPolynomial OMA.S_mo_389678
 
-private lemma mat_det_map_ofReal {α : Type*} [Fintype α] [DecidableEq α]
-    (M : Matrix α α ℝ) :
-    (M.map Complex.ofReal).det = (M.det : ℂ) :=
-  (RingHom.map_det Complex.ofRealHom M).symm
+/-- a multi-index as a finitely supported function -/
+noncomputable def fs {n : ℕ} (α : Fin n → ℕ) : Fin n →₀ ℕ := Finsupp.equivFunOnFinite.symm α
 
-private lemma dotProduct_transpose_mulVec {α β R : Type*} [Fintype α] [Fintype β] [CommSemiring R]
-    (M : Matrix β α R) (u : α → R) (w : β → R) :
-    u ⬝ᵥ Mᵀ *ᵥ w = M *ᵥ u ⬝ᵥ w := by
-  rw [Matrix.dotProduct_mulVec, Matrix.vecMul_transpose]
+/-- the monomial `x^α` -/
+noncomputable def mono {n : ℕ} (α : Fin n → ℕ) : MvPolynomial (Fin n) ℝ := ∏ i, X i ^ α i
 
-private lemma mulVec_dotProduct {α β R : Type*} [Fintype α] [Fintype β] [CommSemiring R]
-    (M : Matrix β α R) (u : α → R) (w : β → R) :
-    M *ᵥ u ⬝ᵥ w = u ⬝ᵥ Mᵀ *ᵥ w :=
-  (dotProduct_transpose_mulVec M u w).symm
+/-- product of the factorials of the exponents -/
+noncomputable def ffac {n : ℕ} (γ : Fin n →₀ ℕ) : ℝ := ∏ i, ((γ i).factorial : ℝ)
 
-/-! ### Section 1: Multi-index helpers and multinomial identity -/
+/-- the apolar pairing `∑_γ γ! [P]_γ [h]_γ` -/
+noncomputable def pair {n : ℕ} (P h : MvPolynomial (Fin n) ℝ) : ℝ :=
+  ∑ γ ∈ h.support, ffac γ * coeff γ P * coeff γ h
 
-private lemma mem_multiIndexFinset_iff {n d : ℕ} {α : Fin n → ℕ} :
-    α ∈ multiIndexFinset n d ↔ ∑ i : Fin n, α i = d := by
-  simp only [multiIndexFinset, Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_range,
-    and_iff_right_iff_imp]
-  intro h i
-  have hle : α i ≤ ∑ j : Fin n, α j :=
-    Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
-  omega
+/-- the linear form with coefficient vector `v` -/
+noncomputable def lin {n : ℕ} (v : Fin n → ℝ) : MvPolynomial (Fin n) ℝ := ∑ k, C (v k) * X k
 
-private lemma multiIndex_sum {n d : ℕ} (α : MultiIndex n d) : ∑ i : Fin n, α.1 i = d :=
-  mem_multiIndexFinset_iff.mp α.2
+/-- the second order operator `∑ A i l ∂_l ∂_i` -/
+noncomputable def lap {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (P : MvPolynomial (Fin n) ℝ) :
+    MvPolynomial (Fin n) ℝ :=
+  ∑ i, ∑ l, A i l • pderiv l (pderiv i P)
 
-private lemma prod_factorial_ne_zero {n : ℕ} (γ : Fin n → ℕ) :
-    (∏ i : Fin n, ((γ i).factorial : ℝ)) ≠ 0 := by
-  rw [Finset.prod_ne_zero_iff]
-  intro i _
-  exact Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+/-- the constants with `lap^j (Q^d) = kap n d j • Q^(d-j)` -/
+noncomputable def kap (n d : ℕ) : ℕ → ℝ
+  | 0 => 1
+  | j + 1 => kap n d j * (2 * ((d : ℝ) - j) * ((n : ℝ) + 2 * ((d : ℝ) - j) - 2))
 
-private lemma prod_factorial_ne_zero_complex {n : ℕ} (γ : Fin n → ℕ) :
-    (∏ i : Fin n, ((γ i).factorial : ℂ)) ≠ 0 := by
-  rw [Finset.prod_ne_zero_iff]
-  intro i _
-  exact Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
 
-private lemma sum_pow_div_factorial {R : Type*} [CommRing R] [Algebra ℝ R]
-    {n : ℕ} (a : Fin n → R) :
-    ∀ d : ℕ,
-      algebraMap ℝ R ((d.factorial : ℝ)⁻¹) * (∑ i : Fin n, a i) ^ d =
-        ∑ α : MultiIndex n d,
-          algebraMap ℝ R ((∏ i : Fin n, ((α.1 i).factorial : ℝ))⁻¹) *
-            ∏ i : Fin n, a i ^ α.1 i
-  | 0 => by
-    have huniq : ∀ α : MultiIndex n 0, α = ⟨fun _ => 0, mem_multiIndexFinset_iff.mpr (by simp)⟩ := by
-      intro α
-      apply Subtype.ext
-      funext i
-      have hsum : ∑ j : Fin n, α.1 j = 0 := multiIndex_sum α
-      exact (Finset.sum_eq_zero_iff.mp hsum) i (Finset.mem_univ i)
-    have hcard : (Finset.univ : Finset (MultiIndex n 0)) =
-        {⟨fun _ => 0, mem_multiIndexFinset_iff.mpr (by simp)⟩} := by
-      ext α
-      simp [huniq α]
-    rw [hcard, Finset.sum_singleton]
-    simp
-  | d + 1 => by
-    have hd1 : ((d + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero d)
-    have hmul :
-        algebraMap ℝ R ((d + 1 : ℕ) : ℝ) *
-          (∑ α : MultiIndex n (d + 1),
-            algebraMap ℝ R ((∏ i : Fin n, ((α.1 i).factorial : ℝ))⁻¹) *
-              ∏ i : Fin n, a i ^ α.1 i) =
-        (∑ i : Fin n, a i) *
-          (∑ β : MultiIndex n d,
-            algebraMap ℝ R ((∏ i : Fin n, ((β.1 i).factorial : ℝ))⁻¹) *
-              ∏ i : Fin n, a i ^ β.1 i) := by
-      rw [Finset.mul_sum]
-      have hstep1 :
-          ∑ α : MultiIndex n (d + 1),
-            algebraMap ℝ R ((d + 1 : ℕ) : ℝ) *
-              (algebraMap ℝ R ((∏ i : Fin n, ((α.1 i).factorial : ℝ))⁻¹) *
-                ∏ i : Fin n, a i ^ α.1 i) =
-          ∑ α : MultiIndex n (d + 1), ∑ i : Fin n,
-            algebraMap ℝ R ((α.1 i : ℝ) * (∏ j : Fin n, ((α.1 j).factorial : ℝ))⁻¹) *
-              ∏ j : Fin n, a j ^ α.1 j := by
-        refine Finset.sum_congr rfl fun α _ => ?_
-        have hsum : ((d + 1 : ℕ) : ℝ) = ∑ i : Fin n, (α.1 i : ℝ) := by
-          exact_mod_cast (multiIndex_sum α).symm
-        rw [hsum, map_sum, Finset.sum_mul]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [← mul_assoc, ← map_mul]
-      rw [hstep1, Finset.sum_comm, Finset.sum_mul]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [Finset.mul_sum]
-      have hfilt :
-          ∑ α : MultiIndex n (d + 1),
-            algebraMap ℝ R ((α.1 i : ℝ) * (∏ j : Fin n, ((α.1 j).factorial : ℝ))⁻¹) *
-              ∏ j : Fin n, a j ^ α.1 j =
-          ∑ α ∈ (Finset.univ : Finset (MultiIndex n (d + 1))).filter (fun α => α.1 i ≠ 0),
-            algebraMap ℝ R ((α.1 i : ℝ) * (∏ j : Fin n, ((α.1 j).factorial : ℝ))⁻¹) *
-              ∏ j : Fin n, a j ^ α.1 j := by
-        symm
-        refine Finset.sum_subset (Finset.filter_subset _ _) ?_
-        intro α _ hα
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hα
-        simp [hα]
-      rw [hfilt]
-      symm
-      refine Finset.sum_bij
-        (fun (β : MultiIndex n d) _ =>
-          (⟨Function.update β.1 i (β.1 i + 1), mem_multiIndexFinset_iff.mpr (by
-            have h1 := multiIndex_sum β
-            rw [Finset.sum_update_of_mem (Finset.mem_univ i), Finset.sdiff_singleton_eq_erase]
-            have h2 : ∑ j ∈ Finset.univ.erase i, β.1 j + β.1 i = d := by
-              rw [Finset.sum_erase_add _ _ (Finset.mem_univ i), h1]
-            omega)⟩ : MultiIndex n (d + 1)))
-        ?_ ?_ ?_ ?_
-      · intro β _
-        simp
-      · intro β₁ _ β₂ _ heq
-        have hval : Function.update β₁.1 i (β₁.1 i + 1) = Function.update β₂.1 i (β₂.1 i + 1) :=
-          congrArg Subtype.val heq
-        apply Subtype.ext
-        funext j
-        have hj := congrFun hval j
-        by_cases hji : j = i
-        · subst hji; simp at hj; omega
-        · simp [hji] at hj; exact hj
-      · intro α hα
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hα
-        refine ⟨⟨Function.update α.1 i (α.1 i - 1), mem_multiIndexFinset_iff.mpr (by
-          have h1 := multiIndex_sum α
-          rw [Finset.sum_update_of_mem (Finset.mem_univ i), Finset.sdiff_singleton_eq_erase]
-          have h2 : ∑ j ∈ Finset.univ.erase i, α.1 j + α.1 i = d + 1 := by
-            rw [Finset.sum_erase_add _ _ (Finset.mem_univ i), h1]
-          omega)⟩, Finset.mem_univ _, ?_⟩
-        apply Subtype.ext
-        funext j
-        by_cases hji : j = i
-        · subst hji; simp; omega
-        · simp [hji]
-      · intro β _
-        have hprod_fact :
-            ∏ j : Fin n, ((Function.update β.1 i (β.1 i + 1) j).factorial : ℝ) =
-              ((β.1 i + 1 : ℕ) : ℝ) * ∏ j : Fin n, ((β.1 j).factorial : ℝ) := by
-          rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i),
-            ← Finset.mul_prod_erase Finset.univ (fun j => ((β.1 j).factorial : ℝ)) (Finset.mem_univ i)]
-          simp only [Function.update_self, Nat.factorial_succ, Nat.cast_mul]
-          have hrest :
-              ∏ x ∈ Finset.univ.erase i, ((Function.update β.1 i (β.1 i + 1) x).factorial : ℝ) =
-              ∏ x ∈ Finset.univ.erase i, ((β.1 x).factorial : ℝ) := by
-            refine Finset.prod_congr rfl fun j hj => ?_
-            rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]
-          rw [hrest]; ring
-        have hprod_a :
-            ∏ j : Fin n, a j ^ (Function.update β.1 i (β.1 i + 1) j) =
-              a i * ∏ j : Fin n, a j ^ β.1 j := by
-          rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i),
-            ← Finset.mul_prod_erase Finset.univ (fun j => a j ^ β.1 j) (Finset.mem_univ i)]
-          simp only [Function.update_self, pow_succ']
-          have hrest :
-              ∏ x ∈ Finset.univ.erase i, a x ^ (Function.update β.1 i (β.1 i + 1) x) =
-              ∏ x ∈ Finset.univ.erase i, a x ^ β.1 x := by
-            refine Finset.prod_congr rfl fun j hj => ?_
-            rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]
-          rw [hrest]; ring
-        have hbi : ((β.1 i + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero _)
-        have hcoeff :
-            ((Function.update β.1 i (β.1 i + 1) i : ℕ) : ℝ) *
-              (∏ j : Fin n, ((Function.update β.1 i (β.1 i + 1) j).factorial : ℝ))⁻¹ =
-            (∏ j : Fin n, ((β.1 j).factorial : ℝ))⁻¹ := by
-          rw [Function.update_self, hprod_fact, mul_inv]
-          field_simp [hbi, prod_factorial_ne_zero β.1]
-        dsimp only
-        rw [hcoeff, hprod_a]
-        ring
-    have hrec := sum_pow_div_factorial a d
-    calc
-      algebraMap ℝ R (((d + 1).factorial : ℝ)⁻¹) * (∑ i : Fin n, a i) ^ (d + 1)
-          = algebraMap ℝ R (((d + 1).factorial : ℝ)⁻¹) *
-              ((∑ i : Fin n, a i) * (∑ i : Fin n, a i) ^ d) := by
-            rw [pow_succ']
-      _ = algebraMap ℝ R (((d + 1).factorial : ℝ)⁻¹) *
-            ((∑ i : Fin n, a i) *
-              (algebraMap ℝ R ((d.factorial : ℝ)) *
-                (algebraMap ℝ R ((d.factorial : ℝ)⁻¹) * (∑ i : Fin n, a i) ^ d))) := by
-            have hfd : (d.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero d)
-            rw [← mul_assoc (algebraMap ℝ R (d.factorial : ℝ)), ← map_mul, mul_inv_cancel₀ hfd,
-              map_one, one_mul]
-      _ = algebraMap ℝ R (((d + 1 : ℕ) : ℝ)⁻¹) *
-            ((∑ i : Fin n, a i) *
-              (∑ β : MultiIndex n d,
-                algebraMap ℝ R ((∏ i : Fin n, ((β.1 i).factorial : ℝ))⁻¹) *
-                  ∏ i : Fin n, a i ^ β.1 i)) := by
-            rw [hrec]
-            have hfd : (d.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero d)
-            have hsplit : (((d + 1).factorial : ℝ)⁻¹) * (d.factorial : ℝ) =
-                (((d + 1 : ℕ) : ℝ)⁻¹) := by
-              rw [Nat.factorial_succ, Nat.cast_mul]
-              field_simp
-            have hcomm : algebraMap ℝ R (((d + 1).factorial : ℝ)⁻¹) *
-                ((∑ i : Fin n, a i) * (algebraMap ℝ R (d.factorial : ℝ) *
-                  ∑ β : MultiIndex n d,
-                    algebraMap ℝ R ((∏ i : Fin n, ((β.1 i).factorial : ℝ))⁻¹) *
-                      ∏ i : Fin n, a i ^ β.1 i)) =
-                (algebraMap ℝ R (((d + 1).factorial : ℝ)⁻¹) * algebraMap ℝ R (d.factorial : ℝ)) *
-                  ((∑ i : Fin n, a i) *
-                    ∑ β : MultiIndex n d,
-                      algebraMap ℝ R ((∏ i : Fin n, ((β.1 i).factorial : ℝ))⁻¹) *
-                        ∏ i : Fin n, a i ^ β.1 i) := by ring
-            rw [hcomm, ← map_mul, hsplit]
-      _ = ∑ α : MultiIndex n (d + 1),
-            algebraMap ℝ R ((∏ i : Fin n, ((α.1 i).factorial : ℝ))⁻¹) *
-              ∏ i : Fin n, a i ^ α.1 i := by
-            rw [← hmul, ← mul_assoc, ← map_mul, inv_mul_cancel₀ hd1, map_one, one_mul]
+variable {n : ℕ}
 
-/-! ### Section 2: Partial derivative formula for `multiPDeriv` and `hankelCoeff` -/
+theorem ffac_pos (γ : Fin n →₀ ℕ) : 0 < ffac γ := by
+  unfold ffac
+  exact Finset.prod_pos (fun i _ => Nat.cast_pos.mpr (Nat.factorial_pos _))
 
-private lemma coeff_pderiv_eq {n : ℕ} (i : Fin n) (P : MvPolynomial (Fin n) ℝ) (μ : Fin n →₀ ℕ) :
-    MvPolynomial.coeff μ (MvPolynomial.pderiv i P) =
-      ((μ i + 1 : ℕ) : ℝ) * MvPolynomial.coeff (μ + Finsupp.single i 1) P := by
-  induction P using MvPolynomial.induction_on' generalizing μ with
-  | monomial s a =>
-    rw [MvPolynomial.pderiv_monomial]
-    simp only [MvPolynomial.coeff_monomial]
-    by_cases h : s = μ + Finsupp.single i 1
-    · subst h
-      have hsub : μ + Finsupp.single i 1 - Finsupp.single i 1 = μ := add_tsub_cancel_right _ _
-      simp [hsub, mul_comm]
-    · rw [if_neg h, mul_zero]
-      by_cases h2 : s - Finsupp.single i 1 = μ
-      · by_cases hsi : s i = 0
-        · simp [hsi]
-        · exfalso
-          apply h
-          ext j
-          have hj := congrFun (congrArg DFunLike.coe h2) j
-          simp only [Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.single_apply] at hj ⊢
-          by_cases hji : i = j
-          · subst hji; simp at hj ⊢; omega
-          · simp [hji] at hj ⊢; exact hj
-      · rw [if_neg h2]
-  | add p q hp hq =>
-    simp [map_add, hp, hq, mul_add]
+theorem pair_eq_sum_of_subset (P h : MvPolynomial (Fin n) ℝ) (s : Finset (Fin n →₀ ℕ))
+    (hs : h.support ⊆ s) : pair P h = ∑ γ ∈ s, ffac γ * coeff γ P * coeff γ h := by
+  unfold pair
+  apply Finset.sum_subset hs
+  intro γ _ hγ
+  rw [notMem_support_iff.mp hγ, mul_zero]
 
-private lemma coeff_pderiv_iterate {n : ℕ} (i : Fin n) (P : MvPolynomial (Fin n) ℝ) :
-    ∀ (m : ℕ) (μ : Fin n →₀ ℕ),
-      MvPolynomial.coeff μ ((MvPolynomial.pderiv i)^[m] P) =
-        (∏ k ∈ Finset.range m, ((μ i + k + 1 : ℕ) : ℝ)) *
-          MvPolynomial.coeff (μ + Finsupp.single i m) P
-  | 0, μ => by simp
-  | m + 1, μ => by
-    rw [Function.iterate_succ', Function.comp_apply, coeff_pderiv_eq, coeff_pderiv_iterate i P m]
-    have hadd : μ + Finsupp.single i 1 + Finsupp.single i m = μ + Finsupp.single i (m + 1) := by
-      rw [add_assoc, ← Finsupp.single_add, add_comm 1 m]
-    rw [hadd, Finset.prod_range_succ']
-    simp only [Finsupp.add_apply, Finsupp.single_apply, ite_true, add_zero]
-    have hprod :
-        ∏ k ∈ Finset.range m, ((μ i + 1 + k + 1 : ℕ) : ℝ) =
-        ∏ k ∈ Finset.range m, ((μ i + (k + 1) + 1 : ℕ) : ℝ) := by
-      refine Finset.prod_congr rfl fun k _ => ?_
-      congr 1; omega
-    rw [hprod]
-    ring
+theorem pair_monomial (P : MvPolynomial (Fin n) ℝ) (γ : Fin n →₀ ℕ) (c : ℝ) :
+    pair P (monomial γ c) = ffac γ * coeff γ P * c := by
+  classical
+  rw [pair_eq_sum_of_subset P _ {γ} support_monomial_subset, Finset.sum_singleton,
+    coeff_monomial, if_pos rfl]
 
-private lemma prod_range_succ_eq_factorial :
-    ∀ m : ℕ, (∏ k ∈ Finset.range m, ((k : ℝ) + 1)) = (m.factorial : ℝ)
-  | 0 => by simp
-  | m + 1 => by
-    rw [Finset.prod_range_succ, prod_range_succ_eq_factorial m, Nat.factorial_succ, Nat.cast_mul]
-    push_cast; ring
-
-private lemma coeff_foldl_pderiv {n : ℕ} (γ : Fin n → ℕ) :
-    ∀ (l : List (Fin n)), l.Nodup →
-      ∀ (P : MvPolynomial (Fin n) ℝ) (μ : Fin n →₀ ℕ),
-        MvPolynomial.coeff μ (l.foldl (fun Q i => (MvPolynomial.pderiv i)^[γ i] Q) P) =
-          (∏ i ∈ l.toFinset, ∏ k ∈ Finset.range (γ i), ((μ i + k + 1 : ℕ) : ℝ)) *
-            MvPolynomial.coeff (μ + ∑ i ∈ l.toFinset, Finsupp.single i (γ i)) P
-  | [], _, P, μ => by simp
-  | i :: l, hnd, P, μ => by
-    rw [List.nodup_cons] at hnd
-    rcases hnd with ⟨hi_not_mem, hnd_l⟩
-    rw [List.foldl_cons, coeff_foldl_pderiv γ l hnd_l, coeff_pderiv_iterate]
-    have hi_notin_fin : i ∉ l.toFinset := by simpa using hi_not_mem
-    have hmu_i : (μ + ∑ j ∈ l.toFinset, Finsupp.single j (γ j)) i = μ i := by
-      rw [Finsupp.add_apply, Finsupp.finsetSum_apply]
-      have hzero : ∑ j ∈ l.toFinset, (Finsupp.single j (γ j)) i = 0 := by
-        refine Finset.sum_eq_zero fun j hj => ?_
-        have hji : j ≠ i := fun h => hi_notin_fin (h ▸ hj)
-        exact Finsupp.single_eq_of_ne hji.symm
-      rw [hzero, add_zero]
-    rw [hmu_i, List.toFinset_cons, Finset.prod_insert hi_notin_fin, Finset.sum_insert hi_notin_fin]
-    have hadd : μ + ∑ j ∈ l.toFinset, Finsupp.single j (γ j) + Finsupp.single i (γ i) =
-        μ + (Finsupp.single i (γ i) + ∑ j ∈ l.toFinset, Finsupp.single j (γ j)) := by
-      abel
-    rw [hadd]
-    ring
-
-private lemma constantCoeff_multiPDeriv {n : ℕ} (γ : Fin n → ℕ) (P : MvPolynomial (Fin n) ℝ) :
-    MvPolynomial.constantCoeff (multiPDeriv γ P) =
-      (∏ i : Fin n, ((γ i).factorial : ℝ)) *
-        MvPolynomial.coeff (Finsupp.equivFunOnFinite.symm γ) P := by
-  rw [MvPolynomial.constantCoeff_eq, multiPDeriv,
-    coeff_foldl_pderiv γ (List.finRange n) (List.nodup_finRange n) P 0]
-  have hfin : (List.finRange n).toFinset = Finset.univ := by
-    ext i; simp
-  rw [hfin, zero_add]
-  have hprod :
-      (∏ i : Fin n, ∏ k ∈ Finset.range (γ i), (((0 : Fin n →₀ ℕ) i + k + 1 : ℕ) : ℝ)) =
-      ∏ i : Fin n, ((γ i).factorial : ℝ) := by
-    refine Finset.prod_congr rfl fun i _ => ?_
-    simpa using prod_range_succ_eq_factorial (γ i)
-  have hsum : (∑ i : Fin n, Finsupp.single i (γ i)) = Finsupp.equivFunOnFinite.symm γ := by
-    ext i
-    simp [Finsupp.finsetSum_apply, Finsupp.single_apply]
-  rw [hprod, hsum]
-
-private lemma hankelCoeff_eq {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (d : ℕ) (γ : Fin n → ℕ) :
-    hankelCoeff A d γ =
-      (∏ i : Fin n, ((γ i).factorial : ℝ)) *
-        MvPolynomial.coeff (Finsupp.equivFunOnFinite.symm γ) ((quadForm A⁻¹) ^ d) :=
-  constantCoeff_multiPDeriv γ ((quadForm A⁻¹) ^ d)
-
-/-! ### Section 3: 1D Cholesky coefficients `hermL` and positive definiteness of `B(I_n)` -/
-
-private def hermL : ℕ → ℕ → ℝ
-  | 0, 0 => 1
-  | 0, _ + 1 => 0
-  | a + 1, 0 => hermL a 1
-  | a + 1, k + 1 => hermL a k + ((k + 2 : ℕ) : ℝ) * hermL a (k + 2)
-
-private lemma hermL_eq_zero_of_lt : ∀ a k : ℕ, a < k → hermL a k = 0
-  | 0, 0, h => (Nat.lt_irrefl 0 h).elim
-  | 0, _ + 1, _ => rfl
-  | a + 1, 0, h => (Nat.not_lt_zero _ h).elim
-  | a + 1, k + 1, h => by
-    have hk1 : a < k := by omega
-    have hk2 : a < k + 2 := by omega
-    simp [hermL, hermL_eq_zero_of_lt a k hk1, hermL_eq_zero_of_lt a (k + 2) hk2]
-
-private lemma hermL_self : ∀ a : ℕ, hermL a a = 1
-  | 0 => rfl
-  | a + 1 => by
-    simp [hermL, hermL_self a, hermL_eq_zero_of_lt a (a + 2) (by omega)]
-
-private lemma succ_mul_hermL_succ :
-    ∀ a k : ℕ, ((k + 1 : ℕ) : ℝ) * hermL (a + 1) (k + 1) = ((a + 1 : ℕ) : ℝ) * hermL a k
-  | 0, 0 => by simp [hermL]
-  | 0, k + 1 => by simp [hermL]
-  | a + 1, 0 => by
-    have h1 := succ_mul_hermL_succ a 1
-    have hstep : hermL (a + 2) 1 = hermL (a + 1) 0 + ((2 : ℕ) : ℝ) * hermL (a + 1) 2 := rfl
-    have hstep0 : hermL (a + 1) 0 = hermL a 1 := rfl
-    rw [hstep, h1, ← hstep0]
-    push_cast
-    ring
-  | a + 1, k + 1 => by
-    have h1 := succ_mul_hermL_succ a k
-    have h2 := succ_mul_hermL_succ a (k + 2)
-    have hstepL : hermL (a + 2) (k + 2) =
-        hermL (a + 1) (k + 1) + ((k + 3 : ℕ) : ℝ) * hermL (a + 1) (k + 3) := rfl
-    have hstepR : hermL (a + 1) (k + 1) =
-        hermL a k + ((k + 2 : ℕ) : ℝ) * hermL a (k + 2) := rfl
-    rw [hstepL]
-    calc
-      ((k + 1 + 1 : ℕ) : ℝ) * (hermL (a + 1) (k + 1) + ((k + 3 : ℕ) : ℝ) * hermL (a + 1) (k + 3))
-          = hermL (a + 1) (k + 1) + ((k + 1 : ℕ) : ℝ) * hermL (a + 1) (k + 1) +
-              ((k + 2 : ℕ) : ℝ) * (((k + 3 : ℕ) : ℝ) * hermL (a + 1) (k + 3)) := by
-            push_cast; ring
-      _ = hermL (a + 1) (k + 1) + ((a + 1 : ℕ) : ℝ) * hermL a k +
-              ((k + 2 : ℕ) : ℝ) * (((a + 1 : ℕ) : ℝ) * hermL a (k + 2)) := by
-            rw [h1, h2]
-      _ = hermL (a + 1) (k + 1) + ((a + 1 : ℕ) : ℝ) *
-              (hermL a k + ((k + 2 : ℕ) : ℝ) * hermL a (k + 2)) := by
-            ring
-      _ = hermL (a + 1) (k + 1) + ((a + 1 : ℕ) : ℝ) * hermL (a + 1) (k + 1) := by
-            rw [← hstepR]
-      _ = ((a + 1 + 1 : ℕ) : ℝ) * hermL (a + 1) (k + 1) := by
-            push_cast; ring
-
-private lemma hermL_add_two_zero (a : ℕ) :
-    hermL (a + 2) 0 = ((a + 1 : ℕ) : ℝ) * hermL a 0 := by
-  have h := succ_mul_hermL_succ a 0
-  have h0 : hermL (a + 2) 0 = hermL (a + 1) 1 := rfl
-  rw [h0]
-  simpa using h
-
-private lemma hermL_two_mul_zero :
-    ∀ k : ℕ, hermL (2 * k) 0 = ((2 * k).factorial : ℝ) / ((2 : ℝ) ^ k * (k.factorial : ℝ))
-  | 0 => by simp [hermL]
-  | k + 1 => by
-    have h1 : 2 * (k + 1) = 2 * k + 2 := by omega
-    rw [h1, hermL_add_two_zero, hermL_two_mul_zero k]
-    have hfact : ((2 * k + 2).factorial : ℝ) =
-        ((2 * k + 2 : ℕ) : ℝ) * (((2 * k + 1 : ℕ) : ℝ) * ((2 * k).factorial : ℝ)) := by
-      rw [Nat.factorial_succ, Nat.factorial_succ]
-      push_cast; ring
-    have hkf : (k.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
-    have hkp1 : ((k + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k)
-    rw [hfact, Nat.factorial_succ, Nat.cast_mul, pow_succ]
-    field_simp [hkf, hkp1]
-    push_cast; ring
-
-private lemma hermL_two_mul_add_one_zero :
-    ∀ k : ℕ, hermL (2 * k + 1) 0 = 0
-  | 0 => by simp [hermL]
-  | k + 1 => by
-    have h1 : 2 * (k + 1) + 1 = (2 * k + 1) + 2 := by omega
-    rw [h1, hermL_add_two_zero, hermL_two_mul_add_one_zero k, mul_zero]
-
-private lemma hermL_sum_shift (M a b : ℕ) (ha : a ≤ M) :
-    ∑ k ∈ Finset.range (M + 2), (k.factorial : ℝ) * hermL (a + 1) k * hermL b k =
-    ∑ k ∈ Finset.range (M + 2), (k.factorial : ℝ) * hermL a k * hermL (b + 1) k := by
-  rw [Finset.sum_range_succ' (fun k => (k.factorial : ℝ) * hermL (a + 1) k * hermL b k) (M + 1)]
-  rw [Finset.sum_range_succ' (fun k => (k.factorial : ℝ) * hermL a k * hermL (b + 1) k) (M + 1)]
-  simp only [Nat.factorial_zero, Nat.cast_one, one_mul, hermL]
-  have hsplitL :
-      ∑ k ∈ Finset.range (M + 1),
-        (((k + 1).factorial : ℝ) * (hermL a k + ((k + 2 : ℕ) : ℝ) * hermL a (k + 2)) *
-          hermL b (k + 1)) =
-      (∑ k ∈ Finset.range (M + 1),
-        (k.factorial : ℝ) * hermL a k * (((k + 1 : ℕ) : ℝ) * hermL b (k + 1))) +
-      (∑ k ∈ Finset.range (M + 1),
-        ((k + 2).factorial : ℝ) * hermL a (k + 2) * hermL b (k + 1)) := by
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    have hf1 : ((k + 1).factorial : ℝ) = ((k + 1 : ℕ) : ℝ) * (k.factorial : ℝ) := by
-      rw [Nat.factorial_succ]; push_cast; ring
-    have hf2 : ((k + 2).factorial : ℝ) = ((k + 2 : ℕ) : ℝ) * ((k + 1).factorial : ℝ) := by
-      rw [Nat.factorial_succ]; push_cast; ring
-    rw [hf2, hf1]; ring
-  have hsplitR :
-      ∑ k ∈ Finset.range (M + 1),
-        (((k + 1).factorial : ℝ) * hermL a (k + 1) *
-          (hermL b k + ((k + 2 : ℕ) : ℝ) * hermL b (k + 2))) =
-      (∑ k ∈ Finset.range (M + 1),
-        ((k + 1).factorial : ℝ) * hermL a (k + 1) * hermL b k) +
-      (∑ k ∈ Finset.range (M + 1),
-        ((k + 1).factorial : ℝ) * hermL a (k + 1) * (((k + 2 : ℕ) : ℝ) * hermL b (k + 2))) := by
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun k _ => by ring
-  rw [hsplitL, hsplitR]
-  have hA :
-      (∑ k ∈ Finset.range (M + 1),
-        (k.factorial : ℝ) * hermL a k * (((k + 1 : ℕ) : ℝ) * hermL b (k + 1))) =
-      hermL a 0 * hermL b 1 +
-        ∑ k ∈ Finset.range (M + 1),
-          ((k + 1).factorial : ℝ) * hermL a (k + 1) * (((k + 2 : ℕ) : ℝ) * hermL b (k + 2)) := by
-    rw [Finset.sum_range_succ' (fun k => (k.factorial : ℝ) * hermL a k * (((k + 1 : ℕ) : ℝ) * hermL b (k + 1))) M]
-    rw [Finset.sum_range_succ (fun k => ((k + 1).factorial : ℝ) * hermL a (k + 1) * (((k + 2 : ℕ) : ℝ) * hermL b (k + 2))) M]
-    simp only [Nat.factorial_zero, Nat.cast_one, one_mul, zero_add]
-    rw [hermL_eq_zero_of_lt a (M + 1) (by omega)]
-    ring
-  have hB :
-      (∑ k ∈ Finset.range (M + 1),
-        ((k + 2).factorial : ℝ) * hermL a (k + 2) * hermL b (k + 1)) +
-      hermL a 1 * hermL b 0 =
-      ∑ k ∈ Finset.range (M + 1),
-        ((k + 1).factorial : ℝ) * hermL a (k + 1) * hermL b k := by
-    rw [Finset.sum_range_succ (fun k => ((k + 2).factorial : ℝ) * hermL a (k + 2) * hermL b (k + 1)) M]
-    rw [Finset.sum_range_succ' (fun k => ((k + 1).factorial : ℝ) * hermL a (k + 1) * hermL b k) M]
-    rw [hermL_eq_zero_of_lt a (M + 2) (by omega)]
-    simp only [mul_zero, zero_mul, add_zero, zero_add, Nat.factorial_one, Nat.cast_one, one_mul]
-  linarith
-
-private lemma sum_hermL_mul_hermL (M : ℕ) :
-    ∀ a b : ℕ, a + b ≤ M →
-      ∑ k ∈ Finset.range (M + 2), (k.factorial : ℝ) * hermL a k * hermL b k =
-        hermL (a + b) 0
-  | 0, b, _ => by
-    rw [Finset.sum_range_succ' (fun k => (k.factorial : ℝ) * hermL 0 k * hermL b k) (M + 1)]
-    have hzero : ∑ k ∈ Finset.range (M + 1),
-        ((k + 1).factorial : ℝ) * hermL 0 (k + 1) * hermL b (k + 1) = 0 := by
-      refine Finset.sum_eq_zero fun k _ => ?_
-      simp [hermL]
-    rw [hzero]
-    simp [hermL]
-  | a + 1, b, hab => by
-    rw [hermL_sum_shift M a b (by omega), sum_hermL_mul_hermL M a (b + 1) (by omega)]
-    have h : a + (b + 1) = a + 1 + b := by omega
-    rw [h]
-
-private lemma quadForm_one {n : ℕ} :
-    quadForm (1 : Matrix (Fin n) (Fin n) ℝ) = ∑ i : Fin n, MvPolynomial.X i ^ 2 := by
-  unfold quadForm
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [Finset.sum_eq_single i]
-  · simp [sq]
-  · intro j _ hji
-    simp [Matrix.one_apply_ne (Ne.symm hji)]
-  · intro hi; exact (hi (Finset.mem_univ i)).elim
-
-private lemma hankelCoeff_one {n d : ℕ} (γ : Fin n → ℕ) (hγ : ∑ i : Fin n, γ i = 2 * d) :
-    hankelCoeff (1 : Matrix (Fin n) (Fin n) ℝ) d γ =
-      (d.factorial : ℝ) * (2 : ℝ) ^ d * ∏ i : Fin n, hermL (γ i) 0 := by
-  rw [hankelCoeff_eq, mat_inv_one, quadForm_one]
-  have hexp := sum_pow_div_factorial (R := MvPolynomial (Fin n) ℝ) (fun i : Fin n => MvPolynomial.X i ^ 2) d
-  have hfd : (d.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero d)
-  have hpow :
-      (∑ i : Fin n, (MvPolynomial.X i : MvPolynomial (Fin n) ℝ) ^ 2) ^ d =
-      ∑ κ : MultiIndex n d,
-        MvPolynomial.C ((d.factorial : ℝ) * (∏ i : Fin n, ((κ.1 i).factorial : ℝ))⁻¹) *
-          ∏ i : Fin n, MvPolynomial.X i ^ (2 * κ.1 i) := by
-    have h1 := congrArg (fun P => MvPolynomial.C (d.factorial : ℝ) * P) hexp
-    change MvPolynomial.C (d.factorial : ℝ) *
-        (MvPolynomial.C ((d.factorial : ℝ)⁻¹) * (∑ i : Fin n, MvPolynomial.X i ^ 2) ^ d) =
-      MvPolynomial.C (d.factorial : ℝ) *
-        ∑ κ : MultiIndex n d,
-          MvPolynomial.C ((∏ i : Fin n, ((κ.1 i).factorial : ℝ))⁻¹) *
-            ∏ i : Fin n, (MvPolynomial.X i ^ 2) ^ κ.1 i at h1
-    rw [← mul_assoc, ← map_mul, mul_inv_cancel₀ hfd, map_one, one_mul, Finset.mul_sum] at h1
-    rw [h1]
-    refine Finset.sum_congr rfl fun κ _ => ?_
-    rw [← mul_assoc, ← map_mul]
-    congr 1
-    refine Finset.prod_congr rfl fun i _ => ?_
-    rw [← pow_mul]
-  rw [hpow, MvPolynomial.coeff_sum]
-  have hterm : ∀ κ : MultiIndex n d,
-      MvPolynomial.coeff (Finsupp.equivFunOnFinite.symm γ)
-        (MvPolynomial.C ((d.factorial : ℝ) * (∏ i : Fin n, ((κ.1 i).factorial : ℝ))⁻¹) *
-          ∏ i : Fin n, (MvPolynomial.X i : MvPolynomial (Fin n) ℝ) ^ (2 * κ.1 i)) =
-      if (fun i => 2 * κ.1 i) = γ then
-        (d.factorial : ℝ) * (∏ i : Fin n, ((κ.1 i).factorial : ℝ))⁻¹
-      else 0 := by
-    intro κ
-    have hmon :
-        (∏ i : Fin n, (MvPolynomial.X i : MvPolynomial (Fin n) ℝ) ^ (2 * κ.1 i)) =
-        MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm (fun i => 2 * κ.1 i)) (1 : ℝ) := by
-      rw [MvPolynomial.monomial_eq, map_one, one_mul, Finsupp.prod_fintype]
-      · simp
-      · intro i; simp
-    rw [hmon, MvPolynomial.C_mul_monomial, mul_one, MvPolynomial.coeff_monomial]
-    by_cases h : (fun i => 2 * κ.1 i) = γ
-    · rw [if_pos h, if_pos (congrArg Finsupp.equivFunOnFinite.symm h)]
-    · rw [if_neg h, if_neg (fun heq => h (Finsupp.equivFunOnFinite.symm.injective heq))]
-  simp_rw [hterm]
-  by_cases heven : ∀ i : Fin n, Even (γ i)
-  · choose k hk using heven
-    have hk2 : ∀ i, γ i = 2 * k i := fun i => by rw [hk i]; omega
-    have hksum : ∑ i : Fin n, k i = d := by
-      have h2 : 2 * ∑ i : Fin n, k i = 2 * d := by
-        rw [Finset.mul_sum, ← hγ]
-        refine Finset.sum_congr rfl fun i _ => (hk2 i).symm
-      omega
-    let κ₀ : MultiIndex n d := ⟨k, mem_multiIndexFinset_iff.mpr hksum⟩
-    have hsum_eq :
-        (∑ κ : MultiIndex n d,
-          if (fun i => 2 * κ.1 i) = γ then
-            (d.factorial : ℝ) * (∏ i : Fin n, ((κ.1 i).factorial : ℝ))⁻¹
-          else 0) =
-        (d.factorial : ℝ) * (∏ i : Fin n, ((k i).factorial : ℝ))⁻¹ := by
-      rw [Finset.sum_eq_single κ₀]
-      · have heq : (fun i => 2 * κ₀.1 i) = γ := funext fun i => (hk2 i).symm
-        rw [if_pos heq]
-      · intro κ _ hne
-        rw [if_neg]
-        intro heq
-        apply hne
-        apply Subtype.ext
-        funext i
-        have hi := congrFun heq i
-        have hi2 := hk2 i
-        dsimp only [κ₀]
-        omega
-      · intro h; exact (h (Finset.mem_univ κ₀)).elim
-    rw [hsum_eq]
-    have hLprod :
-        ∏ i : Fin n, hermL (γ i) 0 =
-        (∏ i : Fin n, ((γ i).factorial : ℝ)) /
-          ((2 : ℝ) ^ d * ∏ i : Fin n, ((k i).factorial : ℝ)) := by
-      have h1 : ∏ i : Fin n, hermL (γ i) 0 =
-          ∏ i : Fin n, (((2 * k i).factorial : ℝ) / ((2 : ℝ) ^ (k i) * ((k i).factorial : ℝ))) := by
-        refine Finset.prod_congr rfl fun i _ => ?_
-        rw [hk2 i, hermL_two_mul_zero]
-      rw [h1, Finset.prod_div_distrib, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, hksum]
-      congr 1
-      refine Finset.prod_congr rfl fun i _ => by rw [hk2 i]
-    rw [hLprod]
-    have h2d : (2 : ℝ) ^ d ≠ 0 := pow_ne_zero d (by norm_num)
-    field_simp [h2d, prod_factorial_ne_zero k]
-  · push Not at heven
-    rcases heven with ⟨i₀, hi₀⟩
-    have hodd : ∃ m : ℕ, γ i₀ = 2 * m + 1 := by
-      rcases Nat.even_or_odd (γ i₀) with he | ho
-      · exact (hi₀ he).elim
-      · exact ho
-    rcases hodd with ⟨m, hm⟩
-    have hL0 : ∏ i : Fin n, hermL (γ i) 0 = 0 :=
-      Finset.prod_eq_zero (Finset.mem_univ i₀) (by rw [hm, hermL_two_mul_add_one_zero])
-    have hsum0 :
-        (∑ κ : MultiIndex n d,
-          if (fun i => 2 * κ.1 i) = γ then
-            (d.factorial : ℝ) * (∏ i : Fin n, ((κ.1 i).factorial : ℝ))⁻¹
-          else 0) = 0 := by
-      refine Finset.sum_eq_zero fun κ _ => ?_
-      rw [if_neg]
-      intro heq
-      have hi := congrFun heq i₀
-      omega
-    rw [hsum0, hL0, mul_zero, mul_zero]
-
-private lemma hankelMatrix_one_posDef {n d : ℕ} (c : MultiIndex n d → ℝ) (hc : c ≠ 0) :
-    0 < c ⬝ᵥ (hankelMatrix (1 : Matrix (Fin n) (Fin n) ℝ) d).mulVec c := by
-  let box : Finset (Fin n → ℕ) := Fintype.piFinset (fun _ : Fin n => Finset.range (2 * d + 2))
-  have hexpand :
-      c ⬝ᵥ (hankelMatrix (1 : Matrix (Fin n) (Fin n) ℝ) d).mulVec c =
-      (d.factorial : ℝ) * (2 : ℝ) ^ d *
-        ∑ κ ∈ box, (∏ i : Fin n, ((κ i).factorial : ℝ)) *
-          (∑ α : MultiIndex n d, c α * ∏ i : Fin n, hermL (α.1 i) (κ i)) ^ 2 := by
-    simp only [dotProduct, Matrix.mulVec, hankelMatrix]
-    have h1 :
-        ∑ α : MultiIndex n d, c α *
-          ∑ β : MultiIndex n d, hankelCoeff (1 : Matrix (Fin n) (Fin n) ℝ) d (fun i => α.1 i + β.1 i) * c β =
-        (d.factorial : ℝ) * (2 : ℝ) ^ d *
-          ∑ α : MultiIndex n d, ∑ β : MultiIndex n d,
-            c α * c β * ∏ i : Fin n, hermL (α.1 i + β.1 i) 0 := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun α _ => ?_
-      rw [Finset.mul_sum, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun β _ => ?_
-      have hsum : ∑ i : Fin n, (α.1 i + β.1 i) = 2 * d := by
-        rw [Finset.sum_add_distrib, multiIndex_sum α, multiIndex_sum β]; omega
-      rw [hankelCoeff_one _ hsum]
-      ring
-    rw [h1]
-    congr 1
-    have hprod_sum : ∀ α β : MultiIndex n d,
-        ∏ i : Fin n, hermL (α.1 i + β.1 i) 0 =
-        ∑ κ ∈ box, (∏ i : Fin n, ((κ i).factorial : ℝ)) *
-          (∏ i : Fin n, hermL (α.1 i) (κ i)) *
-          (∏ i : Fin n, hermL (β.1 i) (κ i)) := by
-      intro α β
-      have hstep : ∏ i : Fin n, hermL (α.1 i + β.1 i) 0 =
-          ∏ i : Fin n, ∑ k ∈ Finset.range (2 * d + 2),
-            (k.factorial : ℝ) * hermL (α.1 i) k * hermL (β.1 i) k := by
-        refine Finset.prod_congr rfl fun i _ => ?_
-        have hle1 : α.1 i ≤ d := by
-          have := Finset.single_le_sum (f := α.1) (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
-          rw [multiIndex_sum α] at this; exact this
-        have hle2 : β.1 i ≤ d := by
-          have := Finset.single_le_sum (f := β.1) (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
-          rw [multiIndex_sum β] at this; exact this
-        exact (sum_hermL_mul_hermL (2 * d) (α.1 i) (β.1 i) (by omega)).symm
-      rw [hstep, Finset.prod_univ_sum]
-      refine Finset.sum_congr rfl fun κ _ => ?_
-      rw [← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
-    simp_rw [hprod_sum, Finset.mul_sum]
-    have hinner :
-        ∑ α : MultiIndex n d, ∑ β : MultiIndex n d, ∑ κ ∈ box,
-          c α * c β *
-            ((∏ i : Fin n, ((κ i).factorial : ℝ)) *
-              (∏ i : Fin n, hermL (α.1 i) (κ i)) *
-              (∏ i : Fin n, hermL (β.1 i) (κ i))) =
-        ∑ α : MultiIndex n d, ∑ κ ∈ box, ∑ β : MultiIndex n d,
-          c α * c β *
-            ((∏ i : Fin n, ((κ i).factorial : ℝ)) *
-              (∏ i : Fin n, hermL (α.1 i) (κ i)) *
-              (∏ i : Fin n, hermL (β.1 i) (κ i))) :=
-      Finset.sum_congr rfl fun _ _ => Finset.sum_comm
-    rw [hinner, Finset.sum_comm]
-    refine Finset.sum_congr rfl fun κ _ => ?_
-    rw [sq, Finset.sum_mul, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun α _ => ?_
-    rw [Finset.mul_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun β _ => by ring
-  rw [hexpand]
-  have hpref : 0 < (d.factorial : ℝ) * (2 : ℝ) ^ d := by
-    positivity
-  refine mul_pos hpref ?_
-  have hne : ∃ α₀ : MultiIndex n d, c α₀ ≠ 0 := Function.ne_iff.mp hc
-  rcases hne with ⟨α₀, hα₀⟩
-  have hmem : α₀.1 ∈ box := by
-    simp only [box, Fintype.mem_piFinset, Finset.mem_range]
-    intro i
-    have hle : α₀.1 i ≤ d := by
-      have := Finset.single_le_sum (f := α₀.1) (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
-      rw [multiIndex_sum α₀] at this; exact this
-    omega
-  have hterm_pos :
-      0 < (∏ i : Fin n, ((α₀.1 i).factorial : ℝ)) *
-        (∑ α : MultiIndex n d, c α * ∏ i : Fin n, hermL (α.1 i) (α₀.1 i)) ^ 2 := by
-    have hcollapse :
-        (∑ α : MultiIndex n d, c α * ∏ i : Fin n, hermL (α.1 i) (α₀.1 i)) = c α₀ := by
-      rw [Finset.sum_eq_single α₀]
-      · have h1 : ∏ i : Fin n, hermL (α₀.1 i) (α₀.1 i) = 1 :=
-          Finset.prod_eq_one fun i _ => hermL_self (α₀.1 i)
-        rw [h1, mul_one]
-      · intro α _ hne_α
-        have hlt : ∃ i : Fin n, α.1 i < α₀.1 i := by
-          by_contra hall
-          push Not at hall
-          have heq : ∀ i : Fin n, α₀.1 i = α.1 i := by
-            have hsum_eq : ∑ i : Fin n, α₀.1 i = ∑ i : Fin n, α.1 i := by
-              rw [multiIndex_sum α₀, multiIndex_sum α]
-            intro i
-            by_contra hne_i
-            have hlt_i : α₀.1 i < α.1 i := lt_of_le_of_ne (hall i) hne_i
-            have hstrict : ∑ j : Fin n, α₀.1 j < ∑ j : Fin n, α.1 j :=
-              Finset.sum_lt_sum (fun j _ => hall j) ⟨i, Finset.mem_univ i, hlt_i⟩
-            omega
-          apply hne_α
-          apply Subtype.ext
-          funext i
-          exact (heq i).symm
-        rcases hlt with ⟨i, hi⟩
-        have h0 : ∏ j : Fin n, hermL (α.1 j) (α₀.1 j) = 0 :=
-          Finset.prod_eq_zero (Finset.mem_univ i) (hermL_eq_zero_of_lt _ _ hi)
-        rw [h0, mul_zero]
-      · intro h; exact (h (Finset.mem_univ α₀)).elim
-    rw [hcollapse]
-    have hpf : 0 < ∏ i : Fin n, ((α₀.1 i).factorial : ℝ) :=
-      Finset.prod_pos fun i _ => Nat.cast_pos.mpr (Nat.factorial_pos _)
-    exact mul_pos hpf (sq_pos_of_ne_zero hα₀)
-  have hnonneg : ∀ κ ∈ box,
-      0 ≤ (∏ i : Fin n, ((κ i).factorial : ℝ)) *
-        (∑ α : MultiIndex n d, c α * ∏ i : Fin n, hermL (α.1 i) (κ i)) ^ 2 := by
-    intro κ _
-    have hpf : 0 ≤ ∏ i : Fin n, ((κ i).factorial : ℝ) :=
-      Finset.prod_nonneg fun i _ => Nat.cast_nonneg _
-    exact mul_nonneg hpf (sq_nonneg _)
-  exact lt_of_lt_of_le hterm_pos (Finset.single_le_sum hnonneg hmem)
-
-private lemma hankelMatrix_isSymm {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (d : ℕ) :
-    (hankelMatrix A d).IsSymm := by
-  ext α β
-  simp only [Matrix.transpose_apply, hankelMatrix]
-  congr 1
-  funext i
-  exact add_comm (β.1 i) (α.1 i)
-
-private lemma isUnit_det_hankelMatrix_one (n d : ℕ) :
-    IsUnit (hankelMatrix (1 : Matrix (Fin n) (Fin n) ℝ) d).det := by
-  rw [isUnit_iff_ne_zero]
-  intro hdet
-  obtain ⟨c, hc_ne, hc_zero⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdet
-  have hpos := hankelMatrix_one_posDef c hc_ne
-  rw [hc_zero, dotProduct_zero] at hpos
-  exact lt_irrefl 0 hpos
-
-private lemma hankelMatrix_one_inv_posDef {n d : ℕ} (c : MultiIndex n d → ℝ) (hc : c ≠ 0) :
-    0 < c ⬝ᵥ (hankelMatrix (1 : Matrix (Fin n) (Fin n) ℝ) d)⁻¹.mulVec c := by
-  set B := hankelMatrix (1 : Matrix (Fin n) (Fin n) ℝ) d
-  have hU : IsUnit B.det := isUnit_det_hankelMatrix_one n d
-  set v := B⁻¹.mulVec c
-  have hv_ne : v ≠ 0 := by
-    intro hv0
-    apply hc
-    have h1 : B.mulVec v = c := by
-      rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv B hU, Matrix.one_mulVec]
-    rw [hv0, Matrix.mulVec_zero] at h1
-    exact h1.symm
-  have hsym : B.IsSymm := hankelMatrix_isSymm 1 d
-  have hEq : c ⬝ᵥ v = v ⬝ᵥ B.mulVec v := by
-    have hBv : B.mulVec v = c := by
-      rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv B hU, Matrix.one_mulVec]
-    rw [hBv, dotProduct_comm]
-  rw [hEq]
-  exact hankelMatrix_one_posDef v hv_ne
-
-/-! ### Section 4: Complex Veronese representation, polarization, and congruence -/
-
-private noncomputable def quadFormC {n : ℕ} (M : Matrix (Fin n) (Fin n) ℂ) :
-    MvPolynomial (Fin n) ℂ :=
-  ∑ i : Fin n, ∑ j : Fin n, MvPolynomial.C (M i j) * MvPolynomial.X i * MvPolynomial.X j
-
-private noncomputable def hankelMatrixC {n : ℕ} (M : Matrix (Fin n) (Fin n) ℂ) (d : ℕ) :
-    Matrix (MultiIndex n d) (MultiIndex n d) ℂ :=
-  fun α β =>
-    (∏ i : Fin n, ((α.1 i + β.1 i).factorial : ℂ)) *
-      MvPolynomial.coeff (Finsupp.equivFunOnFinite.symm (fun i => α.1 i + β.1 i))
-        ((quadFormC M) ^ d)
-
-private lemma quadForm_map_ofReal {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ) :
-    MvPolynomial.map Complex.ofRealHom (quadForm M) = quadFormC (M.map Complex.ofReal) := by
-  unfold quadForm quadFormC
-  simp [map_sum, map_mul, MvPolynomial.map_C, MvPolynomial.map_X]
-
-private lemma hankelMatrix_map_ofReal {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (d : ℕ) :
-    (hankelMatrix A d).map Complex.ofReal = hankelMatrixC (A⁻¹.map Complex.ofReal) d := by
-  ext α β
-  simp only [Matrix.map_apply, hankelMatrix, hankelMatrixC, hankelCoeff_eq]
-  rw [Complex.ofReal_mul, Complex.ofReal_prod]
-  congr 1
-  have h := MvPolynomial.coeff_map Complex.ofRealHom
-    (p := (quadForm A⁻¹) ^ d) (Finsupp.equivFunOnFinite.symm (fun i => α.1 i + β.1 i))
-  rw [map_pow, quadForm_map_ofReal] at h
-  exact h.symm
-
-private def veronese {n d : ℕ} (z : Fin n → ℂ) : MultiIndex n d → ℂ :=
-  fun α => ∏ i : Fin n, z i ^ α.1 i
-
-private noncomputable def rho {n d : ℕ} (T : Matrix (Fin n) (Fin n) ℂ) :
-    Matrix (MultiIndex n d) (MultiIndex n d) ℂ :=
-  fun α β =>
-    MvPolynomial.coeff (Finsupp.equivFunOnFinite.symm β.1)
-      (∏ i : Fin n, (∑ j : Fin n, MvPolynomial.C (T i j) * MvPolynomial.X j) ^ α.1 i)
-
-private lemma isHomogeneous_linear_prod {n d : ℕ} (T : Matrix (Fin n) (Fin n) ℂ)
-    (α : MultiIndex n d) :
-    (∏ i : Fin n, (∑ j : Fin n, MvPolynomial.C (T i j) * MvPolynomial.X j) ^ α.1 i).IsHomogeneous d := by
-  have h : (∏ i : Fin n, (∑ j : Fin n, MvPolynomial.C (T i j) * MvPolynomial.X j) ^ α.1 i).IsHomogeneous
-      (∑ i : Fin n, α.1 i) := by
-    refine MvPolynomial.IsHomogeneous.prod Finset.univ _ _ fun i _ => ?_
-    have h1 : (∑ j : Fin n, MvPolynomial.C (T i j) * MvPolynomial.X j).IsHomogeneous 1 := by
-      refine MvPolynomial.IsHomogeneous.sum Finset.univ _ _ fun j _ => ?_
-      simpa using (MvPolynomial.isHomogeneous_C (Fin n) (T i j)).mul (MvPolynomial.isHomogeneous_X ℂ j)
-    simpa using h1.pow (α.1 i)
-  rwa [multiIndex_sum α] at h
-
-private lemma mulVec_veronese_rho {n d : ℕ} (T : Matrix (Fin n) (Fin n) ℂ) (z : Fin n → ℂ) :
-    (rho (d := d) T).mulVec (veronese (d := d) z) = veronese (d := d) (T.mulVec z) := by
-  funext α
-  set P : MvPolynomial (Fin n) ℂ :=
-    ∏ i : Fin n, (∑ j : Fin n, MvPolynomial.C (T i j) * MvPolynomial.X j) ^ α.1 i
-  have hhom : P.IsHomogeneous d := isHomogeneous_linear_prod T α
-  have heval1 : MvPolynomial.eval z P = veronese (d := d) (T.mulVec z) α := by
-    simp only [P, veronese, Matrix.mulVec, dotProduct, map_prod, map_pow, map_sum, map_mul,
-      MvPolynomial.eval_C, MvPolynomial.eval_X]
-  rw [← heval1, MvPolynomial.eval_eq']
-  simp only [Matrix.mulVec, dotProduct, rho, veronese]
-  have hsub : P.support ⊆ (Finset.univ : Finset (MultiIndex n d)).image
-      (fun β : MultiIndex n d => Finsupp.equivFunOnFinite.symm β.1) := by
-    intro μ hμ
-    have hdeg : ∑ i : Fin n, μ i = d := by
-      have h0 : MvPolynomial.coeff μ P ≠ 0 := MvPolynomial.mem_support_iff.mp hμ
-      have htot := hhom h0
-      simpa [Finsupp.weight_apply, Finsupp.sum_fintype] using htot
-    rw [Finset.mem_image]
-    refine ⟨⟨fun i => μ i, mem_multiIndexFinset_iff.mpr hdeg⟩, Finset.mem_univ _, ?_⟩
-    ext i; simp
-  symm
-  rw [Finset.sum_subset hsub]
-  · rw [Finset.sum_image]
-    · refine Finset.sum_congr rfl fun β _ => by simp [P]
-    · intro β₁ _ β₂ _ heq
-      apply Subtype.ext
-      exact Finsupp.equivFunOnFinite.symm.injective heq
-  · intro μ _ hμ
-    simp only [MvPolynomial.mem_support_iff, not_not] at hμ
-    simp [hμ]
-
-private lemma eq_of_mulVec_veronese {n d : ℕ}
-    {M₁ M₂ : Matrix (MultiIndex n d) (MultiIndex n d) ℂ}
-    (h : ∀ z : Fin n → ℂ, M₁.mulVec (veronese z) = M₂.mulVec (veronese z)) :
-    M₁ = M₂ := by
-  ext α β
-  let P₁ : MvPolynomial (Fin n) ℂ :=
-    ∑ γ : MultiIndex n d, MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm γ.1) (M₁ α γ)
-  let P₂ : MvPolynomial (Fin n) ℂ :=
-    ∑ γ : MultiIndex n d, MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm γ.1) (M₂ α γ)
-  have hpeq : P₁ = P₂ := by
-    apply MvPolynomial.funext
-    intro z
-    have hz := congrFun (h z) α
-    have hev : ∀ (M : Matrix (MultiIndex n d) (MultiIndex n d) ℂ),
-        MvPolynomial.eval z
-          (∑ γ : MultiIndex n d, MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm γ.1) (M α γ)) =
-        M.mulVec (veronese z) α := by
-      intro M
-      simp only [map_sum, MvPolynomial.eval_monomial, Matrix.mulVec, dotProduct, veronese]
-      refine Finset.sum_congr rfl fun γ _ => ?_
-      rw [Finsupp.prod_fintype _ _ (fun i => pow_zero _)]
-      simp
-    exact (hev M₁).trans (hz.trans (hev M₂).symm)
-  have hcoeff := congrArg (MvPolynomial.coeff (Finsupp.equivFunOnFinite.symm β.1)) hpeq
-  have hget : ∀ (M : Matrix (MultiIndex n d) (MultiIndex n d) ℂ),
-      MvPolynomial.coeff (Finsupp.equivFunOnFinite.symm β.1)
-        (∑ γ : MultiIndex n d, MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm γ.1) (M α γ)) =
-      M α β := by
-    intro M
-    rw [MvPolynomial.coeff_sum, Finset.sum_eq_single β]
-    · simp [MvPolynomial.coeff_monomial]
-    · intro γ _ hne
-      rw [MvPolynomial.coeff_monomial, if_neg]
-      intro heq
-      exact hne (Subtype.ext (Finsupp.equivFunOnFinite.symm.injective heq))
-    · intro hb; exact (hb (Finset.mem_univ β)).elim
-  rw [hget M₁, hget M₂] at hcoeff
-  exact hcoeff
-
-private lemma eq_of_bilin_veronese {n d : ℕ}
-    {M₁ M₂ : Matrix (MultiIndex n d) (MultiIndex n d) ℂ}
-    (h : ∀ u w : Fin n → ℂ,
-      veronese u ⬝ᵥ M₁.mulVec (veronese w) = veronese u ⬝ᵥ M₂.mulVec (veronese w)) :
-    M₁ = M₂ := by
-  apply eq_of_mulVec_veronese
-  intro w
-  funext α
-  have hvec : ∀ u : Fin n → ℂ,
-      (M₁.mulVec (veronese w)) ⬝ᵥ veronese u = (M₂.mulVec (veronese w)) ⬝ᵥ veronese u := by
-    intro u
-    rw [dotProduct_comm, h u w, dotProduct_comm]
-  let P₁ : MvPolynomial (Fin n) ℂ :=
-    ∑ γ : MultiIndex n d,
-      MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm γ.1) (M₁.mulVec (veronese w) γ)
-  let P₂ : MvPolynomial (Fin n) ℂ :=
-    ∑ γ : MultiIndex n d,
-      MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm γ.1) (M₂.mulVec (veronese w) γ)
-  have hpeq : P₁ = P₂ := by
-    apply MvPolynomial.funext
-    intro u
-    have hev : ∀ (v : MultiIndex n d → ℂ),
-        MvPolynomial.eval u
-          (∑ γ : MultiIndex n d, MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm γ.1) (v γ)) =
-        v ⬝ᵥ veronese u := by
-      intro v
-      simp only [map_sum, MvPolynomial.eval_monomial, dotProduct, veronese]
-      refine Finset.sum_congr rfl fun γ _ => ?_
-      rw [Finsupp.prod_fintype _ _ (fun i => pow_zero _)]
-      simp
-    exact (hev _).trans ((hvec u).trans (hev _).symm)
-  have hcoeff := congrArg (MvPolynomial.coeff (Finsupp.equivFunOnFinite.symm α.1)) hpeq
-  have hget : ∀ (v : MultiIndex n d → ℂ),
-      MvPolynomial.coeff (Finsupp.equivFunOnFinite.symm α.1)
-        (∑ γ : MultiIndex n d, MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm γ.1) (v γ)) =
-      v α := by
-    intro v
-    rw [MvPolynomial.coeff_sum, Finset.sum_eq_single α]
-    · simp [MvPolynomial.coeff_monomial]
-    · intro γ _ hne
-      rw [MvPolynomial.coeff_monomial, if_neg]
-      intro heq
-      exact hne (Subtype.ext (Finsupp.equivFunOnFinite.symm.injective heq))
-    · intro ha; exact (ha (Finset.mem_univ α)).elim
-  rw [hget _, hget _] at hcoeff
-  exact hcoeff
-
-private lemma rho_mul {n d : ℕ} (T₁ T₂ : Matrix (Fin n) (Fin n) ℂ) :
-    rho (d := d) (T₁ * T₂) = rho T₁ * rho T₂ := by
-  apply eq_of_mulVec_veronese
-  intro z
-  rw [mulVec_veronese_rho, ← Matrix.mulVec_mulVec, ← mulVec_veronese_rho,
-    ← mulVec_veronese_rho, Matrix.mulVec_mulVec]
-
-private lemma rho_one {n d : ℕ} :
-    rho (d := d) (1 : Matrix (Fin n) (Fin n) ℂ) = 1 := by
-  apply eq_of_mulVec_veronese
-  intro z
-  rw [mulVec_veronese_rho, Matrix.one_mulVec, Matrix.one_mulVec]
-
-private noncomputable def factDiag (n d : ℕ) : Matrix (MultiIndex n d) (MultiIndex n d) ℂ :=
-  Matrix.diagonal (fun α => ∏ i : Fin n, ((α.1 i).factorial : ℂ))
-
-private noncomputable def invFactDiag (n d : ℕ) : Matrix (MultiIndex n d) (MultiIndex n d) ℂ :=
-  Matrix.diagonal (fun α => (∏ i : Fin n, ((α.1 i).factorial : ℂ))⁻¹)
-
-private lemma factDiag_mul_invFactDiag (n d : ℕ) :
-    factDiag n d * invFactDiag n d = 1 := by
-  ext α β
-  simp only [factDiag, invFactDiag, Matrix.diagonal_mul_diagonal, Matrix.one_apply]
-  by_cases h : α = β
-  · subst h
-    simp [mul_inv_cancel₀ (prod_factorial_ne_zero_complex α.1)]
-  · simp [h]
-
-private lemma invFactDiag_mul_factDiag (n d : ℕ) :
-    invFactDiag n d * factDiag n d = 1 := by
-  ext α β
-  simp only [factDiag, invFactDiag, Matrix.diagonal_mul_diagonal, Matrix.one_apply]
-  by_cases h : α = β
-  · subst h
-    simp [inv_mul_cancel₀ (prod_factorial_ne_zero_complex α.1)]
-  · simp [h]
-
-private lemma invFactDiag_transpose (n d : ℕ) : (invFactDiag n d)ᵀ = invFactDiag n d := by
-  simp [invFactDiag]
-
-private lemma veroneseScaled_dot_veronese {n d : ℕ} (u x : Fin n → ℂ) :
-    ((invFactDiag n d).mulVec (veronese u)) ⬝ᵥ veronese x =
-      ((d.factorial : ℂ)⁻¹) * (u ⬝ᵥ x) ^ d := by
-  have h := sum_pow_div_factorial (R := ℂ) (fun i : Fin n => u i * x i) d
-  change (((d.factorial : ℝ)⁻¹ : ℝ) : ℂ) * (∑ i : Fin n, u i * x i) ^ d =
-    ∑ α : MultiIndex n d,
-      (((∏ i : Fin n, ((α.1 i).factorial : ℝ))⁻¹ : ℝ) : ℂ) *
-        ∏ i : Fin n, (u i * x i) ^ α.1 i at h
-  have h1 : (((d.factorial : ℝ)⁻¹ : ℝ) : ℂ) = ((d.factorial : ℂ)⁻¹) := by simp
-  rw [h1] at h
-  simp only [dotProduct]
-  rw [h]
-  refine Finset.sum_congr rfl fun α _ => ?_
-  simp only [invFactDiag, Matrix.mulVec_diagonal, veronese]
-  rw [Complex.ofReal_inv, Complex.ofReal_prod]
-  have hp1 : ∏ i : Fin n, (((α.1 i).factorial : ℝ) : ℂ) =
-      ∏ i : Fin n, ((α.1 i).factorial : ℂ) := by
-    refine Finset.prod_congr rfl fun i _ => by simp
-  have hp2 : ∏ i : Fin n, (u i * x i) ^ α.1 i =
-      (∏ i : Fin n, u i ^ α.1 i) * (∏ i : Fin n, x i ^ α.1 i) := by
-    rw [← Finset.prod_mul_distrib]
-    refine Finset.prod_congr rfl fun i _ => mul_pow _ _ _
-  rw [hp1, hp2]
+theorem pair_add_right (P h₁ h₂ : MvPolynomial (Fin n) ℝ) :
+    pair P (h₁ + h₂) = pair P h₁ + pair P h₂ := by
+  classical
+  rw [pair_eq_sum_of_subset P (h₁ + h₂) (h₁.support ∪ h₂.support) support_add,
+    pair_eq_sum_of_subset P h₁ (h₁.support ∪ h₂.support) Finset.subset_union_left,
+    pair_eq_sum_of_subset P h₂ (h₁.support ∪ h₂.support) Finset.subset_union_right,
+    ← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro γ _
+  rw [coeff_add]
   ring
 
-private lemma rho_transpose_conj {n d : ℕ} (S : Matrix (Fin n) (Fin n) ℂ) :
-    (invFactDiag n d * rho (d := d) S * factDiag n d)ᵀ = rho (d := d) Sᵀ := by
-  have hbilin :
-      invFactDiag n d * (invFactDiag n d * rho (d := d) S * factDiag n d)ᵀ =
-      invFactDiag n d * rho (d := d) Sᵀ := by
-    apply eq_of_bilin_veronese
-    intro u x
-    have hL :
-        veronese u ⬝ᵥ (invFactDiag n d * (invFactDiag n d * rho (d := d) S * factDiag n d)ᵀ).mulVec
-          (veronese x) =
-        ((invFactDiag n d).mulVec (veronese (S.mulVec u))) ⬝ᵥ veronese x := by
-      have h1 :
-          ((invFactDiag n d * rho (d := d) S * factDiag n d) * invFactDiag n d).mulVec (veronese u) =
-          (invFactDiag n d).mulVec (veronese (S.mulVec u)) := by
-        rw [Matrix.mul_assoc, Matrix.mul_assoc, factDiag_mul_invFactDiag, Matrix.mul_one,
-          ← Matrix.mulVec_mulVec, mulVec_veronese_rho]
-      rw [← h1]
-      have htr : ((invFactDiag n d * rho (d := d) S * factDiag n d) * invFactDiag n d)ᵀ =
-          invFactDiag n d * (invFactDiag n d * rho (d := d) S * factDiag n d)ᵀ := by
-        rw [Matrix.transpose_mul, invFactDiag_transpose]
-      rw [← htr, dotProduct_transpose_mulVec]
-    have hR :
-        veronese u ⬝ᵥ (invFactDiag n d * rho (d := d) Sᵀ).mulVec (veronese x) =
-        ((invFactDiag n d).mulVec (veronese u)) ⬝ᵥ veronese (Sᵀ.mulVec x) := by
-      rw [← Matrix.mulVec_mulVec, mulVec_veronese_rho]
-      conv_lhs => rw [← invFactDiag_transpose n d]
-      exact dotProduct_transpose_mulVec _ _ _
-    rw [hL, hR, veroneseScaled_dot_veronese, veroneseScaled_dot_veronese]
-    congr 2
-    exact mulVec_dotProduct S u x
-  have hmul := congrArg (fun M => factDiag n d * M) hbilin
-  rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, factDiag_mul_invFactDiag, Matrix.one_mul,
-    Matrix.one_mul] at hmul
-  exact hmul
+theorem pair_smul_right (P h : MvPolynomial (Fin n) ℝ) (c : ℝ) :
+    pair P (c • h) = c * pair P h := by
+  rw [pair_eq_sum_of_subset P (c • h) h.support support_smul]
+  unfold pair
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro γ _
+  rw [coeff_smul, smul_eq_mul]
+  ring
 
-private lemma isHomogeneous_quadFormC_pow {n : ℕ} (M : Matrix (Fin n) (Fin n) ℂ) (d : ℕ) :
-    ((quadFormC M) ^ d).IsHomogeneous (2 * d) := by
-  have h2 : (quadFormC M).IsHomogeneous 2 := by
-    unfold quadFormC
-    refine MvPolynomial.IsHomogeneous.sum Finset.univ _ _ fun i _ => ?_
-    refine MvPolynomial.IsHomogeneous.sum Finset.univ _ _ fun j _ => ?_
-    have h1 := ((MvPolynomial.isHomogeneous_C (Fin n) (M i j)).mul
-      (MvPolynomial.isHomogeneous_X ℂ i)).mul (MvPolynomial.isHomogeneous_X ℂ j)
-    simpa using h1
-  simpa [mul_comm] using h2.pow d
+theorem pair_C_mul_right (P h : MvPolynomial (Fin n) ℝ) (c : ℝ) :
+    pair P (C c * h) = c * pair P h := by
+  rw [C_mul', pair_smul_right]
 
-private lemma coeff_prod_linear_pow {n d : ℕ} (u w : Fin n → ℂ) (μ : Fin n →₀ ℕ)
-    (hμ : ∑ i : Fin n, μ i = 2 * d) :
-    Polynomial.coeff
-      (∏ i : Fin n, (Polynomial.X * Polynomial.C (u i) + Polynomial.C (w i)) ^ μ i) d =
-    ∑ α : MultiIndex n d, ∑ β : MultiIndex n d,
-      if (fun i => α.1 i + β.1 i) = (fun i => μ i) then
-        (∏ i : Fin n, ((α.1 i + β.1 i).factorial : ℂ)) *
-          ((∏ i : Fin n, ((α.1 i).factorial : ℂ))⁻¹ * ∏ i : Fin n, u i ^ α.1 i) *
-          ((∏ i : Fin n, ((β.1 i).factorial : ℂ))⁻¹ * ∏ i : Fin n, w i ^ β.1 i)
-      else 0 := by
-  have hbin : ∀ i : Fin n,
-      (Polynomial.X * Polynomial.C (u i) + Polynomial.C (w i)) ^ μ i =
-      ∑ k ∈ Finset.range (μ i + 1),
-        Polynomial.C ((((μ i).choose k : ℕ) : ℂ) * u i ^ k * w i ^ (μ i - k)) *
-          Polynomial.X ^ k := by
-    intro i
-    rw [add_pow]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [mul_pow, ← map_pow, ← map_pow, map_mul, map_mul, Polynomial.C_eq_natCast]
-    ring
-  simp_rw [hbin]
-  rw [Finset.prod_univ_sum, Polynomial.finsetSum_coeff]
-  have hterm : ∀ f : Fin n → ℕ,
-      Polynomial.coeff
-        (∏ i : Fin n,
-          Polynomial.C ((((μ i).choose (f i) : ℕ) : ℂ) * u i ^ f i * w i ^ (μ i - f i)) *
-            Polynomial.X ^ f i) d =
-      if ∑ i : Fin n, f i = d then
-        ∏ i : Fin n, ((((μ i).choose (f i) : ℕ) : ℂ) * u i ^ f i * w i ^ (μ i - f i))
-      else 0 := by
-    intro f
-    rw [Finset.prod_mul_distrib, ← map_prod, Finset.prod_pow_eq_pow_sum,
-      Polynomial.coeff_C_mul_X_pow]
-    by_cases h : d = ∑ i : Fin n, f i
-    · rw [if_pos h, if_pos h.symm]
-    · rw [if_neg h, if_neg (Ne.symm h)]
-  simp_rw [hterm]
-  rw [← Finset.sum_filter]
-  have hrhs :
-      (∑ α : MultiIndex n d, ∑ β : MultiIndex n d,
-        if (fun i => α.1 i + β.1 i) = (fun i => μ i) then
-          (∏ i : Fin n, ((α.1 i + β.1 i).factorial : ℂ)) *
-            ((∏ i : Fin n, ((α.1 i).factorial : ℂ))⁻¹ * ∏ i : Fin n, u i ^ α.1 i) *
-            ((∏ i : Fin n, ((β.1 i).factorial : ℂ))⁻¹ * ∏ i : Fin n, w i ^ β.1 i)
-        else 0) =
-      ∑ α ∈ (Finset.univ : Finset (MultiIndex n d)).filter (fun α => ∀ i : Fin n, α.1 i ≤ μ i),
-        (∏ i : Fin n, ((μ i).factorial : ℂ)) *
-          ((∏ i : Fin n, ((α.1 i).factorial : ℂ))⁻¹ * ∏ i : Fin n, u i ^ α.1 i) *
-          ((∏ i : Fin n, (((μ i - α.1 i)).factorial : ℂ))⁻¹ * ∏ i : Fin n, w i ^ (μ i - α.1 i)) := by
-    rw [Finset.sum_filter]
-    refine Finset.sum_congr rfl fun α _ => ?_
-    by_cases hle : ∀ i : Fin n, α.1 i ≤ μ i
-    · rw [if_pos hle]
-      have hβsum : ∑ i : Fin n, (μ i - α.1 i) = d := by
-        have hadd : ∑ i : Fin n, (μ i - α.1 i) + ∑ i : Fin n, α.1 i = ∑ i : Fin n, μ i := by
-          rw [← Finset.sum_add_distrib]
-          refine Finset.sum_congr rfl fun i _ => Nat.sub_add_cancel (hle i)
-        rw [multiIndex_sum α, hμ] at hadd
-        omega
-      let β₀ : MultiIndex n d := ⟨fun i => μ i - α.1 i, mem_multiIndexFinset_iff.mpr hβsum⟩
-      rw [Finset.sum_eq_single β₀]
-      · have heq : (fun i => α.1 i + β₀.1 i) = (fun i => μ i) :=
-          funext fun i => Nat.add_sub_of_le (hle i)
-        rw [if_pos heq]
-        congr 2
-        refine Finset.prod_congr rfl fun i _ => by rw [Nat.add_sub_of_le (hle i)]
-      · intro β _ hne
-        rw [if_neg]
-        intro heq
-        apply hne
-        apply Subtype.ext
-        funext i
-        have hi := congrFun heq i
-        dsimp only [β₀]
-        omega
-      · intro hb; exact (hb (Finset.mem_univ β₀)).elim
-    · rw [if_neg hle]
-      refine Finset.sum_eq_zero fun β _ => ?_
-      rw [if_neg]
-      intro heq
-      apply hle
-      intro i
-      have hi := congrFun heq i
-      omega
-  rw [hrhs]
-  refine Finset.sum_bij
-    (fun f hf =>
-      (⟨f, mem_multiIndexFinset_iff.mpr (Finset.mem_filter.mp hf).2⟩ : MultiIndex n d))
-    ?_ ?_ ?_ ?_
-  · intro f hf
-    simp only [Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_range, Finset.mem_univ,
-      true_and] at hf ⊢
-    intro i
-    have := hf.1 i
-    omega
-  · intro f₁ _ f₂ _ heq
-    exact congrArg Subtype.val heq
-  · intro α hα
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hα
-    refine ⟨α.1, ?_, rfl⟩
-    simp only [Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_range]
-    exact ⟨fun i => by have := hα i; omega, multiIndex_sum α⟩
-  · intro f hf
-    simp only [Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_range] at hf
-    have hchoose : ∀ i : Fin n,
-        (((μ i).choose (f i) : ℕ) : ℂ) =
-        ((μ i).factorial : ℂ) * (((f i).factorial : ℂ)⁻¹) * ((((μ i - f i).factorial : ℂ)⁻¹)) := by
-      intro i
-      have hle : f i ≤ μ i := by have := hf.1 i; omega
-      have hnat := Nat.choose_mul_factorial_mul_factorial hle
-      have hcast : (((μ i).choose (f i) : ℕ) : ℂ) * ((f i).factorial : ℂ) *
-          (((μ i - f i).factorial : ℂ)) = ((μ i).factorial : ℂ) := by
-        exact_mod_cast hnat
-      have hf1 : ((f i).factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-      have hf2 : (((μ i - f i).factorial : ℂ)) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-      field_simp [hf1, hf2]
-      linear_combination hcast
-    calc
-      ∏ i : Fin n, ((((μ i).choose (f i) : ℕ) : ℂ) * u i ^ f i * w i ^ (μ i - f i))
-          = ∏ i : Fin n, (((μ i).factorial : ℂ) *
-              ((((f i).factorial : ℂ)⁻¹) * u i ^ f i) *
-              ((((μ i - f i).factorial : ℂ)⁻¹) * w i ^ (μ i - f i))) := by
-            refine Finset.prod_congr rfl fun i _ => ?_
-            rw [hchoose i]; ring
-      _ = (∏ i : Fin n, ((μ i).factorial : ℂ)) *
-            ((∏ i : Fin n, ((f i).factorial : ℂ))⁻¹ * ∏ i : Fin n, u i ^ f i) *
-            ((∏ i : Fin n, (((μ i - f i)).factorial : ℂ))⁻¹ * ∏ i : Fin n, w i ^ (μ i - f i)) := by
-            rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib, Finset.prod_mul_distrib,
-              Finset.prod_mul_distrib, Finset.prod_inv_distrib, Finset.prod_inv_distrib]
+theorem pair_zero_right (P : MvPolynomial (Fin n) ℝ) : pair P 0 = 0 := by
+  unfold pair
+  rw [support_zero, Finset.sum_empty]
 
-private lemma coeff_eval_quadFormC_pow {n d : ℕ} (M : Matrix (Fin n) (Fin n) ℂ)
-    (u w : Fin n → ℂ) :
-    Polynomial.coeff
-      (MvPolynomial.aeval (fun i => Polynomial.X * Polynomial.C (u i) + Polynomial.C (w i))
-        ((quadFormC M) ^ d)) d =
-    ((invFactDiag n d).mulVec (veronese u)) ⬝ᵥ
-      ((hankelMatrixC M d).mulVec ((invFactDiag n d).mulVec (veronese w))) := by
-  set P : MvPolynomial (Fin n) ℂ := (quadFormC M) ^ d
-  have hhom : P.IsHomogeneous (2 * d) := isHomogeneous_quadFormC_pow M d
-  conv_lhs => rw [P.as_sum]
-  rw [map_sum, Polynomial.finsetSum_coeff]
-  have hstep :
-      ∑ μ ∈ P.support,
-        Polynomial.coeff
-          (MvPolynomial.aeval (fun i => Polynomial.X * Polynomial.C (u i) + Polynomial.C (w i))
-            (MvPolynomial.monomial μ (MvPolynomial.coeff μ P))) d =
-      ∑ μ ∈ P.support,
-        MvPolynomial.coeff μ P *
-          ∑ α : MultiIndex n d, ∑ β : MultiIndex n d,
-            if (fun i => α.1 i + β.1 i) = (fun i => μ i) then
-              (∏ i : Fin n, ((α.1 i + β.1 i).factorial : ℂ)) *
-                ((∏ i : Fin n, ((α.1 i).factorial : ℂ))⁻¹ * ∏ i : Fin n, u i ^ α.1 i) *
-                ((∏ i : Fin n, ((β.1 i).factorial : ℂ))⁻¹ * ∏ i : Fin n, w i ^ β.1 i)
-            else 0 := by
-    refine Finset.sum_congr rfl fun μ hμ => ?_
-    rw [MvPolynomial.aeval_monomial]
-    change Polynomial.coeff
-      (Polynomial.C (MvPolynomial.coeff μ P) *
-        μ.prod (fun i k => (Polynomial.X * Polynomial.C (u i) + Polynomial.C (w i)) ^ k)) d = _
-    rw [Polynomial.coeff_C_mul, Finsupp.prod_fintype _ _ (fun i => pow_zero _)]
-    have hdeg : ∑ i : Fin n, μ i = 2 * d := by
-      have h0 : MvPolynomial.coeff μ P ≠ 0 := MvPolynomial.mem_support_iff.mp hμ
-      simpa [Finsupp.weight_apply, Finsupp.sum_fintype] using hhom h0
-    rw [coeff_prod_linear_pow u w μ hdeg]
-  rw [hstep]
-  simp_rw [Finset.mul_sum]
-  rw [Finset.sum_comm]
-  have hswap :
-      ∑ α : MultiIndex n d, ∑ μ ∈ P.support, ∑ β : MultiIndex n d,
-        MvPolynomial.coeff μ P *
-          (if (fun i => α.1 i + β.1 i) = (fun i => μ i) then
-            (∏ i : Fin n, ((α.1 i + β.1 i).factorial : ℂ)) *
-              ((∏ i : Fin n, ((α.1 i).factorial : ℂ))⁻¹ * ∏ i : Fin n, u i ^ α.1 i) *
-              ((∏ i : Fin n, ((β.1 i).factorial : ℂ))⁻¹ * ∏ i : Fin n, w i ^ β.1 i)
-          else 0) =
-      ((invFactDiag n d).mulVec (veronese u)) ⬝ᵥ
-        ((hankelMatrixC M d).mulVec ((invFactDiag n d).mulVec (veronese w))) := by
-    have hmuld : ∀ v : MultiIndex n d → ℂ,
-        (invFactDiag n d).mulVec v =
-          fun α => (∏ i : Fin n, ((α.1 i).factorial : ℂ))⁻¹ * v α :=
-      fun v => funext fun α => by simp [invFactDiag, Matrix.mulVec_diagonal]
-    rw [hmuld, hmuld]
-    simp only [dotProduct, Matrix.mulVec, hankelMatrixC, veronese]
-    refine Finset.sum_congr rfl fun α _ => ?_
-    rw [Finset.sum_comm, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun β _ => ?_
-    set γ : Fin n →₀ ℕ := Finsupp.equivFunOnFinite.symm (fun i => α.1 i + β.1 i)
-    by_cases hγ : γ ∈ P.support
-    · rw [Finset.sum_eq_single γ]
-      · have heq : (fun i => α.1 i + β.1 i) = (fun i => γ i) := by ext i; simp [γ]
-        rw [if_pos heq]
-        ring
-      · intro μ _ hne
-        rw [if_neg]
-        · ring
-        · intro heq
-          apply hne
-          ext i
-          exact (congrFun heq i).symm
-      · intro h; exact (h hγ).elim
-    · have h0 : MvPolynomial.coeff γ P = 0 := by
-        simpa [MvPolynomial.mem_support_iff] using hγ
-      have hsum0 :
-          ∑ μ ∈ P.support,
-            MvPolynomial.coeff μ P *
-              (if (fun i => α.1 i + β.1 i) = (fun i => μ i) then
-                (∏ i : Fin n, ((α.1 i + β.1 i).factorial : ℂ)) *
-                  ((∏ i : Fin n, ((α.1 i).factorial : ℂ))⁻¹ * ∏ i : Fin n, u i ^ α.1 i) *
-                  ((∏ i : Fin n, ((β.1 i).factorial : ℂ))⁻¹ * ∏ i : Fin n, w i ^ β.1 i)
-              else 0) = 0 := by
-        refine Finset.sum_eq_zero fun μ hμ => ?_
-        rw [if_neg]
-        · ring
-        · intro heq
-          apply hγ
-          have hμeq : μ = γ := by ext i; exact (congrFun heq i).symm
-          rwa [← hμeq]
-      rw [hsum0, h0]
-      ring
-  exact hswap
+theorem pair_sum_right {ι : Type} (s : Finset ι) (P : MvPolynomial (Fin n) ℝ)
+    (f : ι → MvPolynomial (Fin n) ℝ) :
+    pair P (∑ i ∈ s, f i) = ∑ i ∈ s, pair P (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => rw [Finset.sum_empty, Finset.sum_empty, pair_zero_right]
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, Finset.sum_insert ha, pair_add_right, ih]
 
-private lemma aeval_quadFormC_transpose_mul_self {n : ℕ} (S : Matrix (Fin n) (Fin n) ℂ)
-    (v : Fin n → Polynomial ℂ) :
-    MvPolynomial.aeval v (quadFormC (Sᵀ * S)) =
-      MvPolynomial.aeval (fun k => ∑ i : Fin n, Polynomial.C (S k i) * v i)
-        (quadFormC (1 : Matrix (Fin n) (Fin n) ℂ)) := by
-  unfold quadFormC
-  simp only [map_sum, map_mul, MvPolynomial.aeval_C, MvPolynomial.aeval_X,
-    Polynomial.algebraMap_eq]
-  have hrhs :
-      ∑ k : Fin n, ∑ l : Fin n,
-        Polynomial.C ((1 : Matrix (Fin n) (Fin n) ℂ) k l) *
-          (∑ i : Fin n, Polynomial.C (S k i) * v i) *
-          (∑ j : Fin n, Polynomial.C (S l j) * v j) =
-      ∑ k : Fin n,
-        (∑ i : Fin n, Polynomial.C (S k i) * v i) *
-          (∑ j : Fin n, Polynomial.C (S k j) * v j) := by
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [Finset.sum_eq_single k]
-    · simp
-    · intro l _ hlk
-      simp [Matrix.one_apply_ne (Ne.symm hlk)]
-    · intro hk; exact (hk (Finset.mem_univ k)).elim
-  rw [hrhs]
-  have hlhs :
-      ∑ i : Fin n, ∑ j : Fin n,
-        Polynomial.C ((Sᵀ * S) i j) * v i * v j =
-      ∑ i : Fin n, ∑ j : Fin n, ∑ k : Fin n,
-        Polynomial.C (S k i) * v i * (Polynomial.C (S k j) * v j) := by
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-    simp only [Matrix.mul_apply, Matrix.transpose_apply, map_sum, Finset.sum_mul, map_mul]
-    refine Finset.sum_congr rfl fun k _ => by ring
-  rw [hlhs]
-  have h1 :
-      ∑ k : Fin n,
-        (∑ i : Fin n, Polynomial.C (S k i) * v i) *
-          (∑ j : Fin n, Polynomial.C (S k j) * v j) =
-      ∑ k : Fin n, ∑ i : Fin n, ∑ j : Fin n,
-        Polynomial.C (S k i) * v i * (Polynomial.C (S k j) * v j) := by
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [Finset.sum_mul]
-    refine Finset.sum_congr rfl fun i _ => Finset.mul_sum _ _ _
-  rw [h1]
-  have hinner :
-      ∑ i : Fin n, ∑ j : Fin n, ∑ k : Fin n,
-        Polynomial.C (S k i) * v i * (Polynomial.C (S k j) * v j) =
-      ∑ i : Fin n, ∑ k : Fin n, ∑ j : Fin n,
-        Polynomial.C (S k i) * v i * (Polynomial.C (S k j) * v j) :=
-    Finset.sum_congr rfl fun _ _ => Finset.sum_comm
-  rw [hinner, Finset.sum_comm]
+theorem pair_add_left (P₁ P₂ h : MvPolynomial (Fin n) ℝ) :
+    pair (P₁ + P₂) h = pair P₁ h + pair P₂ h := by
+  unfold pair
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro γ _
+  rw [coeff_add]
+  ring
 
-private lemma hankelMatrixC_transpose_mul_self {n d : ℕ} (S : Matrix (Fin n) (Fin n) ℂ) :
-    hankelMatrixC (Sᵀ * S) d =
-      rho (d := d) Sᵀ * hankelMatrixC (1 : Matrix (Fin n) (Fin n) ℂ) d * (rho (d := d) Sᵀ)ᵀ := by
-  have hbilin :
-      invFactDiag n d * hankelMatrixC (Sᵀ * S) d * invFactDiag n d =
-      invFactDiag n d * (rho (d := d) Sᵀ * hankelMatrixC 1 d * (rho (d := d) Sᵀ)ᵀ) *
-        invFactDiag n d := by
-    apply eq_of_bilin_veronese
-    intro u w
-    have hL :
-        veronese u ⬝ᵥ
-          (invFactDiag n d * hankelMatrixC (Sᵀ * S) d * invFactDiag n d).mulVec (veronese w) =
-        ((invFactDiag n d).mulVec (veronese u)) ⬝ᵥ
-          ((hankelMatrixC (Sᵀ * S) d).mulVec ((invFactDiag n d).mulVec (veronese w))) := by
-      rw [Matrix.mul_assoc, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
-        Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, invFactDiag_transpose]
-    rw [hL, ← coeff_eval_quadFormC_pow]
-    have haeval :
-        MvPolynomial.aeval (fun i => Polynomial.X * Polynomial.C (u i) + Polynomial.C (w i))
-          ((quadFormC (Sᵀ * S)) ^ d) =
-        MvPolynomial.aeval
-          (fun k => Polynomial.X * Polynomial.C ((S.mulVec u) k) + Polynomial.C ((S.mulVec w) k))
-          ((quadFormC (1 : Matrix (Fin n) (Fin n) ℂ)) ^ d) := by
-      rw [map_pow, map_pow, aeval_quadFormC_transpose_mul_self]
-      congr 1
-      refine congrArg (fun f => MvPolynomial.aeval f (quadFormC (1 : Matrix (Fin n) (Fin n) ℂ))) ?_
-      funext k
-      simp only [Matrix.mulVec, dotProduct, map_sum, Finset.mul_sum, map_mul, mul_add]
-      rw [← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun i _ => by ring
-    rw [haeval, coeff_eval_quadFormC_pow]
-    set M := invFactDiag n d * rho (d := d) S * factDiag n d
-    have hMt : Mᵀ = rho (d := d) Sᵀ := rho_transpose_conj S
-    have hMu : ∀ v : Fin n → ℂ,
-        (invFactDiag n d).mulVec (veronese (S.mulVec v)) =
-        M.mulVec ((invFactDiag n d).mulVec (veronese v)) := by
-      intro v
-      rw [Matrix.mulVec_mulVec]
-      have h1 : M * invFactDiag n d = invFactDiag n d * rho (d := d) S := by
-        simp only [M, Matrix.mul_assoc, factDiag_mul_invFactDiag, Matrix.mul_one]
-      rw [h1, ← Matrix.mulVec_mulVec, mulVec_veronese_rho]
-    rw [hMu u, hMu w]
-    have hM : M = (rho (d := d) Sᵀ)ᵀ := by rw [← hMt, Matrix.transpose_transpose]
-    rw [hM, mulVec_dotProduct, Matrix.transpose_transpose]
-    rw [mulVec_dotProduct, invFactDiag_transpose]
-    simp only [Matrix.mulVec_mulVec, Matrix.mul_assoc]
-  have h1 := congrArg (fun X => factDiag n d * X * factDiag n d) hbilin
-  simp only [Matrix.mul_assoc, invFactDiag_mul_factDiag, Matrix.mul_one] at h1
-  rw [← Matrix.mul_assoc (factDiag n d), ← Matrix.mul_assoc (factDiag n d),
-    factDiag_mul_invFactDiag, Matrix.one_mul, Matrix.one_mul] at h1
-  rw [← Matrix.mul_assoc] at h1
-  exact h1
+theorem pair_smul_left (P h : MvPolynomial (Fin n) ℝ) (c : ℝ) :
+    pair (c • P) h = c * pair P h := by
+  unfold pair
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro γ _
+  rw [coeff_smul, smul_eq_mul]
+  ring
 
-/-! ### Section 5: Householder reflection and the identity matrix case `A = 1` -/
+theorem pair_zero_left (h : MvPolynomial (Fin n) ℝ) : pair 0 h = 0 := by
+  unfold pair
+  apply Finset.sum_eq_zero
+  intro γ _
+  rw [coeff_zero, mul_zero, zero_mul]
 
-private lemma exists_orthogonal_map_e0 {n : ℕ} (hn : 0 < n) (x : Fin n → ℝ) :
-    ∃ Q : Matrix (Fin n) (Fin n) ℝ,
-      Qᵀ * Q = 1 ∧
-      Q.mulVec (Real.sqrt (x ⬝ᵥ x) • Pi.single (⟨0, hn⟩ : Fin n) (1 : ℝ)) = x := by
-  let e0 : Fin n → ℝ := Pi.single ⟨0, hn⟩ 1
-  have he0_dot : e0 ⬝ᵥ e0 = 1 := by
-    simp [e0, dotProduct, Pi.single_apply]
-  by_cases hx : x = 0
-  · subst hx
-    refine ⟨1, by simp, by simp⟩
-  · have hxdot : 0 < x ⬝ᵥ x := by
-      have hne : ∃ i : Fin n, x i ≠ 0 := Function.ne_iff.mp hx
-      rcases hne with ⟨i, hi⟩
-      exact lt_of_lt_of_le (mul_self_pos.mpr hi)
-        (Finset.single_le_sum (fun j _ => mul_self_nonneg (x j)) (Finset.mem_univ i))
-    set r := Real.sqrt (x ⬝ᵥ x)
-    have hr_pos : 0 < r := Real.sqrt_pos.mpr hxdot
-    have hr_ne : r ≠ 0 := ne_of_gt hr_pos
-    have hr_sq : r ^ 2 = x ⬝ᵥ x := Real.sq_sqrt (le_of_lt hxdot)
-    let u : Fin n → ℝ := fun i => x i / r
-    have hu_dot : u ⬝ᵥ u = 1 := by
-      have h1 : u ⬝ᵥ u = (x ⬝ᵥ x) / r ^ 2 := by
-        simp only [u, dotProduct, Finset.sum_div]
-        refine Finset.sum_congr rfl fun i _ => by ring
-      rw [h1, hr_sq, div_self (ne_of_gt hxdot)]
-    by_cases hue : u = e0
-    · refine ⟨1, by simp, ?_⟩
-      funext i
-      have hi := congrFun hue i
-      rw [Matrix.one_mulVec, Pi.smul_apply, smul_eq_mul]
-      change r * e0 i = x i
-      rw [← hi]
-      dsimp only [u]
-      field_simp [hr_ne]
-    · let w : Fin n → ℝ := fun i => u i - e0 i
-      have hw_ne : w ≠ 0 := by
-        intro hw0
-        apply hue
-        funext i
-        have hi := congrFun hw0 i
-        dsimp only [w] at hi
-        simp only [Pi.zero_apply] at hi
-        linarith
-      have hw_dot : 0 < w ⬝ᵥ w := by
-        have hne : ∃ i : Fin n, w i ≠ 0 := Function.ne_iff.mp hw_ne
-        rcases hne with ⟨i, hi⟩
-        exact lt_of_lt_of_le (mul_self_pos.mpr hi)
-          (Finset.single_le_sum (fun j _ => mul_self_nonneg (w j)) (Finset.mem_univ i))
-      have hw_dot_ne : w ⬝ᵥ w ≠ 0 := ne_of_gt hw_dot
-      let Q : Matrix (Fin n) (Fin n) ℝ :=
-        1 - Matrix.of (fun i j => (2 / (w ⬝ᵥ w)) * w i * w j)
-      have hQt : Qᵀ = Q := by
-        ext i j
-        simp only [Q, Matrix.transpose_apply, Matrix.sub_apply, Matrix.one_apply, Matrix.of_apply]
-        by_cases h : i = j
-        · subst h; ring
-        · simp [h, Ne.symm h]; ring
-      have hQQ : Qᵀ * Q = 1 := by
-        rw [hQt]
-        ext i j
-        simp only [Q, Matrix.mul_apply, Matrix.sub_apply, Matrix.one_apply, Matrix.of_apply]
-        have hsum1 :
-            ∑ k : Fin n,
-              ((if i = k then (1 : ℝ) else 0) - 2 / (w ⬝ᵥ w) * w i * w k) *
-              ((if k = j then (1 : ℝ) else 0) - 2 / (w ⬝ᵥ w) * w k * w j) =
-            (if i = j then (1 : ℝ) else 0) -
-              2 / (w ⬝ᵥ w) * w i * w j -
-              2 / (w ⬝ᵥ w) * w i * w j +
-              (2 / (w ⬝ᵥ w)) ^ 2 * w i * w j * (w ⬝ᵥ w) := by
-          have hexp : ∀ k : Fin n,
-              ((if i = k then (1 : ℝ) else 0) - 2 / (w ⬝ᵥ w) * w i * w k) *
-              ((if k = j then (1 : ℝ) else 0) - 2 / (w ⬝ᵥ w) * w k * w j) =
-              ((if i = k then (1 : ℝ) else 0) * (if k = j then (1 : ℝ) else 0)) -
-              ((if i = k then (1 : ℝ) else 0) * (2 / (w ⬝ᵥ w) * w k * w j)) -
-              ((2 / (w ⬝ᵥ w) * w i * w k) * (if k = j then (1 : ℝ) else 0)) +
-              ((2 / (w ⬝ᵥ w)) ^ 2 * w i * w j * (w k * w k)) := fun k => by ring
-          simp_rw [hexp, Finset.sum_add_distrib, Finset.sum_sub_distrib]
-          have hs1 : ∑ k : Fin n, (if i = k then (1 : ℝ) else 0) * (if k = j then (1 : ℝ) else 0) =
-              if i = j then (1 : ℝ) else 0 := by
-            rw [Finset.sum_eq_single i]
-            · simp
-            · intro k _ hki; simp [Ne.symm hki]
-            · intro hi; exact (hi (Finset.mem_univ i)).elim
-          have hs2 : ∑ k : Fin n, (if i = k then (1 : ℝ) else 0) * (2 / (w ⬝ᵥ w) * w k * w j) =
-              2 / (w ⬝ᵥ w) * w i * w j := by
-            rw [Finset.sum_eq_single i]
-            · simp
-            · intro k _ hki; simp [Ne.symm hki]
-            · intro hi; exact (hi (Finset.mem_univ i)).elim
-          have hs3 : ∑ k : Fin n, (2 / (w ⬝ᵥ w) * w i * w k) * (if k = j then (1 : ℝ) else 0) =
-              2 / (w ⬝ᵥ w) * w i * w j := by
-            rw [Finset.sum_eq_single j]
-            · simp
-            · intro k _ hkj; simp [hkj]
-            · intro hj; exact (hj (Finset.mem_univ j)).elim
-          have hs4 : ∑ k : Fin n, (2 / (w ⬝ᵥ w)) ^ 2 * w i * w j * (w k * w k) =
-              (2 / (w ⬝ᵥ w)) ^ 2 * w i * w j * (w ⬝ᵥ w) := by
-            rw [← Finset.mul_sum]; rfl
-          rw [hs1, hs2, hs3, hs4]
-        rw [hsum1]
-        field_simp [hw_dot_ne]
-        ring
-      have hQe0 : Q.mulVec e0 = u := by
-        have hww : w ⬝ᵥ w = 2 * (1 - u ⬝ᵥ e0) := by
-          have h1 : w ⬝ᵥ w = u ⬝ᵥ u - 2 * (u ⬝ᵥ e0) + e0 ⬝ᵥ e0 := by
-            simp only [w, dotProduct]
-            have h2 : ∑ i : Fin n, (u i - e0 i) * (u i - e0 i) =
-                ∑ i : Fin n, (u i * u i - 2 * (u i * e0 i) + e0 i * e0 i) :=
-              Finset.sum_congr rfl fun i _ => by ring
-            rw [h2, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum]
-          rw [h1, hu_dot, he0_dot]; ring
-        have hwe0 : w ⬝ᵥ e0 = -(1 - u ⬝ᵥ e0) := by
-          have h1 : w ⬝ᵥ e0 = u ⬝ᵥ e0 - e0 ⬝ᵥ e0 := by
-            simp only [w, dotProduct]
-            have h2 : ∑ i : Fin n, (u i - e0 i) * e0 i =
-                ∑ i : Fin n, (u i * e0 i - e0 i * e0 i) :=
-              Finset.sum_congr rfl fun i _ => by ring
-            rw [h2, Finset.sum_sub_distrib]
-          rw [h1, he0_dot]; ring
-        rw [show Q.mulVec e0 = e0 - (Matrix.of (fun i j => (2 / (w ⬝ᵥ w)) * w i * w j)).mulVec e0 by
-          simp only [Q, Matrix.sub_mulVec, Matrix.one_mulVec]]
-        funext i
-        simp only [Pi.sub_apply, Matrix.mulVec, dotProduct, Matrix.of_apply]
-        have hs : ∑ j : Fin n, (2 / (w ⬝ᵥ w)) * w i * w j * e0 j =
-            (2 / (w ⬝ᵥ w)) * w i * (w ⬝ᵥ e0) := by
-          simp only [dotProduct, Finset.mul_sum]
-          refine Finset.sum_congr rfl fun j _ => by ring
-        rw [show (∑ j : Fin n, 2 / (∑ k : Fin n, w k * w k) * w i * w j * e0 j) =
-            ∑ j : Fin n, (2 / (w ⬝ᵥ w)) * w i * w j * e0 j from rfl, hs, hwe0, hww]
-        have hne1 : 1 - u ⬝ᵥ e0 ≠ 0 := by
-          intro h0
-          rw [h0, mul_zero] at hww
-          exact hw_dot_ne hww
-        field_simp [hne1]
-        dsimp only [w]
-        ring
-      refine ⟨Q, hQQ, ?_⟩
-      rw [Matrix.mulVec_smul, hQe0]
-      funext i
-      simp only [Pi.smul_apply, smul_eq_mul, u]
-      field_simp [hr_ne]
+theorem pair_sum_left {ι : Type} (s : Finset ι) (f : ι → MvPolynomial (Fin n) ℝ)
+    (h : MvPolynomial (Fin n) ℝ) :
+    pair (∑ i ∈ s, f i) h = ∑ i ∈ s, pair (f i) h := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => rw [Finset.sum_empty, Finset.sum_empty, pair_zero_left]
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, Finset.sum_insert ha, pair_add_left, ih]
 
-private lemma inv_map_ofReal {α : Type*} [Fintype α] [DecidableEq α]
-    (M : Matrix α α ℝ) (hU : IsUnit M.det) :
-    (M⁻¹).map Complex.ofReal = (M.map Complex.ofReal)⁻¹ := by
-  have hmul : (M.map Complex.ofReal) * (M⁻¹).map Complex.ofReal = 1 := by
-    rw [← mat_map_mul_ofReal, Matrix.mul_nonsing_inv M hU, mat_map_one_ofReal]
-  exact (Matrix.inv_eq_right_inv hmul).symm
+theorem ffac_zero : ffac (0 : Fin n →₀ ℕ) = 1 := by
+  unfold ffac
+  simp
 
-private lemma hankelMatrix_one_identity_complex {n d : ℕ} (hn : 0 < n) :
-    ∃ c : ℝ, c ≠ 0 ∧ ∀ z : Fin n → ℂ,
-      veronese z ⬝ᵥ ((hankelMatrix (1 : Matrix (Fin n) (Fin n) ℝ) d)⁻¹.map Complex.ofReal).mulVec
-        (veronese z) =
-      (c : ℂ) * (z ⬝ᵥ z) ^ d := by
-  set B₁ := hankelMatrix (1 : Matrix (Fin n) (Fin n) ℝ) d
-  have hU₁ : IsUnit B₁.det := isUnit_det_hankelMatrix_one n d
-  set B₁C : Matrix (MultiIndex n d) (MultiIndex n d) ℂ := B₁.map Complex.ofReal
-  have hB₁C_eq : B₁C = hankelMatrixC (1 : Matrix (Fin n) (Fin n) ℂ) d := by
-    simpa [B₁C, B₁, mat_inv_one, mat_map_one_ofReal] using
-      hankelMatrix_map_ofReal (1 : Matrix (Fin n) (Fin n) ℝ) d
-  have hU₁C : IsUnit B₁C.det := by
-    rw [mat_det_map_ofReal]
-    exact hU₁.map Complex.ofRealHom
-  have hinv_orth : ∀ Q : Matrix (Fin n) (Fin n) ℝ, Qᵀ * Q = 1 →
-      ∀ x : Fin n → ℝ,
-        veronese (fun i => ((Q.mulVec x) i : ℂ)) ⬝ᵥ
-          B₁C⁻¹.mulVec (veronese (fun i => ((Q.mulVec x) i : ℂ))) =
-        veronese (fun i => (x i : ℂ)) ⬝ᵥ B₁C⁻¹.mulVec (veronese (fun i => (x i : ℂ))) := by
-    intro Q hQ x
-    set QC : Matrix (Fin n) (Fin n) ℂ := Q.map Complex.ofReal
-    have hQCt : QCᵀ * QC = 1 := by
-      have h1 : QCᵀ * QC = (Qᵀ * Q).map Complex.ofReal := by
-        rw [mat_map_mul_ofReal, Matrix.transpose_map]
-      rw [h1, hQ, mat_map_one_ofReal]
-    have hQC_mul : QC * QCᵀ = 1 := by
-      have hUQC : IsUnit QC.det := by
-        rw [isUnit_iff_ne_zero]
-        exact right_ne_zero_of_mul_eq_one (by rw [← Matrix.det_mul, hQCt, Matrix.det_one])
-      have hinv : QC⁻¹ = QCᵀ := Matrix.inv_eq_left_inv hQCt
-      rw [← hinv]
-      exact Matrix.mul_nonsing_inv QC hUQC
-    have hcong := hankelMatrixC_transpose_mul_self (d := d) QC
-    rw [hQCt, ← hB₁C_eq] at hcong
-    have hrho_inv_l : rho (d := d) QC * rho (d := d) QCᵀ = 1 := by
-      rw [← rho_mul, hQC_mul, rho_one]
-    have hrho_inv_r : rho (d := d) QCᵀ * rho (d := d) QC = 1 := by
-      rw [← rho_mul, hQCt, rho_one]
-    have hB₁C_inv : (rho (d := d) QC)ᵀ * B₁C⁻¹ * rho (d := d) QC = B₁C⁻¹ := by
-      have hmul : B₁C * ((rho (d := d) QC)ᵀ * B₁C⁻¹ * rho (d := d) QC) = 1 := by
-        calc
-          B₁C * ((rho (d := d) QC)ᵀ * B₁C⁻¹ * rho (d := d) QC)
-              = (rho (d := d) QCᵀ * B₁C * (rho (d := d) QCᵀ)ᵀ) *
-                  ((rho (d := d) QC)ᵀ * B₁C⁻¹ * rho (d := d) QC) := by
-                rw [← hcong]
-          _ = rho (d := d) QCᵀ * B₁C * ((rho (d := d) QCᵀ)ᵀ * (rho (d := d) QC)ᵀ) * B₁C⁻¹ *
-                  rho (d := d) QC := by
-                simp only [Matrix.mul_assoc]
-          _ = rho (d := d) QCᵀ * B₁C * (rho (d := d) QC * rho (d := d) QCᵀ)ᵀ * B₁C⁻¹ *
-                rho (d := d) QC := by
-                rw [← Matrix.transpose_mul]
-          _ = rho (d := d) QCᵀ * (B₁C * B₁C⁻¹) * rho (d := d) QC := by
-                rw [hrho_inv_l, Matrix.transpose_one, Matrix.mul_one]
-                simp only [Matrix.mul_assoc]
-          _ = 1 := by
-                rw [Matrix.mul_nonsing_inv B₁C hU₁C, Matrix.mul_one, hrho_inv_r]
-      exact (Matrix.inv_eq_right_inv hmul).symm
-    have hQx : (fun i => ((Q.mulVec x) i : ℂ)) = QC.mulVec (fun i => (x i : ℂ)) := by
-      funext i
-      simp [QC, Matrix.mulVec, dotProduct]
-    rw [hQx, ← mulVec_veronese_rho, mulVec_dotProduct, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec,
-      hB₁C_inv]
-  let e0 : Fin n → ℝ := Pi.single ⟨0, hn⟩ 1
-  let v0 : MultiIndex n d → ℝ := fun α => ∏ i : Fin n, e0 i ^ α.1 i
-  set c : ℝ := v0 ⬝ᵥ B₁⁻¹.mulVec v0
-  have hv0_ne : v0 ≠ 0 := by
-    let α₀ : MultiIndex n d := ⟨Pi.single ⟨0, hn⟩ d, mem_multiIndexFinset_iff.mpr (by simp)⟩
-    intro h0
-    have hval : v0 α₀ = 0 := congrFun h0 α₀
-    have h1 : v0 α₀ = 1 := by
-      dsimp only [v0]
-      refine Finset.prod_eq_one fun i _ => ?_
-      by_cases hi : i = ⟨0, hn⟩
-      · subst hi; simp [e0, α₀]
-      · simp [e0, α₀, Pi.single_eq_of_ne hi]
-    rw [h1] at hval
-    exact one_ne_zero hval
-  have hc_pos : 0 < c := hankelMatrix_one_inv_posDef v0 hv0_ne
-  have hc_ne : c ≠ 0 := ne_of_gt hc_pos
-  have hreal : ∀ x : Fin n → ℝ,
-      (fun α : MultiIndex n d => ∏ i : Fin n, x i ^ α.1 i) ⬝ᵥ
-        B₁⁻¹.mulVec (fun α : MultiIndex n d => ∏ i : Fin n, x i ^ α.1 i) =
-      c * (x ⬝ᵥ x) ^ d := by
-    intro x
-    obtain ⟨Q, hQ, hQx⟩ := exists_orthogonal_map_e0 hn x
-    have hC := hinv_orth Q hQ (Real.sqrt (x ⬝ᵥ x) • e0)
-    rw [hQx] at hC
-    have hscale :
-        veronese (d := d) (fun i => ((Real.sqrt (x ⬝ᵥ x) • e0) i : ℂ)) =
-        ((Real.sqrt (x ⬝ᵥ x) : ℂ) ^ d) • veronese (d := d) (fun i => (e0 i : ℂ)) := by
-      funext α
-      simp only [veronese, Pi.smul_apply, smul_eq_mul, Complex.ofReal_mul]
-      simp_rw [mul_pow]
-      rw [Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, multiIndex_sum α]
-    rw [hscale, Matrix.mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul, smul_eq_mul] at hC
-    have hsq : ((Real.sqrt (x ⬝ᵥ x) : ℂ) ^ d) * ((Real.sqrt (x ⬝ᵥ x) : ℂ) ^ d) =
-        ((x ⬝ᵥ x : ℝ) : ℂ) ^ d := by
-      rw [← mul_pow, ← sq, ← Complex.ofReal_pow]
-      have hnn : 0 ≤ x ⬝ᵥ x :=
-        Finset.sum_nonneg fun i _ => mul_self_nonneg (x i)
-      rw [Real.sq_sqrt hnn]
-    have hval_c :
-        veronese (fun i => (e0 i : ℂ)) ⬝ᵥ B₁C⁻¹.mulVec (veronese (fun i => (e0 i : ℂ))) =
-        (c : ℂ) := by
-      rw [← inv_map_ofReal B₁ hU₁]
-      simp only [c, v0, veronese, dotProduct, Matrix.mulVec, Matrix.map_apply, Complex.ofReal_sum,
-        Complex.ofReal_mul, Complex.ofReal_prod, Complex.ofReal_pow]
-    have hval_x :
-        veronese (fun i => (x i : ℂ)) ⬝ᵥ B₁C⁻¹.mulVec (veronese (fun i => (x i : ℂ))) =
-        (((fun α : MultiIndex n d => ∏ i : Fin n, x i ^ α.1 i) ⬝ᵥ
-          B₁⁻¹.mulVec (fun α : MultiIndex n d => ∏ i : Fin n, x i ^ α.1 i) : ℝ) : ℂ) := by
-      rw [← inv_map_ofReal B₁ hU₁]
-      simp only [veronese, dotProduct, Matrix.mulVec, Matrix.map_apply, Complex.ofReal_sum,
-        Complex.ofReal_mul, Complex.ofReal_prod, Complex.ofReal_pow]
-    rw [hval_x, hval_c] at hC
-    have hC' :
-        (((fun α : MultiIndex n d => ∏ i : Fin n, x i ^ α.1 i) ⬝ᵥ
-          B₁⁻¹.mulVec (fun α : MultiIndex n d => ∏ i : Fin n, x i ^ α.1 i) : ℝ) : ℂ) =
-        ((c * (x ⬝ᵥ x) ^ d : ℝ) : ℂ) := by
-      rw [hC]
+theorem pair_one (P : MvPolynomial (Fin n) ℝ) : pair P 1 = constantCoeff P := by
+  rw [← C_1, C_apply, pair_monomial, ffac_zero, constantCoeff_eq, one_mul, mul_one]
+
+theorem fs_apply (α : Fin n → ℕ) (i : Fin n) : fs α i = α i := rfl
+
+theorem mono_eq_monomial (α : Fin n → ℕ) : mono α = monomial (fs α) (1 : ℝ) := by
+  rw [monic_monomial_eq, Finsupp.prod_fintype _ _ (fun i => pow_zero _)]
+  rfl
+
+theorem mono_add (α β : Fin n → ℕ) : mono (fun i => α i + β i) = mono α * mono β := by
+  unfold mono
+  rw [← Finset.prod_mul_distrib]
+  apply Finset.prod_congr rfl
+  intro i _
+  rw [pow_add]
+
+theorem coeff_pderiv' (i : Fin n) (P : MvPolynomial (Fin n) ℝ) (δ : Fin n →₀ ℕ) :
+    coeff δ (pderiv i P) = coeff (δ + Finsupp.single i 1) P * ((δ i : ℝ) + 1) :=
+  coeff_pderiv P δ
+
+theorem ffac_add_single (δ : Fin n →₀ ℕ) (i : Fin n) :
+    ffac (δ + Finsupp.single i 1) = ffac δ * ((δ i : ℝ) + 1) := by
+  classical
+  unfold ffac
+  have key : ∀ j : Fin n, (((δ + Finsupp.single i 1 : Fin n →₀ ℕ) j).factorial : ℝ)
+      = ((δ j).factorial : ℝ) * (if j = i then (δ i : ℝ) + 1 else 1) := by
+    intro j
+    by_cases hj : j = i
+    · subst hj
+      rw [if_pos rfl, Finsupp.add_apply, Finsupp.single_eq_same, Nat.factorial_succ]
       push_cast
-      linear_combination (c : ℂ) * hsq
-    exact Complex.ofReal_injective hC'
-  let P_lhs : MvPolynomial (Fin n) ℝ :=
-    ∑ α : MultiIndex n d, ∑ β : MultiIndex n d,
-      MvPolynomial.C (B₁⁻¹ α β) * ∏ i : Fin n, MvPolynomial.X i ^ (α.1 i + β.1 i)
-  let P_rhs : MvPolynomial (Fin n) ℝ :=
-    MvPolynomial.C c * (quadForm (1 : Matrix (Fin n) (Fin n) ℝ)) ^ d
-  have hpoly : P_lhs = P_rhs := by
-    apply MvPolynomial.funext
-    intro x
-    have hL : MvPolynomial.eval x P_lhs =
-        (fun α : MultiIndex n d => ∏ i : Fin n, x i ^ α.1 i) ⬝ᵥ
-          B₁⁻¹.mulVec (fun α : MultiIndex n d => ∏ i : Fin n, x i ^ α.1 i) := by
-      simp only [P_lhs, map_sum, map_mul, map_prod, map_pow, MvPolynomial.eval_C,
-        MvPolynomial.eval_X, dotProduct, Matrix.mulVec, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun α _ => Finset.sum_congr rfl fun β _ => ?_
-      have hpow : ∏ i : Fin n, x i ^ (α.1 i + β.1 i) =
-          (∏ i : Fin n, x i ^ α.1 i) * (∏ i : Fin n, x i ^ β.1 i) := by
-        rw [← Finset.prod_mul_distrib]
-        refine Finset.prod_congr rfl fun i _ => pow_add _ _ _
-      rw [hpow]; ring
-    have hR : MvPolynomial.eval x P_rhs = c * (x ⬝ᵥ x) ^ d := by
-      simp only [P_rhs, quadForm_one, map_mul, map_pow, map_sum, MvPolynomial.eval_C,
-        MvPolynomial.eval_X, dotProduct, sq]
-    rw [hL, hR, hreal x]
-  refine ⟨c, hc_ne, ?_⟩
-  intro z
-  have hmap := congrArg (fun P => MvPolynomial.eval z (MvPolynomial.map Complex.ofRealHom P)) hpoly
-  have hL : MvPolynomial.eval z (MvPolynomial.map Complex.ofRealHom P_lhs) =
-      veronese z ⬝ᵥ (B₁⁻¹.map Complex.ofReal).mulVec (veronese z) := by
-    simp only [P_lhs, map_sum, map_mul, map_prod, map_pow, MvPolynomial.map_C, MvPolynomial.map_X,
-      MvPolynomial.eval_C, MvPolynomial.eval_X, dotProduct, Matrix.mulVec, Matrix.map_apply,
-      veronese, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun α _ => Finset.sum_congr rfl fun β _ => ?_
-    have hpow : ∏ i : Fin n, z i ^ (α.1 i + β.1 i) =
-        (∏ i : Fin n, z i ^ α.1 i) * (∏ i : Fin n, z i ^ β.1 i) := by
-      rw [← Finset.prod_mul_distrib]
-      refine Finset.prod_congr rfl fun i _ => pow_add _ _ _
-    rw [hpow]; simp [Complex.ofRealHom_eq_coe]; ring
-  have hR : MvPolynomial.eval z (MvPolynomial.map Complex.ofRealHom P_rhs) =
-      (c : ℂ) * (z ⬝ᵥ z) ^ d := by
-    simp only [P_rhs, quadForm_one, map_mul, map_pow, map_sum, MvPolynomial.map_C,
-      MvPolynomial.map_X, MvPolynomial.eval_C, MvPolynomial.eval_X, dotProduct, sq,
-      Complex.ofRealHom_eq_coe]
-  rw [hL, hR] at hmap
-  exact hmap
+      ring
+    · rw [if_neg hj, Finsupp.add_apply, Finsupp.single_eq_of_ne hj, add_zero, mul_one]
+  rw [Finset.prod_congr rfl (fun j _ => key j), Finset.prod_mul_distrib,
+    Finset.prod_ite_eq' Finset.univ i (fun _ => (δ i : ℝ) + 1), if_pos (Finset.mem_univ i)]
 
-/-! ### Section 6: Spectral factorization over `ℂ` and general symmetric `A` -/
+theorem X_mul_monomial' (i : Fin n) (δ : Fin n →₀ ℕ) (c : ℝ) :
+    (X i : MvPolynomial (Fin n) ℝ) * monomial δ c = monomial (δ + Finsupp.single i 1) c := by
+  rw [X, monomial_mul, one_mul, add_comm]
 
-private lemma exists_complex_factorization {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ)
-    (hSymm : A.IsSymm) (hUnit : IsUnit A.det) :
-    ∃ R : Matrix (Fin n) (Fin n) ℂ, IsUnit R.det ∧ Rᵀ * R = A.map Complex.ofReal := by
-  have hH : A.IsHermitian := by
-    rw [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial]
-    exact hSymm.eq
-  set U : Matrix (Fin n) (Fin n) ℝ := (hH.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℝ)
-  have hUU : U * Uᵀ = 1 := by
-    have h := Unitary.coe_mul_star_self hH.eigenvectorUnitary
-    simpa [U, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using h
-  have hUtU : Uᵀ * U = 1 := by
-    have h := Unitary.coe_star_mul_self hH.eigenvectorUnitary
-    simpa [U, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using h
-  have hspec : A = U * Matrix.diagonal hH.eigenvalues * Uᵀ := by
-    have h := hH.spectral_theorem
-    simpa [U, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial,
-      Function.comp_def] using h
-  have heig_ne : ∀ i : Fin n, hH.eigenvalues i ≠ 0 := by
-    have hdet : A.det = U.det * (∏ i : Fin n, hH.eigenvalues i) * Uᵀ.det := by
-      conv_lhs => rw [hspec]
-      rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_diagonal]
-    have hdet_ne : A.det ≠ 0 := hUnit.ne_zero
-    rw [hdet] at hdet_ne
-    have hprod_ne : (∏ i : Fin n, hH.eigenvalues i) ≠ 0 := by
-      intro h0
-      rw [h0, mul_zero, zero_mul] at hdet_ne
-      exact hdet_ne rfl
-    exact fun i => (Finset.prod_ne_zero_iff.mp hprod_ne) i (Finset.mem_univ i)
-  let μ : Fin n → ℂ := fun i =>
-    if 0 ≤ hH.eigenvalues i then (Real.sqrt (hH.eigenvalues i) : ℂ)
-    else Complex.I * (Real.sqrt (-hH.eigenvalues i) : ℂ)
-  have hμ_sq : ∀ i : Fin n, μ i * μ i = (hH.eigenvalues i : ℂ) := by
-    intro i
-    dsimp only [μ]
-    split_ifs with hle
-    · rw [← Complex.ofReal_mul, Real.mul_self_sqrt hle]
-    · have hneg : 0 ≤ -hH.eigenvalues i := by linarith
-      calc
-        Complex.I * (Real.sqrt (-hH.eigenvalues i) : ℂ) *
-            (Complex.I * (Real.sqrt (-hH.eigenvalues i) : ℂ))
-            = (Complex.I * Complex.I) *
-                ((Real.sqrt (-hH.eigenvalues i) * Real.sqrt (-hH.eigenvalues i) : ℝ) : ℂ) := by
-              push_cast; ring
-        _ = (-1) * ((-hH.eigenvalues i : ℝ) : ℂ) := by
-              rw [Complex.I_mul_I, Real.mul_self_sqrt hneg]
-        _ = (hH.eigenvalues i : ℂ) := by
-              push_cast; ring
-  have hμ_ne : ∀ i : Fin n, μ i ≠ 0 := by
-    intro i h0
-    have h := hμ_sq i
-    rw [h0, mul_zero] at h
-    exact heig_ne i (Complex.ofReal_eq_zero.mp h.symm)
-  let R : Matrix (Fin n) (Fin n) ℂ := Matrix.diagonal μ * Uᵀ.map Complex.ofReal
-  have hR_det : IsUnit R.det := by
-    rw [isUnit_iff_ne_zero, Matrix.det_mul, Matrix.det_diagonal]
-    have h1 : (∏ i : Fin n, μ i) ≠ 0 := Finset.prod_ne_zero_iff.mpr fun i _ => hμ_ne i
-    have h2 : (Uᵀ.map Complex.ofReal).det ≠ 0 := by
-      have hUdet : U.det * Uᵀ.det = 1 := by rw [← Matrix.det_mul, hUU, Matrix.det_one]
-      have hUtne : Uᵀ.det ≠ 0 := right_ne_zero_of_mul_eq_one hUdet
-      rw [mat_det_map_ofReal]
-      exact Complex.ofReal_ne_zero.mpr hUtne
-    exact mul_ne_zero h1 h2
-  have hRtR : Rᵀ * R = A.map Complex.ofReal := by
-    have h1 : Rᵀ * R =
-        U.map Complex.ofReal * (Matrix.diagonal μ * Matrix.diagonal μ) * Uᵀ.map Complex.ofReal := by
-      simp only [R, Matrix.transpose_mul, Matrix.diagonal_transpose, Matrix.transpose_map,
-        Matrix.transpose_transpose, Matrix.mul_assoc]
-    have h2 : Matrix.diagonal μ * Matrix.diagonal μ =
-        (Matrix.diagonal hH.eigenvalues).map Complex.ofReal := by
-      ext i j
-      simp only [Matrix.diagonal_mul_diagonal, Matrix.map_apply]
-      by_cases h : i = j
-      · subst h; simp [hμ_sq i]
-      · simp [Matrix.diagonal_apply_ne _ h]
-    rw [h1, h2, ← mat_map_mul_ofReal, ← mat_map_mul_ofReal, ← hspec]
-  exact ⟨R, hR_det, hRtR⟩
+theorem pair_X_mul (P h : MvPolynomial (Fin n) ℝ) (i : Fin n) :
+    pair P (X i * h) = pair (pderiv i P) h := by
+  induction h using MvPolynomial.induction_on' with
+  | monomial δ c =>
+    rw [X_mul_monomial', pair_monomial, pair_monomial, coeff_pderiv', ffac_add_single]
+    ring
+  | add p q hp hq =>
+    rw [mul_add, pair_add_right, pair_add_right, hp, hq]
 
-private lemma main_proof : type_of% @OMA.S_mo_389678.main := by
-  intro n d A hSymm hUnit
-  by_cases hn : n = 0
-  · subst hn
-    cases d with
-    | zero =>
-      have hB : hankelMatrix A 0 = 1 := by
-        ext α β
-        have hα : α = ⟨fun i => Fin.elim0 i, mem_multiIndexFinset_iff.mpr (by simp)⟩ := by
-          apply Subtype.ext; funext i; exact Fin.elim0 i
-        have hβ : β = ⟨fun i => Fin.elim0 i, mem_multiIndexFinset_iff.mpr (by simp)⟩ := by
-          apply Subtype.ext; funext i; exact Fin.elim0 i
-        have hzero : Finsupp.equivFunOnFinite.symm (fun i : Fin 0 => α.1 i + β.1 i) = 0 := by
-          ext i; exact Fin.elim0 i
-        have hαβ : α = β := hα.trans hβ.symm
-        subst hαβ
-        simp [hankelMatrix, hankelCoeff_eq, hzero, MvPolynomial.coeff_one]
-      rw [hB, Matrix.det_one, mat_inv_one]
-      refine ⟨isUnit_one, 1, one_ne_zero, ?_⟩
-      have huniq : ∀ α : MultiIndex 0 0,
-          α = ⟨fun i => Fin.elim0 i, mem_multiIndexFinset_iff.mpr (by simp)⟩ := by
-        intro α; apply Subtype.ext; funext i; exact Fin.elim0 i
-      have huniv : (Finset.univ : Finset (MultiIndex 0 0)) =
-          {⟨fun i => Fin.elim0 i, mem_multiIndexFinset_iff.mpr (by simp)⟩} := by
-        ext α; simp [huniq α]
-      rw [huniv]
+theorem pair_iterate_pderiv (i : Fin n) (m : ℕ) (P h : MvPolynomial (Fin n) ℝ) :
+    pair ((pderiv i)^[m] P) h = pair P (X i ^ m * h) := by
+  induction m generalizing P with
+  | zero => rw [Function.iterate_zero, id_eq, pow_zero, one_mul]
+  | succ m ih =>
+    rw [Function.iterate_succ_apply, ih, pow_succ', mul_assoc, pair_X_mul]
+
+theorem pair_foldl (α : Fin n → ℕ) (L : List (Fin n)) (P h : MvPolynomial (Fin n) ℝ) :
+    pair (L.foldl (fun Q i => (pderiv i)^[α i] Q) P) h
+      = pair P ((L.map fun i => (X i : MvPolynomial (Fin n) ℝ) ^ α i).prod * h) := by
+  induction L generalizing P with
+  | nil => rw [List.foldl_nil, List.map_nil, List.prod_nil, one_mul]
+  | cons a L ih =>
+    rw [List.foldl_cons, ih, pair_iterate_pderiv, List.map_cons, List.prod_cons, mul_assoc]
+
+theorem pair_multiPDeriv (α : Fin n → ℕ) (P h : MvPolynomial (Fin n) ℝ) :
+    pair (multiPDeriv α P) h = pair P (mono α * h) := by
+  unfold multiPDeriv mono
+  rw [pair_foldl, ← Fin.prod_univ_def]
+
+theorem hankelCoeff_eq (A : Matrix (Fin n) (Fin n) ℝ) (d : ℕ) (γ : Fin n → ℕ) :
+    hankelCoeff A d γ = pair ((quadForm A⁻¹) ^ d) (mono γ) := by
+  unfold hankelCoeff
+  rw [← pair_one, pair_multiPDeriv, mul_one]
+
+theorem pair_quadForm_mul (A : Matrix (Fin n) (Fin n) ℝ) (P h : MvPolynomial (Fin n) ℝ) :
+    pair P (quadForm A * h) = pair (lap A P) h := by
+  unfold quadForm lap
+  rw [Finset.sum_mul, pair_sum_right, pair_sum_left]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [Finset.sum_mul, pair_sum_right, pair_sum_left]
+  apply Finset.sum_congr rfl
+  intro l _
+  rw [mul_assoc, mul_assoc, pair_C_mul_right, pair_X_mul, pair_X_mul, pair_smul_left]
+
+theorem pair_quadForm_pow_mul (A : Matrix (Fin n) (Fin n) ℝ) (j : ℕ)
+    (P h : MvPolynomial (Fin n) ℝ) :
+    pair P (quadForm A ^ j * h) = pair ((lap A)^[j] P) h := by
+  induction j generalizing P with
+  | zero => rw [Function.iterate_zero, id_eq, pow_zero, one_mul]
+  | succ j ih =>
+    rw [Function.iterate_succ_apply, pow_succ', mul_assoc, pair_quadForm_mul, ih]
+
+theorem coeff_multiPDeriv (α : Fin n → ℕ) (P : MvPolynomial (Fin n) ℝ) (β : Fin n →₀ ℕ) :
+    ffac β * coeff β (multiPDeriv α P) = ffac (fs α + β) * coeff (fs α + β) P := by
+  have h := pair_multiPDeriv α P (monomial β 1)
+  rw [mono_eq_monomial, monomial_mul, pair_monomial, pair_monomial, mul_one, mul_one,
+    mul_one] at h
+  exact h
+
+/-- the alternating binomial sum `∑_j (-1)^j C(d,j) Q^j D(Q^(d-j))` -/
+noncomputable def theta {n : ℕ} (Q : MvPolynomial (Fin n) ℝ)
+    (D : MvPolynomial (Fin n) ℝ → MvPolynomial (Fin n) ℝ) (d : ℕ) : MvPolynomial (Fin n) ℝ :=
+  ∑ j ∈ Finset.range (d + 1), (((-1 : ℝ) ^ j * (d.choose j : ℝ)) • (Q ^ j * D (Q ^ (d - j))))
+
+theorem alt_choose_real (d : ℕ) :
+    ∑ j ∈ Finset.range (d + 1), ((-1 : ℝ) ^ j * (d.choose j : ℝ)) = if d = 0 then 1 else 0 := by
+  have h := Int.alternating_sum_range_choose (n := d)
+  have h3 := congrArg (fun z : ℤ => (z : ℝ)) h
+  simp only [Int.cast_sum, Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one,
+    Int.cast_natCast, Int.cast_ite, Int.cast_zero] at h3
+  exact h3
+
+theorem theta_id {n : ℕ} (Q : MvPolynomial (Fin n) ℝ) (d : ℕ) :
+    theta Q id d = if d = 0 then 1 else 0 := by
+  unfold theta
+  have h : ∀ j ∈ Finset.range (d + 1),
+      (((-1 : ℝ) ^ j * (d.choose j : ℝ)) • (Q ^ j * id (Q ^ (d - j))))
+        = (((-1 : ℝ) ^ j * (d.choose j : ℝ)) • Q ^ d) := by
+    intro j hj
+    have hjd : j ≤ d := by
+      have := Finset.mem_range.mp hj
+      omega
+    simp only [id]
+    rw [← pow_add, Nat.add_sub_cancel' hjd]
+  rw [Finset.sum_congr rfl h, ← Finset.sum_smul, alt_choose_real]
+  by_cases hd : d = 0
+  · subst hd
+    simp
+  · simp [hd]
+
+theorem theta_succ {n : ℕ} (Q : MvPolynomial (Fin n) ℝ)
+    (D : MvPolynomial (Fin n) ℝ → MvPolynomial (Fin n) ℝ) (i : Fin n) (d : ℕ) :
+    theta Q (fun P => pderiv i (D P)) (d + 1)
+      = pderiv i (theta Q D (d + 1)) + ((d : ℝ) + 1) • (pderiv i Q * theta Q D d) := by
+  have key : ∑ j ∈ Finset.range (d + 1 + 1),
+      (((-1 : ℝ) ^ j * ((d + 1).choose j : ℝ)) • (pderiv i (Q ^ j) * D (Q ^ (d + 1 - j))))
+        = -(((d : ℝ) + 1) • (pderiv i Q * theta Q D d)) := by
+    rw [Finset.sum_range_succ']
+    have h0 : (((-1 : ℝ) ^ 0 * ((d + 1).choose 0 : ℝ)) •
+        (pderiv i (Q ^ 0) * D (Q ^ (d + 1 - 0)))) = 0 := by
+      rw [pow_zero Q, pderiv_one, zero_mul, smul_zero]
+    rw [h0, add_zero]
+    unfold theta
+    rw [Finset.mul_sum, Finset.smul_sum, ← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl ?_
+    intro j _
+    have hsub : d + 1 - (j + 1) = d - j := by omega
+    rw [hsub, pderiv_pow, Nat.add_sub_cancel]
+    have hc : (((j + 1 : ℕ) : ℕ) : MvPolynomial (Fin n) ℝ) = C (((j + 1 : ℕ) : ℝ)) :=
+      (map_natCast C (j + 1)).symm
+    rw [hc]
+    simp only [smul_eq_C_mul]
+    have hnat : ((d + 1 : ℕ) : ℝ) * (d.choose j : ℝ)
+        = ((d + 1).choose (j + 1) : ℝ) * ((j + 1 : ℕ) : ℝ) := by
+      exact_mod_cast Nat.add_one_mul_choose_eq d j
+    have hreal : ((-1 : ℝ) ^ (j + 1) * ((d + 1).choose (j + 1) : ℝ)) * ((j + 1 : ℕ) : ℝ)
+        = -(((d : ℝ) + 1) * ((-1 : ℝ) ^ j * (d.choose j : ℝ))) := by
+      have h1 : ((d + 1 : ℕ) : ℝ) = (d : ℝ) + 1 := by push_cast; ring
+      rw [h1] at hnat
+      rw [pow_succ]
+      linear_combination ((-1 : ℝ) ^ j) * hnat
+    have hC : C ((-1 : ℝ) ^ (j + 1) * ((d + 1).choose (j + 1) : ℝ)) * C (((j + 1 : ℕ) : ℝ))
+        = -(C ((d : ℝ) + 1) * C ((-1 : ℝ) ^ j * (d.choose j : ℝ)) :
+            MvPolynomial (Fin n) ℝ) := by
+      rw [← C_mul, ← C_mul, ← C_neg, hreal]
+    linear_combination (Q ^ j * pderiv i Q * D (Q ^ (d - j))) * hC
+  have hd : pderiv i (theta Q D (d + 1))
+      = ∑ j ∈ Finset.range (d + 1 + 1),
+          (((-1 : ℝ) ^ j * ((d + 1).choose j : ℝ)) • (pderiv i (Q ^ j) * D (Q ^ (d + 1 - j))))
+        + theta Q (fun P => pderiv i (D P)) (d + 1) := by
+    unfold theta
+    rw [map_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl ?_
+    intro j _
+    rw [Derivation.map_smul, pderiv_mul, smul_add]
+  rw [hd, key]
+  abel
+
+/-- the vanishing / top value property of `theta` -/
+def Good {n : ℕ} (Q : MvPolynomial (Fin n) ℝ)
+    (D : MvPolynomial (Fin n) ℝ → MvPolynomial (Fin n) ℝ) (k : ℕ)
+    (σ : MvPolynomial (Fin n) ℝ) : Prop :=
+  ∀ d, (k < d → theta Q D d = 0) ∧ (k = d → theta Q D d = (d.factorial : ℝ) • σ)
+
+theorem good_id {n : ℕ} (Q : MvPolynomial (Fin n) ℝ) : Good Q id 0 1 := by
+  intro d
+  rw [theta_id]
+  constructor
+  · intro h
+    have : d ≠ 0 := by omega
+    simp [this]
+  · intro h
+    subst h
+    simp
+
+theorem good_step {n : ℕ} (Q : MvPolynomial (Fin n) ℝ)
+    (D : MvPolynomial (Fin n) ℝ → MvPolynomial (Fin n) ℝ) (k : ℕ)
+    (σ : MvPolynomial (Fin n) ℝ) (i : Fin n) (hG : Good Q D k σ) :
+    Good Q (fun P => pderiv i (D P)) (k + 1) (pderiv i Q * σ) := by
+  intro d
+  cases d with
+  | zero =>
+    constructor
+    · intro h; omega
+    · intro h; omega
+  | succ d' =>
+    rw [theta_succ]
+    constructor
+    · intro h
+      rw [(hG (d' + 1)).1 (by omega), (hG d').1 (by omega)]
       simp
-    | succ d' =>
-      have hempty : IsEmpty (MultiIndex 0 (d' + 1)) := by
-        refine ⟨fun α => ?_⟩
-        have h := multiIndex_sum α
-        simp at h
-      have hdet : (hankelMatrix A (d' + 1)).det = 1 := Matrix.det_isEmpty
-      rw [hdet]
-      refine ⟨isUnit_one, 1, one_ne_zero, ?_⟩
-      have hq : quadForm A = 0 := by simp [quadForm]
-      rw [hq, zero_pow (Nat.succ_ne_zero d'), mul_zero]
-      simp [Finset.univ_eq_empty]
-  · have hn_pos : 0 < n := Nat.pos_of_ne_zero hn
-    obtain ⟨R, hR_unit, hRtR⟩ := exists_complex_factorization A hSymm hUnit
-    set S : Matrix (Fin n) (Fin n) ℂ := (R⁻¹)ᵀ
-    have hSt : Sᵀ = R⁻¹ := Matrix.transpose_transpose R⁻¹
-    have hStS : Sᵀ * S = A⁻¹.map Complex.ofReal := by
-      have hAC : A⁻¹.map Complex.ofReal = (A.map Complex.ofReal)⁻¹ := inv_map_ofReal A hUnit
-      rw [hAC, ← hRtR, hSt]
-      have hmul : (Rᵀ * R) * (R⁻¹ * (R⁻¹)ᵀ) = 1 := by
-        calc
-          (Rᵀ * R) * (R⁻¹ * (R⁻¹)ᵀ)
-              = Rᵀ * (R * R⁻¹) * (R⁻¹)ᵀ := by simp only [Matrix.mul_assoc]
-          _ = Rᵀ * (R⁻¹)ᵀ := by rw [Matrix.mul_nonsing_inv R hR_unit, Matrix.mul_one]
-          _ = (R⁻¹ * R)ᵀ := by rw [← Matrix.transpose_mul]
-          _ = 1 := by rw [Matrix.nonsing_inv_mul R hR_unit, Matrix.transpose_one]
-      exact (Matrix.inv_eq_right_inv hmul).symm
-    have hcong := hankelMatrixC_transpose_mul_self (d := d) S
-    rw [hStS, hSt, ← hankelMatrix_map_ofReal A d] at hcong
-    set B₁ := hankelMatrix (1 : Matrix (Fin n) (Fin n) ℝ) d
-    have hU₁ : IsUnit B₁.det := isUnit_det_hankelMatrix_one n d
-    have hB₁C : hankelMatrixC (1 : Matrix (Fin n) (Fin n) ℂ) d = B₁.map Complex.ofReal := by
-      simpa [B₁, mat_inv_one, mat_map_one_ofReal] using
-        (hankelMatrix_map_ofReal (1 : Matrix (Fin n) (Fin n) ℝ) d).symm
-    rw [hB₁C] at hcong
-    have hrho_l : rho (d := d) R * rho (d := d) R⁻¹ = 1 := by
-      rw [← rho_mul, Matrix.mul_nonsing_inv R hR_unit, rho_one]
-    have hrho_r : rho (d := d) R⁻¹ * rho (d := d) R = 1 := by
-      rw [← rho_mul, Matrix.nonsing_inv_mul R hR_unit, rho_one]
-    have hrho_inv_det : IsUnit (rho (d := d) R⁻¹).det := by
-      rw [isUnit_iff_ne_zero]
-      have h1 : (rho (d := d) R⁻¹).det * (rho (d := d) R).det = 1 := by
-        rw [← Matrix.det_mul, hrho_r, Matrix.det_one]
-      exact left_ne_zero_of_mul_eq_one h1
-    have hU₁C : IsUnit (B₁.map Complex.ofReal).det := by
-      rw [mat_det_map_ofReal]
-      exact hU₁.map Complex.ofRealHom
-    have hBA_C_unit : IsUnit ((hankelMatrix A d).map Complex.ofReal).det := by
-      rw [hcong, Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose]
-      exact (hrho_inv_det.mul hU₁C).mul hrho_inv_det
-    have hBA_unit : IsUnit (hankelMatrix A d).det := by
-      rw [isUnit_iff_ne_zero]
-      intro h0
-      have h0c : ((hankelMatrix A d).map Complex.ofReal).det = 0 := by
-        rw [mat_det_map_ofReal, h0, Complex.ofReal_zero]
-      exact hBA_C_unit.ne_zero h0c
-    refine ⟨hBA_unit, ?_⟩
-    have hBA_inv_C :
-        ((hankelMatrix A d)⁻¹).map Complex.ofReal =
-        (rho (d := d) R)ᵀ * (B₁⁻¹.map Complex.ofReal) * rho (d := d) R := by
-      rw [inv_map_ofReal (hankelMatrix A d) hBA_unit]
-      have hmul :
-          ((hankelMatrix A d).map Complex.ofReal) *
-            ((rho (d := d) R)ᵀ * (B₁⁻¹.map Complex.ofReal) * rho (d := d) R) = 1 := by
-        rw [hcong, inv_map_ofReal B₁ hU₁]
-        calc
-          rho (d := d) R⁻¹ * B₁.map Complex.ofReal * (rho (d := d) R⁻¹)ᵀ *
-              ((rho (d := d) R)ᵀ * (B₁.map Complex.ofReal)⁻¹ * rho (d := d) R)
-              = rho (d := d) R⁻¹ * B₁.map Complex.ofReal *
-                  ((rho (d := d) R⁻¹)ᵀ * (rho (d := d) R)ᵀ) *
-                  (B₁.map Complex.ofReal)⁻¹ * rho (d := d) R := by
-                simp only [Matrix.mul_assoc]
-          _ = rho (d := d) R⁻¹ * B₁.map Complex.ofReal *
-                (rho (d := d) R * rho (d := d) R⁻¹)ᵀ *
-                (B₁.map Complex.ofReal)⁻¹ * rho (d := d) R := by
-                rw [← Matrix.transpose_mul]
-          _ = rho (d := d) R⁻¹ * (B₁.map Complex.ofReal * (B₁.map Complex.ofReal)⁻¹) *
-                rho (d := d) R := by
-                rw [hrho_l, Matrix.transpose_one, Matrix.mul_one]
-                simp only [Matrix.mul_assoc]
-          _ = 1 := by
-                rw [Matrix.mul_nonsing_inv _ hU₁C, Matrix.mul_one, hrho_r]
-      exact Matrix.inv_eq_right_inv hmul
-    obtain ⟨c, hc_ne, hc_id⟩ := hankelMatrix_one_identity_complex (n := n) (d := d) hn_pos
-    refine ⟨c, hc_ne, ?_⟩
-    apply MvPolynomial.funext
-    intro x
-    have hreal_eval :
-        MvPolynomial.eval x
-          (∑ α : MultiIndex n d, ∑ β : MultiIndex n d,
-            MvPolynomial.C ((hankelMatrix A d)⁻¹ α β) *
-              ∏ i : Fin n, MvPolynomial.X i ^ (α.1 i + β.1 i)) =
-        MvPolynomial.eval x (MvPolynomial.C c * (quadForm A) ^ d) := by
-      apply Complex.ofReal_injective
-      set xC : Fin n → ℂ := fun i => (x i : ℂ)
-      have hL :
-          ((MvPolynomial.eval x
-            (∑ α : MultiIndex n d, ∑ β : MultiIndex n d,
-              MvPolynomial.C ((hankelMatrix A d)⁻¹ α β) *
-                ∏ i : Fin n, MvPolynomial.X i ^ (α.1 i + β.1 i)) : ℝ) : ℂ) =
-          veronese xC ⬝ᵥ (((hankelMatrix A d)⁻¹).map Complex.ofReal).mulVec (veronese xC) := by
-        simp only [map_sum, map_mul, map_prod, map_pow, MvPolynomial.eval_C, MvPolynomial.eval_X,
-          Complex.ofReal_sum, Complex.ofReal_mul, Complex.ofReal_prod, Complex.ofReal_pow,
-          dotProduct, Matrix.mulVec, Matrix.map_apply, veronese, xC, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun α _ => Finset.sum_congr rfl fun β _ => ?_
-        have hpow : ∏ i : Fin n, (x i : ℂ) ^ (α.1 i + β.1 i) =
-            (∏ i : Fin n, (x i : ℂ) ^ α.1 i) * (∏ i : Fin n, (x i : ℂ) ^ β.1 i) := by
-          rw [← Finset.prod_mul_distrib]
-          refine Finset.prod_congr rfl fun i _ => pow_add _ _ _
-        rw [hpow]; ring
-      have hR :
-          ((MvPolynomial.eval x (MvPolynomial.C c * (quadForm A) ^ d) : ℝ) : ℂ) =
-          (c : ℂ) * ((R.mulVec xC) ⬝ᵥ (R.mulVec xC)) ^ d := by
-        have hdot : (R.mulVec xC) ⬝ᵥ (R.mulVec xC) = xC ⬝ᵥ (A.map Complex.ofReal).mulVec xC := by
-          rw [mulVec_dotProduct, Matrix.mulVec_mulVec, hRtR]
-        rw [hdot]
-        simp only [quadForm, map_mul, map_pow, map_sum, MvPolynomial.eval_C, MvPolynomial.eval_X,
-          Complex.ofReal_mul, Complex.ofReal_pow, Complex.ofReal_sum, dotProduct, Matrix.mulVec,
-          Matrix.map_apply, xC]
-        congr 2
+    · intro h
+      have hk : k = d' := by omega
+      rw [(hG (d' + 1)).1 (by omega), (hG d').2 hk, map_zero, zero_add, mul_smul_comm,
+        smul_smul, Nat.factorial_succ]
+      congr 1
+      push_cast
+      ring
+
+theorem good_iter {n : ℕ} (Q : MvPolynomial (Fin n) ℝ)
+    (D : MvPolynomial (Fin n) ℝ → MvPolynomial (Fin n) ℝ) (k : ℕ)
+    (σ : MvPolynomial (Fin n) ℝ) (i : Fin n) (hG : Good Q D k σ) (m : ℕ) :
+    Good Q (fun P => (pderiv i)^[m] (D P)) (k + m) ((pderiv i Q) ^ m * σ) := by
+  induction m with
+  | zero =>
+    have e : (fun P => (pderiv i)^[0] (D P)) = D := by
+      funext P
+      rfl
+    rw [e, add_zero, pow_zero, one_mul]
+    exact hG
+  | succ m ih =>
+    have e : (fun P => (pderiv i)^[m + 1] (D P))
+        = fun P => pderiv i ((fun P => (pderiv i)^[m] (D P)) P) := by
+      funext P
+      rw [Function.iterate_succ_apply']
+    have e2 : (pderiv i Q) ^ (m + 1) * σ = pderiv i Q * ((pderiv i Q) ^ m * σ) := by ring
+    rw [e, e2, ← add_assoc]
+    exact good_step Q _ (k + m) _ i ih
+
+theorem good_list {n : ℕ} (Q : MvPolynomial (Fin n) ℝ) (α : Fin n → ℕ) (L : List (Fin n)) :
+    Good Q (fun P => L.foldl (fun Q' i => (pderiv i)^[α i] Q') P) ((L.map α).sum)
+      ((L.map fun i => (pderiv i Q) ^ (α i)).prod) := by
+  induction L using List.reverseRecOn with
+  | nil =>
+    have e : (fun P : MvPolynomial (Fin n) ℝ =>
+        ([] : List (Fin n)).foldl (fun Q' i => (pderiv i)^[α i] Q') P) = id := by
+      funext P
+      rfl
+    rw [e]
+    simpa using good_id Q
+  | append_singleton L i ih =>
+    have e : (fun P : MvPolynomial (Fin n) ℝ =>
+        (L ++ [i]).foldl (fun Q' i => (pderiv i)^[α i] Q') P)
+        = fun P => (pderiv i)^[α i]
+            ((fun P => L.foldl (fun Q' i => (pderiv i)^[α i] Q') P) P) := by
+      funext P
+      rw [List.foldl_append]
+      rfl
+    have e1 : ((L ++ [i]).map α).sum = (L.map α).sum + α i := by simp
+    have e2 : ((L ++ [i]).map fun i => (pderiv i Q) ^ (α i)).prod
+        = (pderiv i Q) ^ (α i) * (L.map fun i => (pderiv i Q) ^ (α i)).prod := by
+      simp [mul_comm]
+    rw [e, e1, e2]
+    exact good_iter Q _ _ _ i ih (α i)
+
+/-- For `|α| = d`: `∑_j (-1)^j C(d,j) Q^j ∂^α(Q^(d-j)) = d! ∏_i (∂_i Q)^(α i)`, for any polynomial `Q`. -/
+theorem binom_deriv {n : ℕ} (Q : MvPolynomial (Fin n) ℝ) (d : ℕ) (α : Fin n → ℕ) (hα : ∑ i, α i = d) :
+    ∑ j ∈ Finset.range (d + 1), (((-1 : ℝ) ^ j * (d.choose j : ℝ)) • (Q ^ j * multiPDeriv α (Q ^ (d - j))))
+      = (d.factorial : ℝ) • ∏ i, (pderiv i Q) ^ (α i) := by
+  have h := (good_list Q α (List.finRange n) d).2 (by rw [← Fin.sum_univ_def]; exact hα)
+  rw [← Fin.prod_univ_def] at h
+  exact h
+
+theorem eval_quadForm (M : Matrix (Fin n) (Fin n) ℝ) (y : Fin n → ℝ) :
+    eval y (quadForm M) = ∑ a, ∑ b, M a b * y a * y b := by
+  simp [quadForm, map_sum]
+
+theorem eval_lin (v y : Fin n → ℝ) : eval y (lin v) = ∑ k, v k * y k := by
+  simp [lin, map_sum]
+
+theorem pderiv_lin (v : Fin n → ℝ) (l : Fin n) : pderiv l (lin v) = C (v l) := by
+  classical
+  simp only [lin, map_sum, pderiv_C_mul, pderiv_X, Pi.single_apply]
+  simp
+
+theorem pderiv_term (c : ℝ) (a b i : Fin n) :
+    pderiv i (C c * X a * X b : MvPolynomial (Fin n) ℝ) =
+      (if a = i then C c * X b else 0) + (if b = i then C c * X a else 0) := by
+  classical
+  rw [mul_assoc, pderiv_C_mul, pderiv_mul, pderiv_X, pderiv_X]
+  simp only [Pi.single_apply]
+  split_ifs <;> ring
+
+theorem pderiv_quadForm (M : Matrix (Fin n) (Fin n) ℝ) (hM : M.IsSymm) (i : Fin n) :
+    pderiv i (quadForm M) = (2 : ℝ) • lin (M i) := by
+  classical
+  have h1 : ∀ a : Fin n, (∑ b : Fin n, (if a = i then C (M a b) * X b else 0) :
+      MvPolynomial (Fin n) ℝ) = if a = i then ∑ b, C (M a b) * X b else 0 := by
+    intro a
+    split_ifs <;> simp
+  have h2 : ∀ a : Fin n, (∑ b : Fin n, (if b = i then C (M a b) * X a else 0) :
+      MvPolynomial (Fin n) ℝ) = C (M i a) * X a := by
+    intro a
+    rw [Finset.sum_ite_eq' Finset.univ i (fun b => C (M a b) * X a)]
+    simp [hM.apply a i]
+  simp only [quadForm, map_sum, pderiv_term, Finset.sum_add_distrib, h1, h2]
+  rw [Finset.sum_ite_eq' Finset.univ i (fun a => ∑ b, C (M a b) * X b)]
+  simp only [Finset.mem_univ, if_true, lin, two_smul]
+
+/-- `A⁻¹ (A x) = x`, coordinatewise -/
+theorem inv_mulVec_mulVec (A : Matrix (Fin n) (Fin n) ℝ) (hdet : IsUnit A.det)
+    (x : Fin n → ℝ) (b : Fin n) : ∑ a, A⁻¹ b a * A.mulVec x a = x b := by
+  have h : A⁻¹.mulVec (A.mulVec x) = x := by
+    rw [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul A hdet, Matrix.one_mulVec]
+  exact congrFun h b
+
+/-- `A (A⁻¹ x) = x`, coordinatewise -/
+theorem mulVec_inv_mulVec (A : Matrix (Fin n) (Fin n) ℝ) (hdet : IsUnit A.det)
+    (x : Fin n → ℝ) (i : Fin n) : ∑ l, A i l * (∑ k, A⁻¹ l k * x k) = x i := by
+  have h : A.mulVec (A⁻¹.mulVec x) = x := by
+    rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv A hdet, Matrix.one_mulVec]
+  exact congrFun h i
+
+theorem key_real (A : Matrix (Fin n) (Fin n) ℝ) (hdet : IsUnit A.det) (x : Fin n → ℝ) :
+    ∑ i, ∑ l, A i l * ((∑ k, A⁻¹ l k * x k) * (∑ k, A⁻¹ i k * x k)) =
+      ∑ a, ∑ b, A⁻¹ a b * x a * x b := by
+  have h := mulVec_inv_mulVec A hdet x
+  calc ∑ i, ∑ l, A i l * ((∑ k, A⁻¹ l k * x k) * (∑ k, A⁻¹ i k * x k))
+      = ∑ i, (∑ l, A i l * (∑ k, A⁻¹ l k * x k)) * (∑ k, A⁻¹ i k * x k) := by
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [Finset.sum_mul]
+        refine Finset.sum_congr rfl fun l _ => ?_
+        ring
+    _ = ∑ i, x i * ∑ k, A⁻¹ i k * x k := by simp only [h]
+    _ = ∑ a, ∑ b, A⁻¹ a b * x a * x b := by
         refine Finset.sum_congr rfl fun i _ => ?_
         rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun j _ => by ring
-      rw [hL, hR, hBA_inv_C]
-      rw [Matrix.mul_assoc, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
-        dotProduct_transpose_mulVec, mulVec_veronese_rho]
-      exact hc_id (R.mulVec xC)
-    exact hreal_eval
+        refine Finset.sum_congr rfl fun l _ => ?_
+        ring
 
-end OMA.MO389678
+theorem key_poly (A : Matrix (Fin n) (Fin n) ℝ) (hdet : IsUnit A.det) :
+    ∑ i, ∑ l, A i l • (lin (A⁻¹ l) * lin (A⁻¹ i)) = quadForm A⁻¹ := by
+  apply MvPolynomial.funext
+  intro x
+  rw [eval_quadForm, ← key_real A hdet x]
+  simp only [map_sum, smul_eval, map_mul, eval_lin]
 
-theorem OMA.solution : type_of% @OMA.S_mo_389678.main :=
-  OMA.MO389678.main_proof
+theorem sum_A_inv (A : Matrix (Fin n) (Fin n) ℝ) (hA : A.IsSymm) (hdet : IsUnit A.det) :
+    ∑ i, ∑ l, A i l * A⁻¹ i l = (n : ℝ) := by
+  have hM := hA.inv
+  have h : ∀ i, ∑ l, A i l * A⁻¹ i l = 1 := by
+    intro i
+    have h1 := congrFun (congrFun (Matrix.mul_nonsing_inv A hdet) i) i
+    rw [Matrix.mul_apply, Matrix.one_apply_eq] at h1
+    rw [← h1]
+    refine Finset.sum_congr rfl fun l _ => ?_
+    rw [hM.apply i l]
+  simp [h]
+
+theorem pderiv_pow_C (i : Fin n) (f : MvPolynomial (Fin n) ℝ) (m : ℕ) :
+    pderiv i (f ^ m) = C (m : ℝ) * f ^ (m - 1) * pderiv i f := by
+  rw [pderiv_pow, map_natCast]
+
+theorem lap_quadForm_pow (A : Matrix (Fin n) (Fin n) ℝ) (hA : A.IsSymm) (hdet : IsUnit A.det)
+    (r : ℕ) :
+    lap A ((quadForm A⁻¹) ^ (r + 1)) =
+      (2 * ((r : ℝ) + 1) * ((n : ℝ) + 2 * r)) • (quadForm A⁻¹) ^ r := by
+  have hQ : ∀ i, pderiv i (quadForm A⁻¹) = C (2 : ℝ) * lin (A⁻¹ i) := by
+    intro i
+    rw [pderiv_quadForm _ hA.inv, smul_eq_C_mul]
+  have hterm : ∀ i l, A i l • pderiv l (pderiv i ((quadForm A⁻¹) ^ (r + 1))) =
+      (C ((r + 1 : ℕ) : ℝ) * C (r : ℝ) * (quadForm A⁻¹) ^ (r - 1) * C (2 : ℝ) * C (2 : ℝ)) *
+          (A i l • (lin (A⁻¹ l) * lin (A⁻¹ i))) +
+        (C ((r + 1 : ℕ) : ℝ) * (quadForm A⁻¹) ^ r * C (2 : ℝ)) * C (A i l * A⁻¹ i l) := by
+    intro i l
+    rw [pderiv_pow_C, Nat.add_sub_cancel, hQ, mul_assoc, pderiv_C_mul, pderiv_mul, pderiv_pow_C,
+      pderiv_C_mul, pderiv_lin, hQ, smul_eq_C_mul, smul_eq_C_mul, C_mul]
+    ring
+  have hpow : C (r : ℝ) * (quadForm A⁻¹) ^ (r - 1) * quadForm A⁻¹ =
+      C (r : ℝ) * (quadForm A⁻¹) ^ r := by
+    cases r with
+    | zero => simp
+    | succ s => rw [Nat.add_sub_cancel, pow_succ, mul_assoc]
+  have hC : C (2 * ((r : ℝ) + 1) * ((n : ℝ) + 2 * r)) =
+      (C ((r + 1 : ℕ) : ℝ) * C (2 : ℝ) * C (2 : ℝ) * C (r : ℝ) +
+        C ((r + 1 : ℕ) : ℝ) * C (2 : ℝ) * C (n : ℝ) : MvPolynomial (Fin n) ℝ) := by
+    simp only [← C_mul, ← C_add]
+    congr 1
+    push_cast
+    ring
+  have hsum : (∑ i, ∑ l, C (A i l * A⁻¹ i l) : MvPolynomial (Fin n) ℝ) = C (n : ℝ) := by
+    rw [← sum_A_inv A hA hdet]
+    simp only [map_sum]
+  unfold lap
+  simp only [hterm, Finset.sum_add_distrib, ← Finset.mul_sum]
+  rw [key_poly A hdet, hsum, smul_eq_C_mul, hC]
+  calc C ((r + 1 : ℕ) : ℝ) * C (r : ℝ) * (quadForm A⁻¹) ^ (r - 1) * C (2 : ℝ) * C (2 : ℝ) *
+          quadForm A⁻¹ + C ((r + 1 : ℕ) : ℝ) * (quadForm A⁻¹) ^ r * C (2 : ℝ) * C (n : ℝ)
+      = C ((r + 1 : ℕ) : ℝ) * C (2 : ℝ) * C (2 : ℝ) *
+          (C (r : ℝ) * (quadForm A⁻¹) ^ (r - 1) * quadForm A⁻¹) +
+          C ((r + 1 : ℕ) : ℝ) * (quadForm A⁻¹) ^ r * C (2 : ℝ) * C (n : ℝ) := by ring
+    _ = _ := by rw [hpow]; ring
+
+theorem lap_smul (A : Matrix (Fin n) (Fin n) ℝ) (c : ℝ) (P : MvPolynomial (Fin n) ℝ) :
+    lap A (c • P) = c • lap A P := by
+  unfold lap
+  simp only [Derivation.map_smul, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun l _ => ?_
+  rw [smul_comm]
+
+theorem lap_iter (A : Matrix (Fin n) (Fin n) ℝ) (hA : A.IsSymm) (hdet : IsUnit A.det)
+    (d j : ℕ) (hj : j ≤ d) :
+    (lap A)^[j] ((quadForm A⁻¹) ^ d) = kap n d j • (quadForm A⁻¹) ^ (d - j) := by
+  induction j with
+  | zero => simp [kap]
+  | succ j ih =>
+    obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le hj
+    rw [Function.iterate_succ_apply', ih (by omega), lap_smul]
+    have h1 : j + 1 + r - j = r + 1 := by omega
+    have h2 : j + 1 + r - (j + 1) = r := by omega
+    rw [h1, h2, lap_quadForm_pow A hA hdet r, smul_smul]
+    congr 1
+    simp only [kap]
+    push_cast
+    ring
+
+theorem kap_pos (n d j : ℕ) (hj : 2 * j ≤ d) : 0 < kap n d j := by
+  induction j with
+  | zero => simp [kap]
+  | succ j ih =>
+    have h := ih (by omega)
+    simp only [kap]
+    have hd : (2 : ℝ) * ((j : ℝ) + 1) ≤ d := by exact_mod_cast hj
+    have hj0 : (0 : ℝ) ≤ j := Nat.cast_nonneg j
+    have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+    apply mul_pos h
+    apply mul_pos <;> linarith
+
+theorem eval_mulVec_quadForm_inv (A : Matrix (Fin n) (Fin n) ℝ) (hA : A.IsSymm)
+    (hdet : IsUnit A.det) (x : Fin n → ℝ) :
+    eval (A.mulVec x) (quadForm A⁻¹) = eval x (quadForm A) := by
+  rw [eval_quadForm, eval_quadForm]
+  have hM := hA.inv
+  have h := inv_mulVec_mulVec A hdet x
+  calc ∑ a, ∑ b, A⁻¹ a b * A.mulVec x a * A.mulVec x b
+      = ∑ b, (∑ a, A⁻¹ b a * A.mulVec x a) * A.mulVec x b := by
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun b _ => ?_
+        rw [Finset.sum_mul]
+        refine Finset.sum_congr rfl fun a _ => ?_
+        rw [hM.apply b a]
+    _ = ∑ b, x b * A.mulVec x b := by simp only [h]
+    _ = ∑ a, ∑ b, A a b * x a * x b := by
+        refine Finset.sum_congr rfl fun a _ => ?_
+        rw [Matrix.mulVec_apply_eq_sum, Finset.mul_sum]
+        refine Finset.sum_congr rfl fun b _ => ?_
+        ring
+
+theorem eval_mulVec_pderiv (A : Matrix (Fin n) (Fin n) ℝ) (hA : A.IsSymm) (hdet : IsUnit A.det)
+    (x : Fin n → ℝ) (i : Fin n) :
+    eval (A.mulVec x) (pderiv i (quadForm A⁻¹)) = 2 * x i := by
+  rw [pderiv_quadForm _ hA.inv, smul_eval, eval_lin, inv_mulVec_mulVec A hdet x i]
+
+theorem eval_lin_mulVec (A : Matrix (Fin n) (Fin n) ℝ) (x : Fin n → ℝ) :
+    eval x (lin (A.mulVec x)) = eval x (quadForm A) := by
+  rw [eval_lin, eval_quadForm]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  rw [Matrix.mulVec_apply_eq_sum, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun b _ => ?_
+  ring
+
+theorem quadForm_isHomogeneous (M : Matrix (Fin n) (Fin n) ℝ) : (quadForm M).IsHomogeneous 2 := by
+  unfold quadForm
+  refine IsHomogeneous.sum _ _ _ fun i _ => IsHomogeneous.sum _ _ _ fun j _ => ?_
+  exact (isHomogeneous_C_mul_X (M i j) i).mul (isHomogeneous_X ℝ j)
+
+theorem lin_isHomogeneous (v : Fin n → ℝ) : (lin v).IsHomogeneous 1 := by
+  unfold lin
+  exact IsHomogeneous.sum _ _ _ fun k _ => isHomogeneous_C_mul_X (v k) k
+
+theorem mem_multiIndexFinset (k : ℕ) (β : Fin n → ℕ) : β ∈ multiIndexFinset n k ↔ ∑ i, β i = k := by
+  unfold multiIndexFinset
+  rw [Finset.mem_filter, Fintype.mem_piFinset]
+  constructor
+  · exact fun h => h.2
+  · intro h
+    refine ⟨fun i => ?_, h⟩
+    rw [Finset.mem_range]
+    have hle : β i ≤ ∑ j, β j :=
+      Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
+    omega
+
+theorem coeff_mono (α : Fin n → ℕ) (γ : Fin n →₀ ℕ) : coeff γ (mono α) = if fs α = γ then (1 : ℝ) else 0 := by
+  classical
+  rw [mono_eq_monomial, coeff_monomial]
+
+theorem fs_injective : Function.Injective (fs : (Fin n → ℕ) → (Fin n →₀ ℕ)) := by
+  intro a b h
+  exact Finsupp.equivFunOnFinite.symm.injective h
+
+theorem fs_coe (m : Fin n →₀ ℕ) : fs (⇑m) = m := by
+  ext i
+  rfl
+
+theorem eval_mono (x : Fin n → ℝ) (β : Fin n → ℕ) : eval x (mono β) = ∏ i, x i ^ β i := by
+  unfold mono
+  rw [map_prod]
+  apply Finset.prod_congr rfl
+  intro i _
+  rw [map_pow, eval_X]
+
+theorem supp_of_isHomogeneous {P : MvPolynomial (Fin n) ℝ} {k : ℕ} (h : P.IsHomogeneous k) :
+    ∀ γ : Fin n →₀ ℕ, coeff γ P ≠ 0 → ∑ i, γ i = k := by
+  intro γ hγ
+  by_contra hne
+  apply hγ
+  apply h.coeff_eq_zero
+  rw [Finsupp.degree_eq_sum]
+  exact hne
+
+theorem hom_expand {G : MvPolynomial (Fin n) ℝ} {k : ℕ} (hG : ∀ γ : Fin n →₀ ℕ, coeff γ G ≠ 0 → ∑ i, γ i = k) :
+    G = ∑ β ∈ multiIndexFinset n k, C (coeff (fs β) G) * mono β := by
+  classical
+  ext m
+  rw [coeff_sum]
+  simp only [coeff_C_mul, coeff_mono]
+  by_cases hm : ∑ i, m i = k
+  · rw [Finset.sum_eq_single (⇑m)]
+    · rw [fs_coe, if_pos rfl, mul_one]
+    · intro b _ hb
+      rw [if_neg, mul_zero]
+      intro h
+      apply hb
+      rw [← h]
+      rfl
+    · intro h
+      exfalso
+      apply h
+      rw [mem_multiIndexFinset]
+      exact hm
+  · have h0 : coeff m G = 0 := by
+      by_contra h
+      exact hm (hG m h)
+    rw [h0]
+    symm
+    apply Finset.sum_eq_zero
+    intro b hb
+    rw [if_neg, mul_zero]
+    intro h
+    apply hm
+    rw [← h]
+    exact (mem_multiIndexFinset k b).1 hb
+
+theorem eval_expand {G : MvPolynomial (Fin n) ℝ} {k : ℕ} (hG : ∀ γ : Fin n →₀ ℕ, coeff γ G ≠ 0 → ∑ i, γ i = k)
+    (x : Fin n → ℝ) : eval x G = ∑ β ∈ multiIndexFinset n k, coeff (fs β) G * ∏ i, x i ^ β i := by
+  conv_lhs => rw [hom_expand hG]
+  rw [map_sum]
+  apply Finset.sum_congr rfl
+  intro β _
+  rw [map_mul, eval_C, eval_mono]
+
+theorem piAntidiag_univ_eq (k : ℕ) :
+    Finset.piAntidiag (Finset.univ : Finset (Fin n)) k = multiIndexFinset n k := by
+  ext β
+  rw [Finset.mem_piAntidiag, mem_multiIndexFinset]
+  constructor
+  · exact fun h => h.1
+  · exact fun h => ⟨h, fun i _ => Finset.mem_univ i⟩
+
+theorem lin_pow_expand (a : Fin n → ℝ) (k : ℕ) :
+    lin a ^ k = ∑ β ∈ multiIndexFinset n k,
+      C ((Nat.multinomial Finset.univ β : ℝ) * ∏ i, a i ^ β i) * mono β := by
+  unfold lin
+  rw [Finset.sum_pow_eq_sum_piAntidiag, piAntidiag_univ_eq]
+  apply Finset.sum_congr rfl
+  intro β _
+  unfold mono
+  rw [map_mul, map_natCast, map_prod, mul_assoc, ← Finset.prod_mul_distrib]
+  congr 1
+  apply Finset.prod_congr rfl
+  intro i _
+  rw [mul_pow, map_pow]
+
+theorem pair_lin_pow {P : MvPolynomial (Fin n) ℝ} {k : ℕ} (hP : ∀ γ : Fin n →₀ ℕ, coeff γ P ≠ 0 → ∑ i, γ i = k)
+    (a : Fin n → ℝ) : pair P (lin a ^ k) = (k.factorial : ℝ) * eval a P := by
+  rw [lin_pow_expand, pair_sum_right, eval_expand hP, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro β hβ
+  rw [pair_C_mul_right, mono_eq_monomial, pair_monomial]
+  have hsum : ∑ i, β i = k := (mem_multiIndexFinset k β).1 hβ
+  have hspec : (∏ i, ((β i).factorial : ℝ)) * (Nat.multinomial Finset.univ β : ℝ)
+      = (k.factorial : ℝ) := by
+    have h := Nat.multinomial_spec (Finset.univ : Finset (Fin n)) β
+    rw [hsum] at h
+    exact_mod_cast h
+  have hff : ffac (fs β) = ∏ i, ((β i).factorial : ℝ) := rfl
+  rw [hff, ← hspec]
+  ring
+
+/-- If every real point admits a solution `w` of `B w = v(x)` with `v(x) · w = c0 q(x)^d`, then `B` is
+invertible and the kernel polynomial is `c0 q^d`. -/
+theorem reduction (d : ℕ) (B : Matrix (MultiIndex n d) (MultiIndex n d) ℝ) (c0 : ℝ)
+    (qA : MvPolynomial (Fin n) ℝ)
+    (hw : ∀ x : Fin n → ℝ, ∃ w : MultiIndex n d → ℝ,
+      (∀ α, ∑ β, B α β * w β = ∏ i, x i ^ α.1 i) ∧
+      ∑ α, (∏ i, x i ^ α.1 i) * w α = c0 * (eval x qA) ^ d) :
+    IsUnit B.det ∧
+      ∑ α : MultiIndex n d, ∑ β : MultiIndex n d,
+        C (B⁻¹ α β) * (∏ i : Fin n, X i ^ (α.1 i + β.1 i)) = C c0 * qA ^ d := by
+  have hdet : IsUnit B.det := by
+    rw [isUnit_iff_ne_zero]
+    intro h0
+    obtain ⟨φ, hφ, hφB⟩ := Matrix.exists_vecMul_eq_zero_iff.mpr h0
+    apply hφ
+    have hp : (∑ α : MultiIndex n d, C (φ α) * mono α.1) = 0 := by
+      apply MvPolynomial.funext
+      intro x
+      obtain ⟨w, hw1, _⟩ := hw x
+      rw [map_sum, map_zero]
+      have h1 : ∀ α : MultiIndex n d,
+          eval x (C (φ α) * mono α.1) = φ α * ∑ β, B α β * w β := by
+        intro α
+        rw [hw1 α, map_mul, eval_C, eval_mono]
+      rw [Finset.sum_congr rfl (fun α _ => h1 α)]
+      have h2 : ∑ α, φ α * ∑ β, B α β * w β = ∑ β, (∑ α, φ α * B α β) * w β := by
+        simp_rw [Finset.mul_sum, Finset.sum_mul]
+        rw [Finset.sum_comm]
+        apply Finset.sum_congr rfl
+        intro β _
+        apply Finset.sum_congr rfl
+        intro α _
+        ring
+      rw [h2]
+      apply Finset.sum_eq_zero
+      intro β _
+      have h3 := congrFun hφB β
+      simp only [Matrix.vecMul, dotProduct, Pi.zero_apply] at h3
+      rw [h3, zero_mul]
+    funext α
+    have h4 := congrArg (coeff (fs α.1)) hp
+    rw [coeff_sum, coeff_zero] at h4
+    simp only [coeff_C_mul, coeff_mono] at h4
+    rw [Finset.sum_eq_single α] at h4
+    · simpa using h4
+    · intro β _ hβ
+      rw [if_neg, mul_zero]
+      intro h
+      exact hβ (Subtype.ext (fs_injective h))
+    · intro h
+      exact absurd (Finset.mem_univ α) h
+  refine ⟨hdet, ?_⟩
+  apply MvPolynomial.funext
+  intro x
+  obtain ⟨w, hw1, hw2⟩ := hw x
+  have hBw : B.mulVec w = fun α => ∏ i, x i ^ α.1 i := by
+    funext α
+    simp only [Matrix.mulVec, dotProduct]
+    exact hw1 α
+  have hw' : ∀ α, w α = ∑ β, B⁻¹ α β * ∏ i, x i ^ β.1 i := by
+    intro α
+    have h5 : w = B⁻¹.mulVec (fun α => ∏ i, x i ^ α.1 i) := by
+      rw [← hBw, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul B hdet, Matrix.one_mulVec]
+    conv_lhs => rw [h5]
+    simp only [Matrix.mulVec, dotProduct]
+  simp only [map_sum, map_mul, eval_C, map_pow, map_prod, eval_X]
+  rw [← hw2]
+  apply Finset.sum_congr rfl
+  intro α _
+  rw [hw' α, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro β _
+  have h6 : ∏ i, x i ^ (α.1 i + β.1 i) = (∏ i, x i ^ α.1 i) * ∏ i, x i ^ β.1 i := by
+    rw [← Finset.prod_mul_distrib]
+    apply Finset.prod_congr rfl
+    intro i _
+    rw [pow_add]
+  rw [h6]
+  ring
+
+/-- Pairing the kernel polynomial with `Q^d` gives the number of multi-indices. -/
+theorem trace_identity (A : Matrix (Fin n) (Fin n) ℝ) (d : ℕ) (hdet : IsUnit (hankelMatrix A d).det) :
+    pair ((quadForm A⁻¹) ^ d)
+      (∑ α : MultiIndex n d, ∑ β : MultiIndex n d,
+        C ((hankelMatrix A d)⁻¹ α β) * (∏ i : Fin n, X i ^ (α.1 i + β.1 i)))
+      = Fintype.card (MultiIndex n d) := by
+  rw [pair_sum_right]
+  have h1 : ∀ α : MultiIndex n d,
+      pair ((quadForm A⁻¹) ^ d)
+        (∑ β : MultiIndex n d, C ((hankelMatrix A d)⁻¹ α β) * (∏ i : Fin n, X i ^ (α.1 i + β.1 i)))
+        = ((hankelMatrix A d)⁻¹ * hankelMatrix A d) α α := by
+    intro α
+    rw [pair_sum_right, Matrix.mul_apply]
+    apply Finset.sum_congr rfl
+    intro β _
+    rw [pair_C_mul_right]
+    congr 1
+    have h2 : (∏ i : Fin n, (X i : MvPolynomial (Fin n) ℝ) ^ (α.1 i + β.1 i))
+        = mono (fun i => β.1 i + α.1 i) := by
+      unfold mono
+      apply Finset.prod_congr rfl
+      intro i _
+      rw [add_comm]
+    rw [h2, ← hankelCoeff_eq]
+    rfl
+  rw [Finset.sum_congr rfl (fun α _ => h1 α), Matrix.nonsing_inv_mul _ hdet]
+  simp
+
+/-- the coefficients of the explicit solution -/
+noncomputable def eps (n d j : ℕ) : ℝ :=
+  (-1) ^ j * (d.choose j : ℝ) / ((d.factorial : ℝ) * 2 ^ d * kap n d j * ((d - 2 * j).factorial : ℝ))
+
+/-- the proportionality constant -/
+noncomputable def c0 (n d : ℕ) : ℝ := ∑ j ∈ Finset.range (d / 2 + 1), eps n d j
+
+/-- the explicit solution polynomial -/
+noncomputable def Gpoly (A : Matrix (Fin n) (Fin n) ℝ) (d : ℕ) (x : Fin n → ℝ) :
+    MvPolynomial (Fin n) ℝ :=
+  ∑ j ∈ Finset.range (d / 2 + 1),
+    C (eps n d j * (eval x (quadForm A)) ^ j) * (quadForm A ^ j * lin (A.mulVec x) ^ (d - 2 * j))
+
+theorem Gpoly_supp (A : Matrix (Fin n) (Fin n) ℝ) (d : ℕ) (x : Fin n → ℝ) :
+    ∀ γ : Fin n →₀ ℕ, coeff γ (Gpoly A d x) ≠ 0 → ∑ i, γ i = d := by
+  apply supp_of_isHomogeneous
+  unfold Gpoly
+  apply IsHomogeneous.sum
+  intro j hj
+  rw [Finset.mem_range] at hj
+  have h1 := (isHomogeneous_C (Fin n) (eps n d j * (eval x (quadForm A)) ^ j)).mul
+    (((quadForm_isHomogeneous A).pow j).mul ((lin_isHomogeneous (A.mulVec x)).pow (d - 2 * j)))
+  have h2 : 0 + (2 * j + 1 * (d - 2 * j)) = d := by omega
+  rw [h2] at h1
+  exact h1
+
+/-- derivatives of order `d` of `Q^(d-j)` live in degree `d - 2j` -/
+theorem deriv_supp (M : Matrix (Fin n) (Fin n) ℝ) (d j : ℕ) (α : Fin n → ℕ) (hα : ∑ i, α i = d) :
+    ∀ γ : Fin n →₀ ℕ, coeff γ (multiPDeriv α ((quadForm M) ^ (d - j))) ≠ 0 →
+      d + ∑ i, γ i = 2 * (d - j) := by
+  intro γ hγ
+  have h1 := coeff_multiPDeriv α ((quadForm M) ^ (d - j)) γ
+  have h2 : coeff (fs α + γ) ((quadForm M) ^ (d - j)) ≠ 0 := by
+    intro h0
+    rw [h0, mul_zero] at h1
+    exact hγ ((mul_eq_zero.mp h1).resolve_left (ffac_pos γ).ne')
+  have h3 := supp_of_isHomogeneous ((quadForm_isHomogeneous M).pow (d - j)) _ h2
+  have h4 : ∑ i, (fs α + γ) i = ∑ i, α i + ∑ i, γ i := by
+    rw [← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro i _
+    simp [fs]
+  rw [h4, hα] at h3
+  omega
+
+theorem key (A : Matrix (Fin n) (Fin n) ℝ) (hA : A.IsSymm) (hdet : IsUnit A.det) (d : ℕ)
+    (x : Fin n → ℝ) :
+    ∃ w : MultiIndex n d → ℝ,
+      (∀ α, ∑ β, hankelMatrix A d α β * w β = ∏ i, x i ^ α.1 i) ∧
+      ∑ α, (∏ i, x i ^ α.1 i) * w α = c0 n d * (eval x (quadForm A)) ^ d := by
+  refine ⟨fun β => coeff (fs β.1) (Gpoly A d x), ?_, ?_⟩
+  · intro α
+    have hα : ∑ i, α.1 i = d := (mem_multiIndexFinset d α.1).mp α.2
+    -- step 1: the left side is a pairing
+    have h1 : ∑ β : MultiIndex n d, hankelMatrix A d α β * coeff (fs β.1) (Gpoly A d x)
+        = pair ((quadForm A⁻¹) ^ d) (mono α.1 * Gpoly A d x) := by
+      conv_rhs => rw [hom_expand (Gpoly_supp A d x)]
+      rw [Finset.mul_sum, pair_sum_right, ← Finset.sum_coe_sort (multiIndexFinset n d)]
+      apply Finset.sum_congr rfl
+      intro β _
+      rw [mul_left_comm, pair_C_mul_right, ← mono_add, ← hankelCoeff_eq, mul_comm]
+      rfl
+    -- step 2: evaluate the pairing term by term
+    have h2 : pair ((quadForm A⁻¹) ^ d) (mono α.1 * Gpoly A d x)
+        = ∑ j ∈ Finset.range (d / 2 + 1),
+          (eps n d j * (eval x (quadForm A)) ^ j) * (kap n d j * (((d - 2 * j).factorial : ℝ) *
+            eval (A.mulVec x) (multiPDeriv α.1 ((quadForm A⁻¹) ^ (d - j))))) := by
+      unfold Gpoly
+      rw [Finset.mul_sum, pair_sum_right]
+      apply Finset.sum_congr rfl
+      intro j hj
+      rw [Finset.mem_range] at hj
+      rw [mul_left_comm, pair_C_mul_right]
+      congr 1
+      rw [mul_left_comm, pair_quadForm_pow_mul, lap_iter A hA hdet d j (by omega), pair_smul_left]
+      congr 1
+      rw [← pair_multiPDeriv]
+      apply pair_lin_pow
+      intro γ hγ
+      have h := deriv_supp A⁻¹ d j α.1 hα γ hγ
+      omega
+    -- step 3: the binomial identity evaluated at `A x`
+    have h3 := congrArg (eval (A.mulVec x)) (binom_deriv (quadForm A⁻¹) d α.1 hα)
+    simp only [map_sum, smul_eq_C_mul, map_mul, eval_C, map_pow, map_prod,
+      eval_mulVec_quadForm_inv A hA hdet x, eval_mulVec_pderiv A hA hdet x] at h3
+    have hvan : ∀ j ∈ Finset.range (d + 1), j ∉ Finset.range (d / 2 + 1) →
+        multiPDeriv α.1 ((quadForm A⁻¹) ^ (d - j)) = 0 := by
+      intro j hj hj'
+      rw [Finset.mem_range] at hj hj'
+      ext γ
+      rw [coeff_zero]
+      by_contra hγ
+      have h := deriv_supp A⁻¹ d j α.1 hα γ hγ
+      omega
+    have hsub : Finset.range (d / 2 + 1) ⊆ Finset.range (d + 1) := by
+      intro j hj
+      rw [Finset.mem_range] at hj ⊢
+      omega
+    have h4 : ∑ j ∈ Finset.range (d / 2 + 1), ((-1 : ℝ) ^ j * (d.choose j : ℝ)) *
+          ((eval x (quadForm A)) ^ j * eval (A.mulVec x) (multiPDeriv α.1 ((quadForm A⁻¹) ^ (d - j))))
+        = ∑ j ∈ Finset.range (d + 1), ((-1 : ℝ) ^ j * (d.choose j : ℝ)) *
+          ((eval x (quadForm A)) ^ j * eval (A.mulVec x) (multiPDeriv α.1 ((quadForm A⁻¹) ^ (d - j)))) := by
+      apply Finset.sum_subset hsub
+      intro j hj hj'
+      rw [hvan j hj hj', map_zero, mul_zero, mul_zero]
+    have hprod : ∏ i, (2 * x i) ^ (α.1 i) = 2 ^ d * ∏ i, x i ^ α.1 i := by
+      simp_rw [mul_pow]
+      rw [Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, hα]
+    rw [← h4, hprod] at h3
+    rw [h1, h2]
+    have h5 : ∑ j ∈ Finset.range (d / 2 + 1),
+          (eps n d j * (eval x (quadForm A)) ^ j) * (kap n d j * (((d - 2 * j).factorial : ℝ) *
+            eval (A.mulVec x) (multiPDeriv α.1 ((quadForm A⁻¹) ^ (d - j)))))
+        = (∑ j ∈ Finset.range (d / 2 + 1), ((-1 : ℝ) ^ j * (d.choose j : ℝ)) *
+          ((eval x (quadForm A)) ^ j * eval (A.mulVec x) (multiPDeriv α.1 ((quadForm A⁻¹) ^ (d - j)))))
+          / ((d.factorial : ℝ) * 2 ^ d) := by
+      rw [Finset.sum_div]
+      apply Finset.sum_congr rfl
+      intro j hj
+      rw [Finset.mem_range] at hj
+      have hk : kap n d j ≠ 0 := (kap_pos n d j (by omega)).ne'
+      have hf : ((d - 2 * j).factorial : ℝ) ≠ 0 := by positivity
+      have hd : (d.factorial : ℝ) ≠ 0 := by positivity
+      unfold eps
+      field_simp
+    rw [h5, h3]
+    have hd : (d.factorial : ℝ) ≠ 0 := by positivity
+    field_simp
+  · have hsum : ∑ α : MultiIndex n d, (∏ i, x i ^ α.1 i) * coeff (fs α.1) (Gpoly A d x)
+        = eval x (Gpoly A d x) := by
+      rw [eval_expand (Gpoly_supp A d x) x, ← Finset.sum_coe_sort (multiIndexFinset n d)]
+      apply Finset.sum_congr rfl
+      intro α _
+      ring
+    rw [hsum]
+    unfold Gpoly c0
+    rw [map_sum, Finset.sum_mul]
+    apply Finset.sum_congr rfl
+    intro j hj
+    rw [Finset.mem_range] at hj
+    rw [map_mul, eval_C, map_mul, map_pow, map_pow, eval_lin_mulVec]
+    have hp : (eval x (quadForm A)) ^ j * ((eval x (quadForm A)) ^ j * (eval x (quadForm A)) ^ (d - 2 * j))
+        = (eval x (quadForm A)) ^ d := by
+      rw [← pow_add, ← pow_add]
+      congr 1
+      omega
+    rw [mul_assoc, hp]
+
+end Mo389678Proof
+
+
+open Mo389678Proof OMA.S_mo_389678 MvPolynomial in
+theorem OMA.solution : type_of% @OMA.S_mo_389678.main := by
+  intro n d A hA hdet
+  by_cases hne : Nonempty (MultiIndex n d)
+  · have hred := reduction d (hankelMatrix A d) (c0 n d) (quadForm A) (fun x => key A hA hdet d x)
+    refine ⟨hred.1, c0 n d, ?_, hred.2⟩
+    intro hc
+    have htr := trace_identity A d hred.1
+    rw [hred.2, hc, map_zero, zero_mul, pair_zero_right] at htr
+    have hpos : (0 : ℝ) < Fintype.card (MultiIndex n d) := by exact_mod_cast Fintype.card_pos
+    linarith
+  · have hemp : IsEmpty (MultiIndex n d) := not_nonempty_iff.mp hne
+    have hnd : n = 0 ∧ d ≠ 0 := by
+      by_contra hcon
+      apply hne
+      by_cases hd : d = 0
+      · exact ⟨⟨fun _ => 0, (mem_multiIndexFinset d _).mpr (by simp [hd])⟩⟩
+      · have hn : n ≠ 0 := fun h => hcon ⟨h, hd⟩
+        obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+        exact ⟨⟨fun i => if i = 0 then d else 0, (mem_multiIndexFinset d _).mpr (by simp)⟩⟩
+    obtain ⟨hn0, hd0⟩ := hnd
+    subst hn0
+    refine ⟨by simp, 1, one_ne_zero, ?_⟩
+    have hq : quadForm A = 0 := by simp [quadForm]
+    rw [hq, zero_pow hd0, mul_zero]
+    simp

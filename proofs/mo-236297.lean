@@ -19,19 +19,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_236297.main := by
     have hm_le : (m : ℝ) ≤ (n : ℝ) * Real.sqrt 2 := Int.floor_le _
     have hm0 : (0 : ℤ) ≤ m := Int.floor_nonneg.2 (by positivity)
     have hm0' : (0 : ℝ) ≤ m := by exact_mod_cast hm0
-    have hsq : (m : ℝ) ^ 2 ≤ 2 * (n : ℝ) ^ 2 := by nlinarith
-    have hne : m ^ 2 ≠ 2 * (n : ℤ) ^ 2 := by
-      intro heq
-      have hq : Real.sqrt 2 = (m : ℝ) / n := by
-        have heqR : (m : ℝ) ^ 2 = 2 * (n : ℝ) ^ 2 := by exact_mod_cast heq
-        have hpos : (0 : ℝ) < n := by linarith
-        rw [eq_div_iff hpos.ne']
-        have h1 : ((n : ℝ) * Real.sqrt 2) ^ 2 = (m : ℝ) ^ 2 := by rw [mul_pow, hs]; linarith
-        have h2 : 0 ≤ (n : ℝ) * Real.sqrt 2 := by positivity
-        nlinarith [sq_nonneg ((n : ℝ) * Real.sqrt 2 - m), sq_nonneg ((n : ℝ) * Real.sqrt 2 + m)]
-      exact irrational_sqrt_two (hq ▸ ⟨(m : ℚ) / n, by push_cast; rfl⟩)
+    have hi := irrational_sqrt_two.natCast_mul (by omega : n ≠ 0)
+    have hlt : (m : ℝ) < (n : ℝ) * Real.sqrt 2 :=
+      lt_of_le_of_ne hm_le (hi.ne_int m).symm
+    have hsq : (m : ℝ) ^ 2 < 2 * (n : ℝ) ^ 2 := by nlinarith
     have hint : m ^ 2 + 1 ≤ 2 * (n : ℤ) ^ 2 := by
-      have : m ^ 2 ≤ 2 * (n : ℤ) ^ 2 := by exact_mod_cast hsq
+      have : m ^ 2 < 2 * (n : ℤ) ^ 2 := by exact_mod_cast hsq
       omega
     have hintR : (m : ℝ) ^ 2 + 1 ≤ 2 * (n : ℝ) ^ 2 := by exact_mod_cast hint
     rw [hfr]

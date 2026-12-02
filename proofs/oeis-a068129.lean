@@ -37,77 +37,32 @@ theorem digitSum_one : ∀ k : ℕ, (Nat.digits 10 k).sum = 1 → ∃ j : ℕ, k
         rw [pow_succ]
         omega
 
-theorem pow_ineq1 : ∀ j : ℕ, 1 ≤ j → 2 ^ (j + 1) < 5 ^ j := by
-  intro j hj
-  induction j, hj using Nat.le_induction with
-  | base => norm_num
-  | succ n hn ih =>
-    rw [pow_succ, pow_succ 5]
-    omega
-
-theorem pow_ineq2 : ∀ j : ℕ, 2 ≤ j → 2 ^ (j + 1) + 1 < 5 ^ j := by
-  intro j hj
-  induction j, hj using Nat.le_induction with
-  | base => norm_num
-  | succ n hn ih =>
-    rw [pow_succ, pow_succ 5]
-    omega
+theorem sp (q e m : ℕ) (hq : q.Prime) (hd : q ^ e ∣ m * (m + 1)) : q ^ e ∣ m ∨ q ^ e ∣ m + 1 := by
+  by_cases h : q ∣ m
+  · exact .inl ((Nat.Coprime.pow_left e (hq.coprime_iff_not_dvd.2 fun h' => hq.not_dvd_one ((Nat.dvd_add_right h).1 h'))).dvd_of_dvd_mul_right hd)
+  · exact .inr ((Nat.Coprime.pow_left e (hq.coprime_iff_not_dvd.2 h)).dvd_of_dvd_mul_left hd)
 
 theorem not_tri_pow (j m : ℕ) (hj : 2 ≤ j) : m * (m + 1) ≠ 2 * 10 ^ j := by
+  have i2 : 2 ^ (j + 1) + 1 < 5 ^ j := by
+    induction j, hj using Nat.le_induction with
+    | base => norm_num
+    | succ n hn ih =>
+      rw [pow_succ, pow_succ 5]
+      omega
   intro h
   have h10 : 2 * 10 ^ j = 2 ^ (j + 1) * 5 ^ j := by
     rw [show (10 : ℕ) = 2 * 5 by norm_num, mul_pow, pow_succ]
     ring
   rw [h10] at h
-  have i1 := pow_ineq1 j (by omega)
-  have i2 := pow_ineq2 j hj
   have hA : 0 < 2 ^ (j + 1) := by positivity
   have hB : 0 < 5 ^ j := by positivity
-  have hcop : Nat.Coprime m (m + 1) := Nat.coprime_self_add_right.mpr (Nat.coprime_one_right m)
-  have hm0 : 0 < m := by
-    rcases Nat.eq_zero_or_pos m with h0 | h0
-    · subst h0
-      exfalso
-      have hp : 0 < 2 ^ (j + 1) * 5 ^ j := by positivity
-      rw [← h] at hp
-      simp at hp
-    · exact h0
-  have hd5 : 5 ^ j ∣ m * (m + 1) := ⟨2 ^ (j + 1), by rw [h]; ring⟩
-  have hd2 : 2 ^ (j + 1) ∣ m * (m + 1) := ⟨5 ^ j, by rw [h]⟩
-  have h5 : 5 ^ j ∣ m ∨ 5 ^ j ∣ m + 1 := by
-    by_cases h5m : 5 ∣ m
-    · left
-      have hn : ¬ 5 ∣ m + 1 := by
-        intro h5m1
-        have := Nat.dvd_gcd h5m h5m1
-        rw [Nat.Coprime.gcd_eq_one hcop] at this
-        omega
-      have hc : Nat.Coprime (5 ^ j) (m + 1) :=
-        Nat.Coprime.pow_left _ ((Nat.Prime.coprime_iff_not_dvd (by norm_num)).mpr hn)
-      exact hc.dvd_of_dvd_mul_right hd5
-    · right
-      have hc : Nat.Coprime (5 ^ j) m :=
-        Nat.Coprime.pow_left _ ((Nat.Prime.coprime_iff_not_dvd (by norm_num)).mpr h5m)
-      exact hc.dvd_of_dvd_mul_left hd5
-  have h2 : 2 ^ (j + 1) ∣ m ∨ 2 ^ (j + 1) ∣ m + 1 := by
-    by_cases h2m : 2 ∣ m
-    · left
-      have hn : ¬ 2 ∣ m + 1 := by
-        intro h2m1
-        have := Nat.dvd_gcd h2m h2m1
-        rw [Nat.Coprime.gcd_eq_one hcop] at this
-        omega
-      have hc : Nat.Coprime (2 ^ (j + 1)) (m + 1) :=
-        Nat.Coprime.pow_left _ ((Nat.Prime.coprime_iff_not_dvd (by norm_num)).mpr hn)
-      exact hc.dvd_of_dvd_mul_right hd2
-    · right
-      have hc : Nat.Coprime (2 ^ (j + 1)) m :=
-        Nat.Coprime.pow_left _ ((Nat.Prime.coprime_iff_not_dvd (by norm_num)).mpr h2m)
-      exact hc.dvd_of_dvd_mul_left hd2
+  have hm0 : 0 < m := Nat.pos_of_ne_zero fun h0 => by simp [h0] at h
+  have h5 := sp 5 j m (by norm_num) ⟨2 ^ (j + 1), by rw [h]; ring⟩
+  have h2 := sp 2 (j + 1) m (by norm_num) ⟨5 ^ j, h⟩
   have hc25 : Nat.Coprime (2 ^ (j + 1)) (5 ^ j) :=
     Nat.Coprime.pow _ _ (by norm_num)
-  generalize 2 ^ (j + 1) = A at h i1 i2 hA hd2 h2 hc25
-  generalize 5 ^ j = B at h i1 i2 hB hd5 h5 hc25
+  generalize 2 ^ (j + 1) = A at h i2 hA h2 hc25
+  generalize 5 ^ j = B at h i2 hB h5 hc25
   rcases h5 with h5 | h5 <;> rcases h2 with h2 | h2
   · have hAB : A * B ∣ m := hc25.mul_dvd_of_dvd_of_dvd h2 h5
     have := Nat.le_of_dvd hm0 hAB
@@ -141,8 +96,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a068129.main) := by
   by_contra hc
   have hj2 : 2 ≤ j := by
     by_contra hlt
-    push_neg at hlt
+    push Not at hlt
     interval_cases j <;> simp at hj <;> omega
-  have hev : 2 * (m * (m + 1) / 2) = m * (m + 1) :=
-    Nat.two_mul_div_two_of_even (Nat.even_mul_succ_self m)
-  exact OMA.P12_a068129.not_tri_pow j m hj2 (by rw [← hev, hj])
+  have := Nat.even_iff.1 (Nat.even_mul_succ_self m)
+  exact OMA.P12_a068129.not_tri_pow j m hj2 (by omega)

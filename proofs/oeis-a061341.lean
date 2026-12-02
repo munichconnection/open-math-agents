@@ -42,27 +42,6 @@ private theorem sample (i : Fin 9) : member (samples i).1 ∧ (samples i).1 % 10
 theorem witnesses : member 376560000000001569 ∧ member 338904000000000000523 :=
   ⟨(sample 8).1, (sample 2).1⟩
 
-/-- A number of the proposed special form ends in 03, whereas this one ends in 23. -/
-theorem exceptional_three : ¬ ∃ k : ℕ, 2 ≤ k ∧ 338904000000000000523 = 3*10^k+3 := by
-  rintro ⟨k, hk, h⟩
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
-  have := congrArg (fun v : ℕ => v % 100) h
-  norm_num [pow_add, Nat.add_mod, Nat.mul_mod] at this
-
-/-- The possible final digits are exactly the nine nonzero decimal digits. -/
-theorem final_digits (d : ℕ) :
-    (∃ n : ℕ, member n ∧ n % 10 = d) ↔ 1 ≤ d ∧ d ≤ 9 := by
-  constructor
-  · rintro ⟨n, hn, rfl⟩
-    have := hn.1
-    omega
-  · rintro ⟨h₁,h₂⟩
-    let i : Fin 9 := ⟨d - 1, by omega⟩
-    refine ⟨(samples i).1, (sample i).1, ?_⟩
-    rw [(sample i).2]
-    dsimp [i]
-    omega
-
 end OMA.S_oeis_a061341
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a061341.main) := by

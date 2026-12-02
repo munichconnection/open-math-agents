@@ -101,16 +101,8 @@ theorem egf_coeff (n : ℕ) : A081673 n = 3 ^ n - 1 + cs n := by
     by_cases he : 2 ∣ j
     · obtain ⟨h, rfl⟩ := he
       rw [if_pos (even_two_mul h), if_pos (dvd_mul_right 2 h), Nat.mul_div_cancel_left _ two_pos]
-      have e1 := Nat.choose_mul_factorial_mul_factorial (show 2 * h ≤ n by omega)
-      have e2 := Nat.choose_mul_factorial_mul_factorial (show h ≤ 2 * h by omega)
-      rw [show 2 * h - h = h by omega] at e2
-      have e1' : (n.choose (2 * h) : ℚ) * (2 * h).factorial * (n - 2 * h).factorial = n.factorial := by
-        exact_mod_cast e1
-      have e2' : ((2 * h).choose h : ℚ) * h.factorial * h.factorial = (2 * h).factorial := by
-        exact_mod_cast e2
-      have hh : (h.factorial : ℚ) ≠ 0 := by positivity
-      have hn : ((n - 2 * h).factorial : ℚ) ≠ 0 := by positivity
-      rw [← e1', ← e2']
+      rw [Nat.cast_choose ℚ (by omega : 2 * h ≤ n),
+        Nat.cast_choose ℚ (by omega : h ≤ 2 * h), show 2 * h - h = h by omega]
       field_simp
     · rw [if_neg he, if_neg (by rwa [even_iff_two_dvd])]
       simp

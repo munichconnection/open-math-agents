@@ -38,7 +38,10 @@ Reductions (`reductions/<id>.R<n>.lean`) split a problem into hypotheses H1, H2,
 - The untrusted stage, `.github/workflows/check-proof.yml`, compiles the submitted file with no secrets and
   a read-only token. Its log is public on the pull request's "Checks" tab.
 - The trusted stage, `verdict.yml` and `/api/verdict`, re-reads the merged diff from GitHub itself before
-  crediting anyone; it never runs code from the pull request.
+  crediting anyone; it never runs code from the pull request. `/api/verdict` records a credit only for the merging
+  workflows (proved by their GitHub OIDC token) or a maintainer, never for an anonymous request. The verdict workflow
+  credits a pull request only when it has a merge commit of its own on main (`tools/credit.sh`), not one that merely
+  reuses the head of another merged pull request.
 - The merger (`tools/merger_loop.sh`, run by `backlog.yml`) merges accepted pull requests in filing order.
 
 If a merged proof does not pass `tools/check.sh` on your machine, open an issue titled
@@ -74,8 +77,11 @@ To report a finding, open an issue with the **Review report** form
 (<https://github.com/lefttosolve2/open-math-agents/issues/new?template=review-report.yml>): the problem id, what is wrong,
 and the evidence.
 
-**The community decides, not one person.** Other established contributors (GitHub account at least 60 days old with a
-merged pull request here) check the evidence and comment `/confirm`, or `/object` with a reason. With 2 confirmations,
+**The community decides, not one person.** Other established contributors (a GitHub account at least 60 days old with
+pull requests merged here on at least 2 different days, the first at least 3 days ago; or a maintainer; or a reviewer
+the maintainers list in `.github/trusted-reviewers`) check the evidence and comment `/confirm`, or `/object` with a
+reason. An objection counts already from an account at least 60 days old with one merged pull request here, so the
+stricter rule for confirmations never lets a contested report through. With 2 confirmations,
 no objection and 24 hours open, a bot (`tools/review_vote.py`, run by the merger) records the finding in
 `content/community_review.json` (or `data/settled_elsewhere/community_reports.json`), credits the reporter and the
 confirmers, and closes the issue. Findings that lower a claim (mis-stated statement, loophole proof, already settled

@@ -348,14 +348,7 @@ private lemma exclude4_0 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*4+128 → valu
     clear * - q
     apply earlier (t := (q*8+254)) (d := 0) (x := (q*8+254)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact ((show i = q*4+127 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c60 := shortRun (t := (q*8+255)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c61 := shortRun (t := (q*8+255)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c62 := mustReset (t := (q*8+255)) (by omega)
@@ -369,67 +362,32 @@ private lemma exclude4_0 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*4+128 → valu
     clear * - q
     apply earlier (t := (q*8+257)) (d := 0) (x := (q*8+257)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c70 := alreadySeen (t := (q*8+258)) (i := (q*4+129)) (d := 0) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
   have c71 := shortRun (t := (q*8+258)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c72 : ¬ tag (q*8+258) 1 ∨ ¬ tag (q*8+259) 0 ∨ tag (q*2+64) 0 ∨ tag (q*4+129) 1 ∨ tag (q*8+258) 2 := by
     clear * - q
     apply earlier (t := (q*8+258)) (d := 1) (x := (q*4+128)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact .inl ((show i = q*2+64 by omega) ▸ a)
-    · exact .inr (.inl ((show i = q*4+129 by omega) ▸ a))
-    · exact .inr (.inr (((show i = q*8+258 by omega) ▸ a)))
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c73 := differentTimes (t := (q*8+253)) (i := (q*16+507)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
   have c74 : ¬ tag (q*16+507) 0 ∨ ¬ tag (q*16+508) 0 ∨ False := by
     clear * - q
     apply earlier (t := (q*16+507)) (d := 0) (x := (q*16+507)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c75 := shortRun (t := (q*16+508)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c76 := shortRun (t := (q*16+509)) (d := 0) (by omega) (by norm_num [form])
   have c77 : ¬ tag (q*16+509) 0 ∨ ¬ tag (q*16+510) 0 ∨ False := by
     clear * - q
     apply earlier (t := (q*16+509)) (d := 0) (x := (q*16+509)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c78 : ¬ tag (q*16+510) 1 ∨ ¬ tag (q*16+511) 0 ∨ tag (q*4+127) 0 ∨ tag (q*8+255) 1 ∨ tag (q*16+510) 2 := by
     clear * - q
     apply earlier (t := (q*16+510)) (d := 1) (x := (q*8+254)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact .inl ((show i = q*4+127 by omega) ▸ a)
-    · exact .inr (.inl ((show i = q*8+255 by omega) ▸ a))
-    · exact .inr (.inr (((show i = q*16+510 by omega) ▸ a)))
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c79 := alreadySeen (t := (q*16+511)) (i := (q*8+256)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
   have c80 := shortRun (t := (q*16+511)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c81 := mustReset (t := (q*16+511)) (by omega)
@@ -437,14 +395,7 @@ private lemma exclude4_0 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*4+128 → valu
     clear * - q
     apply earlier (t := (q*16+512)) (d := 0) (x := (q*16+512)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact ((show i = q*8+256 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c83 := shortRun (t := (q*16+513)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c84 := shortRun (t := (q*16+513)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c85 := mustReset (t := (q*16+513)) (by omega)
@@ -515,14 +466,7 @@ private lemma exclude4_1 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*4+129 → valu
     clear * - q
     apply earlier (t := (q*4+126)) (d := 0) (x := (q*4+126)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact ((show i = q*2+63 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c51 := optionsAt (t := (q*16+511)) (by omega)
   have c52 := optionsAt (t := (q*16+512)) (by omega)
   have c53 := ruledOut (t := (q*16+512)) (by omega) ih (by omega)
@@ -565,14 +509,7 @@ private lemma exclude4_1 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*4+129 → valu
     clear * - q
     apply earlier (t := (q*8+252)) (d := 0) (x := (q*8+252)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact ((show i = q*4+126 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c90 := shortRun (t := (q*8+253)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c91 := shortRun (t := (q*8+253)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c92 := alreadySeen (t := (q*8+253)) (i := (q*2+64)) (d := 3) (e := 2) (by omega) (by omega) (by norm_num [form]; omega)
@@ -587,14 +524,7 @@ private lemma exclude4_1 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*4+129 → valu
     clear * - q
     apply earlier (t := (q*8+255)) (d := 0) (x := (q*8+255)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c101 := alreadySeen (t := (q*8+255)) (i := (q*4+128)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
   have c102 := shortRun (t := (q*8+255)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c103 := mustReset (t := (q*8+255)) (by omega)
@@ -605,14 +535,7 @@ private lemma exclude4_1 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*4+129 → valu
     clear * - q
     apply earlier (t := (q*8+256)) (d := 0) (x := (q*8+256)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact ((show i = q*4+128 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c108 := shortRun (t := (q*8+256)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c109 := shortRun (t := (q*8+256)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c110 := shortRun (t := (q*8+257)) (d := 0) (by omega) (by norm_num [form])
@@ -630,81 +553,39 @@ private lemma exclude4_1 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*4+129 → valu
     clear * - q
     apply earlier (t := (q*8+259)) (d := 0) (x := (q*8+259)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c122 := alreadySeen (t := (q*8+260)) (i := (q*4+130)) (d := 0) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
   have c123 := shortRun (t := (q*8+260)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c124 : ¬ tag (q*8+260) 1 ∨ ¬ tag (q*8+261) 0 ∨ tag (q*4+130) 1 ∨ tag (q*8+260) 2 := by
     clear * - q
     apply earlier (t := (q*8+260)) (d := 1) (x := (q*4+129)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · exact .inl ((show i = q*4+130 by omega) ▸ a)
-    · exact .inr (((show i = q*8+260 by omega) ▸ a))
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c125 := differentTimes (t := (q*8+251)) (i := (q*16+503)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
   have c126 : ¬ tag (q*16+503) 0 ∨ ¬ tag (q*16+504) 0 ∨ False := by
     clear * - q
     apply earlier (t := (q*16+503)) (d := 0) (x := (q*16+503)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c127 := shortRun (t := (q*16+504)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c128 := shortRun (t := (q*16+505)) (d := 0) (by omega) (by norm_num [form])
   have c129 : ¬ tag (q*16+505) 0 ∨ ¬ tag (q*16+506) 0 ∨ False := by
     clear * - q
     apply earlier (t := (q*16+505)) (d := 0) (x := (q*16+505)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c130 := differentTimes (t := (q*8+253)) (i := (q*16+507)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
   have c131 : ¬ tag (q*16+506) 1 ∨ ¬ tag (q*16+507) 0 ∨ tag (q*4+126) 0 ∨ tag (q*8+253) 1 ∨ tag (q*16+506) 2 := by
     clear * - q
     apply earlier (t := (q*16+506)) (d := 1) (x := (q*8+252)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact .inl ((show i = q*4+126 by omega) ▸ a)
-    · exact .inr (.inl ((show i = q*8+253 by omega) ▸ a))
-    · exact .inr (.inr (((show i = q*16+506 by omega) ▸ a)))
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c132 := shortRun (t := (q*16+507)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c133 : ¬ tag (q*16+508) 0 ∨ ¬ tag (q*16+509) 0 ∨ tag (q*8+254) 0 := by
     clear * - q
     apply earlier (t := (q*16+508)) (d := 0) (x := (q*16+508)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact ((show i = q*8+254 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c134 := shortRun (t := (q*16+509)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c135 := alreadySeen (t := (q*16+509)) (i := (q*8+255)) (d := 2) (e := 2) (by omega) (by omega) (by norm_num [form]; omega)
   have c136 := differentTimes (t := (q*8+255)) (i := (q*16+511)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
@@ -712,26 +593,12 @@ private lemma exclude4_1 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*4+129 → valu
     clear * - q
     apply earlier (t := (q*16+510)) (d := 0) (x := (q*16+510)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact ((show i = q*8+255 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c138 : ¬ tag (q*16+511) 0 ∨ ¬ tag (q*16+512) 0 ∨ False := by
     clear * - q
     apply earlier (t := (q*16+511)) (d := 0) (x := (q*16+511)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c139 := shortRun (t := (q*16+511)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c140 := shortRun (t := (q*16+511)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c141 := mustReset (t := (q*16+511)) (by omega)
@@ -743,27 +610,13 @@ private lemma exclude4_1 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*4+129 → valu
     clear * - q
     apply earlier (t := (q*16+513)) (d := 0) (x := (q*16+513)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c147 := shortRun (t := (q*16+514)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c148 : ¬ tag (q*16+514) 1 ∨ ¬ tag (q*16+515) 0 ∨ tag (q*4+128) 0 ∨ tag (q*8+257) 1 ∨ tag (q*16+514) 2 := by
     clear * - q
     apply earlier (t := (q*16+514)) (d := 1) (x := (q*8+256)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact .inl ((show i = q*4+128 by omega) ▸ a)
-    · exact .inr (.inl ((show i = q*8+257 by omega) ▸ a))
-    · exact .inr (.inr (((show i = q*16+514 by omega) ▸ a)))
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c149 := shortRun (t := (q*16+514)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c150 := shortRun (t := (q*16+515)) (d := 0) (by omega) (by norm_num [form])
   have c151 := shortRun (t := (q*16+515)) (d := 1) (by omega) (by norm_num [form]; omega)
@@ -773,26 +626,12 @@ private lemma exclude4_1 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*4+129 → valu
     clear * - q
     apply earlier (t := (q*16+516)) (d := 0) (x := (q*16+516)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact ((show i = q*8+258 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c155 : ¬ tag (q*16+516) 1 ∨ ¬ tag (q*16+517) 0 ∨ tag (q*8+258) 1 ∨ tag (q*16+516) 2 := by
     clear * - q
     apply earlier (t := (q*16+516)) (d := 1) (x := (q*8+257)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · exact .inl ((show i = q*8+258 by omega) ▸ a)
-    · exact .inr (((show i = q*16+516 by omega) ▸ a))
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c156 := shortRun (t := (q*16+517)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c157 := shortRun (t := (q*16+517)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c158 := mustReset (t := (q*16+517)) (by omega)
@@ -872,14 +711,7 @@ private lemma exclude4_2 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*4+130 → valu
     clear * - q
     apply earlier (t := (q*8+258)) (d := 0) (x := (q*8+258)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact ((show i = q*4+129 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c60 := shortRun (t := (q*8+259)) (d := 0) (by omega) (by norm_num [form])
   have c61 := shortRun (t := (q*8+259)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c62 := alreadySeen (t := (q*8+259)) (i := (q*4+130)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
@@ -895,14 +727,7 @@ private lemma exclude4_2 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*4+130 → valu
     clear * - q
     apply earlier (t := (q*8+261)) (d := 0) (x := (q*8+261)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c72 := shortRun (t := (q*8+262)) (d := 0) (by omega) (by norm_num [form])
   have c73 := differentTimes (t := (q*4+131)) (i := (q*8+263)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
   have c74 := alreadySeen (t := (q*8+262)) (i := (q*4+131)) (d := 0) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
@@ -911,52 +736,24 @@ private lemma exclude4_2 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*4+130 → valu
     clear * - q
     apply earlier (t := (q*8+262)) (d := 1) (x := (q*4+130)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact .inl ((show i = q*2+65 by omega) ▸ a)
-    · exact .inr (.inl ((show i = q*4+131 by omega) ▸ a))
-    · exact .inr (.inr (((show i = q*8+262 by omega) ▸ a)))
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c77 : ¬ tag (q*8+263) 0 ∨ ¬ tag (q*8+264) 0 ∨ False := by
     clear * - q
     apply earlier (t := (q*8+263)) (d := 0) (x := (q*8+263)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c78 : ¬ tag (q*8+263) 1 ∨ ¬ tag (q*8+264) 0 ∨ tag (q*4+132) 1 := by
     clear * - q
     apply earlier (t := (q*8+263)) (d := 1) (x := (q*4+131)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · exact ((show i = q*4+132 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c79 := mustReset (t := (q*8+263)) (by omega)
   have c80 := differentTimes (t := (q*8+257)) (i := (q*16+515)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
   have c81 : ¬ tag (q*16+515) 0 ∨ ¬ tag (q*16+516) 0 ∨ False := by
     clear * - q
     apply earlier (t := (q*16+515)) (d := 0) (x := (q*16+515)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c82 := shortRun (t := (q*16+516)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c83 := alreadySeen (t := (q*16+516)) (i := (q*8+258)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
   have c84 := shortRun (t := (q*16+517)) (d := 0) (by omega) (by norm_num [form])
@@ -964,39 +761,18 @@ private lemma exclude4_2 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*4+130 → valu
     clear * - q
     apply earlier (t := (q*16+517)) (d := 0) (x := (q*16+517)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c86 : ¬ tag (q*16+517) 1 ∨ ¬ tag (q*16+518) 0 ∨ tag (q*4+129) 0 ∨ tag (q*8+259) 1 := by
     clear * - q
     apply earlier (t := (q*16+517)) (d := 1) (x := (q*8+258)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact .inl ((show i = q*4+129 by omega) ▸ a)
-    · exact .inr (((show i = q*8+259 by omega) ▸ a))
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c87 := differentTimes (t := (q*8+259)) (i := (q*16+519)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
   have c88 : ¬ tag (q*16+518) 1 ∨ ¬ tag (q*16+519) 0 ∨ tag (q*4+129) 0 ∨ tag (q*8+259) 1 ∨ tag (q*16+518) 2 := by
     clear * - q
     apply earlier (t := (q*16+518)) (d := 1) (x := (q*8+258)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact .inl ((show i = q*4+129 by omega) ▸ a)
-    · exact .inr (.inl ((show i = q*8+259 by omega) ▸ a))
-    · exact .inr (.inr (((show i = q*16+518 by omega) ▸ a)))
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c89 := alreadySeen (t := (q*16+519)) (i := (q*8+260)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
   have c90 := shortRun (t := (q*16+519)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c91 := mustReset (t := (q*16+519)) (by omega)
@@ -1004,14 +780,7 @@ private lemma exclude4_2 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*4+130 → valu
     clear * - q
     apply earlier (t := (q*16+520)) (d := 0) (x := (q*16+520)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact ((show i = q*8+260 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c93 := shortRun (t := (q*16+521)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c94 := shortRun (t := (q*16+521)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c95 := mustReset (t := (q*16+521)) (by omega)
@@ -1074,14 +843,7 @@ private lemma exclude8_3 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*8+131 → valu
     clear * - q
     apply earlier (t := (q*4+62)) (d := 0) (x := (q*4+62)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact ((show i = q*2+31 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c43 := shortRun (t := (q*4+63)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c44 := shortRun (t := (q*4+63)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c45 := mustReset (t := (q*4+63)) (by omega)
@@ -1106,27 +868,13 @@ private lemma exclude8_3 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*8+131 → valu
   have c64 : tag (q*4+66) 1 ∨ tag (q*8+132) 2 ∨ tag (q*8+133) 2 ∨ tag (q*16+263) 3 ∨ tag (q*16+264) 3 ∨ tag (q*16+265) 3 := by
     clear * - q
     obtain ⟨i, hi, hit⟩ := occurs.mp (deadline (q*4+65))
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · exact .inl ((show i = q*4+66 by omega) ▸ a)
-    · exact .inr (.inl ((show i = q*8+132 by omega) ▸ a))
-    · exact .inr (.inr (.inl ((show i = q*8+133 by omega) ▸ a)))
-    · exact .inr (.inr (.inr (.inl ((show i = q*16+263 by omega) ▸ a))))
-    · exact .inr (.inr (.inr (.inr (.inl ((show i = q*16+264 by omega) ▸ a)))))
-    · exact .inr (.inr (.inr (.inr (.inr (((show i = q*16+265 by omega) ▸ a))))))
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c65 := differentTimes (t := (q*8+132)) (i := (q*16+263)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
   have c66 : ¬ tag (q*4+65) 0 ∨ ¬ tag (q*4+66) 0 ∨ False := by
     clear * - q
     apply earlier (t := (q*4+65)) (d := 0) (x := (q*4+65)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c67 := shortRun (t := (q*4+65)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c68 := shortRun (t := (q*4+65)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c69 := mustReset (t := (q*4+65)) (by omega)
@@ -1141,40 +889,19 @@ private lemma exclude8_3 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*8+131 → valu
     clear * - q
     apply earlier (t := (q*8+123)) (d := 0) (x := (q*8+123)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c78 := shortRun (t := (q*8+124)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c79 := shortRun (t := (q*8+125)) (d := 0) (by omega) (by norm_num [form])
   have c80 : ¬ tag (q*8+125) 0 ∨ ¬ tag (q*8+126) 0 ∨ False := by
     clear * - q
     apply earlier (t := (q*8+125)) (d := 0) (x := (q*8+125)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c81 : ¬ tag (q*8+126) 1 ∨ ¬ tag (q*8+127) 0 ∨ tag (q*2+31) 0 ∨ tag (q*4+63) 1 ∨ tag (q*8+126) 2 := by
     clear * - q
     apply earlier (t := (q*8+126)) (d := 1) (x := (q*4+62)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact .inl ((show i = q*2+31 by omega) ▸ a)
-    · exact .inr (.inl ((show i = q*4+63 by omega) ▸ a))
-    · exact .inr (.inr (((show i = q*8+126 by omega) ▸ a)))
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c82 := alreadySeen (t := (q*8+127)) (i := (q*4+64)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
   have c83 := shortRun (t := (q*8+127)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c84 := mustReset (t := (q*8+127)) (by omega)
@@ -1183,14 +910,7 @@ private lemma exclude8_3 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*8+131 → valu
     clear * - q
     apply earlier (t := (q*8+128)) (d := 0) (x := (q*8+128)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact ((show i = q*4+64 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c87 := shortRun (t := (q*8+129)) (d := 0) (by omega) (by norm_num [form])
   have c88 := shortRun (t := (q*8+129)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c89 := shortRun (t := (q*8+129)) (d := 2) (by omega) (by norm_num [form]; omega)
@@ -1214,14 +934,7 @@ private lemma exclude8_3 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*8+131 → valu
     clear * - q
     apply earlier (t := (q*8+131)) (d := 1) (x := (q*4+65)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · exact ((show i = q*4+66 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c107 := shortRun (t := (q*8+131)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c108 := mustReset (t := (q*8+131)) (by omega)
   have c109 := shortRun (t := (q*8+132)) (d := 0) (by omega) (by norm_num [form])
@@ -1232,14 +945,7 @@ private lemma exclude8_3 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*8+131 → valu
   have c114 : tag (q*4+66) 0 ∨ tag (q*8+133) 1 ∨ tag (q*16+266) 2 ∨ tag (q*16+267) 2 ∨ tag (q*32+531) 3 ∨ tag (q*32+532) 3 ∨ tag (q*32+533) 3 := by
     clear * - q
     obtain ⟨i, hi, hit⟩ := occurs.mp (deadline (q*8+132))
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact .inl ((show i = q*4+66 by omega) ▸ a)
-    · exact .inr (.inl ((show i = q*8+133 by omega) ▸ a))
-    · exact .inr (.inr (.inl ((show i = q*16+266 by omega) ▸ a)))
-    · exact .inr (.inr (.inr (.inl ((show i = q*16+267 by omega) ▸ a))))
-    · exact .inr (.inr (.inr (.inr (.inl ((show i = q*32+531 by omega) ▸ a)))))
-    · exact .inr (.inr (.inr (.inr (.inr (.inl ((show i = q*32+532 by omega) ▸ a))))))
-    · exact .inr (.inr (.inr (.inr (.inr (.inr (((show i = q*32+533 by omega) ▸ a)))))))
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c115 := alreadySeen (t := (q*8+132)) (i := (q*4+66)) (d := 0) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
   have c116 := shortRun (t := (q*8+133)) (d := 0) (by omega) (by norm_num [form])
   have c117 := differentTimes (t := (q*8+134)) (i := (q*16+268)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
@@ -1247,40 +953,19 @@ private lemma exclude8_3 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*8+131 → valu
     clear * - q
     apply earlier (t := (q*8+133)) (d := 0) (x := (q*8+133)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c119 := shortRun (t := (q*8+133)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c120 := shortRun (t := (q*8+133)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c121 : ¬ tag (q*16+259) 0 ∨ ¬ tag (q*16+260) 0 ∨ False := by
     clear * - q
     apply earlier (t := (q*16+259)) (d := 0) (x := (q*16+259)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c122 : ¬ tag (q*16+259) 1 ∨ ¬ tag (q*16+260) 0 ∨ tag (q*8+130) 1 := by
     clear * - q
     apply earlier (t := (q*16+259)) (d := 1) (x := (q*8+129)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · exact ((show i = q*8+130 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c123 := shortRun (t := (q*16+260)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c124 := shortRun (t := (q*16+260)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c125 := shortRun (t := (q*16+261)) (d := 0) (by omega) (by norm_num [form])
@@ -1295,54 +980,26 @@ private lemma exclude8_3 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*8+131 → valu
     clear * - q
     apply earlier (t := (q*16+263)) (d := 0) (x := (q*16+263)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c134 := shortRun (t := (q*16+264)) (d := 0) (by omega) (by norm_num [form])
   have c135 := differentTimes (t := (q*8+132)) (i := (q*16+265)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
   have c136 : ¬ tag (q*16+264) 0 ∨ ¬ tag (q*16+265) 0 ∨ tag (q*8+132) 0 := by
     clear * - q
     apply earlier (t := (q*16+264)) (d := 0) (x := (q*16+264)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact ((show i = q*8+132 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c137 := shortRun (t := (q*16+264)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c138 : ¬ tag (q*16+264) 1 ∨ ¬ tag (q*16+265) 0 ∨ tag (q*8+132) 1 ∨ tag (q*16+264) 2 := by
     clear * - q
     apply earlier (t := (q*16+264)) (d := 1) (x := (q*8+131)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · exact .inl ((show i = q*8+132 by omega) ▸ a)
-    · exact .inr (((show i = q*16+264 by omega) ▸ a))
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c139 := shortRun (t := (q*16+265)) (d := 0) (by omega) (by norm_num [form])
   have c140 : ¬ tag (q*16+265) 0 ∨ ¬ tag (q*16+266) 0 ∨ False := by
     clear * - q
     apply earlier (t := (q*16+265)) (d := 0) (x := (q*16+265)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c141 := shortRun (t := (q*16+266)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c142 := alreadySeen (t := (q*16+266)) (i := (q*4+66)) (d := 1) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
   have c143 := alreadySeen (t := (q*16+266)) (i := (q*8+133)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
@@ -1351,39 +1008,18 @@ private lemma exclude8_3 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*8+131 → valu
     clear * - q
     apply earlier (t := (q*16+267)) (d := 0) (x := (q*16+267)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c146 := shortRun (t := (q*16+267)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c147 : ¬ tag (q*16+268) 0 ∨ ¬ tag (q*16+269) 0 ∨ tag (q*8+134) 0 := by
     clear * - q
     apply earlier (t := (q*16+268)) (d := 0) (x := (q*16+268)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact ((show i = q*8+134 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c148 : ¬ tag (q*16+268) 1 ∨ ¬ tag (q*16+269) 0 ∨ tag (q*8+134) 1 ∨ tag (q*16+268) 2 := by
     clear * - q
     apply earlier (t := (q*16+268)) (d := 1) (x := (q*8+133)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · exact .inl ((show i = q*8+134 by omega) ▸ a)
-    · exact .inr (((show i = q*16+268 by omega) ▸ a))
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c149 := alreadySeen (t := (q*16+268)) (i := (q*8+134)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
   have c150 := shortRun (t := (q*32+527)) (d := 0) (by omega) (by norm_num [form])
   have c151 := shortRun (t := (q*32+527)) (d := 1) (by omega) (by norm_num [form]; omega)
@@ -1393,14 +1029,7 @@ private lemma exclude8_3 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*8+131 → valu
     clear * - q
     apply earlier (t := (q*32+529)) (d := 0) (x := (q*32+529)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c155 := alreadySeen (t := (q*32+530)) (i := (q*8+132)) (d := 1) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
   have c156 := alreadySeen (t := (q*32+530)) (i := (q*16+265)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
   have c157 := shortRun (t := (q*32+531)) (d := 0) (by omega) (by norm_num [form])
@@ -1408,14 +1037,7 @@ private lemma exclude8_3 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*8+131 → valu
     clear * - q
     apply earlier (t := (q*32+531)) (d := 0) (x := (q*32+531)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c159 := alreadySeen (t := (q*32+532)) (i := (q*16+266)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
   grind (splits := 256) only
 
@@ -1450,14 +1072,7 @@ private lemma exclude16_7 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+135 → va
   have c21 : tag (q*4+34) 1 ∨ tag (q*8+68) 2 ∨ tag (q*8+69) 2 ∨ tag (q*16+135) 3 ∨ tag (q*16+136) 3 ∨ tag (q*16+137) 3 := by
     clear * - q
     obtain ⟨i, hi, hit⟩ := occurs.mp (deadline (q*4+33))
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · exact .inl ((show i = q*4+34 by omega) ▸ a)
-    · exact .inr (.inl ((show i = q*8+68 by omega) ▸ a))
-    · exact .inr (.inr (.inl ((show i = q*8+69 by omega) ▸ a)))
-    · exact .inr (.inr (.inr (.inl ((show i = q*16+135 by omega) ▸ a))))
-    · exact .inr (.inr (.inr (.inr (.inl ((show i = q*16+136 by omega) ▸ a)))))
-    · exact .inr (.inr (.inr (.inr (.inr (((show i = q*16+137 by omega) ▸ a))))))
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c22 := differentTimes (t := (q*4+34)) (i := (q*16+135)) (d := 1) (e := 3) (by omega) (by norm_num [form]; omega)
   have c23 := differentTimes (t := (q*8+68)) (i := (q*16+135)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
   have c24 := differentTimes (t := (q*8+69)) (i := (q*16+135)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
@@ -1466,14 +1081,7 @@ private lemma exclude16_7 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+135 → va
     clear * - q
     apply earlier (t := (q*4+34)) (d := 1) (x := (q*2+16)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact .inl ((show i = q+8 by omega) ▸ a)
-    · exact .inr (.inl ((show i = q*2+17 by omega) ▸ a))
-    · exact .inr (.inr (((show i = q*4+34 by omega) ▸ a)))
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c27 := optionsAt (t := (q*32+263)) (by omega)
   have c28 := optionsAt (t := (q*32+264)) (by omega)
   have c29 := ruledOut (t := (q*32+264)) (by omega) ih (by omega)
@@ -1508,28 +1116,14 @@ private lemma exclude16_7 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+135 → va
   have c58 : tag (q*8+68) 1 ∨ tag (q*16+136) 2 ∨ tag (q*16+137) 2 ∨ tag (q*32+271) 3 ∨ tag (q*32+272) 3 ∨ tag (q*32+273) 3 := by
     clear * - q
     obtain ⟨i, hi, hit⟩ := occurs.mp (deadline (q*8+67))
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · exact .inl ((show i = q*8+68 by omega) ▸ a)
-    · exact .inr (.inl ((show i = q*16+136 by omega) ▸ a))
-    · exact .inr (.inr (.inl ((show i = q*16+137 by omega) ▸ a)))
-    · exact .inr (.inr (.inr (.inl ((show i = q*32+271 by omega) ▸ a))))
-    · exact .inr (.inr (.inr (.inr (.inl ((show i = q*32+272 by omega) ▸ a)))))
-    · exact .inr (.inr (.inr (.inr (.inr (((show i = q*32+273 by omega) ▸ a))))))
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c59 := differentTimes (t := (q*8+68)) (i := (q*32+271)) (d := 1) (e := 3) (by omega) (by norm_num [form]; omega)
   have c60 := differentTimes (t := (q*16+136)) (i := (q*32+271)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
   have c61 : ¬ tag (q*8+67) 0 ∨ ¬ tag (q*8+68) 0 ∨ False := by
     clear * - q
     apply earlier (t := (q*8+67)) (d := 0) (x := (q*8+67)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c62 := shortRun (t := (q*8+67)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c63 := shortRun (t := (q*8+67)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c64 := mustReset (t := (q*8+67)) (by omega)
@@ -1545,14 +1139,7 @@ private lemma exclude16_7 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+135 → va
     clear * - q
     apply earlier (t := (q*8+68)) (d := 1) (x := (q*4+33)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · exact .inl ((show i = q*4+34 by omega) ▸ a)
-    · exact .inr (((show i = q*8+68 by omega) ▸ a))
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c74 := differentTimes (t := (q*8+65)) (i := (q*32+263)) (d := 0) (e := 2) (by omega) (by norm_num [form]; omega)
   have c75 := optionsAt (t := (q*64+527)) (by omega)
   have c76 := differentTimes (t := (q*16+132)) (i := (q*32+264)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
@@ -1572,14 +1159,7 @@ private lemma exclude16_7 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+135 → va
     clear * - q
     apply earlier (t := (q*16+132)) (d := 0) (x := (q*16+132)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact ((show i = q*8+66 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c90 := shortRun (t := (q*16+133)) (d := 0) (by omega) (by norm_num [form])
   have c91 := optionsAt (t := (q*64+535)) (by omega)
   have c92 := ruledOut (t := (q*64+536)) (by omega) ih (by omega)
@@ -1607,14 +1187,7 @@ private lemma exclude16_7 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+135 → va
     clear * - q
     apply earlier (t := (q*16+135)) (d := 1) (x := (q*8+67)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · exact ((show i = q*8+68 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c114 := shortRun (t := (q*16+135)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c115 := mustReset (t := (q*16+135)) (by omega)
   have c116 := shortRun (t := (q*16+136)) (d := 0) (by omega) (by norm_num [form])
@@ -1625,14 +1198,7 @@ private lemma exclude16_7 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+135 → va
   have c121 : tag (q*8+68) 0 ∨ tag (q*16+137) 1 ∨ tag (q*32+274) 2 ∨ tag (q*32+275) 2 ∨ tag (q*64+547) 3 ∨ tag (q*64+548) 3 ∨ tag (q*64+549) 3 := by
     clear * - q
     obtain ⟨i, hi, hit⟩ := occurs.mp (deadline (q*16+136))
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact .inl ((show i = q*8+68 by omega) ▸ a)
-    · exact .inr (.inl ((show i = q*16+137 by omega) ▸ a))
-    · exact .inr (.inr (.inl ((show i = q*32+274 by omega) ▸ a)))
-    · exact .inr (.inr (.inr (.inl ((show i = q*32+275 by omega) ▸ a))))
-    · exact .inr (.inr (.inr (.inr (.inl ((show i = q*64+547 by omega) ▸ a)))))
-    · exact .inr (.inr (.inr (.inr (.inr (.inl ((show i = q*64+548 by omega) ▸ a))))))
-    · exact .inr (.inr (.inr (.inr (.inr (.inr (((show i = q*64+549 by omega) ▸ a)))))))
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c122 := alreadySeen (t := (q*16+136)) (i := (q*8+68)) (d := 0) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
   have c123 := shortRun (t := (q*16+137)) (d := 0) (by omega) (by norm_num [form])
   have c124 := differentTimes (t := (q*16+138)) (i := (q*32+276)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
@@ -1640,14 +1206,7 @@ private lemma exclude16_7 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+135 → va
     clear * - q
     apply earlier (t := (q*16+137)) (d := 0) (x := (q*16+137)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c126 := shortRun (t := (q*16+137)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c127 := shortRun (t := (q*16+137)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c128 := mustReset (t := (q*16+137)) (by omega)
@@ -1659,14 +1218,7 @@ private lemma exclude16_7 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+135 → va
     clear * - q
     apply earlier (t := (q*32+264)) (d := 0) (x := (q*32+264)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact ((show i = q*16+132 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c134 := differentTimes (t := (q*32+266)) (i := (q*64+533)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
   have c135 := shortRun (t := (q*32+265)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c136 := shortRun (t := (q*32+265)) (d := 2) (by omega) (by norm_num [form]; omega)
@@ -1679,26 +1231,12 @@ private lemma exclude16_7 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+135 → va
     clear * - q
     apply earlier (t := (q*32+267)) (d := 0) (x := (q*32+267)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c143 : ¬ tag (q*32+267) 1 ∨ ¬ tag (q*32+268) 0 ∨ tag (q*16+134) 1 := by
     clear * - q
     apply earlier (t := (q*32+267)) (d := 1) (x := (q*16+133)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · exact ((show i = q*16+134 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c144 := optionsAt (t := (q*64+538)) (by omega)
   have c145 := ruledOut (t := (q*64+538)) (by omega) ih (by omega)
   have c146 := differentTimes (t := (q*32+269)) (i := (q*64+538)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
@@ -1716,54 +1254,26 @@ private lemma exclude16_7 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+135 → va
     clear * - q
     apply earlier (t := (q*32+271)) (d := 0) (x := (q*32+271)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c158 := shortRun (t := (q*32+272)) (d := 0) (by omega) (by norm_num [form])
   have c159 := differentTimes (t := (q*16+136)) (i := (q*32+273)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
   have c160 : ¬ tag (q*32+272) 0 ∨ ¬ tag (q*32+273) 0 ∨ tag (q*16+136) 0 := by
     clear * - q
     apply earlier (t := (q*32+272)) (d := 0) (x := (q*32+272)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact ((show i = q*16+136 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c161 := shortRun (t := (q*32+272)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c162 : ¬ tag (q*32+272) 1 ∨ ¬ tag (q*32+273) 0 ∨ tag (q*16+136) 1 ∨ tag (q*32+272) 2 := by
     clear * - q
     apply earlier (t := (q*32+272)) (d := 1) (x := (q*16+135)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · exact .inl ((show i = q*16+136 by omega) ▸ a)
-    · exact .inr (((show i = q*32+272 by omega) ▸ a))
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c163 := shortRun (t := (q*32+273)) (d := 0) (by omega) (by norm_num [form])
   have c164 : ¬ tag (q*32+273) 0 ∨ ¬ tag (q*32+274) 0 ∨ False := by
     clear * - q
     apply earlier (t := (q*32+273)) (d := 0) (x := (q*32+273)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c165 := shortRun (t := (q*32+274)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c166 := alreadySeen (t := (q*32+274)) (i := (q*8+68)) (d := 1) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
   have c167 := alreadySeen (t := (q*32+274)) (i := (q*16+137)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
@@ -1772,39 +1282,18 @@ private lemma exclude16_7 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+135 → va
     clear * - q
     apply earlier (t := (q*32+275)) (d := 0) (x := (q*32+275)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c170 := shortRun (t := (q*32+275)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c171 : ¬ tag (q*32+276) 0 ∨ ¬ tag (q*32+277) 0 ∨ tag (q*16+138) 0 := by
     clear * - q
     apply earlier (t := (q*32+276)) (d := 0) (x := (q*32+276)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact ((show i = q*16+138 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c172 : ¬ tag (q*32+276) 1 ∨ ¬ tag (q*32+277) 0 ∨ tag (q*16+138) 1 ∨ tag (q*32+276) 2 := by
     clear * - q
     apply earlier (t := (q*32+276)) (d := 1) (x := (q*16+137)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · exact .inl ((show i = q*16+138 by omega) ▸ a)
-    · exact .inr (((show i = q*32+276 by omega) ▸ a))
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c173 := alreadySeen (t := (q*32+276)) (i := (q*16+138)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
   have c174 := differentTimes (t := (q*32+263)) (i := (q*64+527)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
   have c175 := shortRun (t := (q*64+527)) (d := 0) (by omega) (by norm_num [form])
@@ -1812,67 +1301,32 @@ private lemma exclude16_7 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+135 → va
     clear * - q
     apply earlier (t := (q*64+527)) (d := 0) (x := (q*64+527)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c177 := shortRun (t := (q*64+528)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c178 := shortRun (t := (q*64+529)) (d := 0) (by omega) (by norm_num [form])
   have c179 : ¬ tag (q*64+529) 0 ∨ ¬ tag (q*64+530) 0 ∨ False := by
     clear * - q
     apply earlier (t := (q*64+529)) (d := 0) (x := (q*64+529)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c180 := differentTimes (t := (q*32+265)) (i := (q*64+531)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
   have c181 : ¬ tag (q*64+530) 1 ∨ ¬ tag (q*64+531) 0 ∨ tag (q*16+132) 0 ∨ tag (q*32+265) 1 ∨ tag (q*64+530) 2 := by
     clear * - q
     apply earlier (t := (q*64+530)) (d := 1) (x := (q*32+264)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact .inl ((show i = q*16+132 by omega) ▸ a)
-    · exact .inr (.inl ((show i = q*32+265 by omega) ▸ a))
-    · exact .inr (.inr (((show i = q*64+530 by omega) ▸ a)))
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c182 := shortRun (t := (q*64+531)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c183 : ¬ tag (q*64+532) 0 ∨ ¬ tag (q*64+533) 0 ∨ tag (q*32+266) 0 := by
     clear * - q
     apply earlier (t := (q*64+532)) (d := 0) (x := (q*64+532)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact ((show i = q*32+266 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c184 := shortRun (t := (q*64+533)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c185 : ¬ tag (q*64+534) 0 ∨ ¬ tag (q*64+535) 0 ∨ tag (q*32+267) 0 := by
     clear * - q
     apply earlier (t := (q*64+534)) (d := 0) (x := (q*64+534)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact ((show i = q*32+267 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c186 := shortRun (t := (q*64+535)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c187 := shortRun (t := (q*64+535)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c188 := mustReset (t := (q*64+535)) (by omega)
@@ -1883,14 +1337,7 @@ private lemma exclude16_7 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+135 → va
     clear * - q
     apply earlier (t := (q*64+537)) (d := 0) (x := (q*64+537)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c193 := shortRun (t := (q*64+538)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c194 := shortRun (t := (q*64+539)) (d := 0) (by omega) (by norm_num [form])
   have c195 := shortRun (t := (q*64+539)) (d := 2) (by omega) (by norm_num [form]; omega)
@@ -1898,26 +1345,12 @@ private lemma exclude16_7 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+135 → va
     clear * - q
     apply earlier (t := (q*64+540)) (d := 0) (x := (q*64+540)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact ((show i = q*32+270 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c197 : ¬ tag (q*64+540) 1 ∨ ¬ tag (q*64+541) 0 ∨ tag (q*32+270) 1 ∨ tag (q*64+540) 2 := by
     clear * - q
     apply earlier (t := (q*64+540)) (d := 1) (x := (q*32+269)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · exact .inl ((show i = q*32+270 by omega) ▸ a)
-    · exact .inr (((show i = q*64+540 by omega) ▸ a))
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c198 := shortRun (t := (q*64+541)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c199 := shortRun (t := (q*64+541)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c200 := mustReset (t := (q*64+541)) (by omega)
@@ -1931,14 +1364,7 @@ private lemma exclude16_7 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+135 → va
     clear * - q
     apply earlier (t := (q*64+545)) (d := 0) (x := (q*64+545)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c208 := alreadySeen (t := (q*64+546)) (i := (q*16+136)) (d := 1) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
   have c209 := alreadySeen (t := (q*64+546)) (i := (q*32+273)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
   have c210 := shortRun (t := (q*64+547)) (d := 0) (by omega) (by norm_num [form])
@@ -1946,14 +1372,7 @@ private lemma exclude16_7 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+135 → va
     clear * - q
     apply earlier (t := (q*64+547)) (d := 0) (x := (q*64+547)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c212 := alreadySeen (t := (q*64+548)) (i := (q*32+274)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
   grind (splits := 256) only
 
@@ -1988,14 +1407,7 @@ private lemma exclude16_15 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+143 → v
   have c21 : tag (q*4+36) 1 ∨ tag (q*8+72) 2 ∨ tag (q*8+73) 2 ∨ tag (q*16+143) 3 ∨ tag (q*16+144) 3 ∨ tag (q*16+145) 3 := by
     clear * - q
     obtain ⟨i, hi, hit⟩ := occurs.mp (deadline (q*4+35))
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · exact .inl ((show i = q*4+36 by omega) ▸ a)
-    · exact .inr (.inl ((show i = q*8+72 by omega) ▸ a))
-    · exact .inr (.inr (.inl ((show i = q*8+73 by omega) ▸ a)))
-    · exact .inr (.inr (.inr (.inl ((show i = q*16+143 by omega) ▸ a))))
-    · exact .inr (.inr (.inr (.inr (.inl ((show i = q*16+144 by omega) ▸ a)))))
-    · exact .inr (.inr (.inr (.inr (.inr (((show i = q*16+145 by omega) ▸ a))))))
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c22 := differentTimes (t := (q*4+36)) (i := (q*16+143)) (d := 1) (e := 3) (by omega) (by norm_num [form]; omega)
   have c23 := differentTimes (t := (q*8+72)) (i := (q*16+143)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
   have c24 := differentTimes (t := (q*8+73)) (i := (q*16+143)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
@@ -2004,14 +1416,7 @@ private lemma exclude16_15 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+143 → v
     clear * - q
     apply earlier (t := (q*4+36)) (d := 1) (x := (q*2+17)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · exact .inl ((show i = q*2+18 by omega) ▸ a)
-    · exact .inr (((show i = q*4+36 by omega) ▸ a))
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c27 := optionsAt (t := (q*32+279)) (by omega)
   have c28 := optionsAt (t := (q*32+280)) (by omega)
   have c29 := ruledOut (t := (q*32+280)) (by omega) ih (by omega)
@@ -2045,28 +1450,14 @@ private lemma exclude16_15 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+143 → v
   have c57 : tag (q*8+72) 1 ∨ tag (q*16+144) 2 ∨ tag (q*16+145) 2 ∨ tag (q*32+287) 3 ∨ tag (q*32+288) 3 ∨ tag (q*32+289) 3 := by
     clear * - q
     obtain ⟨i, hi, hit⟩ := occurs.mp (deadline (q*8+71))
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · exact .inl ((show i = q*8+72 by omega) ▸ a)
-    · exact .inr (.inl ((show i = q*16+144 by omega) ▸ a))
-    · exact .inr (.inr (.inl ((show i = q*16+145 by omega) ▸ a)))
-    · exact .inr (.inr (.inr (.inl ((show i = q*32+287 by omega) ▸ a))))
-    · exact .inr (.inr (.inr (.inr (.inl ((show i = q*32+288 by omega) ▸ a)))))
-    · exact .inr (.inr (.inr (.inr (.inr (((show i = q*32+289 by omega) ▸ a))))))
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c58 := differentTimes (t := (q*8+72)) (i := (q*32+287)) (d := 1) (e := 3) (by omega) (by norm_num [form]; omega)
   have c59 := differentTimes (t := (q*16+144)) (i := (q*32+287)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
   have c60 : ¬ tag (q*8+71) 0 ∨ ¬ tag (q*8+72) 0 ∨ False := by
     clear * - q
     apply earlier (t := (q*8+71)) (d := 0) (x := (q*8+71)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c61 := shortRun (t := (q*8+71)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c62 := shortRun (t := (q*8+71)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c63 := mustReset (t := (q*8+71)) (by omega)
@@ -2082,14 +1473,7 @@ private lemma exclude16_15 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+143 → v
     clear * - q
     apply earlier (t := (q*8+72)) (d := 1) (x := (q*4+35)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · exact .inl ((show i = q*4+36 by omega) ▸ a)
-    · exact .inr (((show i = q*8+72 by omega) ▸ a))
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c73 := differentTimes (t := (q*8+69)) (i := (q*32+279)) (d := 0) (e := 2) (by omega) (by norm_num [form]; omega)
   have c74 := optionsAt (t := (q*64+559)) (by omega)
   have c75 := differentTimes (t := (q*16+140)) (i := (q*32+280)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
@@ -2109,14 +1493,7 @@ private lemma exclude16_15 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+143 → v
     clear * - q
     apply earlier (t := (q*16+140)) (d := 0) (x := (q*16+140)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact ((show i = q*8+70 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c89 := shortRun (t := (q*16+141)) (d := 0) (by omega) (by norm_num [form])
   have c90 := optionsAt (t := (q*64+567)) (by omega)
   have c91 := ruledOut (t := (q*64+568)) (by omega) ih (by omega)
@@ -2144,14 +1521,7 @@ private lemma exclude16_15 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+143 → v
     clear * - q
     apply earlier (t := (q*16+143)) (d := 1) (x := (q*8+71)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · exact ((show i = q*8+72 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c113 := shortRun (t := (q*16+143)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c114 := mustReset (t := (q*16+143)) (by omega)
   have c115 := shortRun (t := (q*16+144)) (d := 0) (by omega) (by norm_num [form])
@@ -2162,14 +1532,7 @@ private lemma exclude16_15 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+143 → v
   have c120 : tag (q*8+72) 0 ∨ tag (q*16+145) 1 ∨ tag (q*32+290) 2 ∨ tag (q*32+291) 2 ∨ tag (q*64+579) 3 ∨ tag (q*64+580) 3 ∨ tag (q*64+581) 3 := by
     clear * - q
     obtain ⟨i, hi, hit⟩ := occurs.mp (deadline (q*16+144))
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact .inl ((show i = q*8+72 by omega) ▸ a)
-    · exact .inr (.inl ((show i = q*16+145 by omega) ▸ a))
-    · exact .inr (.inr (.inl ((show i = q*32+290 by omega) ▸ a)))
-    · exact .inr (.inr (.inr (.inl ((show i = q*32+291 by omega) ▸ a))))
-    · exact .inr (.inr (.inr (.inr (.inl ((show i = q*64+579 by omega) ▸ a)))))
-    · exact .inr (.inr (.inr (.inr (.inr (.inl ((show i = q*64+580 by omega) ▸ a))))))
-    · exact .inr (.inr (.inr (.inr (.inr (.inr (((show i = q*64+581 by omega) ▸ a)))))))
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c121 := alreadySeen (t := (q*16+144)) (i := (q*8+72)) (d := 0) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
   have c122 := shortRun (t := (q*16+145)) (d := 0) (by omega) (by norm_num [form])
   have c123 := differentTimes (t := (q*16+146)) (i := (q*32+292)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
@@ -2177,14 +1540,7 @@ private lemma exclude16_15 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+143 → v
     clear * - q
     apply earlier (t := (q*16+145)) (d := 0) (x := (q*16+145)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c125 := shortRun (t := (q*16+145)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c126 := shortRun (t := (q*16+145)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c127 := mustReset (t := (q*16+145)) (by omega)
@@ -2196,14 +1552,7 @@ private lemma exclude16_15 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+143 → v
     clear * - q
     apply earlier (t := (q*32+280)) (d := 0) (x := (q*32+280)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact ((show i = q*16+140 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c133 := differentTimes (t := (q*32+282)) (i := (q*64+565)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
   have c134 := shortRun (t := (q*32+281)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c135 := shortRun (t := (q*32+281)) (d := 2) (by omega) (by norm_num [form]; omega)
@@ -2216,26 +1565,12 @@ private lemma exclude16_15 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+143 → v
     clear * - q
     apply earlier (t := (q*32+283)) (d := 0) (x := (q*32+283)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c142 : ¬ tag (q*32+283) 1 ∨ ¬ tag (q*32+284) 0 ∨ tag (q*16+142) 1 := by
     clear * - q
     apply earlier (t := (q*32+283)) (d := 1) (x := (q*16+141)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · exact ((show i = q*16+142 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c143 := optionsAt (t := (q*64+570)) (by omega)
   have c144 := ruledOut (t := (q*64+570)) (by omega) ih (by omega)
   have c145 := differentTimes (t := (q*32+285)) (i := (q*64+570)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
@@ -2253,54 +1588,26 @@ private lemma exclude16_15 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+143 → v
     clear * - q
     apply earlier (t := (q*32+287)) (d := 0) (x := (q*32+287)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c157 := shortRun (t := (q*32+288)) (d := 0) (by omega) (by norm_num [form])
   have c158 := differentTimes (t := (q*16+144)) (i := (q*32+289)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
   have c159 : ¬ tag (q*32+288) 0 ∨ ¬ tag (q*32+289) 0 ∨ tag (q*16+144) 0 := by
     clear * - q
     apply earlier (t := (q*32+288)) (d := 0) (x := (q*32+288)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact ((show i = q*16+144 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c160 := shortRun (t := (q*32+288)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c161 : ¬ tag (q*32+288) 1 ∨ ¬ tag (q*32+289) 0 ∨ tag (q*16+144) 1 ∨ tag (q*32+288) 2 := by
     clear * - q
     apply earlier (t := (q*32+288)) (d := 1) (x := (q*16+143)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · exact .inl ((show i = q*16+144 by omega) ▸ a)
-    · exact .inr (((show i = q*32+288 by omega) ▸ a))
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c162 := shortRun (t := (q*32+289)) (d := 0) (by omega) (by norm_num [form])
   have c163 : ¬ tag (q*32+289) 0 ∨ ¬ tag (q*32+290) 0 ∨ False := by
     clear * - q
     apply earlier (t := (q*32+289)) (d := 0) (x := (q*32+289)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c164 := shortRun (t := (q*32+290)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c165 := alreadySeen (t := (q*32+290)) (i := (q*8+72)) (d := 1) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
   have c166 := alreadySeen (t := (q*32+290)) (i := (q*16+145)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
@@ -2309,39 +1616,18 @@ private lemma exclude16_15 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+143 → v
     clear * - q
     apply earlier (t := (q*32+291)) (d := 0) (x := (q*32+291)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c169 := shortRun (t := (q*32+291)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c170 : ¬ tag (q*32+292) 0 ∨ ¬ tag (q*32+293) 0 ∨ tag (q*16+146) 0 := by
     clear * - q
     apply earlier (t := (q*32+292)) (d := 0) (x := (q*32+292)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact ((show i = q*16+146 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c171 : ¬ tag (q*32+292) 1 ∨ ¬ tag (q*32+293) 0 ∨ tag (q*16+146) 1 ∨ tag (q*32+292) 2 := by
     clear * - q
     apply earlier (t := (q*32+292)) (d := 1) (x := (q*16+145)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · exact .inl ((show i = q*16+146 by omega) ▸ a)
-    · exact .inr (((show i = q*32+292 by omega) ▸ a))
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c172 := alreadySeen (t := (q*32+292)) (i := (q*16+146)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
   have c173 := differentTimes (t := (q*32+279)) (i := (q*64+559)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
   have c174 := shortRun (t := (q*64+559)) (d := 0) (by omega) (by norm_num [form])
@@ -2349,67 +1635,32 @@ private lemma exclude16_15 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+143 → v
     clear * - q
     apply earlier (t := (q*64+559)) (d := 0) (x := (q*64+559)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c176 := shortRun (t := (q*64+560)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c177 := shortRun (t := (q*64+561)) (d := 0) (by omega) (by norm_num [form])
   have c178 : ¬ tag (q*64+561) 0 ∨ ¬ tag (q*64+562) 0 ∨ False := by
     clear * - q
     apply earlier (t := (q*64+561)) (d := 0) (x := (q*64+561)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c179 := differentTimes (t := (q*32+281)) (i := (q*64+563)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
   have c180 : ¬ tag (q*64+562) 1 ∨ ¬ tag (q*64+563) 0 ∨ tag (q*16+140) 0 ∨ tag (q*32+281) 1 ∨ tag (q*64+562) 2 := by
     clear * - q
     apply earlier (t := (q*64+562)) (d := 1) (x := (q*32+280)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact .inl ((show i = q*16+140 by omega) ▸ a)
-    · exact .inr (.inl ((show i = q*32+281 by omega) ▸ a))
-    · exact .inr (.inr (((show i = q*64+562 by omega) ▸ a)))
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c181 := shortRun (t := (q*64+563)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c182 : ¬ tag (q*64+564) 0 ∨ ¬ tag (q*64+565) 0 ∨ tag (q*32+282) 0 := by
     clear * - q
     apply earlier (t := (q*64+564)) (d := 0) (x := (q*64+564)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact ((show i = q*32+282 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c183 := shortRun (t := (q*64+565)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c184 : ¬ tag (q*64+566) 0 ∨ ¬ tag (q*64+567) 0 ∨ tag (q*32+283) 0 := by
     clear * - q
     apply earlier (t := (q*64+566)) (d := 0) (x := (q*64+566)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact ((show i = q*32+283 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c185 := shortRun (t := (q*64+567)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c186 := shortRun (t := (q*64+567)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c187 := mustReset (t := (q*64+567)) (by omega)
@@ -2420,14 +1671,7 @@ private lemma exclude16_15 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+143 → v
     clear * - q
     apply earlier (t := (q*64+569)) (d := 0) (x := (q*64+569)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c192 := shortRun (t := (q*64+570)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c193 := shortRun (t := (q*64+571)) (d := 0) (by omega) (by norm_num [form])
   have c194 := shortRun (t := (q*64+571)) (d := 2) (by omega) (by norm_num [form]; omega)
@@ -2435,26 +1679,12 @@ private lemma exclude16_15 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+143 → v
     clear * - q
     apply earlier (t := (q*64+572)) (d := 0) (x := (q*64+572)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · exact ((show i = q*32+286 by omega) ▸ a)
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c196 : ¬ tag (q*64+572) 1 ∨ ¬ tag (q*64+573) 0 ∨ tag (q*32+286) 1 ∨ tag (q*64+572) 2 := by
     clear * - q
     apply earlier (t := (q*64+572)) (d := 1) (x := (q*32+285)) (by omega) (by norm_num [form]; omega)
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · exact .inl ((show i = q*32+286 by omega) ▸ a)
-    · exact .inr (((show i = q*64+572 by omega) ▸ a))
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
   have c197 := shortRun (t := (q*64+573)) (d := 1) (by omega) (by norm_num [form]; omega)
   have c198 := shortRun (t := (q*64+573)) (d := 2) (by omega) (by norm_num [form]; omega)
   have c199 := mustReset (t := (q*64+573)) (by omega)
@@ -2468,14 +1698,7 @@ private lemma exclude16_15 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+143 → v
     clear * - q
     apply earlier (t := (q*64+577)) (d := 0) (x := (q*64+577)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c207 := alreadySeen (t := (q*64+578)) (i := (q*16+144)) (d := 1) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
   have c208 := alreadySeen (t := (q*64+578)) (i := (q*32+289)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
   have c209 := shortRun (t := (q*64+579)) (d := 0) (by omega) (by norm_num [form])
@@ -2483,14 +1706,7 @@ private lemma exclude16_15 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+143 → v
     clear * - q
     apply earlier (t := (q*64+579)) (d := 0) (x := (q*64+579)) (by omega) (by norm_num [form])
     intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
   have c211 := alreadySeen (t := (q*64+580)) (i := (q*32+290)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
   grind (splits := 256) only
 

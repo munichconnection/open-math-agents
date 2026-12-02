@@ -1483,31 +1483,7 @@ def retarget {T' : Expr S} (t : TypingTree P Γ M T)
   | abstraction _ d b hp he => exact .abstraction ht d b hp (.trans _ _ _ hc he)
   | application _ f a he => exact .application ht f a (.trans _ _ _ hc he)
 
-/-- Generation proves existence of finite stored trees without eliminating a
-Prop-valued typing derivation into data or assuming unique formation triples. -/
-theorem nonempty (h : HasType P Γ M T) : Nonempty (TypingTree P Γ M T) := by
-  induction M generalizing Γ T with
-  | var n =>
-      obtain ⟨A, hd, hc⟩ := h.generation
-      exact ⟨.var h hd hc⟩
-  | sort s =>
-      obtain ⟨t, ha, hc⟩ := h.generation
-      exact ⟨.sort h ha hc⟩
-  | pi A B ihA ihB =>
-      obtain ⟨a, b, c, hA, hB, hr, hc⟩ := h.generation_pi
-      exact ⟨.product h (ihA hA).some (ihB hB).some hr hc⟩
-  | lam A b ihA ihb =>
-      obtain ⟨B, s, hb, hp, hc⟩ := h.generation_lam
-      obtain ⟨a, a', c, hA, _, _, _⟩ := hp.generation_pi
-      exact ⟨.abstraction h (ihA hA).some (ihb hb).some hp hc⟩
-  | app f a ihf iha =>
-      obtain ⟨A, B, hf, ha, hc⟩ := h.generation_app
-      exact ⟨.application h (ihf hf).some (iha ha).some hc⟩
 
-noncomputable def ofTyping (h : HasType P Γ M T) : TypingTree P Γ M T := (nonempty h).some
-
-/-- A genuine variable renaming sends declarations to declarations, rather
-than merely to terms that happen to have convertible types. -/
 def DeclRenaming (Γ Δ : List (Expr S)) (ρ : Nat → Nat) : Prop :=
   ∀ n A, Lookup Γ n A → Lookup Δ (ρ n) (A.rename ρ)
 
@@ -1704,52 +1680,7 @@ theorem apps_arg {M T n : Expr S} {ns : List (Expr S)}
     · exact ih h hn
 end HasType
 
-/-- The syntactic application principle implying strong normalization.
-This principle is proved from candidate interfaces, not assumed
-on the PTS normalization theorem. -/
-theorem stronglyNormalizing_of_application
-    {S : Type u} {P : Specification S}
-    (applySN : ∀ {Γ f a D E}, HasType P Γ f (.pi D E) → HasType P Γ a D →
-      StronglyNormalizing f → StronglyNormalizing a → StronglyNormalizing (.app f a)) :
-    SystemStronglyNormalizing P := by
-  have typed : ∀ M : Expr S, ∀ {Γ A}, HasType P Γ M A → StronglyNormalizing M := by
-    intro M
-    induction M with
-    | var n => intro Γ A h; exact (Normal.var n).stronglyNormalizing
-    | sort s => intro Γ A h; exact (Normal.sort s).stronglyNormalizing
-    | app f a ihf iha =>
-        intro Γ A h
-        obtain ⟨D, E, hf, ha, _⟩ := h.generation_app
-        exact applySN hf ha (ihf hf) (iha ha)
-    | lam D b ihD ihb =>
-        intro Γ A h
-        obtain ⟨E, s, hb, hpi, _⟩ := h.generation_lam
-        obtain ⟨s₁, s₂, s₃, hD, _, _, _⟩ := hpi.generation_pi
-        exact (ihD hD).lam (ihb hb)
-    | pi D E ihD ihE =>
-        intro Γ A h
-        obtain ⟨s₁, s₂, s₃, hD, hE, _, _⟩ := h.generation_pi
-        exact (ihD hD).pi (ihE hE)
-  intro Γ _ M h
-  obtain ⟨A, h | h⟩ := h
-  · exact typed M h
-  · obtain ⟨s, rfl⟩ | ⟨s, hs⟩ := h.regularity
-    · exact (Normal.sort s).stronglyNormalizing
-    · exact typed M hs
 
-/-- A failed full-normalization theorem has an exact, well-typed application
-counterexample whose two children are already strongly normalizing. -/
-theorem exists_bad_application {S : Type u} {P : Specification S}
-    (h : ¬ SystemStronglyNormalizing P) :
-    ∃ Γ f a D E, HasType P Γ f (.pi D E) ∧ HasType P Γ a D ∧
-      StronglyNormalizing f ∧ StronglyNormalizing a ∧ ¬ StronglyNormalizing (.app f a) := by
-  classical
-  by_contra hn
-  apply h
-  apply stronglyNormalizing_of_application
-  intro Γ f a D E hf ha hfs has
-  by_contra hb
-  exact hn ⟨Γ, f, a, D, E, hf, ha, hfs, has, hb⟩
 
 namespace Normal
 
@@ -2278,13 +2209,6 @@ end HasType
 namespace TypedSubstitution
 variable {Ω} {Γ : List (Expr S)} {σ τ : Nat → Expr S}
 
-theorem comp {Δ : List (Expr S)} (h : Ω.TypedSubstitution Δ τ)
-    (hσ : S_wpc_barendregt_geuvers_klop.TypedSubstitution P Γ Δ σ) :
-    Ω.TypedSubstitution Γ (fun n => (σ n).subst τ) := by
-  intro n A hn
-  simpa only [Expr.subst_subst] using HasType.subst (hσ n A hn) h
-
-/-- The tower's finite-prefix identity environment uses global names. -/
 theorem identity (n : Nat) : Ω.TypedSubstitution (Ω.context n) (.var ∘ Expr.reverseIndex n) := by
   intro i A hi
   have ht := S_wpc_barendregt_geuvers_klop.HasType.lookup (Ω.valid n) hi
@@ -2335,14 +2259,6 @@ theorem sn (h : TestedStack Ω T ns) : StronglyNormalizingArgs ns := by
   | nil => exact .nil
   | cons hn _ ih => exact .cons hn.2 ih
 
-theorem forall_sn (h : TestedStack Ω T ns) : ∀ n ∈ ns, StronglyNormalizing n := by
-  induction h with
-  | nil => simp
-  | cons hn _ ih =>
-      intro n hn'
-      rcases List.mem_cons.mp hn' with rfl | hm
-      · exact hn.2
-      · exact ih n hm
 
 end TestedStack
 
@@ -2695,22 +2611,8 @@ theorem active {s : Bool} (h : FreeLayer P C I s) : ActiveLayer P C I := by
   obtain ⟨D, hD, hp⟩ := h.2
   exact ⟨D, hD, s, hp⟩
 
-theorem sign_unique {s t : Bool} (h : FreeLayer P C I s) (k : FreeLayer P C I t) : s = t := by
-  obtain ⟨hn, D, hD, hp⟩ := h
-  obtain ⟨_, D', hD', hp'⟩ := k
-  cases s <;> cases t
-  · rfl
-  · exact False.elim (hn ⟨⟨D, hD, hp⟩, ⟨D', hD', hp'⟩⟩)
-  · exact False.elim (hn ⟨⟨D', hD', hp'⟩, ⟨D, hD, hp⟩⟩)
-  · rfl
 
-theorem edge_sign {s t b : Bool} (h : FreeLayer P C I s) (k : FreeLayer P C J t)
-    (e : SecondaryEdge P C I J b) : s = Bool.xor b t := by
-  obtain ⟨D, hD, hp⟩ := k.2
-  exact h.sign_unique ⟨h.1, D, hD, .cons e hp⟩
 
-theorem direct_sign {s : Bool} (h : FreeLayer P C I s) (hd : DirectLayer P C I) :
-    s = false := h.sign_unique ⟨h.1, I, hd, .nil I⟩
 
 end FreeLayer
 
@@ -2745,19 +2647,6 @@ theorem lookup_sorted (hΓ : ValidContext P Γ) {n : Nat} {A : Expr S}
           obtain ⟨s, hs⟩ := ih hn
           exact ⟨s, .weaken hs hB⟩
 
-theorem neutral_type_sorted {M A : Expr S} (hn : Neutral M)
-    (ht : HasType P Γ M A) : ∃ s, HasType P Γ A (.sort s) := by
-  cases hn with
-  | var n =>
-      obtain ⟨D, hD, hc⟩ := ht.generation
-      obtain ⟨s, hs⟩ := lookup_sorted ht.valid hD
-      obtain ⟨t, rfl⟩ | hA := ht.regularity
-      · obtain ⟨Q, hDQ, hsQ⟩ := (show Converts D (.sort t) from .symm _ _ hc).join
-        have heq := (Normal.sort t).reduces_eq hsQ
-        subst Q
-        exact ⟨s, hs.subject_reduces hDQ⟩
-      · exact hA
-  | app _ => exact ht.application_type_sorted
 
 end HasType
 
@@ -2796,11 +2685,6 @@ theorem neutral {M : Expr S} {s : S} (hn : Normal M) (hne : Neutral M)
     subst t
     exact ht
 
-theorem neutral_axiom {M : Expr S} {s : S} (hne : Neutral M)
-    (ht : HasType P Γ M (.sort s)) : (AxProfile P s).Nonempty := by
-  obtain ⟨t, ht⟩ := ht.neutral_type_sorted hne
-  obtain ⟨u, hu, hc⟩ := ht.generation
-  exact ⟨u, hu⟩
 
 theorem pi {A B : Expr S} (hnA : Normal A) (hnB : Normal B) :
     Profile P Γ (.pi A B) = OutProfile P (Profile P Γ A) (Profile P (A :: Γ) B) := by
@@ -2851,11 +2735,6 @@ theorem mem_component (v : V) : v ∈ component E v := ⟨.refl v, .refl v⟩
 theorem component_isComponent (v : V) : IsComponent E (component E v) :=
   ⟨v, mem_component E v, fun _ => Iff.rfl⟩
 
-theorem component_eq {v w : V} (h : Reach E v w) (k : Reach E w v) :
-    component E v = component E w := by
-  ext z
-  exact ⟨fun hz => ⟨k.trans hz.1, hz.2.trans h⟩,
-    fun hz => ⟨h.trans hz.1, hz.2.trans k⟩⟩
 
 variable [Fintype V]
 open Classical
@@ -2881,26 +2760,13 @@ theorem reverse_of_rank_eq {v w : V} (h : Reach E v w) (he : rank E v = rank E w
   rw [he']
   exact (mem_predecessors E).mpr (.refl _)
 
-theorem component_eq_of_rank_eq {v w : V} (h : Reach E v w)
-    (he : rank E v = rank E w) : component E v = component E w :=
-  component_eq E h (reverse_of_rank_eq E h he)
 
 end Reach
 
 namespace PlainLayer
 variable {S : Type u} {P : Specification S} {C : Set (Set S)} {I J : Set S}
 
-theorem predecessor_path (h : PlainLayer P C J) (hp : Reach (SecondaryEdge P C) I J) :
-    PlainLayer P C I := by
-  obtain ⟨b, hp⟩ := hp
-  induction hp with
-  | nil => exact h
-  | cons he _ ih => exact (ih h).predecessor he
 
-theorem component_plain (h : PlainLayer P C I) :
-    ∀ J ∈ Reach.component (SecondaryEdge P C) I, PlainLayer P C J := by
-  intro J hJ
-  exact h.predecessor_path hJ.2
 end PlainLayer
 
 namespace IsComponent
@@ -3008,38 +2874,7 @@ end Expr
 namespace HasType
 variable {S : Type u} {P : Specification S} {Γ : List (Expr S)}
 
-/-- Reading a neutral spine backwards gives a positive path from the exact
-result-type profile to the declaration-type profile of its head. -/
-theorem neutral_profile_ascent (hw : SystemWeaklyNormalizing P)
-    {M T : Expr S} (hn : Neutral M) (h : HasType P Γ M T) :
-    ∃ n D, M.head = .var n ∧ Lookup Γ n D ∧
-      PositivePath (PrimaryEdge P) (Profile P Γ T) (Profile P Γ D) := by
-  induction hn generalizing T with
-  | var n =>
-      obtain ⟨D, hD, hc⟩ := h.generation
-      refine ⟨n, D, rfl, hD, ?_⟩
-      rw [Profile.converts (h.type_weaklyNormalizing hw)
-        ((HasType.lookup h.valid hD).type_weaklyNormalizing hw) hc]
-      exact .refl
-  | @app f a hnf ih =>
-      obtain ⟨D, E, hf, ha, hc⟩ := h.generation_app
-      obtain ⟨s, hp⟩ := hf.product_type_sorted
-      obtain ⟨n, A, hh, hl, hr⟩ := ih hf
-      refine ⟨n, A, hh, hl, ?_⟩
-      rw [Profile.converts (h.type_weaklyNormalizing hw)
-        ((HasType.application hf ha).type_weaklyNormalizing hw) hc]
-      exact (Profile.instantiate_product_path hw hp ha).trans hr
 
-/-- This is the precise seed generated when a normal neutral type can be
-changed at its head by substitution. The sort axiom is derived, not assumed. -/
-theorem neutral_profile_seed (hw : SystemWeaklyNormalizing P)
-    {M : Expr S} {s : S} (hn : Neutral M) (hM : Normal M)
-    (h : HasType P Γ M (.sort s)) :
-    Profile P Γ M = {s} ∧ (AxProfile P s).Nonempty ∧
-      ∃ n D, M.head = .var n ∧ Lookup Γ n D ∧
-        PositivePath (PrimaryEdge P) (AxProfile P s) (Profile P Γ D) := by
-  refine ⟨Profile.neutral hM hn h, Profile.neutral_axiom hn h, ?_⟩
-  simpa only [Profile.sort h.valid] using neutral_profile_ascent hw hn h
 end HasType
 
 namespace Neutral
@@ -3050,11 +2885,6 @@ theorem rename (h : Neutral M) (ρ : Nat → Nat) : Neutral (M.rename ρ) := by
   | var n => exact .var _
   | app h ih => exact .app ih
 
-theorem subst_of_head (h : Neutral M) (σ : Nat → Expr S)
-    (hh : ∀ n, M.head = .var n → Neutral (σ n)) : Neutral (M.subst σ) := by
-  induction h with
-  | var n => exact hh n rfl
-  | app h ih => exact .app (ih hh)
 
 theorem beta (h : Neutral M) (hr : Beta M N) : Neutral N := by
   induction h generalizing N with
@@ -3165,31 +2995,6 @@ end SingleSource
 namespace ForbiddenConfiguration
 variable {S : Type u} {P : Specification S} {C D : Set (Set S)}
 
-/-- The source's critical neutral-leaf argument. No beta-normal neutral leaf
-in this component can become a product under substitution of the outer
-binder: doing so would produce exactly the excluded graph configuration. -/
-theorem of_neutral_expansion (hw : SystemWeaklyNormalizing P)
-    (hD : IsComponent (SecondaryEdge P C) D) (hplain : ∀ I ∈ D, PlainLayer P C I)
-    (hneg : ∃ I ∈ D, ∃ K ∈ D, SecondaryEdge P C I K true)
-    {I J K : Set S} (htr : ProfileTriple P I J K) (hJ : J ∈ D) (hK : K ∈ D)
-    {Γ Δ : List (Expr S)} (hΔ : ValidContext P Δ) {σ : Nat → Expr S}
-    (hσ : TypedSubstitution P Γ Δ σ) (hsrc : SingleSource P Γ σ I)
-    {M A B : Expr S} {s : S} (h : HasType P Γ M (.sort s))
-    (hn : Normal M) (hne : Neutral M) (hM : Profile P Γ M ∈ D)
-    (he : (M.subst σ).normalForm = .pi A B) : ForbiddenConfiguration P C := by
-  obtain ⟨hp, hax, n, F, hh, hf, hpath⟩ := h.neutral_profile_seed hw hne hn
-  have hbad : ¬ Neutral (σ n) := by
-    intro hs
-    have hM' := hne.subst_of_head σ (by
-      intro m hm
-      have heq : m = n := by simpa only [hh, Expr.var.injEq] using hm.symm
-      exact heq.symm ▸ hs)
-    have hnorm := hM'.normalForm ((h.subst hΔ σ hσ).weaklyNormalizing hw)
-    rw [he] at hnorm
-    cases hnorm
-  have hF := hsrc n F hf hbad
-  rw [hF] at hpath
-  exact ⟨D, hD, hplain, hneg, I, J, K, s, htr, hJ, hK, hp ▸ hM, hax, hpath⟩
 end ForbiddenConfiguration
 
 namespace ObservationLayers
@@ -3199,12 +3004,6 @@ theorem positive (h : I ∈ ObservationLayers P C) (hp : PositivePath (PrimaryEd
   obtain ⟨s, hs, hax, hpath⟩ := h
   exact ⟨s, hs, hax, hpath.trans hp⟩
 
-theorem secondary (h : I ∈ ObservationLayers P C) (hp : PositivePath (PrimaryEdge P) I J) :
-    PositivePath (SecondaryEdge P C) I J := by
-  induction hp with
-  | refl => exact .refl
-  | @tail J K hp he ih =>
-      exact .tail ih (.positive (positive h hp) (positive h (.tail hp he)) he)
 end ObservationLayers
 
 namespace ActiveLayer
@@ -3227,33 +3026,6 @@ end ActiveLayer
 namespace IsComponent
 variable {S : Type u} {P : Specification S} {C D : Set (Set S)}
 
-/-- Interpolation of a counted post-substitution codomain through the
-original product triple. -/
-theorem codomain_interpolation (hD : IsComponent (SecondaryEdge P C) D)
-    (hl : ∀ X ∈ D, X ∈ ObservationLayers P C)
-    {I J K J' : Set S} (htr : ProfileTriple P I J K) (hK : K ∈ D) (hJ' : J' ∈ D)
-    (hJJ' : PositivePath (PrimaryEdge P) J' J) : J ∈ D := by
-  have hJH := ObservationLayers.positive (hl J' hJ') hJJ'
-  exact hD.between hJ' hK (ObservationLayers.secondary (hl J' hJ') hJJ').reach
-    (Reach.single (.positive hJH (hl K hK) (.codomain htr)))
-
-/-- Domain interpolation also needs the post open codomain to be active;
-this is exactly the side condition in the source potential, not a stronger
-assumption that every domain dependency is retained. -/
-theorem domain_interpolation (hD : IsComponent (SecondaryEdge P C) D)
-    (hl : ∀ X ∈ D, X ∈ ObservationLayers P C)
-    (ha : ∀ X ∈ D, ActiveLayer P C X)
-    {I J K I' J' : Set S} (htr : ProfileTriple P I J K) (hK : K ∈ D)
-    (hI' : I' ∈ D) (hJ' : ActiveLayer P C J')
-    (hII' : PositivePath (PrimaryEdge P) I' I)
-    (hJJ' : PositivePath (PrimaryEdge P) J' J) :
-    I ∈ D ∧ ActiveLayer P C J := by
-  have hIH := ObservationLayers.positive (hl I' hI') hII'
-  have hJH := ObservationLayers.positive hJ'.layer hJJ'
-  have hKH := hl K hK
-  exact ⟨hD.between hI' hK (ObservationLayers.secondary (hl I' hI') hII').reach
-    (Reach.single (.negative hIH hJH hKH htr)),
-    (ha K hK).predecessor (Reach.single (.positive hJH hKH (.codomain htr)))⟩
 end IsComponent
 
 namespace Profile
@@ -3330,121 +3102,9 @@ noncomputable def potential (P : Specification S) (C D : Set (Set S))
 
 variable {P : Specification S} {C D : Set (Set S)}
 
-theorem potential_context {Γ Δ : List (Expr S)} {T : Expr S} {s : S}
-    (hT : HasType P Γ T (.sort s)) (h : ContextEquivalent P Γ Δ) :
-    potential P C D Γ T = potential P C D Δ T := by
-  induction T generalizing Γ Δ s with
-  | var n | sort t | app f a | lam A b => rfl
-  | pi A B ihA ihB =>
-      obtain ⟨a, b, c, hA, hB, _, _⟩ := hT.generation_pi
-      simp only [potential]
-      rw [h.profile A, (h.cons hA).profile B, ihA hA h, ihB hB (h.cons hA)]
 
-/-- Normalizing a product does not change the contexts in which its child
-contributions are measured: raw and normalized annotations are context
-convertible. This keeps the dependent codomain count honest. -/
-theorem potential_normalized_pi (hw : SystemWeaklyNormalizing P)
-    {Γ : List (Expr S)} {A B : Expr S} {s : S}
-    (h : HasType P Γ (.pi A B) (.sort s)) :
-    potential P C D Γ (Expr.pi A B).normalForm = 1 +
-      (if Profile P Γ A ∈ D ∧ ActiveLayer P C (Profile P (A :: Γ) B)
-       then potential P C D Γ A.normalForm else 0) +
-      (if Profile P (A :: Γ) B ∈ D then potential P C D (A :: Γ) B.normalForm else 0) := by
-  classical
-  obtain ⟨a, b, c, hA, hB, _, _⟩ := h.generation_pi
-  have wA := hA.weaklyNormalizing hw
-  have wB := hB.weaklyNormalizing hw
-  have hc := ContextEquivalent.head_conversion hA (hA.normalForm hw) (Expr.normalForm_spec wA).1.converts
-  have hp := (potential_context (C := C) (D := D) (hB.normalForm hw) hc).symm
-  rw [Expr.normalForm_pi wA wB, potential, ← hc.profile B.normalForm, hp,
-    Profile.normalForm, Profile.normalForm]
 
-/-- The full potential inequality. The outer triple and its codomain/product
-vertices are fixed exactly as in the source legal-frame argument. SingleSource
-is proved above for the actual one-variable substitution and all binder lifts. -/
-theorem potential_subst_le (hw : SystemWeaklyNormalizing P)
-    (hno : ¬ ForbiddenConfiguration P C)
-    (hD : IsComponent (SecondaryEdge P C) D) (hplain : ∀ I ∈ D, PlainLayer P C I)
-    (hneg : ∃ I ∈ D, ∃ K ∈ D, SecondaryEdge P C I K true)
-    {I J K : Set S} (htr : ProfileTriple P I J K) (hJ : J ∈ D) (hK : K ∈ D)
-    {Γ Δ : List (Expr S)} (hΔ : ValidContext P Δ) {σ : Nat → Expr S}
-    (hσ : TypedSubstitution P Γ Δ σ) (hsrc : SingleSource P Γ σ I)
-    {T : Expr S} {s : S} (hT : HasType P Γ T (.sort s)) (hn : Normal T)
-    (hTC : Profile P Γ T ∈ D) :
-    potential P C D Δ (T.subst σ).normalForm ≤ potential P C D Γ T := by
-  classical
-  have ha : ∀ X ∈ D, ActiveLayer P C X := fun X hX => (hplain X hX).active
-  have hl : ∀ X ∈ D, X ∈ ObservationLayers P C := fun X hX => (ha X hX).layer
-  have leaf {Γ Δ : List (Expr S)} {σ : Nat → Expr S} {M : Expr S} {s : S}
-      (hΔ : ValidContext P Δ) (hσ : TypedSubstitution P Γ Δ σ)
-      (hsrc : SingleSource P Γ σ I) (hM : HasType P Γ M (.sort s))
-      (hn : Normal M) (hne : Neutral M) (hMC : Profile P Γ M ∈ D) :
-      potential P C D Δ (M.subst σ).normalForm = 1 := by
-    cases he : (M.subst σ).normalForm with
-    | pi A B =>
-        exact False.elim (hno (ForbiddenConfiguration.of_neutral_expansion hw hD hplain hneg
-          htr hJ hK hΔ hσ hsrc hM hn hne hMC he))
-    | var n | sort t | app f a | lam A b => rfl
-  induction T generalizing Γ Δ σ s with
-  | var n => exact le_of_eq (leaf hΔ hσ hsrc hT hn (.var n) hTC)
-  | sort t => simp only [Expr.subst, Expr.normalForm_of_normal (Normal.sort t), potential, le_refl]
-  | lam A b => exact False.elim hT.lambda_cannot_have_sort_type
-  | app f a ihf iha =>
-      have hneutral : Neutral (.app f a) := by
-        obtain ⟨t, he⟩ | h | ⟨A, B, he⟩ := hT.sorted_normal_shape hn
-        · cases he
-        · exact h
-        · cases he
-      exact le_of_eq (leaf hΔ hσ hsrc hT hn hneutral hTC)
-  | pi A B ihA ihB =>
-      obtain ⟨a, b, c, hA, hB, _, _⟩ := hT.generation_pi
-      have hA' := hA.subst hΔ σ hσ
-      have hΔ' : ValidContext P (A.subst σ :: Δ) := .cons hΔ hA'
-      have hσ' := hσ.lift hA'
-      have hB' := hB.subst hΔ' _ hσ'
-      have htr' := Profile.triple hw hT
-      have hAp := Profile.growth_path hw hA hΔ σ hσ
-      have hBp := Profile.growth_path hw hB hΔ' _ hσ'
-      rw [Expr.subst, potential_normalized_pi hw (hT.subst hΔ σ hσ), potential]
-      apply Nat.add_le_add
-      · apply Nat.add_le_add_left
-        split_ifs with hc hc'
-        · exact ihA hΔ hσ hsrc hA hn.pi_domain hc'.1
-        · obtain ⟨hAC, hBa⟩ := hD.domain_interpolation hl ha htr' hTC hc.1 hc.2 hAp hBp
-          exact False.elim (hc' ⟨hAC, hBa⟩)
-        · exact Nat.zero_le _
-        · exact le_rfl
-      · split_ifs with hc hc'
-        · exact ihB hΔ' hσ' (hsrc.lift hw hA) hB hn.pi_body hc'
-        · exact False.elim (hc' (hD.codomain_interpolation hl htr' hTC hc hBp))
-        · exact Nat.zero_le _
-        · exact le_rfl
 
-theorem potential_pos (Γ : List (Expr S)) (T : Expr S) : 0 < potential P C D Γ T := by
-  cases T <;> simp only [potential] <;> omega
-
-/-- Exact legal-frame potential drop in the negative plain component,
-including the strict syntactic-child inequality. -/
-theorem frame_potential_drop (hw : SystemWeaklyNormalizing P)
-    (hno : ¬ ForbiddenConfiguration P C)
-    (hD : IsComponent (SecondaryEdge P C) D) (hplain : ∀ I ∈ D, PlainLayer P C I)
-    (hneg : ∃ I ∈ D, ∃ K ∈ D, SecondaryEdge P C I K true)
-    {Γ : List (Expr S)} {A B n : Expr S} {s : S}
-    (hT : HasType P Γ (.pi A B) (.sort s)) (hnT : Normal (.pi A B))
-    (hn : HasType P Γ n A) (hK : Profile P Γ (.pi A B) ∈ D)
-    (hL : Profile P Γ (B.instantiate n) ∈ D) :
-    potential P C D Γ (B.instantiate n).normalForm ≤ potential P C D (A :: Γ) B ∧
-      potential P C D (A :: Γ) B < potential P C D Γ (.pi A B) := by
-  have ha : ∀ X ∈ D, ActiveLayer P C X := fun X hX => (hplain X hX).active
-  have hl : ∀ X ∈ D, X ∈ ObservationLayers P C := fun X hX => (ha X hX).layer
-  obtain ⟨a, b, c, hA, hB, _, _⟩ := hT.generation_pi
-  have htr := Profile.triple hw hT
-  have hp := Profile.growth_path hw hB hn.valid _ (TypedSubstitution.single hn)
-  have hJ := hD.codomain_interpolation hl htr hK hL hp
-  refine ⟨potential_subst_le hw hno hD hplain hneg htr hJ hK hn.valid
-    (TypedSubstitution.single hn) (SingleSource.single hw hA) hB hnT.pi_body hJ, ?_⟩
-  simp only [potential, if_pos hJ]
-  omega
 
 theorem frame_domain_drop (hplain : ∀ I ∈ D, PlainLayer P C I)
     {Γ : List (Expr S)} {A B : Expr S}
@@ -3541,8 +3201,6 @@ omit hw in
 theorem profile_normalForm (T : Expr S) : Ω.profile T.normalForm = Ω.profile T := by
   simp only [profile, Expr.normalForm_idem]
 
-theorem profile_nonempty {T : Expr S} {s : S} (ht : Ω.HasType T (.sort s)) :
-    (Ω.profile T).Nonempty := ⟨s, ht.normalForm hw⟩
 
 theorem profile_feasible {T : Expr S} {s : S} (ht : Ω.HasType T (.sort s)) :
     FeasibleProfile P (Ω.profile T) := by
@@ -3589,37 +3247,8 @@ theorem potential_at (C D : Set (Set S)) {n : Nat} {T : Expr S} {s : S}
   exact (Ω.potential_at_mono hw C D hT (le_max_left h.choose n)).symm.trans
     (Ω.potential_at_mono hw C D ht (le_max_right h.choose n))
 
-/-- Formation data for a global legal frame, retaining the open codomain
-profile instead of imposing functionality. -/
-theorem frame_profiles {A B q : Expr S} {s : S}
-    (hT : Ω.HasType (.pi A B) (.sort s)) (hq : Ω.HasType q A) :
-    ∃ J, ProfileTriple P (Ω.profile A) J (Ω.profile (.pi A B)) ∧
-      PositivePath (PrimaryEdge P) (Ω.profile (B.instantiate q)) J := by
-  obtain ⟨n, hT, hq⟩ := hT.common hq
-  change S_wpc_barendregt_geuvers_klop.HasType P (Ω.context n)
-    (.pi (A.rename (Expr.reverseIndex n)) (B.rename (Expr.liftRen (Expr.reverseIndex n)))) (.sort s) at hT
-  obtain ⟨a, b, c, hA, hB, _, _⟩ := hT.generation_pi
-  have hQ := hB.instantiate hq
-  rw [Expr.instantiate_rename] at hQ
-  have htr := Profile.triple hw hT
-  have hp := Profile.growth_path hw hB hq.valid _ (TypedSubstitution.single hq)
-  change PositivePath (PrimaryEdge P)
-    (Profile P (Ω.context n) ((B.rename (Expr.liftRen (Expr.reverseIndex n))).instantiate
-      (q.rename (Expr.reverseIndex n)))) _ at hp
-  rw [Expr.instantiate_rename] at hp
-  refine ⟨Profile P (A.rename (Expr.reverseIndex n) :: Ω.context n)
-    (B.rename (Expr.liftRen (Expr.reverseIndex n))), ?_, ?_⟩
-  · rw [Ω.profile_at hw hA, Ω.profile_at hw (T := .pi A B) hT]
-    exact htr
-  · rw [Ω.profile_at hw hQ]
-    exact hp
 
 omit hw in
-theorem domain_sorted {A B : Expr S} {s : S}
-    (hT : Ω.HasType (.pi A B) (.sort s)) : ∃ a, Ω.HasType A (.sort a) := by
-  obtain ⟨n, hT⟩ := hT
-  obtain ⟨a, b, c, hA, _, _, _⟩ := hT.generation_pi
-  exact ⟨a, n, hA⟩
 
 omit hw in
 theorem frame_target_sorted {A B q : Expr S} {s : S}
@@ -3635,36 +3264,6 @@ theorem frame_target_sorted {A B q : Expr S} {s : S}
   rw [Expr.instantiate_rename] at h
   exact h
 
-/-- Global form of the source strict target-potential inequality. -/
-theorem frame_target_drop {C D : Set (Set S)}
-    (hno : ¬ ForbiddenConfiguration P C)
-    (hD : IsComponent (SecondaryEdge P C) D) (hplain : ∀ I ∈ D, PlainLayer P C I)
-    (hneg : ∃ I ∈ D, ∃ K ∈ D, SecondaryEdge P C I K true)
-    {A B q : Expr S} {s : S} (hT : Ω.HasType (.pi A B) (.sort s))
-    (hN : Normal (.pi A B)) (hq : Ω.HasType q A)
-    (hK : Ω.profile (.pi A B) ∈ D) (hL : Ω.profile (B.instantiate q) ∈ D) :
-    Ω.potential C D (B.instantiate q).normalForm < Ω.potential C D (.pi A B) := by
-  obtain ⟨n, hT, hq⟩ := hT.common hq
-  change S_wpc_barendregt_geuvers_klop.HasType P (Ω.context n)
-    (.pi (A.rename (Expr.reverseIndex n)) (B.rename (Expr.liftRen (Expr.reverseIndex n)))) (.sort s) at hT
-  obtain ⟨a, b, c, hA, hB, _, _⟩ := hT.generation_pi
-  have hQ := hB.instantiate hq
-  rw [Expr.instantiate_rename] at hQ
-  have wQ : WeaklyNormalizing (B.instantiate q) :=
-    (show Ω.HasType (B.instantiate q) (.sort b) from ⟨n, hQ⟩).weaklyNormalizing hw
-  have hQN := hQ.normalForm hw
-  rw [Expr.normalForm_rename wQ] at hQN
-  rw [Ω.potential_at hw C D hQN, Ω.potential_at hw C D (T := .pi A B) hT,
-    ← Expr.normalForm_rename wQ, ← Expr.instantiate_rename]
-  rw [Ω.profile_at hw (T := .pi A B) hT] at hK
-  rw [Ω.profile_at hw hQ, ← Expr.instantiate_rename] at hL
-  have hh := PlainObservations.frame_potential_drop hw hno hD hplain hneg hT
-    (hN.rename _) hq hK hL
-  exact lt_of_le_of_lt hh.1 hh.2
-
-/-- Every active same-component domain is counted, even when a frame exits
-its component. This is why the potential's guard is activity, not membership
-of the open codomain in the component. -/
 theorem frame_domain_drop {C D : Set (Set S)}
     {A B q : Expr S} {s : S} (hT : Ω.HasType (.pi A B) (.sort s)) (hq : Ω.HasType q A)
     (hK : ActiveLayer P C (Ω.profile (.pi A B)))

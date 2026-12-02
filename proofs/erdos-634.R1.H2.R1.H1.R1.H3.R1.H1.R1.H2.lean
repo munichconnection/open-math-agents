@@ -1,17 +1,4 @@
 import OMAReductions.R_erdos_634_R1_H2_R1_H1_R1_H3_R1_H1_R1
-import Mathlib.Topology.MetricSpace.Congruence
-import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Analysis.InnerProductSpace.LinearMap
-import Mathlib.Analysis.Normed.Affine.Isometry
-import Mathlib.Analysis.Normed.Affine.AddTorsorBases
-import Mathlib.Analysis.Normed.Affine.Simplex
-import Mathlib.Geometry.Euclidean.Angle.Unoriented.Affine
-import Mathlib.Analysis.Convex.Combination
-import Mathlib.Data.Nat.Prime.Defs
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.LinearCombination
 
 namespace OMA.E634Transfer
 

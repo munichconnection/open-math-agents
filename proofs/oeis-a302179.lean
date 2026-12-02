@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a302179
+-- oeis-a302179: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 namespace OMA.S_oeis_a302179
 
@@ -82,26 +84,6 @@ lemma AB_neg_one (k : ℕ) (y : ℤ) : AB k (-1) y = 0 := by
 
 /-- The 2D walks of type ab of length 2i: C(2i, i)^2 - C(2i, i+1)^2 = Cat(i) C(2i+1, i). -/
 def w (i : ℕ) : ℤ := ((2 * i).choose i : ℤ) ^ 2 - ((2 * i).choose (i + 1) : ℤ) ^ 2
-
-lemma AB_even (i : ℕ) : AB (2 * i) 0 0 = w i := by
-  have h0 : bin1 (2 * i) 0 = (2 * i).choose i := by
-    have := bin1_choose (2 * i) i
-    rwa [show ((2 * i : ℕ) : ℤ) - 2 * (i : ℤ) = 0 by push_cast; ring] at this
-  have h2 : bin1 (2 * i) 2 = (2 * i).choose (i + 1) := by
-    have := bin1_choose (2 * i) (i + 1)
-    rwa [show ((2 * i : ℕ) : ℤ) - 2 * ((i + 1 : ℕ) : ℤ) = -2 by push_cast; ring, bin1_neg] at this
-  simp only [AB, P, w, add_zero, sub_zero, zero_add, h0, h2]
-  ring
-
-lemma AB_odd (i : ℕ) : AB (2 * i + 1) 0 0 = 0 := by
-  have h0 : bin1 (2 * i + 1) 0 = 0 := by
-    have := bin1_odd (2 * i + 1) i
-    rwa [show ((2 * i + 1 : ℕ) : ℤ) - 2 * (i : ℤ) - 1 = 0 by push_cast; ring] at this
-  have h2 : bin1 (2 * i + 1) 2 = 0 := by
-    have := bin1_odd (2 * i + 1) (i - 1)
-    rwa [show ((2 * i + 1 : ℕ) : ℤ) - 2 * ((i : ℤ) - 1) - 1 = 2 by push_cast; ring] at this
-  simp only [AB, P, add_zero, sub_zero, zero_add, h0, h2]
-  ring
 
 lemma sum_even (g : ℕ → ℤ) (hg : ∀ i, g (2 * i + 1) = 0) :
     ∀ N : ℕ, ∑ k ∈ Finset.range (2 * N), g k = ∑ i ∈ Finset.range N, g (2 * i)
@@ -883,73 +865,6 @@ theorem conjecture :
       a_even, a_even, a_even, a_even, a_odd, a_odd, a_odd, a_odd]
     push_cast
     linear_combination mathar_even N
-
-/-- Controls: the entry's data a(0..27). -/
-theorem controls :
-    a 0 = 1 ∧ a 1 = 1 ∧ a 2 = 4 ∧ a 3 = 9 ∧ a 4 = 40 ∧ a 5 = 120 ∧ a 6 = 570 ∧ a 7 = 1995 ∧ a 8 =
-    9898 ∧ a 9 = 38178 ∧ a 10 = 195216 ∧ a 11 = 805266 ∧ a 12 = 4209084 ∧ a 13 = 18239364 ∧ a 14 =
-    96941130 ∧ a 15 = 436235085 ∧ a 16 = 2349133930 ∧ a 17 = 10891439130 ∧ a 18 = 59272544760 ∧ a 19
-    = 281544587610 ∧ a 20 = 1545550116240 ∧ a 21 = 7489973640240 ∧ a 22 = 41416083787260 ∧ a 23 =
-    204122127237210 ∧ a 24 = 1135679731004700 ∧ a 25 = 5678398655023500 ∧ a 26 = 31760915181412800 ∧
-    a 27 = 160789633105902300 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-  ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [← Int.natCast_inj, show (0 : ℕ) = 2 * 0 from rfl, a_even]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (1 : ℕ) = 2 * 0 + 1 from rfl, a_odd]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (2 : ℕ) = 2 * 1 from rfl, a_even]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (3 : ℕ) = 2 * 1 + 1 from rfl, a_odd]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (4 : ℕ) = 2 * 2 from rfl, a_even]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (5 : ℕ) = 2 * 2 + 1 from rfl, a_odd]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (6 : ℕ) = 2 * 3 from rfl, a_even]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (7 : ℕ) = 2 * 3 + 1 from rfl, a_odd]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (8 : ℕ) = 2 * 4 from rfl, a_even]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (9 : ℕ) = 2 * 4 + 1 from rfl, a_odd]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (10 : ℕ) = 2 * 5 from rfl, a_even]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (11 : ℕ) = 2 * 5 + 1 from rfl, a_odd]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (12 : ℕ) = 2 * 6 from rfl, a_even]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (13 : ℕ) = 2 * 6 + 1 from rfl, a_odd]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (14 : ℕ) = 2 * 7 from rfl, a_even]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (15 : ℕ) = 2 * 7 + 1 from rfl, a_odd]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (16 : ℕ) = 2 * 8 from rfl, a_even]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (17 : ℕ) = 2 * 8 + 1 from rfl, a_odd]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (18 : ℕ) = 2 * 9 from rfl, a_even]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (19 : ℕ) = 2 * 9 + 1 from rfl, a_odd]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (20 : ℕ) = 2 * 10 from rfl, a_even]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (21 : ℕ) = 2 * 10 + 1 from rfl, a_odd]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (22 : ℕ) = 2 * 11 from rfl, a_even]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (23 : ℕ) = 2 * 11 + 1 from rfl, a_odd]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (24 : ℕ) = 2 * 12 from rfl, a_even]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (25 : ℕ) = 2 * 12 + 1 from rfl, a_odd]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (26 : ℕ) = 2 * 13 from rfl, a_even]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (27 : ℕ) = 2 * 13 + 1 from rfl, a_odd]
-    decide +kernel
 
 end OMA.S_oeis_a302179
 

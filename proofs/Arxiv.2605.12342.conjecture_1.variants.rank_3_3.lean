@@ -4,6 +4,7 @@ import FormalConjectures.Arxiv.«2605.12342».Conjecture1
 two given generators, or an even generator and an odd generator. The original
 dihedral proof is credited to @jlgmaarav. -/
 
+-- Shortening: @mnewlin; original proof credit retained above.
 namespace OMA.Rank33
 
 open Equiv Equiv.Perm Arxiv.«2605.12342»
@@ -30,19 +31,11 @@ lemma mem_gamma {x : G} : x ∈ gammaSubgroup 3 3 ↔ sign x.1 = sign x.2 := by
 
 lemma signs (x : gammaSubgroup 3 3) : IsEv x.val ∨ IsOd x.val := by
   have hx := mem_gamma.mp x.property
-  rcases Int.units_eq_one_or (sign x.val.1) with h | h
-  · exact Or.inl ⟨h, hx ▸ h⟩
-  · exact Or.inr ⟨h, hx ▸ h⟩
+  cases Int.units_eq_one_or (sign x.val.1) <;> simp_all [IsEv, IsOd]
 
-def evenPart : Subgroup G where
-  carrier := {x | IsEv x}
-  one_mem' := by simp [IsEv]
-  mul_mem' := by
-    rintro x y ⟨hx1, hx2⟩ ⟨hy1, hy2⟩
-    simp [IsEv, Equiv.Perm.sign_mul, hx1, hx2, hy1, hy2]
-  inv_mem' := by
-    rintro x ⟨hx1, hx2⟩
-    simp [IsEv, hx1, hx2]
+def evenPart : Subgroup G :=
+  (sign.comp (MonoidHom.fst _ _)).ker ⊓
+    (sign.comp (MonoidHom.snd _ _)).ker
 
 def dihedral (r a : G) (hr : IsOd r) (ha : IsEv a) : Subgroup G where
   carrier := {x | x ∈ entries r a}

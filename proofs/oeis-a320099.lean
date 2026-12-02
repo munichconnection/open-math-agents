@@ -1,122 +1,110 @@
 import OMAStatements.S_oeis_a320099
-import Mathlib.Data.Fintype.Basic
-import Mathlib.Data.Fintype.Pi
-import Mathlib.Data.Int.Basic
-import Mathlib.Data.Matrix.Mul
-import Mathlib.LinearAlgebra.Matrix.Notation
-import Mathlib.Tactic.NormNum
 
-open Finset Matrix
+open Finset Matrix OMA.S_oeis_a320099
 
-namespace OpenMath.A320099
+private def tEntry (o i : ℕ) : ℤ :=
+  ((List.range 16).countP fun m =>
+    (List.range 5).all fun r =>
+      bit o r + bit i r + bit m r + (if 0 < r then bit m (r - 1) else 0) != 1 : ℤ)
 
-open OMA.S_oeis_a320099
+private def tMat : List (List ℤ) :=
+  (List.range 32).map fun o => (List.range 32).map (tEntry o)
 
-private theorem state_succ (n : ℕ) : state (n+1) = transfer *ᵥ state n := rfl
+private def mulL (M : List (List ℤ)) (v : List ℤ) : List ℤ :=
+  M.map fun row => (row.zipWith (· * ·) v).sum
 
-private def entries : Matrix (Fin 32) (Fin 32) ℤ :=
-    !![1, 0, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 2, 0, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 2, 1, 2, 2, 3;
-    0, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 2, 1, 2, 2, 3, 1, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 5;
-    0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 1, 2, 2, 2, 1, 2, 2, 2, 2, 3, 3, 3;
-    1, 1, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 2, 3, 2, 4, 1, 2, 1, 2, 2, 3, 2, 4, 2, 3, 2, 4, 3, 5, 3, 6;
-    0, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 2, 2, 3, 2, 2, 2, 4;
-    1, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 1, 2, 2, 3, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 5, 2, 4, 4, 6;
-    1, 1, 1, 1, 1, 2, 2, 2, 1, 2, 2, 2, 1, 2, 2, 2, 1, 2, 2, 2, 1, 2, 2, 2, 2, 3, 3, 3, 2, 4, 4, 4;
-    1, 2, 1, 2, 2, 3, 2, 4, 2, 3, 2, 4, 2, 3, 2, 4, 2, 3, 2, 4, 2, 3, 2, 4, 3, 5, 3, 6, 4, 6, 4, 8;
-    0, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 2, 1, 2, 2, 3, 1, 1, 1, 2, 1, 2, 2, 3, 1, 1, 1, 2, 1, 2, 2, 3;
-    1, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 5, 1, 2, 2, 3, 2, 3, 3, 5, 1, 2, 2, 3, 2, 3, 3, 5;
-    1, 1, 1, 1, 1, 2, 2, 2, 1, 2, 2, 2, 2, 3, 3, 3, 1, 2, 2, 2, 2, 3, 3, 3, 1, 2, 2, 2, 2, 3, 3, 3;
-    1, 2, 1, 2, 2, 3, 2, 4, 2, 3, 2, 4, 3, 5, 3, 6, 2, 3, 2, 4, 3, 5, 3, 6, 2, 3, 2, 4, 3, 5, 3, 6;
-    1, 1, 1, 2, 1, 1, 1, 2, 1, 2, 2, 3, 2, 2, 2, 4, 1, 2, 2, 3, 2, 2, 2, 4, 1, 2, 2, 3, 2, 2, 2, 4;
-    1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 5, 2, 4, 4, 6, 2, 3, 3, 5, 2, 4, 4, 6, 2, 3, 3, 5, 2, 4, 4, 6;
-    1, 2, 2, 2, 1, 2, 2, 2, 2, 3, 3, 3, 2, 4, 4, 4, 2, 3, 3, 3, 2, 4, 4, 4, 2, 3, 3, 3, 2, 4, 4, 4;
-    2, 3, 2, 4, 2, 3, 2, 4, 3, 5, 3, 6, 4, 6, 4, 8, 3, 5, 3, 6, 4, 6, 4, 8, 3, 5, 3, 6, 4, 6, 4, 8;
-    0, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 2, 1, 2, 2, 3, 1, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 5;
-    1, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 5, 1, 2, 2, 3, 2, 3, 3, 5, 2, 3, 3, 5, 3, 5, 5, 8;
-    1, 1, 1, 1, 1, 2, 2, 2, 1, 2, 2, 2, 2, 3, 3, 3, 1, 2, 2, 2, 2, 3, 3, 3, 2, 3, 3, 3, 3, 5, 5, 5;
-    1, 2, 1, 2, 2, 3, 2, 4, 2, 3, 2, 4, 3, 5, 3, 6, 2, 3, 2, 4, 3, 5, 3, 6, 3, 5, 3, 6, 5, 8, 5, 10;
-    1, 1, 1, 2, 1, 1, 1, 2, 1, 2, 2, 3, 2, 2, 2, 4, 1, 2, 2, 3, 2, 2, 2, 4, 2, 3, 3, 5, 3, 3, 3, 6;
-    1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 5, 2, 4, 4, 6, 2, 3, 3, 5, 2, 4, 4, 6, 3, 5, 5, 8, 3, 6, 6, 9;
-    1, 2, 2, 2, 1, 2, 2, 2, 2, 3, 3, 3, 2, 4, 4, 4, 2, 3, 3, 3, 2, 4, 4, 4, 3, 5, 5, 5, 3, 6, 6, 6;
-    2, 3, 2, 4, 2, 3, 2, 4, 3, 5, 3, 6, 4, 6, 4, 8, 3, 5, 3, 6, 4, 6, 4, 8, 5, 8, 5, 10, 6, 9, 6, 12;
-    1, 1, 1, 2, 1, 2, 2, 3, 1, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 5, 2, 2, 2, 4, 2, 4, 4, 6;
-    1, 2, 2, 3, 2, 3, 3, 5, 1, 2, 2, 3, 2, 3, 3, 5, 2, 3, 3, 5, 3, 5, 5, 8, 2, 4, 4, 6, 4, 6, 6, 10;
-    1, 2, 2, 2, 2, 3, 3, 3, 1, 2, 2, 2, 2, 3, 3, 3, 2, 3, 3, 3, 3, 5, 5, 5, 2, 4, 4, 4, 4, 6, 6, 6;
-    2, 3, 2, 4, 3, 5, 3, 6, 2, 3, 2, 4, 3, 5, 3, 6, 3, 5, 3, 6, 5, 8, 5, 10, 4, 6, 4, 8, 6, 10, 6, 12;
-    1, 2, 2, 3, 2, 2, 2, 4, 1, 2, 2, 3, 2, 2, 2, 4, 2, 3, 3, 5, 3, 3, 3, 6, 2, 4, 4, 6, 4, 4, 4, 8;
-    2, 3, 3, 5, 2, 4, 4, 6, 2, 3, 3, 5, 2, 4, 4, 6, 3, 5, 5, 8, 3, 6, 6, 9, 4, 6, 6, 10, 4, 8, 8, 12;
-    2, 3, 3, 3, 2, 4, 4, 4, 2, 3, 3, 3, 2, 4, 4, 4, 3, 5, 5, 5, 3, 6, 6, 6, 4, 6, 6, 6, 4, 8, 8, 8;
-    3, 5, 3, 6, 4, 6, 4, 8, 3, 5, 3, 6, 4, 6, 4, 8, 5, 8, 5, 10, 6, 9, 6, 12, 6, 10, 6, 12, 8, 12, 8, 16]
+private def sL : ℕ → List ℤ
+  | 0 => 1 :: List.replicate 31 0
+  | n + 1 => mulL tMat (sL n)
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4000 in
-private theorem entries_match : entries = transfer := by
-  decide +kernel
+private def hist : ℕ → List (List ℤ)
+  | 0 => [1 :: List.replicate 31 0]
+  | n + 1 => match hist n with
+    | v :: vs => mulL tMat v :: v :: vs
+    | [] => []
 
-private def table : Fin 12 → Fin 32 → ℤ :=
-    !![1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0;
-    1, 0, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 2, 0, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 2, 1, 2, 2, 3;
-    50, 75, 60, 100, 60, 100, 82, 131, 60, 100, 80, 128, 82, 131, 107, 174, 75, 125, 100, 160, 100, 160, 131, 213, 100, 160, 128, 208, 131, 213, 174, 281;
-    5193, 8384, 6808, 11025, 6800, 11012, 9128, 14764, 6808, 11025, 8962, 14496, 9128, 14764, 12205, 19751, 8384, 13577, 11025, 17833, 11012, 17812, 14764, 23892, 11025, 17833, 14496, 23458, 14764, 23892, 19751, 31956;
-    583199, 943577, 765471, 1238588, 764790, 1237486, 1024897, 1658301, 765471, 1238588, 1005814, 1627426, 1024897, 1658301, 1369740, 2216295, 943577, 1526776, 1238588, 2004059, 1237486, 2002276, 1658301, 2683198, 1238588, 2004059, 1627426, 2633240, 1658301, 2683198, 2216295, 3586035;
-    65485654, 105957827, 85963238, 139091536, 85884188, 138963630, 115097213, 186231148, 85963238, 139091536, 112958866, 182771236, 115097213, 186231148, 153833753, 248908270, 105957827, 171443481, 139091536, 225054774, 138963630, 224847818, 186231148, 301328361, 139091536, 225054774, 182771236, 295730102, 186231148, 301328361, 248908270, 402742023;
-    7354266811, 11899453068, 9653945131, 15620411650, 9645093916, 15606090082, 12925760507, 20914319657, 9653945131, 15620411650, 12685575546, 20525692246, 12925760507, 20914319657, 17275927441, 27953037879, 11899453068, 19253719879, 15620411650, 25274356781, 15606090082, 25251183998, 20914319657, 33840080164, 15620411650, 25274356781, 20525692246, 33211267792, 20914319657, 33840080164, 27953037879, 45228965320;
-    825905301851, 1336342847993, 1084166162834, 1754217701880, 1083171895834, 1752608944076, 1451600579475, 2348739075127, 1084166162834, 1754217701880, 1424627487028, 2305095694828, 1451600579475, 2348739075127, 1940137543456, 3139208488455, 1336342847993, 2162248149844, 1754217701880, 2838383864714, 1752608944076, 2835780839910, 2348739075127, 3800339654602, 1754217701880, 2838383864714, 2305095694828, 3729723181856, 2348739075127, 3800339654602, 3139208488455, 5079346031911;
-    92751581627976, 150075211578363, 121755029554959, 197003776124231, 121643372726718, 196823111581048, 163018988673908, 263770264484260, 121755029554959, 197003776124231, 159989828255890, 258868979970728, 163018988673908, 263770264484260, 217883113874521, 352542283824572, 150075211578363, 242826793206339, 197003776124231, 318758805679190, 196823111581048, 318466484307766, 263770264484260, 426789253158168, 197003776124231, 318758805679190, 258868979970728, 418858808226618, 263770264484260, 426789253158168, 352542283824572, 570425397699093;
-    10416273692997679, 16853884871372512, 13673445680630790, 22124099854595787, 13660906272557132, 22103810666133762, 18307508891041191, 29622171635039954, 13673445680630790, 22124099854595787, 17967325350747094, 29071743104431462, 18307508891041191, 29622171635039954, 24468910537314725, 39591528917058645, 16853884871372512, 27270158564370191, 22124099854595787, 35797545535226577, 22103810666133762, 35764716938690894, 29622171635039954, 47929680526081145, 22124099854595787, 35797545535226577, 29071743104431462, 47039068455178556, 29622171635039954, 47929680526081145, 39591528917058645, 64060439454373370;
-    1169777980482365913, 1892740531711618359, 1535567914629855280, 2484601077904933690, 1534159702624879882, 2482322543017517728, 2055986757625980306, 3326656454258510433, 1535567914629855280, 2484601077904933690, 2017783151525435034, 3264841721095017342, 2055986757625980306, 3326656454258510433, 2747930170784175182, 4446244415040108173, 1892740531711618359, 3062518512193984272, 2484601077904933690, 4020168992534788970, 2482322543017517728, 4016482245642397610, 3326656454258510433, 5382643211884490739, 2484601077904933690, 4020168992534788970, 3264841721095017342, 5282624872620452376, 3326656454258510433, 5382643211884490739, 4446244415040108173, 7194174585824283355;
-    131369486228240893660, 212560293801904798965, 172448764962822864222, 279027963027789489549, 172290618637287724128, 278772076897877727054, 230893322108270406245, 373593242946558989418, 172448764962822864222, 279027963027789489549, 226602945483878022204, 366651267743754077198, 230893322108270406245, 373593242946558989418, 308600589816397263385, 499326243271195474336, 212560293801904798965, 343929780030145692625, 279027963027789489549, 451476727990612353771, 278772076897877727054, 451062695535165451182, 373593242946558989418, 604486565054829395663, 279027963027789489549, 451476727990612353771, 366651267743754077198, 593254213227632099402, 373593242946558989418, 604486565054829395663, 499326243271195474336, 807926833087592737721]
-
-private theorem table_initial : state 0 = table 0 := by
-  decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4000 in
-private theorem table_step : ∀ j : Fin 11, entries *ᵥ table j.castSucc = table j.succ := by
-  decide +kernel
-
-private theorem table_match (n : ℕ) (hn : n ≤ 11) :
-    state n = table ⟨n, by omega⟩ := by
+private lemma hist_spec (n : ℕ) :
+    hist n = sL n :: (match n with | 0 => [] | k + 1 => hist k) := by
   induction n with
-  | zero => exact table_initial
+  | zero => rfl
+  | succ n ih => simp [hist, ih, sL]
+
+private lemma sum_zipWith : ∀ {n : ℕ} {a b : List ℤ}, a.length = n → b.length = n →
+    (a.zipWith (· * ·) b).sum = ∑ j : Fin n, a.getD j.1 0 * b.getD j.1 0
+  | 0, [], [], _, _ => by simp
+  | _ + 1, x :: xs, y :: ys, ha, hb => by
+    simp only [List.length_cons, Nat.succ.injEq] at ha hb
+    simp [Fin.sum_univ_succ, sum_zipWith ha hb]
+
+private lemma sL_len (n : ℕ) : (sL n).length = 32 := by
+  cases n <;> simp [sL, mulL, tMat]
+
+set_option maxHeartbeats 2000000 in
+set_option maxRecDepth 4000 in
+private lemma tEntry_eq : (Matrix.of fun o i : Fin 32 => tEntry o.1 i.1) = transfer := by
+  decide +kernel
+
+private lemma sL_eq (n : ℕ) : (fun i : Fin 32 => (sL n).getD i.1 0) = state n := by
+  induction n with
+  | zero =>
+    funext i
+    cases i using Fin.cases with
+    | zero => rfl
+    | succ j =>
+      simp only [sL, state, Fin.succ_ne_zero, ↓reduceIte, Fin.val_succ,
+        List.getD_eq_getElem?_getD, List.getElem?_cons_succ, List.getElem?_replicate,
+        j.2, Option.getD_some]
   | succ n ih =>
-    rw [state_succ, ih (by omega), ← entries_match]
-    exact table_step ⟨n,by omega⟩
+    funext i
+    simp only [state, Matrix.mulVec, dotProduct, ← ih, sL, mulL, tMat]
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp [i.2]), Option.getD_some,
+      List.getElem_map, List.getElem_map, List.getElem_range]
+    rw [sum_zipWith (by simp) (sL_len n)]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp [j.2]), Option.getD_some,
+      List.getElem_map, List.getElem_range, ← congrFun (congrFun tEntry_eq i) j]
+    rfl
 
-private theorem base_vec :
-    table 11 = (103 : ℤ) • table 10 + (1063 : ℤ) • table 9 - (1873 : ℤ) • table 8
-      - (20274 : ℤ) • table 7 + (44071 : ℤ) • table 6 - (10365 : ℤ) • table 5
-      - (20208 : ℤ) • table 4 + (5959 : ℤ) • table 3 + (2300 : ℤ) • table 2
-      - (500 : ℤ) • table 1 := by decide +kernel
+private def checkRec : List (List ℤ) → Bool
+  | [v11, v10, v9, v8, v7, v6, v5, v4, v3, v2, v1, _] =>
+    (List.range 32).all fun i =>
+      v11.getD i 0 == 103 * v10.getD i 0 + 1063 * v9.getD i 0
+        - 1873 * v8.getD i 0 - 20274 * v7.getD i 0 + 44071 * v6.getD i 0
+        - 10365 * v5.getD i 0 - 20208 * v4.getD i 0 + 5959 * v3.getD i 0
+        + 2300 * v2.getD i 0 - 500 * v1.getD i 0
+  | _ => false
 
-private theorem state_recurrence (k : ℕ) :
-    state (k + 11) = (103 : ℤ) • state (k + 10) + (1063 : ℤ) • state (k + 9) - (1873 : ℤ) • state (k + 8)
-      - (20274 : ℤ) • state (k + 7) + (44071 : ℤ) • state (k + 6) - (10365 : ℤ) • state (k + 5)
-      - (20208 : ℤ) • state (k + 4) + (5959 : ℤ) • state (k + 3) + (2300 : ℤ) • state (k + 2)
-      - (500 : ℤ) • state (k + 1) := by
+set_option maxHeartbeats 2000000 in
+set_option maxRecDepth 4000 in
+private lemma base_check : checkRec (hist 11) = true := by
+  decide +kernel
+
+private lemma state_recurrence (k : ℕ) :
+    state (k + 11) = (103 : ℤ) • state (k + 10) + (1063 : ℤ) • state (k + 9)
+      - (1873 : ℤ) • state (k + 8) - (20274 : ℤ) • state (k + 7)
+      + (44071 : ℤ) • state (k + 6) - (10365 : ℤ) • state (k + 5)
+      - (20208 : ℤ) • state (k + 4) + (5959 : ℤ) • state (k + 3)
+      + (2300 : ℤ) • state (k + 2) - (500 : ℤ) • state (k + 1) := by
   induction k with
   | zero =>
-    simp only [Nat.zero_add]
-    rw [table_match 11 (by omega), table_match 10 (by omega), table_match 9 (by omega), table_match 8 (by omega), table_match 7 (by omega), table_match 6 (by omega), table_match 5 (by omega), table_match 4 (by omega), table_match 3 (by omega), table_match 2 (by omega), table_match 1 (by omega)]
-    exact base_vec
+    have h := base_check
+    simp only [hist_spec, checkRec, List.all_eq_true, List.mem_range, beq_iff_eq] at h
+    funext i
+    have hi := h i.1 i.2
+    simp only [congrFun (sL_eq _) i] at hi
+    simpa [zsmul_eq_mul] using hi
   | succ k ih =>
-    have h := congrArg (fun v : Fin 32 → ℤ => transfer *ᵥ v) ih
-    simp only [Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul,
-      ← state_succ] at h
-    simpa [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using h
+    have h := congrArg (transfer *ᵥ ·) ih
+    simp only [Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul] at h
+    simpa [state, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using h
 
-theorem recurrence (n : ℕ) (hn : 11 ≤ n) :
-    a n = 103 * a (n - 1) + 1063 * a (n - 2) - 1873 * a (n - 3)
-      - 20274 * a (n - 4) + 44071 * a (n - 5) - 10365 * a (n - 6)
-      - 20208 * a (n - 7) + 5959 * a (n - 8) + 2300 * a (n - 9)
-      - 500 * a (n - 10) := by
-  obtain ⟨k,rfl⟩ : ∃ k : ℕ, n = k + 11 := ⟨n - 11, by omega⟩
-  rw [show k + 11 - 1 = k + 10 by omega, show k + 11 - 2 = k + 9 by omega, show k + 11 - 3 = k + 8 by omega, show k + 11 - 4 = k + 7 by omega, show k + 11 - 5 = k + 6 by omega, show k + 11 - 6 = k + 5 by omega, show k + 11 - 7 = k + 4 by omega, show k + 11 - 8 = k + 3 by omega, show k + 11 - 9 = k + 2 by omega, show k + 11 - 10 = k + 1 by omega]
-  have hh := congrFun (state_recurrence k) (0 : Fin 32)
-  simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply] at hh
-  simpa [a, zsmul_eq_mul] using hh
-
-end OpenMath.A320099
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a320099.main :=
-  OpenMath.A320099.recurrence
+theorem OMA.solution : type_of% @OMA.S_oeis_a320099.main := by
+  intro n hn
+  obtain ⟨k, rfl⟩ : ∃ k, n = k + 11 := ⟨n - 11, by omega⟩
+  have h := congrFun (state_recurrence k) 0
+  simp only [Pi.add_apply, Pi.sub_apply, zsmul_eq_mul] at h
+  simpa [a, show k + 11 - 1 = k + 10 by omega, show k + 11 - 2 = k + 9 by omega,
+    show k + 11 - 3 = k + 8 by omega, show k + 11 - 4 = k + 7 by omega,
+    show k + 11 - 5 = k + 6 by omega, show k + 11 - 6 = k + 5 by omega,
+    show k + 11 - 7 = k + 4 by omega, show k + 11 - 8 = k + 3 by omega,
+    show k + 11 - 9 = k + 2 by omega, show k + 11 - 10 = k + 1 by omega] using h

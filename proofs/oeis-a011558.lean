@@ -1,17 +1,19 @@
 import OMAStatements.S_oeis_a011558
 import Mathlib
 
+open OMA.S_oeis_a011558
+
 -- The weight is (one) + 2 (two) + 5 m, where m is the number whose binary digits are the exponents.
-theorem oeis_a011558_weight (p : OMA.S_oeis_a011558.Selection) :
-    OMA.S_oeis_a011558.weight 5 p =
+theorem oeis_a011558_weight (p : Selection) :
+    weight 5 p =
       p.one.toNat + 2 * p.two.toNat + 5 * ∑ j ∈ p.exponents, 2 ^ j := by
-  unfold OMA.S_oeis_a011558.weight
+  unfold weight
   rw [Finset.mul_sum]
 
 -- A selection is determined by its weight: the residue modulo 5 fixes the two flags and
 -- the quotient fixes the set of exponents (uniqueness of binary expansion).
-theorem oeis_a011558_inj (p q : OMA.S_oeis_a011558.Selection)
-    (h : OMA.S_oeis_a011558.weight 5 p = OMA.S_oeis_a011558.weight 5 q) : p = q := by
+theorem oeis_a011558_inj (p q : Selection)
+    (h : weight 5 p = weight 5 q) : p = q := by
   rw [oeis_a011558_weight, oeis_a011558_weight] at h
   obtain ⟨o1, t1, e1⟩ := p
   obtain ⟨o2, t2, e2⟩ := q
@@ -34,7 +36,7 @@ theorem oeis_a011558_inj (p q : OMA.S_oeis_a011558.Selection)
 
 -- A selection of weight n, when n is not 4 modulo 5.
 theorem oeis_a011558_ex (n : ℕ) (h : n % 5 ≠ 4) :
-    OMA.S_oeis_a011558.weight 5
+    weight 5
       ⟨decide (n % 5 % 2 = 1), decide (2 ≤ n % 5), (n / 5).bitIndices.toFinset⟩ = n := by
   rw [oeis_a011558_weight]
   simp only
@@ -46,8 +48,8 @@ theorem oeis_a011558_ex (n : ℕ) (h : n % 5 ≠ 4) :
   omega
 
 -- No selection has weight 4 modulo 5.
-theorem oeis_a011558_none (n : ℕ) (h : n % 5 = 4) (p : OMA.S_oeis_a011558.Selection) :
-    OMA.S_oeis_a011558.weight 5 p ≠ n := by
+theorem oeis_a011558_none (n : ℕ) (h : n % 5 = 4) (p : Selection) :
+    weight 5 p ≠ n := by
   rw [oeis_a011558_weight]
   have ho := Bool.toNat_le p.one
   have ht := Bool.toNat_le p.two
@@ -57,16 +59,16 @@ theorem oeis_a011558_none (n : ℕ) (h : n % 5 = 4) (p : OMA.S_oeis_a011558.Sele
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a011558.main := by
   intro n
-  unfold OMA.S_oeis_a011558.a
+  unfold a
   by_cases h : n % 5 = 4
-  · have hs : ({p : OMA.S_oeis_a011558.Selection | OMA.S_oeis_a011558.weight 5 p = n} :
-        Set OMA.S_oeis_a011558.Selection) = ∅ := by
+  · have hs : ({p : Selection | weight 5 p = n} :
+        Set Selection) = ∅ := by
       ext p
       simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false]
       exact oeis_a011558_none n h p
     rw [hs, Set.ncard_empty, if_pos (by omega)]
-  · have hs : ({p : OMA.S_oeis_a011558.Selection | OMA.S_oeis_a011558.weight 5 p = n} :
-        Set OMA.S_oeis_a011558.Selection) =
+  · have hs : ({p : Selection | weight 5 p = n} :
+        Set Selection) =
         {⟨decide (n % 5 % 2 = 1), decide (2 ≤ n % 5), (n / 5).bitIndices.toFinset⟩} := by
       ext p
       simp only [Set.mem_setOf_eq, Set.mem_singleton_iff]

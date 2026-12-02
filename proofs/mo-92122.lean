@@ -37,19 +37,7 @@ private lemma termT_nonneg {a c μ : ℝ} (ha : 0 < a) (hc : 0 < c) (hμ : 0 ≤
 
 private lemma succ_mul_choose (m k : ℕ) (hk : k ≤ m) :
     (m + 1) * m.choose k = (m + 1).choose (k + 1) * (k + 1) := by
-  have h1 := Nat.choose_mul_factorial_mul_factorial hk
-  have h2 := Nat.choose_mul_factorial_mul_factorial (Nat.succ_le_succ hk)
-  rw [Nat.succ_sub_succ, Nat.factorial_succ, Nat.factorial_succ] at h2
-  have hpos : 0 < k.factorial * (m - k).factorial :=
-    mul_pos (Nat.factorial_pos k) (Nat.factorial_pos (m - k))
-  have hmul : ((m + 1) * m.choose k) * (k.factorial * (m - k).factorial) =
-      ((m + 1).choose (k + 1) * (k + 1)) * (k.factorial * (m - k).factorial) := by
-    calc ((m + 1) * m.choose k) * (k.factorial * (m - k).factorial)
-        = (m + 1) * (m.choose k * k.factorial * (m - k).factorial) := by ring
-      _ = (m + 1) * m.factorial := by rw [h1]
-      _ = (m + 1).choose (k + 1) * ((k + 1) * k.factorial) * (m - k).factorial := h2.symm
-      _ = ((m + 1).choose (k + 1) * (k + 1)) * (k.factorial * (m - k).factorial) := by ring
-  exact Nat.eq_of_mul_eq_mul_right hpos hmul
+  exact Nat.add_one_mul_choose_eq m k
 
 private lemma shift_right {a c μ : ℝ} (hc : 0 < c) (hμ : 0 ≤ μ) (m k : ℕ) (hk : k ≤ m) :
     termT a c μ (m + 1) k * (((m + 1 : ℕ) : ℝ) - (k : ℝ)) * (c + μ + ((m - k : ℕ) : ℝ)) =

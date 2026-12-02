@@ -46,34 +46,18 @@ theorem dvd_sq_iff (r x : ℕ) (hr : r ≠ 0) : r ∣ x ^ 2 ↔ radHalf r ∣ x 
     ← Nat.factorization_le_iff_dvd (radHalf_pos r).ne' hx.ne']
   simp only [Finsupp.le_def, Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul,
     radHalf_factorization]
-  constructor
-  · intro h p
-    have := h p
-    omega
-  · intro h p
-    have := h p
-    omega
+  exact forall_congr' fun p => by omega
 
 theorem radHalf_odd (r : ℕ) (hr : Odd r) : Odd (radHalf r) := by
   unfold radHalf
   apply Finset.prod_induction _ Odd (fun a b ha hb => ha.mul hb) odd_one
   intro p hp
-  apply Odd.pow
-  have hp' := Nat.prime_of_mem_primeFactors hp
-  have hpd := Nat.dvd_of_mem_primeFactors hp
-  rcases hp'.eq_two_or_odd' with h2 | ho
-  · subst h2
-    exact absurd (even_iff_two_dvd.mpr hpd) (Nat.not_even_iff_odd.mpr hr)
-  · exact ho
+  exact (hr.of_dvd_nat (Nat.dvd_of_mem_primeFactors hp)).pow
 
 theorem le_iff (n d x : ℕ) (hd : 0 < d) (hx : 0 < x) :
     (1 : ℚ) / x ≤ (n : ℚ) / d ↔ d ≤ n * x := by
-  rw [div_le_div_iff₀ (by exact_mod_cast hx) (by exact_mod_cast hd), one_mul]
-  constructor
-  · intro h
-    exact_mod_cast h
-  · intro h
-    exact_mod_cast h
+  rw [div_le_div_iff₀ (by exact_mod_cast hx) (by exact_mod_cast hd), one_mul, ← Nat.cast_mul,
+    Nat.cast_le]
 
 theorem eq_iff (n d x y : ℕ) (hd : 0 < d) (hx : 0 < x) (hy : 0 < y) :
     (n : ℚ) / d - 1 / (x : ℚ) = 1 / (y : ℚ) ↔ ((n : ℚ) * x - d) * y = d * x := by
@@ -81,20 +65,13 @@ theorem eq_iff (n d x y : ℕ) (hd : 0 < d) (hx : 0 < x) (hy : 0 < y) :
   have hx0 : (x : ℚ) ≠ 0 := by exact_mod_cast hx.ne'
   have hy0 : (y : ℚ) ≠ 0 := by exact_mod_cast hy.ne'
   rw [div_sub_div _ _ hd0 hx0, div_eq_div_iff (mul_ne_zero hd0 hx0) hy0]
-  constructor
-  · intro h
-    linarith
-  · intro h
-    linarith
+  constructor <;> intro h <;> linarith
 
 theorem odd_of_coprime_even (n d : ℕ) (hev : Even n) (hcop : Nat.Coprime n d) : Odd d := by
-  rcases Nat.even_or_odd d with h | h
-  · have h1 : 2 ∣ n := even_iff_two_dvd.mp hev
-    have h2 : 2 ∣ d := even_iff_two_dvd.mp h
-    have h3 := Nat.dvd_gcd h1 h2
-    rw [hcop] at h3
-    omega
-  · exact h
+  by_contra h
+  have h3 := Nat.dvd_gcd hev.two_dvd (Nat.not_odd_iff_even.1 h).two_dvd
+  rw [hcop] at h3
+  omega
 
 theorem forward (n : ℕ) (hev : Even n) (d : ℕ) (hd : 0 < d) (hcop : Nat.Coprime n d)
     (hl : OddGreedyLengthTwo ((n : ℚ) / d)) :
@@ -110,31 +87,19 @@ theorem forward (n : ℕ) (hev : Even n) (d : ℕ) (hd : 0 < d) (hcop : Nat.Copr
   have hsum : r + d = n * x1 := by omega
   have hsumz : (r : ℤ) + d = n * x1 := by exact_mod_cast hsum
   have hEz : (r : ℤ) * x2 = d * x1 := by
-    have h1 : (r : ℚ) = (n : ℚ) * x1 - d := by
-      have : (r : ℚ) + d = (n : ℚ) * x1 := by exact_mod_cast hsum
-      linarith
-    have h2 : (r : ℚ) * x2 = d * x1 := by
-      rw [h1]
-      exact hEq
-    exact_mod_cast h2
+    rw [← eq_sub_of_add_eq (show (r : ℚ) + d = n * x1 by exact_mod_cast hsum)] at hEq
+    exact_mod_cast hEq
   have hE : r * x2 = d * x1 := by exact_mod_cast hEz
-  have hrpos : 0 < r := by
-    rcases Nat.eq_zero_or_pos r with h | h
-    · rw [h, zero_mul] at hE
-      have : 0 < d * x1 := Nat.mul_pos hd hx1
-      omega
-    · exact h
+  have hrpos : 0 < r := Nat.pos_of_ne_zero fun h => by
+    rw [h, zero_mul] at hE
+    exact (Nat.mul_pos hd hx1).ne hE
   have hrodd : Odd r := by
     have he : Even (r + d) := by rw [hsum]; exact hev.mul_right x1
-    rcases Nat.even_or_odd r with h | h
-    · exact absurd (by simpa [Nat.even_add, h] using he) (Nat.not_even_iff_odd.mpr hdodd)
-    · exact h
+    exact (Nat.even_add'.1 he).2 hdodd
   have hrlt : r < 2 * n := by
     obtain ⟨m, hm⟩ := hx1odd
     rcases Nat.eq_zero_or_pos m with h0 | hpos
-    · subst h0
-      have : x1 = 1 := by omega
-      subst this
+    · rw [hm, h0] at hsum
       omega
     · have hyodd : Odd (2 * (m - 1) + 1) := ⟨m - 1, rfl⟩
       have hnot : ¬ ((1 : ℚ) / ((2 * (m - 1) + 1 : ℕ) : ℚ) ≤ (n : ℚ) / d) := by
@@ -156,12 +121,7 @@ theorem forward (n : ℕ) (hev : Even n) (d : ℕ) (hd : 0 < d) (hcop : Nat.Copr
   have hdvdz : (r : ℤ) ∣ (n : ℤ) * x1 ^ 2 :=
     ⟨x2 + x1, by linear_combination (-(x1 : ℤ)) * hsumz - hEz⟩
   have hdvd : r ∣ n * x1 ^ 2 := by exact_mod_cast hdvdz
-  have hsq : r ∣ x1 ^ 2 := by
-    first
-    | exact hrcop.dvd_of_dvd_mul_left hdvd
-    | exact hrcop.dvd_of_dvd_mul_right hdvd
-    | exact hrcop.dvd_of_dvd_mul_left (by rwa [mul_comm] at hdvd)
-    | exact hrcop.dvd_of_dvd_mul_right (by rwa [mul_comm] at hdvd)
+  have hsq : r ∣ x1 ^ 2 := hrcop.dvd_of_dvd_mul_left hdvd
   have hR : radHalf r ∣ x1 := (dvd_sq_iff r x1 hrpos.ne').mp hsq
   obtain ⟨m, hm⟩ := hR
   have hmodd : Odd m := by
@@ -198,14 +158,9 @@ theorem backward (n : ℕ) (hev : Even n) (d : ℕ) (hd : 0 < d) (hcop : Nat.Cop
     linear_combination (-(n : ℤ)) * hsz + (-(x1 : ℤ)) * hsumz
   have hpos : (0 : ℤ) < n * s - x1 := by
     have h1 : (0 : ℤ) < d * x1 := by positivity
-    have h2 : (0 : ℤ) < r := by exact_mod_cast hrpos
     by_contra hc
-    push_neg at hc
-    have : (r : ℤ) * (n * s - x1) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos h2.le hc
-    linarith
-  have hle' : x1 ≤ n * s := by
-    have : (x1 : ℤ) < n * s := by linarith
-    exact_mod_cast this.le
+    linarith [mul_nonpos_of_nonneg_of_nonpos (by positivity : (0 : ℤ) ≤ r) (not_lt.1 hc)]
+  have hle' : x1 ≤ n * s := by exact_mod_cast (sub_pos.1 hpos).le
   set x2 := n * s - x1 with hx2def
   have hx2z : (x2 : ℤ) = n * s - x1 := by
     rw [hx2def, Nat.cast_sub hle']
@@ -224,19 +179,14 @@ theorem backward (n : ℕ) (hev : Even n) (d : ℕ) (hd : 0 < d) (hcop : Nat.Cop
   · intro y hyodd hy
     rw [le_iff n d y hd hyodd.pos] at hy
     by_contra hlt
-    push_neg at hlt
     obtain ⟨a, ha⟩ := hyodd
     obtain ⟨b, hb⟩ := hx1odd
-    have hy2 : y + 2 ≤ x1 := by omega
-    have hmul : n * (y + 2) ≤ n * x1 := Nat.mul_le_mul_left n hy2
-    have hexp : n * (y + 2) = n * y + 2 * n := by ring
+    have hmul := Nat.mul_le_mul_left n (show y + 2 ≤ x1 by omega)
+    rw [mul_add] at hmul
     omega
-  · rw [eq_iff n d x1 x2 hd hx1 hx2]
-    have h1 : (r : ℚ) * x2 = d * x1 := by exact_mod_cast hE
-    have h2 : (r : ℚ) + d = n * x1 := by exact_mod_cast hsum
-    have h3 : (r : ℚ) = (n : ℚ) * x1 - d := by linarith
-    rw [← h3]
-    exact h1
+  · rw [eq_iff n d x1 x2 hd hx1 hx2,
+      ← eq_sub_of_add_eq (show (r : ℚ) + d = n * x1 by exact_mod_cast hsum)]
+    exact_mod_cast hE
 
 end OMA.Proof_arxiv_2309_07280
 
@@ -244,3 +194,4 @@ open OMA.Proof_arxiv_2309_07280 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2309_07280.main := by
   intro n _ hev d hd hcop
   exact ⟨forward n hev d hd hcop, backward n hev d hd hcop⟩
+

@@ -25,19 +25,12 @@ lemma K (n : ℕ) : 2 * (a n : ℤ) = n * (n + (-1) ^ n + 2) := by
   induction n with
   | zero => simp [a, show white 0 = 0 by decide]
   | succ n ih =>
-    have e : a (n + 1) = a n + white (n + 1) := sum_range_succ _ _
-    rw [e]
+    rw [show a (n + 1) = a n + white (n + 1) from sum_range_succ _ _]
     push_cast
-    rw [B, pow_succ (-1 : ℤ)]
-    rcases Nat.even_or_odd n with h | h
-    · rw [if_neg (by rw [Nat.even_iff] at h; omega), h.neg_one_pow]
-      rw [h.neg_one_pow] at ih
-      push_cast [Nat.succ_eq_add_one]
-      linear_combination ih
-    · rw [if_pos (by rw [Nat.odd_iff] at h; omega), h.neg_one_pow]
-      rw [h.neg_one_pow] at ih
-      push_cast [Nat.succ_eq_add_one]
-      linear_combination ih
+    rw [B, pow_succ]
+    rcases Nat.even_or_odd n with h | h <;> rw [h.neg_one_pow] at ih ⊢ <;>
+      first | have := Nat.even_iff.mp h | have := Nat.odd_iff.mp h
+    all_goals split_ifs <;> first | omega | (push_cast; linear_combination ih)
 
 lemma R (n : ℕ) (hn : 4 < n) :
     (a n : ℤ) = a (n - 1) + 2 * a (n - 2) - 2 * a (n - 3) - a (n - 4) + a (n - 5) := by

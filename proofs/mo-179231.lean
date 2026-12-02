@@ -8,15 +8,7 @@ open scoped Polynomial
 
 private lemma exists_pow_eq_complex (n : ℕ) (hn : 1 ≤ n) (w : ℂ) :
     ∃ z : ℂ, z ^ n = w := by
-  have hdeg : (X ^ n - C w : ℂ[X]).degree ≠ 0 := by
-    have hmon : (X ^ n - C w : ℂ[X]).Monic := monic_X_pow_sub_C w (by omega)
-    rw [degree_eq_natDegree hmon.ne_zero, natDegree_X_pow_sub_C]
-    exact_mod_cast (show n ≠ 0 by omega)
-  obtain ⟨z, hz⟩ := IsAlgClosed.exists_root (X ^ n - C w : ℂ[X]) hdeg
-  refine ⟨z, ?_⟩
-  rw [Polynomial.IsRoot.def, eval_sub, eval_pow, eval_X,
-    eval_C, sub_eq_zero] at hz
-  exact hz
+  exact IsAlgClosed.exists_pow_nat_eq w hn
 
 private lemma forward_dir (m : ℕ) (hm : 2 ≤ m) (g : ℂ[X])
     (hirr : Irreducible (X ^ m - C g : (ℂ[X])[X])) :
@@ -169,24 +161,16 @@ private lemma exists_prime_root_of_pow_eq (m d : ℕ) (hd1 : 1 ≤ d) (hdm : d <
     have hcount_M : (g.roots.toFinset.val.map fun w =>
         Multiset.count z (Multiset.replicate (g.rootMultiplicity w / p) w)).sum =
         g.rootMultiplicity z / p := by
-      have hsum : (g.roots.toFinset.val.map fun w =>
-          Multiset.count z (Multiset.replicate (g.rootMultiplicity w / p) w)).sum =
-          ∑ w ∈ g.roots.toFinset, Multiset.count z (Multiset.replicate (g.rootMultiplicity w / p) w) := rfl
-      rw [hsum]
-      by_cases hz : z ∈ g.roots.toFinset
-      · rw [Finset.sum_eq_single z]
-        · simp
-        · intro w _ hwz
-          rw [Multiset.count_replicate, if_neg hwz]
-        · intro h
-          exact absurd hz h
-      · have hrm0 : g.rootMultiplicity z = 0 := by
+      change (∑ w ∈ g.roots.toFinset,
+        (Multiset.replicate (g.rootMultiplicity w / p) w).count z) = _
+      simp only [Multiset.count_replicate]
+      rw [Finset.sum_ite_eq']
+      split_ifs with hz
+      · rfl
+      · have hz0 : g.rootMultiplicity z = 0 := by
           rw [← count_roots g]
           exact Multiset.count_eq_zero.mpr (fun h => hz (Multiset.mem_toFinset.mpr h))
-        rw [hrm0, Nat.zero_div]
-        refine Finset.sum_eq_zero fun w hw => ?_
-        have hwz : w ≠ z := fun h => hz (h ▸ hw)
-        rw [Multiset.count_replicate, if_neg hwz]
+        simp [hz0]
     rw [hcount_M, Nat.mul_div_cancel' (hmult_dvd z), count_roots]
   refine ⟨p, hp, hpm, C μ * (M.map fun z => X - C z).prod, ?_⟩
   have hsplits : g.Splits := IsAlgClosed.splits g

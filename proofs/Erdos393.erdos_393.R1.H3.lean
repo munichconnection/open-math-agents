@@ -16,11 +16,9 @@ theorem shifts (n : ℕ) (hn : 2 ≤ n) :
   have hne : {m : ℕ | 1 ≤ m ∧ ∃ a : ℕ, ∃ s ⊆ Finset.Icc a (a + m), a ∈ s ∧ a + m ∈ s ∧
       ∏ i ∈ s, i = n !}.Nonempty := by
     refine ⟨n - 1, by omega, 1, Finset.Ico 1 (n + 1), ?_, ?_, ?_, Finset.prod_Ico_id_eq_factorial n⟩
-    · intro i hi
-      have h := Finset.mem_Ico.mp hi
-      exact Finset.mem_Icc.mpr ⟨h.1, by omega⟩
-    · exact Finset.mem_Ico.mpr ⟨le_rfl, by omega⟩
-    · exact Finset.mem_Ico.mpr ⟨by omega, by omega⟩
+    · grind
+    · grind
+    · grind
   obtain ⟨hm1, a, s, hs, ha, hb, hprod⟩ := Nat.sInf_mem hne
   change 1 ≤ f n at hm1
   change s ⊆ Finset.Icc a (a + f n) at hs
@@ -29,19 +27,12 @@ theorem shifts (n : ℕ) (hn : 2 ≤ n) :
   have lea : ∀ i ∈ s, a ≤ i := fun i hi => (Finset.mem_Icc.mp (hs hi)).1
   have inj : Set.InjOn (fun i : ℕ => i - a) ↑s := by
     intro i hi j hj e
-    have := lea i hi
-    have := lea j hj
-    simp only at e
-    omega
+    grind
   refine ⟨s.image (fun i => i - a), ?_, ?_, a, ?_⟩
-  · intro i hi
-    obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hi
-    have := (Finset.mem_Icc.mp (hs hj)).2
-    exact Finset.mem_range.mpr (by omega)
+  · grind
   · rw [Finset.card_image_of_injOn inj]
     exact Finset.one_lt_card.mpr ⟨a, ha, a + f n, hb, by omega⟩
-  · rw [Finset.prod_image inj]
-    exact (Finset.prod_congr rfl fun i hi => by have := lea i hi; omega).trans hprod
+  · aesop
 
 end OMA.R_Erdos393_erdos_393_R1_H3
 

@@ -173,7 +173,7 @@ lemma findReach_sound (s : State) : ∀ k i, findReach s k = some i → reachFun
 lemma toIdx_sound {s : State} {i : Fin 66} (h : toIdx s = some i) : reachFun i = s :=
   findReach_sound s 66 i h
 
-lemma toIdx_reach : ∀ i : Fin 66, toIdx (reachFun i) = some i := by decide
+
 
 def outEdges (i : Fin 66) : List (Fin 66) := match i.1 with
   | 0 => [1, 3, 4, 9, 12, 13, 14, 17, 18, 32, 34, 35, 39, 41, 43, 44, 47, 48, 49, 51, 52, 56, 58, 60, 61, 63, 64]
@@ -1290,11 +1290,7 @@ lemma connLe_to_full {n : ℕ} {w : Cell n → Fin 4} {r : ℕ} {u v : Cell n}
   | refl => exact .refl
   | tail _ hstep ih => exact ih.tail hstep.2.2
 
-lemma connLe_color {n : ℕ} {w : Cell n → Fin 4} {r : ℕ} {u v : Cell n}
-    (h : ConnLe w r u v) : w u = w v := by
-  induction h with
-  | refl => rfl
-  | tail _ hbc ih => exact ih.trans hbc.2.2.2
+
 
 lemma connLe_isolated {n : ℕ} {w : Cell n → Fin 4} {r : ℕ} {x y : Cell n}
     (hno : ∀ z : Cell n, z.1.val ≤ r → ¬ SameColorAdj w x z)
@@ -2607,11 +2603,7 @@ lemma stepVec_eq_stepMath (v : Fin 66 → ℤ) (j : Fin 66) :
   dsimp [inWeight] at heq
   rw [heq, mul_comm]
 
-lemma stepVec_linear (c : ℤ) (u w : Fin 66 → ℤ) :
-    ∀ j, stepVec (fun i => c * u i + w i) j = c * stepVec u j + stepVec w j := by
-  intro j
-  simp only [stepVec_eq_stepMath]
-  simp only [add_mul, mul_assoc, Finset.sum_add_distrib, Finset.mul_sum]
+
 
 def runRowsIdx : ∀ k : ℕ, (Fin (k + 1) → Row) → Option (Fin 66)
   | 0, rs => if (rs 0).1 == 0 && (rs 0).2.2 == 1 then toIdx (initState (rs 0).2.1) else none
@@ -2910,53 +2902,8 @@ lemma vecSeq_lit :
     vecSeq 0 = litV0 ∧ vecSeq 1 = litV1 ∧ vecSeq 2 = litV2 ∧ vecSeq 3 = litV3 ∧
     vecSeq 4 = litV4 ∧ vecSeq 5 = litV5 ∧ vecSeq 6 = litV6 ∧ vecSeq 7 = litV7 ∧
     vecSeq 8 = litV8 ∧ vecSeq 9 = litV9 ∧ vecSeq 10 = litV10 := by
-  refine ⟨rfl, funext hV1, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  all_goals
-    try (rw [show vecSeq _ = stepVec (vecSeq _) from rfl])
-  · rw [show vecSeq 1 = litV1 from funext hV1]; exact funext hV2
-  · rw [show vecSeq 2 = litV2 from by rw [show vecSeq 2 = stepVec (vecSeq 1) from rfl, show vecSeq 1 = litV1 from funext hV1]; exact funext hV2]; exact funext hV3
-  · have h2 : vecSeq 2 = litV2 := by rw [show vecSeq 2 = stepVec (vecSeq 1) from rfl, show vecSeq 1 = litV1 from funext hV1]; exact funext hV2
-    have h3 : vecSeq 3 = litV3 := by rw [show vecSeq 3 = stepVec (vecSeq 2) from rfl, h2]; exact funext hV3
-    rw [h3]; exact funext hV4
-  · have h2 : vecSeq 2 = litV2 := by rw [show vecSeq 2 = stepVec (vecSeq 1) from rfl, show vecSeq 1 = litV1 from funext hV1]; exact funext hV2
-    have h3 : vecSeq 3 = litV3 := by rw [show vecSeq 3 = stepVec (vecSeq 2) from rfl, h2]; exact funext hV3
-    have h4 : vecSeq 4 = litV4 := by rw [show vecSeq 4 = stepVec (vecSeq 3) from rfl, h3]; exact funext hV4
-    rw [h4]; exact funext hV5
-  · have h2 : vecSeq 2 = litV2 := by rw [show vecSeq 2 = stepVec (vecSeq 1) from rfl, show vecSeq 1 = litV1 from funext hV1]; exact funext hV2
-    have h3 : vecSeq 3 = litV3 := by rw [show vecSeq 3 = stepVec (vecSeq 2) from rfl, h2]; exact funext hV3
-    have h4 : vecSeq 4 = litV4 := by rw [show vecSeq 4 = stepVec (vecSeq 3) from rfl, h3]; exact funext hV4
-    have h5 : vecSeq 5 = litV5 := by rw [show vecSeq 5 = stepVec (vecSeq 4) from rfl, h4]; exact funext hV5
-    rw [h5]; exact funext hV6
-  · have h2 : vecSeq 2 = litV2 := by rw [show vecSeq 2 = stepVec (vecSeq 1) from rfl, show vecSeq 1 = litV1 from funext hV1]; exact funext hV2
-    have h3 : vecSeq 3 = litV3 := by rw [show vecSeq 3 = stepVec (vecSeq 2) from rfl, h2]; exact funext hV3
-    have h4 : vecSeq 4 = litV4 := by rw [show vecSeq 4 = stepVec (vecSeq 3) from rfl, h3]; exact funext hV4
-    have h5 : vecSeq 5 = litV5 := by rw [show vecSeq 5 = stepVec (vecSeq 4) from rfl, h4]; exact funext hV5
-    have h6 : vecSeq 6 = litV6 := by rw [show vecSeq 6 = stepVec (vecSeq 5) from rfl, h5]; exact funext hV6
-    rw [h6]; exact funext hV7
-  · have h2 : vecSeq 2 = litV2 := by rw [show vecSeq 2 = stepVec (vecSeq 1) from rfl, show vecSeq 1 = litV1 from funext hV1]; exact funext hV2
-    have h3 : vecSeq 3 = litV3 := by rw [show vecSeq 3 = stepVec (vecSeq 2) from rfl, h2]; exact funext hV3
-    have h4 : vecSeq 4 = litV4 := by rw [show vecSeq 4 = stepVec (vecSeq 3) from rfl, h3]; exact funext hV4
-    have h5 : vecSeq 5 = litV5 := by rw [show vecSeq 5 = stepVec (vecSeq 4) from rfl, h4]; exact funext hV5
-    have h6 : vecSeq 6 = litV6 := by rw [show vecSeq 6 = stepVec (vecSeq 5) from rfl, h5]; exact funext hV6
-    have h7 : vecSeq 7 = litV7 := by rw [show vecSeq 7 = stepVec (vecSeq 6) from rfl, h6]; exact funext hV7
-    rw [h7]; exact funext hV8
-  · have h2 : vecSeq 2 = litV2 := by rw [show vecSeq 2 = stepVec (vecSeq 1) from rfl, show vecSeq 1 = litV1 from funext hV1]; exact funext hV2
-    have h3 : vecSeq 3 = litV3 := by rw [show vecSeq 3 = stepVec (vecSeq 2) from rfl, h2]; exact funext hV3
-    have h4 : vecSeq 4 = litV4 := by rw [show vecSeq 4 = stepVec (vecSeq 3) from rfl, h3]; exact funext hV4
-    have h5 : vecSeq 5 = litV5 := by rw [show vecSeq 5 = stepVec (vecSeq 4) from rfl, h4]; exact funext hV5
-    have h6 : vecSeq 6 = litV6 := by rw [show vecSeq 6 = stepVec (vecSeq 5) from rfl, h5]; exact funext hV6
-    have h7 : vecSeq 7 = litV7 := by rw [show vecSeq 7 = stepVec (vecSeq 6) from rfl, h6]; exact funext hV7
-    have h8 : vecSeq 8 = litV8 := by rw [show vecSeq 8 = stepVec (vecSeq 7) from rfl, h7]; exact funext hV8
-    rw [h8]; exact funext hV9
-  · have h2 : vecSeq 2 = litV2 := by rw [show vecSeq 2 = stepVec (vecSeq 1) from rfl, show vecSeq 1 = litV1 from funext hV1]; exact funext hV2
-    have h3 : vecSeq 3 = litV3 := by rw [show vecSeq 3 = stepVec (vecSeq 2) from rfl, h2]; exact funext hV3
-    have h4 : vecSeq 4 = litV4 := by rw [show vecSeq 4 = stepVec (vecSeq 3) from rfl, h3]; exact funext hV4
-    have h5 : vecSeq 5 = litV5 := by rw [show vecSeq 5 = stepVec (vecSeq 4) from rfl, h4]; exact funext hV5
-    have h6 : vecSeq 6 = litV6 := by rw [show vecSeq 6 = stepVec (vecSeq 5) from rfl, h5]; exact funext hV6
-    have h7 : vecSeq 7 = litV7 := by rw [show vecSeq 7 = stepVec (vecSeq 6) from rfl, h6]; exact funext hV7
-    have h8 : vecSeq 8 = litV8 := by rw [show vecSeq 8 = stepVec (vecSeq 7) from rfl, h7]; exact funext hV8
-    have h9 : vecSeq 9 = litV9 := by rw [show vecSeq 9 = stepVec (vecSeq 8) from rfl, h8]; exact funext hV9
-    rw [h9]; exact funext hV10
+  decide +kernel
+
 
 lemma stepVec_comb (a1 a2 a3 a4 a5 a6 a7 a8 : ℤ) (v1 v2 v3 v4 v5 v6 v7 v8 : Fin 66 → ℤ) :
     ∀ j, stepVec (fun i => a1 * v1 i + a2 * v2 i + a3 * v3 i + a4 * v4 i +
@@ -3076,10 +3023,7 @@ lemma coeff_C_mul_X_pow (f : ℕ → ℤ) (c : ℤ) (k n : ℕ) :
   rw [mul_assoc, coeff_C_mul, coeff_X_pow_mul']
   split_ifs <;> simp [coeff_mk]
 
-lemma coeff_X_pow_only (f : ℕ → ℤ) (k n : ℕ) :
-    PowerSeries.coeff n (X ^ k * mk f) = if k ≤ n then f (n - k) else 0 := by
-  rw [coeff_X_pow_mul']
-  split_ifs <;> simp [coeff_mk]
+
 
 lemma a_gf :
     ((1 - X) ^ 4 * (1 - 2 * X) ^ 3 : PowerSeries ℤ) * PowerSeries.mk (fun n => (a n : ℤ)) =

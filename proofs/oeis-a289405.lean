@@ -19,20 +19,6 @@ lemma state_swap (t : ℕ) : ∀ x y : ℤ, state t y x = state t x y := by
     rw [ih y x, ih (y - 1) x, ih (y + 1) x, ih y (x - 1), ih y (x + 1)]
     congr 1; omega
 
-lemma state_neg (t : ℕ) : ∀ x y : ℤ, state t (-x) (-y) = state t x y := by
-  induction t with
-  | zero => intro x y; simp only [state, neg_eq_zero]
-  | succ t ih =>
-    intro x y
-    change step (state t) (-x) (-y) = step (state t) x y
-    unfold step
-    have h1 : -x - 1 = -(x + 1) := by omega
-    have h2 : -x + 1 = -(x - 1) := by omega
-    have h3 : -y - 1 = -(y + 1) := by omega
-    have h4 : -y + 1 = -(y - 1) := by omega
-    rw [h1, h2, h3, h4, ih x y, ih (x + 1) y, ih (x - 1) y, ih x (y + 1), ih x (y - 1)]
-    congr 1; omega
-
 lemma abs_step_lb (z : ℤ) : |z| - 1 ≤ |z - 1| ∧ |z| - 1 ≤ |z + 1| := by
   cases abs_cases z <;> cases abs_cases (z - 1) <;> cases abs_cases (z + 1) <;> omega
 
@@ -152,13 +138,13 @@ lemma closed (n : ℕ) : 9 * a n = 10 ^ (n + 1) - 10 ^ (n - n / 2) := by
     omega]
   exact partial10 n (n / 2) (by omega)
 
-lemma ev (m : ℕ) (_hm : 0 ≤ m) : (a (2 * m) : ℚ) = (10 ^ (2 * m + 1) - 10 ^ m) / 9 := by
+lemma ev (m : ℕ) : (a (2 * m) : ℚ) = (10 ^ (2 * m + 1) - 10 ^ m) / 9 := by
   have h := closed (2 * m)
   rw [show 2 * m - 2 * m / 2 = m by omega] at h
   have hq : (9 * a (2 * m) : ℚ) = 10 ^ (2 * m + 1) - 10 ^ m := by exact_mod_cast h
   linarith
 
-lemma od (m : ℕ) (_hm : 0 ≤ m) : (a (2 * m + 1) : ℚ) = (10 ^ (2 * m + 2) - 10 ^ (m + 1)) / 9 := by
+lemma od (m : ℕ) : (a (2 * m + 1) : ℚ) = (10 ^ (2 * m + 2) - 10 ^ (m + 1)) / 9 := by
   have h := closed (2 * m + 1)
   rw [show 2 * m + 1 - (2 * m + 1) / 2 = m + 1 by omega, show 2 * m + 1 + 1 = 2 * m + 2 by omega] at h
   have hq : (9 * a (2 * m + 1) : ℚ) = 10 ^ (2 * m + 2) - 10 ^ (m + 1) := by exact_mod_cast h
@@ -169,16 +155,16 @@ private lemma recurrence (n : ℕ) (hn : 2 < n) :
   rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
   · obtain ⟨p, rfl⟩ : ∃ p, m = p + 2 := ⟨m - 2, by omega⟩
     rw [show 2 * (p + 2) - 1 = 2 * (p + 1) + 1 by omega, show 2 * (p + 2) - 2 = 2 * (p + 1) by omega, show 2 * (p + 2) - 3 = 2 * (p + 0) + 1 by omega]
-    rw [ev (p + 2) (by omega), od (p + 1) (by omega), ev (p + 1) (by omega), od (p + 0) (by omega)]
+    rw [ev (p + 2), od (p + 1), ev (p + 1), od (p + 0)]
     ring
   · obtain ⟨p, rfl⟩ : ∃ p, m = p + 1 := ⟨m - 1, by omega⟩
     rw [show 2 * (p + 1) + 1 - 1 = 2 * (p + 1) by omega, show 2 * (p + 1) + 1 - 2 = 2 * (p + 0) + 1 by omega, show 2 * (p + 1) + 1 - 3 = 2 * (p + 0) by omega]
-    rw [od (p + 1) (by omega), ev (p + 1) (by omega), od (p + 0) (by omega), ev (p + 0) (by omega)]
+    rw [od (p + 1), ev (p + 1), od (p + 0), ev (p + 0)]
     ring
 
-private lemma v0 : (a 0 : ℚ) = 1 := by have h := ev 0 (by norm_num); norm_num at h; exact_mod_cast h
-private lemma v1 : (a 1 : ℚ) = 10 := by have h := od 0 (by norm_num); norm_num at h; exact_mod_cast h
-private lemma v2 : (a 2 : ℚ) = 110 := by have h := ev 1 (by norm_num); norm_num at h; exact_mod_cast h
+private lemma v0 : (a 0 : ℚ) = 1 := by have h := ev 0; norm_num at h; exact_mod_cast h
+private lemma v1 : (a 1 : ℚ) = 10 := by have h := od 0; norm_num at h; exact_mod_cast h
+private lemma v2 : (a 2 : ℚ) = 110 := by have h := ev 1; norm_num at h; exact_mod_cast h
 
 private lemma recD (m : ℕ) : (1 : ℚ) * (a (m + 3) : ℚ) + (-10 : ℚ) * (a (m + 2) : ℚ) + (-10 : ℚ) * (a (m + 1) : ℚ) + (100 : ℚ) * (a m : ℚ) = 0 := by
   have h := recurrence (m + 3) (by omega)

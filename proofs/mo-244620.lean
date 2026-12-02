@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_244620
-import Mathlib
 
 open OMA.S_mo_244620
 
@@ -8,11 +7,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_244620.main := by
   dsimp only
   let A := shift K c
   let L := TensorProduct.map A A
-  have hA (v : Plane K) : A (A v) = 0 := by simp [A,shift]
   have sq : L^2 = 0 := by
     apply TensorProduct.ext'
     intro x y
-    simp [L,pow_two,Module.End.mul_apply,hA]
+    simp [L, A, shift, pow_two, Module.End.mul_apply, ← Prod.zero_eq_mk]
   refine ⟨?_,?_,?_,?_⟩
   · intro h
     let e : Plane K := (1,0)
@@ -26,11 +24,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_244620.main := by
     simp [braid,LinearMap.comp_apply,shift, ← Prod.zero_eq_mk]
   · intro m
     change L^(2+m) = _ * L^2
-    rw [pow_add,sq,zero_mul,mul_zero]
+    simp [pow_add, sq]
   · rintro b ⟨f,hf⟩
     have h := congrArg (fun M : Module.End K (Square K) => M (b 0)) sq
     change L (L (b 0)) = 0 at h
-    change ∀ i, L (b i) = b (f i) at hf
     rw [hf,hf] at h
     exact b.ne_zero _ h
 

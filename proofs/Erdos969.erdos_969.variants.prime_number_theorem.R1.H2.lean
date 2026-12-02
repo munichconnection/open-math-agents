@@ -31,12 +31,8 @@ private theorem mobius_indicator (n N : ℕ) (hn : 0 < n) (hN : n ≤ N) :
     · exact fun hd => ⟨hd.2, hr.ne'⟩
     · intro hd
       exact ⟨⟨Nat.pos_of_dvd_of_pos hd.1 hr, (Nat.le_of_dvd hr hd.1).trans (hrle.trans hN)⟩, hd.1⟩
-  have hif : (if Squarefree n then (1 : ℤ) else 0) = (if r = 1 then 1 else 0) := by
-    by_cases he : r = 1
-    · simp [he, hfree.mpr he]
-    · have hf : ¬Squarefree n := fun hs => he (hfree.mp hs)
-      simp [he, hf]
-  rw [hif, ← sum_filter, hfilter]
+  simp only [hfree]
+  rw [← sum_filter, hfilter]
   have hm := congrArg (fun f : ArithmeticFunction ℤ => f r) moebius_mul_coe_zeta
   change (μ * ArithmeticFunction.zeta : ArithmeticFunction ℤ) r = (1 : ArithmeticFunction ℤ) r at hm
   rw [coe_mul_zeta_apply, one_apply] at hm

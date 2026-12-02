@@ -1,335 +1,183 @@
 import OMAStatements.S_mo_449402
 
-/-!
-Disproof of `OMA.S_mo_449402.main`:
-Take `G = Multiplicative (ZMod 4) × Multiplicative (ZMod 2)`, `H = Multiplicative (ZMod 2)`,
-and `φ : G →* H` projecting onto the first factor modulo 2.
-Then `φ` is surjective and does not split.
-However, every quadratic extension `K / ℚ` is linearly disjoint from at least one of the two
-disjoint `C₄`-extensions `M₁ = ℚ(ζ₅)` and `M₂ = ℚ(ζ₁₆)⁺` (fixed field of `{±1}` in `ℚ(ζ₁₆)`),
-so `L = K ⊔ Mᵢ` is Galois over `ℚ` with `Gal(L / ℚ) ≃* G` and `K ≤ L`.
--/
+open IntermediateField
 
-private def zmod5UnitsEquivZMod4 : (ZMod 5)ˣ ≃* Multiplicative (ZMod 4) where
-  toFun u := Multiplicative.ofAdd (match u.val.val with
-    | 1 => 0
-    | 2 => 1
-    | 4 => 2
-    | _ => 3)
-  invFun x := match x.toAdd.val with
-    | 0 => 1
-    | 1 => ⟨2, 3, by decide, by decide⟩
-    | 2 => ⟨4, 4, by decide, by decide⟩
-    | _ => ⟨3, 2, by decide, by decide⟩
-  left_inv := by decide
-  right_inv := by decide
-  map_mul' := by decide
+namespace Scr
 
-private def zmod16UnitsToZMod4 : (ZMod 16)ˣ →* Multiplicative (ZMod 4) where
-  toFun u := Multiplicative.ofAdd (match u.val.val with
-    | 1 | 15 => 0
-    | 5 | 11 => 1
-    | 9 | 7 => 2
-    | _ => 3)
-  map_one' := by decide
-  map_mul' := by decide
+lemma isGalois_sup (K M : IntermediateField ℚ (AlgebraicClosure ℚ)) [hK : IsGalois ℚ K] [hM : IsGalois ℚ M]
+    [FiniteDimensional ℚ K] [FiniteDimensional ℚ M] : IsGalois ℚ ↥(K ⊔ M) := by
+  have nK : Normal ℚ ↥K := @IsGalois.to_normal _ _ _ _ _ hK
+  have nM : Normal ℚ ↥M := @IsGalois.to_normal _ _ _ _ _ hM
+  have nS := @IntermediateField.normal_sup ℚ (AlgebraicClosure ℚ) _ _ _ K M (by exact nK) (by exact nM)
+  exact isGalois_iff.mpr ⟨inferInstance, by exact nS⟩
 
-private lemma zmod16UnitsToZMod4_surjective : Function.Surjective zmod16UnitsToZMod4 := by
-  decide
+lemma restrict_top (K M : IntermediateField ℚ (AlgebraicClosure ℚ)) :
+    K.restrict (le_sup_left : K ≤ K ⊔ M) ⊔ M.restrict (le_sup_right : M ≤ K ⊔ M) = ⊤ := by
+  rw [← lift_inj, lift_top, lift_sup, lift_restrict le_sup_left, lift_restrict le_sup_right]
 
-private def zmod4ToZMod2 : Multiplicative (ZMod 4) →* Multiplicative (ZMod 2) where
-  toFun a := Multiplicative.ofAdd (match a.toAdd.val with
-    | 0 | 2 => 0
-    | _ => 1)
-  map_one' := by decide
-  map_mul' := by decide
-
-private lemma adjoin_primitiveRoot_isCyclotomic
-    {F E : Type*} [Field F] [Field E] [Algebra F E]
-    {n : ℕ} [NeZero n] {ζ : E} (hζ : IsPrimitiveRoot ζ n) :
-    IsCyclotomicExtension {n} F (IntermediateField.adjoin F {ζ}) := by
-  have hint : IsIntegral F ζ :=
-    ⟨Polynomial.X ^ n - 1, Polynomial.monic_X_pow_sub_C 1 (NeZero.ne n), by
-      simp [hζ.pow_eq_one]⟩
-  change IsCyclotomicExtension {n} F (IntermediateField.adjoin F {ζ}).toSubalgebra
-  rw [IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic hint.isAlgebraic]
-  exact hζ.adjoin_isCyclotomicExtension F
-
-private lemma isGalois_lift {F E : Type*} [Field F] [Field E] [Algebra F E]
-    (K : IntermediateField F E) (M : IntermediateField F K) (hM : IsGalois F M) :
-    IsGalois F (IntermediateField.lift M) :=
-  IsGalois.of_algEquiv (IntermediateField.liftAlgEquiv M)
-
-private lemma isGalois_sup {F E : Type*} [Field F] [Field E] [Algebra F E]
-    (A B : IntermediateField F E) (hA : IsGalois F A) (hB : IsGalois F B) :
-    IsGalois F (A ⊔ B : IntermediateField F E) := by
-  haveI : Algebra.IsSeparable F A := hA.to_isSeparable
-  haveI : Algebra.IsSeparable F B := hB.to_isSeparable
-  haveI : Normal F A := hA.to_normal
-  haveI : Normal F B := hB.to_normal
-  exact isGalois_iff.mpr ⟨inferInstance, inferInstance⟩
-
-private lemma sup_restrict_eq_top {F E : Type*} [Field F] [Field E] [Algebra F E]
-    (A B : IntermediateField F E) :
-    A.restrict (le_sup_left : A ≤ A ⊔ B) ⊔ B.restrict (le_sup_right : B ≤ A ⊔ B) = ⊤ :=
-  IntermediateField.lift_injective (A ⊔ B) <| by
-    rw [IntermediateField.lift_top, IntermediateField.lift_sup,
-      IntermediateField.lift_restrict, IntermediateField.lift_restrict]
-
-private lemma restrict_finrank {F E : Type*} [Field F] [Field E] [Algebra F E]
-    {A B : IntermediateField F E} (h : A ≤ B) :
-    Module.finrank F (A.restrict h) = Module.finrank F A :=
-  (IntermediateField.restrictAlgEquiv h).toLinearEquiv.finrank_eq.symm
-
-private lemma gal_sup_iso_prod
-    {F E : Type*} [Field F] [Field E] [Algebra F E]
-    (K M : IntermediateField F E)
-    (hK : IsGalois F K) (hM : IsGalois F M)
-    (hK_fd : FiniteDimensional F K) (hM_fd : FiniteDimensional F M)
-    (hKM : K ⊓ M = ⊥) :
-    Nonempty (((K ⊔ M : IntermediateField F E) ≃ₐ[F]
-      (K ⊔ M : IntermediateField F E)) ≃*
-      (K ≃ₐ[F] K) × (M ≃ₐ[F] M)) := by
-  let L := K ⊔ M
-  haveI : IsGalois F K := hK
-  haveI : IsGalois F M := hM
-  haveI : FiniteDimensional F K := hK_fd
-  haveI : FiniteDimensional F M := hM_fd
-  have hLD : K.LinearDisjoint M := IntermediateField.LinearDisjoint.of_inf_eq_bot hKM
-  have hL_fin : Module.finrank F L = Module.finrank F K * Module.finrank F M := hLD.finrank_sup
-  let K' : IntermediateField F L := K.restrict (le_sup_left : K ≤ L)
-  let M' : IntermediateField F L := M.restrict (le_sup_right : M ≤ L)
-  haveI : Normal F K' :=
-    Normal.of_algEquiv (IntermediateField.restrictAlgEquiv (le_sup_left : K ≤ L))
-  haveI : Normal F M' :=
-    Normal.of_algEquiv (IntermediateField.restrictAlgEquiv (le_sup_right : M ≤ L))
-  let Φ₀ : (L ≃ₐ[F] L) →* (K' ≃ₐ[F] K') × (M' ≃ₐ[F] M') :=
-    MonoidHom.prod (AlgEquiv.restrictNormalHom K') (AlgEquiv.restrictNormalHom M')
-  have hΦ₀_inj : Function.Injective Φ₀ := by
+lemma gal_sup_prod (K M : IntermediateField ℚ (AlgebraicClosure ℚ)) [hK : IsGalois ℚ K] [hM : IsGalois ℚ M]
+    [fK : FiniteDimensional ℚ K] [fM : FiniteDimensional ℚ M] (h : K ⊓ M = ⊥) :
+    Nonempty (Gal(↥(K ⊔ M)/ℚ) ≃* Gal(↥K/ℚ) × Gal(↥M/ℚ)) := by
+  haveI : IsGalois ℚ ↥(K ⊔ M) := isGalois_sup K M
+  let K' : IntermediateField ℚ ↥(K ⊔ M) := K.restrict le_sup_left
+  let M' : IntermediateField ℚ ↥(K ⊔ M) := M.restrict le_sup_right
+  let eK : K ≃ₐ[ℚ] K' := restrictAlgEquiv le_sup_left
+  let eM : M ≃ₐ[ℚ] M' := restrictAlgEquiv le_sup_right
+  haveI : IsGalois ℚ K' := IsGalois.of_algEquiv eK
+  haveI : IsGalois ℚ M' := IsGalois.of_algEquiv eM
+  let f : Gal(↥(K ⊔ M)/ℚ) →* Gal(↥K'/ℚ) × Gal(↥M'/ℚ) :=
+    (AlgEquiv.restrictNormalHom K').prod (AlgEquiv.restrictNormalHom M')
+  have hinj : Function.Injective f := by
     rw [injective_iff_map_eq_one]
     intro σ hσ
-    have hKσ : σ ∈ K'.fixingSubgroup := by
-      rw [← IntermediateField.restrictNormalHom_ker K', MonoidHom.mem_ker]
-      exact congr_arg Prod.fst hσ
-    have hMσ : σ ∈ M'.fixingSubgroup := by
-      rw [← IntermediateField.restrictNormalHom_ker M', MonoidHom.mem_ker]
-      exact congr_arg Prod.snd hσ
-    have hKM_top : K' ⊔ M' = ⊤ := sup_restrict_eq_top K M
-    have hmem : σ ∈ (⊥ : Subgroup (L ≃ₐ[F] L)) := by
-      rw [← IntermediateField.fixingSubgroup_top (F := F) (E := L), ← hKM_top,
-        IntermediateField.fixingSubgroup_sup]
-      exact ⟨hKσ, hMσ⟩
-    exact Subgroup.mem_bot.mp hmem
-  haveI hL_gal : IsGalois F L := isGalois_sup K M hK hM
-  have hcardL : Nat.card (L ≃ₐ[F] L) = Module.finrank F L := IsGalois.card_aut_eq_finrank F L
-  have hcardK : Nat.card (K ≃ₐ[F] K) = Module.finrank F K := IsGalois.card_aut_eq_finrank F K
-  have hcardM : Nat.card (M ≃ₐ[F] M) = Module.finrank F M := IsGalois.card_aut_eq_finrank F M
-  have eK : (K' ≃ₐ[F] K') ≃* (K ≃ₐ[F] K) :=
-    AlgEquiv.autCongr (IntermediateField.restrictAlgEquiv (le_sup_left : K ≤ L)).symm
-  have eM : (M' ≃ₐ[F] M') ≃* (M ≃ₐ[F] M) :=
-    AlgEquiv.autCongr (IntermediateField.restrictAlgEquiv (le_sup_right : M ≤ L)).symm
-  let Φ : (L ≃ₐ[F] L) →* (K ≃ₐ[F] K) × (M ≃ₐ[F] M) :=
-    (eK.prodCongr eM).toMonoidHom.comp Φ₀
-  have hΦ_inj : Function.Injective Φ := (eK.prodCongr eM).injective.comp hΦ₀_inj
-  have hcard_eq : Nat.card (L ≃ₐ[F] L) = Nat.card ((K ≃ₐ[F] K) × (M ≃ₐ[F] M)) := by
-    rw [Nat.card_prod, hcardL, hcardK, hcardM, hL_fin]
-  have hΦ_bij : Function.Bijective Φ := by
-    haveI : Finite (L ≃ₐ[F] L) := inferInstance
-    haveI : Finite ((K ≃ₐ[F] K) × (M ≃ₐ[F] M)) := inferInstance
-    exact hΦ_inj.bijective_of_nat_card_le hcard_eq.ge
-  exact ⟨MulEquiv.ofBijective Φ hΦ_bij⟩
+    have h1 : AlgEquiv.restrictNormalHom K' σ = 1 := congrArg Prod.fst hσ
+    have h2 : AlgEquiv.restrictNormalHom M' σ = 1 := congrArg Prod.snd hσ
+    have hK : σ ∈ fixingSubgroup K' := by
+      rw [IntermediateField.mem_fixingSubgroup_iff]
+      intro x hx
+      have := AlgEquiv.restrictNormal_commutes σ K' ⟨x, hx⟩
+      rw [show σ.restrictNormal K' = 1 from h1] at this
+      simpa using this.symm
+    have hM : σ ∈ fixingSubgroup M' := by
+      rw [IntermediateField.mem_fixingSubgroup_iff]
+      intro x hx
+      have := AlgEquiv.restrictNormal_commutes σ M' ⟨x, hx⟩
+      rw [show σ.restrictNormal M' = 1 from h2] at this
+      simpa using this.symm
+    have : σ ∈ fixingSubgroup (K' ⊔ M') := by
+      rw [fixingSubgroup_sup]; exact ⟨hK, hM⟩
+    rw [show K' ⊔ M' = ⊤ from restrict_top K M, fixingSubgroup_top] at this
+    exact this
+  have : FiniteDimensional ℚ K' := LinearEquiv.finiteDimensional eK.toLinearEquiv
+  have : FiniteDimensional ℚ M' := LinearEquiv.finiteDimensional eM.toLinearEquiv
+  have hcard : Nat.card (Gal(↥K'/ℚ) × Gal(↥M'/ℚ)) ≤ Nat.card Gal(↥(K ⊔ M)/ℚ) := by
+    have ld := @IntermediateField.LinearDisjoint.of_inf_eq_bot _ _ _ _ _ K M hK (by exact fK) (by exact fM) h
+    have e0 : Module.finrank ℚ ↥(K ⊔ M) = Module.finrank ℚ K * Module.finrank ℚ M := by
+      exact ld.finrank_sup
+    have e1 : Module.finrank ℚ K' = Module.finrank ℚ K := by exact eK.symm.toLinearEquiv.finrank_eq
+    have e2 : Module.finrank ℚ M' = Module.finrank ℚ M := by exact eM.symm.toLinearEquiv.finrank_eq
+    rw [Nat.card_prod, IsGalois.card_aut_eq_finrank ℚ K', IsGalois.card_aut_eq_finrank ℚ M',
+      IsGalois.card_aut_eq_finrank ℚ ↥(K ⊔ M), e1, e2, e0]
+  have hbij : Function.Bijective f := hinj.bijective_of_nat_card_le hcard
+  exact ⟨(MulEquiv.ofBijective f hbij).trans
+    (MulEquiv.prodCongr (AlgEquiv.autCongr eK.symm) (AlgEquiv.autCongr eM.symm))⟩
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_449402.main) := by
+
+abbrev HH := Multiplicative (ZMod 2)
+abbrev GG := HH × (ZMod 5)ˣ
+
+def psi : Multiplicative (ZMod 4) →* HH :=
+  AddMonoidHom.toMultiplicative (ZMod.castHom (by norm_num : 2 ∣ 4) (ZMod 2)).toAddMonoidHom
+
+lemma psi_surj : Function.Surjective psi := by
+  intro y
+  refine ⟨Multiplicative.ofAdd (ZMod.cast (Multiplicative.toAdd y)), ?_⟩
+  revert y
+  decide
+
+lemma psi_sq (x : Multiplicative (ZMod 4)) (hx : x ^ 2 = 1) : psi x = 1 := by
+  revert x
+  decide
+
+lemma card_u5 : Nat.card (ZMod 5)ˣ = Nat.card (Multiplicative (ZMod 4)) := by
+  rw [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient, Nat.card_eq_fintype_card]
+  rfl
+
+lemma card_u4 : Nat.card (ZMod 4)ˣ = 2 := by
+  rw [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]
+  rfl
+
+lemma e5 : Nonempty ((ZMod 5)ˣ ≃* Multiplicative (ZMod 4)) := by
+  have : Fact (Nat.Prime 5) := ⟨by norm_num⟩
+  exact ⟨mulEquivOfCyclicCardEq card_u5⟩
+
+lemma e20 : Nonempty ((ZMod 20)ˣ ≃* GG) := by
+  have : Fact (Nat.Prime 2) := ⟨by norm_num⟩
+  have e4 : (ZMod 4)ˣ ≃* HH := mulEquivOfPrimeCardEq card_u4 (by simp)
+  let c : ZMod (4 * 5) ≃+* ZMod 4 × ZMod 5 := ZMod.chineseRemainder (by norm_num)
+  exact ⟨((Units.mapEquiv c.toMulEquiv).trans MulEquiv.prodUnits).trans
+    (MulEquiv.prodCongr e4 (MulEquiv.refl _))⟩
+
+lemma prim : ∃ ζ : (AlgebraicClosure ℚ), IsPrimitiveRoot ζ 20 := HasEnoughRootsOfUnity.prim
+
+
+lemma cyc_adj {n : ℕ} [NeZero n] {ζ : AlgebraicClosure ℚ} (hζ : IsPrimitiveRoot ζ n) :
+    IsCyclotomicExtension {n} ℚ (IntermediateField.adjoin ℚ {ζ}) := by
+  have hint : IsIntegral ℚ ζ := (hζ.isIntegral (NeZero.pos n)).tower_top
+  change IsCyclotomicExtension {n} ℚ (IntermediateField.adjoin ℚ {ζ}).toSubalgebra
+  rw [IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic hint.isAlgebraic]
+  exact hζ.adjoin_isCyclotomicExtension ℚ
+
+lemma inf_bot (K M : IntermediateField ℚ (AlgebraicClosure ℚ)) [FiniteDimensional ℚ K] (h2 : Module.finrank ℚ K = 2)
+    (hn : ¬ K ≤ M) : K ⊓ M = ⊥ := by
+  have hd : Module.finrank ℚ ↥(K ⊓ M) ∣ 2 := h2 ▸ IntermediateField.finrank_dvd_of_le_right inf_le_left
+  rcases (Nat.dvd_prime Nat.prime_two).mp hd with h1 | h1
+  · exact IntermediateField.finrank_eq_one_iff.mp h1
+  · exfalso
+    apply hn
+    have : K ⊓ M = K := IntermediateField.eq_of_le_of_finrank_eq inf_le_left (h1.trans h2.symm)
+    rw [← this]
+    exact inf_le_right
+
+theorem disproof : ¬ (∀ (G H : Type) [Group G] [Group H] [Finite G] [Finite H] (φ : G →* H),
+      Function.Surjective φ →
+      (¬ ∃ σ : H →* G, φ.comp σ = MonoidHom.id H) →
+      ∃ K : IntermediateField ℚ (AlgebraicClosure ℚ),
+        IsGalois ℚ K ∧ Nonempty ((K ≃ₐ[ℚ] K) ≃* H) ∧
+        ∀ L : IntermediateField ℚ (AlgebraicClosure ℚ),
+          IsGalois ℚ L → K ≤ L → IsEmpty ((L ≃ₐ[ℚ] L) ≃* G)) := by
   intro hmain
-  let G := Multiplicative (ZMod 4) × Multiplicative (ZMod 2)
-  let H := Multiplicative (ZMod 2)
-  let φ : G →* H := zmod4ToZMod2.comp (MonoidHom.fst _ _)
+  obtain ⟨f5⟩ := e5
+  obtain ⟨f20⟩ := e20
+  obtain ⟨ζ, hζ⟩ := prim
+  let φ : GG →* HH := psi.comp (f5.toMonoidHom.comp (MonoidHom.snd _ _))
   have hsurj : Function.Surjective φ := by
     intro y
-    refine ⟨(Multiplicative.ofAdd (Multiplicative.toAdd y).val, 1), ?_⟩
-    revert y
-    decide
-  have hnonsplit : ¬ ∃ σ : H →* G, φ.comp σ = MonoidHom.id H := by
+    obtain ⟨x, hx⟩ := psi_surj y
+    exact ⟨(1, f5.symm x), by simp [φ, hx]⟩
+  have hns : ¬ ∃ σ : HH →* GG, φ.comp σ = MonoidHom.id HH := by
     rintro ⟨σ, hσ⟩
-    let c : H := Multiplicative.ofAdd (1 : ZMod 2)
-    have hc2 : c ^ 2 = 1 := by decide
-    have h1 : φ (σ c) = c := congr_fun (congr_arg DFunLike.coe hσ) c
-    have h2 : (σ c) ^ 2 = 1 := by rw [← map_pow, hc2, map_one]
-    rcases hsc : σ c with ⟨a, b⟩
-    rw [hsc] at h1 h2
-    have h1a : zmod4ToZMod2 a = Multiplicative.ofAdd (1 : ZMod 2) := h1
-    have h2a : a ^ 2 = 1 := congr_arg Prod.fst h2
-    clear hσ hsc σ hc2 h1 h2 b c
-    revert a
-    decide
-  obtain ⟨K, hK_gal, ⟨hK_iso⟩, hK_no⟩ := hmain G H φ hsurj hnonsplit
-  have : Finite (K ≃ₐ[ℚ] K) := Finite.of_equiv H hK_iso.toEquiv.symm
-  have hK_fd : FiniteDimensional ℚ K := IsGalois.finiteDimensional_of_finite ℚ K
-  have hK_card : Nat.card (K ≃ₐ[ℚ] K) = 2 := by
-    rw [Nat.card_congr hK_iso.toEquiv]
-    change Nat.card (Multiplicative (ZMod 2)) = 2
-    rw [Nat.card_eq_fintype_card]
-    decide
-  have hK_finrank : Module.finrank ℚ K = 2 := by
-    rw [← IsGalois.card_aut_eq_finrank ℚ K, hK_card]
-  obtain ⟨ζ5, hζ5_root⟩ := IsAlgClosed.exists_root (Polynomial.cyclotomic 5 (AlgebraicClosure ℚ))
-    (Polynomial.degree_cyclotomic_pos 5 (AlgebraicClosure ℚ) (by norm_num)).ne.symm
-  have hζ5 : IsPrimitiveRoot ζ5 5 := Polynomial.isRoot_cyclotomic_iff.mp hζ5_root
-  let M1 : IntermediateField ℚ (AlgebraicClosure ℚ) := IntermediateField.adjoin ℚ {ζ5}
-  have hM1_cyc : IsCyclotomicExtension {5} ℚ M1 := adjoin_primitiveRoot_isCyclotomic hζ5
-  have hM1_gal : IsGalois ℚ M1 := IsCyclotomicExtension.isGalois {5} ℚ M1
-  have hM1_irr : Irreducible (Polynomial.cyclotomic 5 ℚ) :=
-    Polynomial.cyclotomic.irreducible_rat (by norm_num)
-  have hM1_finrank : Module.finrank ℚ M1 = 4 := by
-    rw [IsCyclotomicExtension.finrank M1 hM1_irr]
-    decide
-  have hM1_fd : FiniteDimensional ℚ M1 :=
-    Module.finite_of_finrank_pos (by omega)
-  let e1 : (M1 ≃ₐ[ℚ] M1) ≃* Multiplicative (ZMod 4) :=
-    (IsCyclotomicExtension.autEquivPow M1 hM1_irr).trans zmod5UnitsEquivZMod4
-  obtain ⟨ζ16, hζ16_root⟩ := IsAlgClosed.exists_root (Polynomial.cyclotomic 16 (AlgebraicClosure ℚ))
-    (Polynomial.degree_cyclotomic_pos 16 (AlgebraicClosure ℚ) (by norm_num)).ne.symm
-  have hζ16 : IsPrimitiveRoot ζ16 16 := Polynomial.isRoot_cyclotomic_iff.mp hζ16_root
-  let E : IntermediateField ℚ (AlgebraicClosure ℚ) := IntermediateField.adjoin ℚ {ζ16}
-  have hE_cyc : IsCyclotomicExtension {16} ℚ E := adjoin_primitiveRoot_isCyclotomic hζ16
-  have hE_gal : IsGalois ℚ E := IsCyclotomicExtension.isGalois {16} ℚ E
-  have hE_irr : Irreducible (Polynomial.cyclotomic 16 ℚ) :=
-    Polynomial.cyclotomic.irreducible_rat (by norm_num)
-  have hE_finrank : Module.finrank ℚ E = 8 := by
-    rw [IsCyclotomicExtension.finrank E hE_irr]
-    decide
-  have hE_fd : FiniteDimensional ℚ E :=
-    Module.finite_of_finrank_pos (by omega)
-  let fE : (E ≃ₐ[ℚ] E) →* Multiplicative (ZMod 4) :=
-    zmod16UnitsToZMod4.comp (IsCyclotomicExtension.autEquivPow E hE_irr).toMonoidHom
-  have hfE_surj : Function.Surjective fE :=
-    zmod16UnitsToZMod4_surjective.comp (IsCyclotomicExtension.autEquivPow E hE_irr).surjective
-  let N : Subgroup (E ≃ₐ[ℚ] E) := fE.ker
-  have : N.Normal := MonoidHom.normal_ker fE
-  let M2_sub : IntermediateField ℚ E := IntermediateField.fixedField N
-  have hM2_sub_gal : IsGalois ℚ M2_sub := IsGalois.of_fixedField_normal_subgroup N
-  let M2 : IntermediateField ℚ (AlgebraicClosure ℚ) := IntermediateField.lift M2_sub
-  have hM2_gal : IsGalois ℚ M2 := isGalois_lift E M2_sub hM2_sub_gal
-  let e2 : (M2 ≃ₐ[ℚ] M2) ≃* Multiplicative (ZMod 4) :=
-    (AlgEquiv.autCongr (IntermediateField.liftAlgEquiv M2_sub).symm).trans
-      ((IsGalois.normalAutEquivQuotient N).symm.trans
-        (QuotientGroup.quotientKerEquivOfSurjective fE hfE_surj))
-  have hM2_fd : FiniteDimensional ℚ M2 :=
-    Module.Finite.equiv (IntermediateField.liftAlgEquiv M2_sub).toLinearEquiv
-  have hM2_finrank : Module.finrank ℚ M2 = 4 := by
-    rw [← IsGalois.card_aut_eq_finrank ℚ M2, Nat.card_congr e2.toEquiv]
-    change Nat.card (Multiplicative (ZMod 4)) = 4
-    rw [Nat.card_eq_fintype_card]
-    decide
-  have hM2_le_E : M2 ≤ E := IntermediateField.lift_le M2_sub
-  have hM1_inf_E : M1 ⊓ E = ⊥ := by
-    let S : IntermediateField ℚ (AlgebraicClosure ℚ) := M1 ⊔ E
-    have : FiniteDimensional ℚ S := inferInstance
-    have hS_gal : IsGalois ℚ S := isGalois_sup M1 E hM1_gal hE_gal
-    have hζ5_mem : ζ5 ∈ S :=
-      (le_sup_left : M1 ≤ S) (IntermediateField.subset_adjoin ℚ {ζ5} rfl)
-    have hζ16_mem : ζ16 ∈ S :=
-      (le_sup_right : E ≤ S) (IntermediateField.subset_adjoin ℚ {ζ16} rfl)
-    have hζ5_S : IsPrimitiveRoot (⟨ζ5, hζ5_mem⟩ : S) 5 := by
-      simpa using hζ5.of_map_of_injective S.val.injective
-    have hζ16_S : IsPrimitiveRoot (⟨ζ16, hζ16_mem⟩ : S) 16 := by
-      simpa using hζ16.of_map_of_injective S.val.injective
-    have hS_ge : 32 ≤ Module.finrank ℚ S := by
-      have key := IsPrimitiveRoot.lcm_totient_le_finrank hζ5_S hζ16_S
-        (Polynomial.cyclotomic.irreducible_rat (by norm_num))
-      have htot : (Nat.lcm 5 16).totient = 32 := by decide
-      rwa [htot] at key
-    let M1' : IntermediateField ℚ S := M1.restrict le_sup_left
-    let E' : IntermediateField ℚ S := E.restrict le_sup_right
-    let H1 := M1'.fixingSubgroup
-    let H2 := E'.fixingSubgroup
-    have hH_inf : H1 ⊓ H2 = ⊥ := by
-      have htop : M1' ⊔ E' = ⊤ := sup_restrict_eq_top M1 E
-      rw [← IntermediateField.fixingSubgroup_top (F := ℚ) (E := S), ← htop,
-        IntermediateField.fixingSubgroup_sup]
-    let prodMap : H1 × H2 → (S ≃ₐ[ℚ] S) := fun p => p.1.1 * p.2.1
-    have hprod_inj : Function.Injective prodMap := by
-      rintro ⟨⟨a1, ha1⟩, ⟨b1, hb1⟩⟩ ⟨⟨a2, ha2⟩, ⟨b2, hb2⟩⟩ heq
-      dsimp [prodMap] at heq
-      have h12 : a2⁻¹ * a1 = b2 * b1⁻¹ := by
-        calc a2⁻¹ * a1 = a2⁻¹ * (a2 * b2) * b1⁻¹ := by rw [← heq]; group
-          _ = b2 * b1⁻¹ := by group
-      have hmem : a2⁻¹ * a1 ∈ H1 ⊓ H2 := ⟨H1.mul_mem (H1.inv_mem ha2) ha1,
-        h12 ▸ H2.mul_mem hb2 (H2.inv_mem hb1)⟩
-      rw [hH_inf, Subgroup.mem_bot] at hmem
-      have ha : a1 = a2 := (eq_of_inv_mul_eq_one hmem).symm
-      have hb : b1 = b2 := by
-        have : b2 * b1⁻¹ = 1 := h12.symm.trans hmem
-        exact (mul_inv_eq_one.mp this).symm
-      subst ha hb
-      rfl
-    have hcard_le : Nat.card H1 * Nat.card H2 ≤ Nat.card (S ≃ₐ[ℚ] S) := by
-      rw [← Nat.card_prod]
-      exact Nat.card_le_card_of_injective prodMap hprod_inj
-    have hcard1 : Nat.card H1 = Module.finrank M1' S :=
-      IsGalois.card_fixingSubgroup_eq_finrank M1'
-    have hcard2 : Nat.card H2 = Module.finrank E' S :=
-      IsGalois.card_fixingSubgroup_eq_finrank E'
-    have hcardS : Nat.card (S ≃ₐ[ℚ] S) = Module.finrank ℚ S :=
-      IsGalois.card_aut_eq_finrank ℚ S
-    rw [hcard1, hcard2, hcardS] at hcard_le
-    have hmul1 : Module.finrank ℚ M1' * Module.finrank M1' S = Module.finrank ℚ S :=
-      Module.finrank_mul_finrank ℚ M1' S
-    have hmul2 : Module.finrank ℚ E' * Module.finrank E' S = Module.finrank ℚ S :=
-      Module.finrank_mul_finrank ℚ E' S
-    have hM1'_eq : Module.finrank ℚ M1' = 4 :=
-      (restrict_finrank (le_sup_left : M1 ≤ S)).trans hM1_finrank
-    have hE'_eq : Module.finrank ℚ E' = 8 :=
-      (restrict_finrank (le_sup_right : E ≤ S)).trans hE_finrank
-    have hS_le : Module.finrank ℚ S ≤ 32 := by
-      nlinarith
-    have hS_eq : Module.finrank ℚ S = Module.finrank ℚ M1 * Module.finrank ℚ E := by
-      rw [hM1_finrank, hE_finrank]
-      omega
-    exact (IntermediateField.LinearDisjoint.of_finrank_sup hS_eq).inf_eq_bot
-  have h_le_of_inf_ne_bot :
-      ∀ (M : IntermediateField ℚ (AlgebraicClosure ℚ)), K ⊓ M ≠ ⊥ → K ≤ M := by
-    intro M hne
-    let J := K ⊓ M
-    have hJK : J ≤ K := inf_le_left
-    let J' : IntermediateField ℚ K := J.restrict hJK
-    have hJ'_eq : Module.finrank ℚ J' = Module.finrank ℚ J := restrict_finrank hJK
-    have hmul : Module.finrank ℚ J * Module.finrank J' K = 2 := by
-      rw [← hJ'_eq, Module.finrank_mul_finrank ℚ J' K, hK_finrank]
-    have hJ_pos : 0 < Module.finrank ℚ J := Module.finrank_pos
-    have hJ_ne1 : Module.finrank ℚ J ≠ 1 := by
-      intro h1
-      exact hne (IntermediateField.finrank_eq_one_iff.mp h1)
-    have hJ_eq2 : Module.finrank ℚ J = 2 := by
-      have hdvd : Module.finrank ℚ J ∣ 2 := ⟨Module.finrank J' K, hmul.symm⟩
-      have := Nat.le_of_dvd (by norm_num) hdvd
-      omega
-    have hJK_eq : J = K := IntermediateField.eq_of_le_of_finrank_eq hJK (hJ_eq2.trans hK_finrank.symm)
-    calc K = J := hJK_eq.symm
-      _ ≤ M := inf_le_right
-  have hK_disj : K ⊓ M1 = ⊥ ∨ K ⊓ M2 = ⊥ := by
-    by_contra hcon
-    push Not at hcon
-    have hKM1 : K ≤ M1 := h_le_of_inf_ne_bot M1 hcon.1
-    have hKM2 : K ≤ M2 := h_le_of_inf_ne_bot M2 hcon.2
-    have hK_bot : K ≤ ⊥ := hM1_inf_E ▸ le_inf hKM1 (hKM2.trans hM2_le_E)
-    have hK1 : Module.finrank ℚ K = 1 :=
-      IntermediateField.finrank_eq_one_iff.mpr (le_bot_iff.mp hK_bot)
-    omega
-  have hcontra : ∀ (M : IntermediateField ℚ (AlgebraicClosure ℚ)),
-      IsGalois ℚ M → FiniteDimensional ℚ M →
-      ((M ≃ₐ[ℚ] M) ≃* Multiplicative (ZMod 4)) → K ⊓ M = ⊥ → False := by
-    intro M hM_gal hM_fd eM hKM
-    let L := K ⊔ M
-    have hL_gal : IsGalois ℚ L := isGalois_sup K M hK_gal hM_gal
-    obtain ⟨eL_prod⟩ : Nonempty ((L ≃ₐ[ℚ] L) ≃* (K ≃ₐ[ℚ] K) × (M ≃ₐ[ℚ] M)) :=
-      gal_sup_iso_prod (F := ℚ) (E := AlgebraicClosure ℚ) K M hK_gal hM_gal hK_fd hM_fd hKM
-    let e1_prod : (K ≃ₐ[ℚ] K) × (M ≃ₐ[ℚ] M) ≃* H × Multiplicative (ZMod 4) :=
-      hK_iso.prodCongr eM
-    let e_comm : H × Multiplicative (ZMod 4) ≃* G :=
-      MulEquiv.prodComm (M := H) (N := Multiplicative (ZMod 4))
-    let eL : (L ≃ₐ[ℚ] L) ≃* G := eL_prod.trans (e1_prod.trans e_comm)
-    exact (hK_no L hL_gal le_sup_left).false eL
-  rcases hK_disj with hKM1 | hKM2
-  · exact hcontra M1 hM1_gal hM1_fd e1 hKM1
-  · exact hcontra M2 hM2_gal hM2_fd e2 hKM2
+    have hh : (Multiplicative.ofAdd (1 : ZMod 2)) ^ 2 = 1 := by decide
+    have hg : (σ (Multiplicative.ofAdd (1 : ZMod 2))) ^ 2 = 1 := by rw [← map_pow, hh, map_one]
+    have h1 : φ (σ (Multiplicative.ofAdd (1 : ZMod 2))) = 1 := by
+      apply psi_sq
+      have : (σ (Multiplicative.ofAdd (1 : ZMod 2))).2 ^ 2 = 1 := by
+        rw [← Prod.pow_snd, hg, Prod.snd_one]
+      simp only [MonoidHom.coe_comp, Function.comp_apply, MonoidHom.coe_snd, MulEquiv.coe_toMonoidHom]
+      rw [← map_pow, this, map_one]
+    have h2 := congrArg (fun g => g (Multiplicative.ofAdd (1 : ZMod 2))) hσ
+    simp only [MonoidHom.coe_comp, Function.comp_apply, MonoidHom.id_apply] at h2
+    rw [h1] at h2
+    exact absurd h2 (by decide)
+  obtain ⟨K, hKg, ⟨eK⟩, hK⟩ := hmain GG HH φ hsurj hns
+  let M20 : IntermediateField ℚ (AlgebraicClosure ℚ) := ℚ⟮ζ⟯
+  let M5 : IntermediateField ℚ (AlgebraicClosure ℚ) := ℚ⟮ζ ^ 4⟯
+  have hζ5 : IsPrimitiveRoot (ζ ^ 4) 5 := hζ.pow (by norm_num) (by norm_num)
+  have : IsCyclotomicExtension {20} ℚ M20 := cyc_adj hζ
+  have : IsCyclotomicExtension {5} ℚ M5 := cyc_adj hζ5
+  have g20 : Gal(↥M20/ℚ) ≃* (ZMod 20)ˣ :=
+    IsCyclotomicExtension.autEquivPow M20 (Polynomial.cyclotomic.irreducible_rat (by norm_num))
+  have g5 : Gal(↥M5/ℚ) ≃* (ZMod 5)ˣ :=
+    IsCyclotomicExtension.autEquivPow M5 (Polynomial.cyclotomic.irreducible_rat (by norm_num))
+  have gal20 : IsGalois ℚ M20 := IsCyclotomicExtension.isGalois {20} ℚ M20
+  have gal5 : IsGalois ℚ M5 := IsCyclotomicExtension.isGalois {5} ℚ M5
+  have fd5 : FiniteDimensional ℚ M5 := IsCyclotomicExtension.finiteDimensional {5} ℚ M5
+  have h520 : M5 ≤ M20 := by
+    rw [IntermediateField.adjoin_simple_le_iff]
+    exact pow_mem (IntermediateField.mem_adjoin_simple_self ℚ ζ) 4
+  by_cases hle : K ≤ M20
+  · exact (hK M20 gal20 hle).false (g20.trans f20)
+  · have : Finite Gal(↥K/ℚ) := Finite.of_equiv _ eK.symm.toEquiv
+    have fdK : FiniteDimensional ℚ K := IsGalois.finiteDimensional_of_finite ℚ K
+    have h2 : Module.finrank ℚ K = 2 := by
+      rw [← IsGalois.card_aut_eq_finrank ℚ K, Nat.card_congr eK.toEquiv]
+      simp
+    have hbot : K ⊓ M5 = ⊥ := inf_bot K M5 h2 (fun h => hle (h.trans h520))
+    obtain ⟨p⟩ := gal_sup_prod K M5 hbot
+    exact (hK (K ⊔ M5) (isGalois_sup K M5) le_sup_left).false
+      (p.trans (MulEquiv.prodCongr eK g5))
+
+end Scr
+
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_449402.main) := by
+  exact Scr.disproof

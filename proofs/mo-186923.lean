@@ -5,7 +5,7 @@ import OMAStatements.S_mo_186923
 -- Disproof: the statement fails for n = 7. A right-angle-free subset of {0,1}^7 has at most
 -- 9 < 2^(7/2) = 11.31... points. After a translation (0 in C) and a permutation of coordinates
 -- (a nonzero point of least weight w becomes 1^w 0^(7-w)) an exhaustive search over the
--- remaining points (bit codes below 128) shows that no 12 points exist.
+-- remaining points (bit codes below 128) shows that no 10 points exist.
 
 namespace OMA.P186923
 
@@ -55,7 +55,7 @@ theorem loop_sound (U : ℕ → Prop)
     | cons_cons _ hs =>
       rename_i e'
       have hperm : (cur ++ v :: e').Perm ((v :: cur) ++ e') := by
-        simpa using (List.perm_middle (a := v) (l₁ := cur) (l₂ := e'))
+        exact List.perm_middle
       have hnd' : ((v :: cur) ++ e').Nodup := hperm.nodup_iff.mp hnd
       have hmem' : ∀ x ∈ (v :: cur) ++ e', U x := fun x hx => hmem x (hperm.mem_iff.mpr hx)
       have hvU : U v := hmem v (by simp)
@@ -122,142 +122,53 @@ theorem split (f : List ℕ → List ℕ → Bool) (cur l : List ℕ) (a d : ℕ
 theorem go_succ (k : ℕ) (cur cands : List ℕ) :
     go (k + 1) cur cands = (decide (cands.length ≤ k) || loop (go k) cur cands) := rfl
 
-theorem of_loop (cur cands : List ℕ) (h : loop (go 9) cur (cands.drop 0) = true) :
-    go 10 cur cands = true := by
-  have h' : loop (go 9) cur cands = true := by simpa using h
-  rw [show (10 : ℕ) = 9 + 1 from rfl, go_succ, h', Bool.or_true]
+theorem of_loop (cur cands : List ℕ) (h : loop (go 7) cur (cands.drop 0) = true) :
+    go 8 cur cands = true := by
+  have h' : loop (go 7) cur cands = true := by simpa using h
+  rw [show (8 : ℕ) = 7 + 1 from rfl, go_succ, h', Bool.or_true]
 
-theorem s1 : go 10 [2 ^ 1 - 1, 0] (cands 1) = true := by decide +kernel
 
-theorem s5 : go 10 [2 ^ 5 - 1, 0] (cands 5) = true := by decide +kernel
-
-theorem s6 : go 10 [2 ^ 6 - 1, 0] (cands 6) = true := by decide +kernel
-
-theorem s7 : go 10 [2 ^ 7 - 1, 0] (cands 7) = true := by decide +kernel
-
-theorem c2_0 : loopPre (go 9) [2 ^ 2 - 1, 0] (((cands 2).drop 0).take 6)
-    ((cands 2).drop (0 + 6)) = true := by decide +kernel
-
-theorem c2_1 : loopPre (go 9) [2 ^ 2 - 1, 0] (((cands 2).drop 6).take 5)
-    ((cands 2).drop (6 + 5)) = true := by decide +kernel
-
-theorem c2_2 : loopPre (go 9) [2 ^ 2 - 1, 0] (((cands 2).drop 11).take 5)
-    ((cands 2).drop (11 + 5)) = true := by decide +kernel
-
-theorem c2_3 : loopPre (go 9) [2 ^ 2 - 1, 0] (((cands 2).drop 16).take 8)
-    ((cands 2).drop (16 + 8)) = true := by decide +kernel
-
-theorem c2_last : loop (go 9) [2 ^ 2 - 1, 0] ((cands 2).drop 24) = true := by
+set_option maxHeartbeats 0 in
+theorem s1 : go 8 [2 ^ 1 - 1, 0] (cands 1) = true := by
   decide +kernel
 
-theorem s2 : go 10 [2 ^ 2 - 1, 0] (cands 2) = true :=
-  of_loop _ _ (split _ _ _ 0 6 c2_0
-    (split _ _ _ 6 5 c2_1
-    (split _ _ _ 11 5 c2_2
-    (split _ _ _ 16 8 c2_3
-    c2_last))))
-
-theorem c3_0 : loopPre (go 9) [2 ^ 3 - 1, 0] (((cands 3).drop 0).take 4)
-    ((cands 3).drop (0 + 4)) = true := by decide +kernel
-
-theorem c3_1 : loopPre (go 9) [2 ^ 3 - 1, 0] (((cands 3).drop 4).take 2)
-    ((cands 3).drop (4 + 2)) = true := by decide +kernel
-
-theorem c3_2 : loopPre (go 9) [2 ^ 3 - 1, 0] (((cands 3).drop 6).take 1)
-    ((cands 3).drop (6 + 1)) = true := by decide +kernel
-
-theorem c3_3 : loopPre (go 9) [2 ^ 3 - 1, 0] (((cands 3).drop 7).take 1)
-    ((cands 3).drop (7 + 1)) = true := by decide +kernel
-
-theorem c3_4 : loopPre (go 9) [2 ^ 3 - 1, 0] (((cands 3).drop 8).take 1)
-    ((cands 3).drop (8 + 1)) = true := by decide +kernel
-
-theorem c3_5 : loopPre (go 9) [2 ^ 3 - 1, 0] (((cands 3).drop 9).take 1)
-    ((cands 3).drop (9 + 1)) = true := by decide +kernel
-
-theorem c3_6 : loopPre (go 9) [2 ^ 3 - 1, 0] (((cands 3).drop 10).take 1)
-    ((cands 3).drop (10 + 1)) = true := by decide +kernel
-
-theorem c3_7 : loopPre (go 9) [2 ^ 3 - 1, 0] (((cands 3).drop 11).take 1)
-    ((cands 3).drop (11 + 1)) = true := by decide +kernel
-
-theorem c3_8 : loopPre (go 9) [2 ^ 3 - 1, 0] (((cands 3).drop 12).take 3)
-    ((cands 3).drop (12 + 3)) = true := by decide +kernel
-
-theorem c3_9 : loopPre (go 9) [2 ^ 3 - 1, 0] (((cands 3).drop 15).take 1)
-    ((cands 3).drop (15 + 1)) = true := by decide +kernel
-
-theorem c3_10 : loopPre (go 9) [2 ^ 3 - 1, 0] (((cands 3).drop 16).take 1)
-    ((cands 3).drop (16 + 1)) = true := by decide +kernel
-
-theorem c3_11 : loopPre (go 9) [2 ^ 3 - 1, 0] (((cands 3).drop 17).take 1)
-    ((cands 3).drop (17 + 1)) = true := by decide +kernel
-
-theorem c3_12 : loopPre (go 9) [2 ^ 3 - 1, 0] (((cands 3).drop 18).take 1)
-    ((cands 3).drop (18 + 1)) = true := by decide +kernel
-
-theorem c3_13 : loopPre (go 9) [2 ^ 3 - 1, 0] (((cands 3).drop 19).take 1)
-    ((cands 3).drop (19 + 1)) = true := by decide +kernel
-
-theorem c3_14 : loopPre (go 9) [2 ^ 3 - 1, 0] (((cands 3).drop 20).take 2)
-    ((cands 3).drop (20 + 2)) = true := by decide +kernel
-
-theorem c3_15 : loopPre (go 9) [2 ^ 3 - 1, 0] (((cands 3).drop 22).take 3)
-    ((cands 3).drop (22 + 3)) = true := by decide +kernel
-
-theorem c3_16 : loopPre (go 9) [2 ^ 3 - 1, 0] (((cands 3).drop 25).take 2)
-    ((cands 3).drop (25 + 2)) = true := by decide +kernel
-
-theorem c3_17 : loopPre (go 9) [2 ^ 3 - 1, 0] (((cands 3).drop 27).take 2)
-    ((cands 3).drop (27 + 2)) = true := by decide +kernel
-
-theorem c3_18 : loopPre (go 9) [2 ^ 3 - 1, 0] (((cands 3).drop 29).take 2)
-    ((cands 3).drop (29 + 2)) = true := by decide +kernel
-
-theorem c3_19 : loopPre (go 9) [2 ^ 3 - 1, 0] (((cands 3).drop 31).take 17)
-    ((cands 3).drop (31 + 17)) = true := by decide +kernel
-
-theorem c3_last : loop (go 9) [2 ^ 3 - 1, 0] ((cands 3).drop 48) = true := by
+set_option maxHeartbeats 0 in
+theorem s2 : go 8 [2 ^ 2 - 1, 0] (cands 2) = true := by
+  apply of_loop
+  iterate 48
+    refine split _ _ _ _ 1 ?_ ?_
+    · as_aux_lemma => decide +kernel
   decide +kernel
 
-theorem s3 : go 10 [2 ^ 3 - 1, 0] (cands 3) = true :=
-  of_loop _ _ (split _ _ _ 0 4 c3_0
-    (split _ _ _ 4 2 c3_1
-    (split _ _ _ 6 1 c3_2
-    (split _ _ _ 7 1 c3_3
-    (split _ _ _ 8 1 c3_4
-    (split _ _ _ 9 1 c3_5
-    (split _ _ _ 10 1 c3_6
-    (split _ _ _ 11 1 c3_7
-    (split _ _ _ 12 3 c3_8
-    (split _ _ _ 15 1 c3_9
-    (split _ _ _ 16 1 c3_10
-    (split _ _ _ 17 1 c3_11
-    (split _ _ _ 18 1 c3_12
-    (split _ _ _ 19 1 c3_13
-    (split _ _ _ 20 2 c3_14
-    (split _ _ _ 22 3 c3_15
-    (split _ _ _ 25 2 c3_16
-    (split _ _ _ 27 2 c3_17
-    (split _ _ _ 29 2 c3_18
-    (split _ _ _ 31 17 c3_19
-    c3_last))))))))))))))))))))
-
-theorem c4_0 : loopPre (go 9) [2 ^ 4 - 1, 0] (((cands 4).drop 0).take 10)
-    ((cands 4).drop (0 + 10)) = true := by decide +kernel
-
-theorem c4_1 : loopPre (go 9) [2 ^ 4 - 1, 0] (((cands 4).drop 10).take 7)
-    ((cands 4).drop (10 + 7)) = true := by decide +kernel
-
-theorem c4_last : loop (go 9) [2 ^ 4 - 1, 0] ((cands 4).drop 17) = true := by
+set_option maxHeartbeats 0 in
+theorem s3 : go 8 [2 ^ 3 - 1, 0] (cands 3) = true := by
+  apply of_loop
+  iterate 58
+    refine split _ _ _ _ 1 ?_ ?_
+    · as_aux_lemma => decide +kernel
   decide +kernel
 
-theorem s4 : go 10 [2 ^ 4 - 1, 0] (cands 4) = true :=
-  of_loop _ _ (split _ _ _ 0 10 c4_0
-    (split _ _ _ 10 7 c4_1
-    c4_last))
+set_option maxHeartbeats 0 in
+theorem s4 : go 8 [2 ^ 4 - 1, 0] (cands 4) = true := by
+  apply of_loop
+  iterate 37
+    refine split _ _ _ _ 1 ?_ ?_
+    · as_aux_lemma => decide +kernel
+  decide +kernel
 
-theorem search : ∀ w : ℕ, 1 ≤ w → w ≤ 7 → go 10 [2 ^ w - 1, 0] (cands w) = true := by
+set_option maxHeartbeats 0 in
+theorem s5 : go 8 [2 ^ 5 - 1, 0] (cands 5) = true := by
+  decide +kernel
+
+set_option maxHeartbeats 0 in
+theorem s6 : go 8 [2 ^ 6 - 1, 0] (cands 6) = true := by
+  decide +kernel
+
+set_option maxHeartbeats 0 in
+theorem s7 : go 8 [2 ^ 7 - 1, 0] (cands 7) = true := by
+  decide +kernel
+
+theorem search : ∀ w : ℕ, 1 ≤ w → w ≤ 7 → go 8 [2 ^ w - 1, 0] (cands w) = true := by
   intro w h1 h7
   interval_cases w
   · exact s1
@@ -272,12 +183,12 @@ theorem search : ∀ w : ℕ, 1 ≤ w → w ≤ 7 → go 10 [2 ^ w - 1, 0] (cand
 theorem core (S : Finset ℕ) (w : ℕ) (h1 : 1 ≤ w) (h7 : w ≤ 7) (h0 : 0 ∈ S)
     (hy : 2 ^ w - 1 ∈ S) (hlt : ∀ c ∈ S, c < 128) (hw : ∀ c ∈ S, c ≠ 0 → w ≤ wt c)
     (hU : ∀ a b c, a ∈ S → b ∈ S → c ∈ S → a ≠ c → b ≠ c → ip a b c = true)
-    (hcard : 12 ≤ S.card) : False := by
+    (hcard : 10 ≤ S.card) : False := by
   have hy0 : 2 ^ w - 1 ≠ 0 := by
     have : 2 ^ 1 ≤ 2 ^ w := Nat.pow_le_pow_right (by norm_num) h1
     omega
   set R : Finset ℕ := (S.erase 0).erase (2 ^ w - 1) with hR
-  have hRcard : 10 ≤ R.card := by
+  have hRcard : 8 ≤ R.card := by
     have e1 : (S.erase 0).card = S.card - 1 := Finset.card_erase_of_mem h0
     have e2 : R.card = (S.erase 0).card - 1 :=
       Finset.card_erase_of_mem (Finset.mem_erase.mpr ⟨hy0, hy⟩)
@@ -299,7 +210,7 @@ theorem core (S : Finset ℕ) (w : ℕ) (h1 : 1 ≤ w) (h7 : w ≤ 7) (h0 : 0 �
     ext c
     simp only [he, List.mem_toFinset, List.mem_filter, decide_eq_true_eq]
     exact ⟨fun h => h.2, fun h => ⟨hRc c h, h⟩⟩
-  have helen : 10 ≤ e.length := by
+  have helen : 8 ≤ e.length := by
     rw [← List.toFinset_card_of_nodup hend, hefin]
     exact hRcard
   have hemem : ∀ c ∈ e, c ≠ 2 ^ w - 1 ∧ c ≠ 0 ∧ c ∈ S := by
@@ -307,30 +218,30 @@ theorem core (S : Finset ℕ) (w : ℕ) (h1 : 1 ≤ w) (h7 : w ≤ 7) (h0 : 0 �
     have : c ∈ e.toFinset := List.mem_toFinset.mpr hc
     rw [hefin] at this
     exact (hRmem c).mp this
-  have hsub : (e.take 10).Sublist (cands w) :=
-    (List.take_sublist 10 e).trans List.filter_sublist
-  have hlen : (e.take 10).length = 10 := by
+  have hsub : (e.take 8).Sublist (cands w) :=
+    (List.take_sublist 8 e).trans List.filter_sublist
+  have hlen : (e.take 8).length = 8 := by
     rw [List.length_take]
     omega
-  have htmem : ∀ c ∈ e.take 10, c ≠ 2 ^ w - 1 ∧ c ≠ 0 ∧ c ∈ S :=
+  have htmem : ∀ c ∈ e.take 8, c ≠ 2 ^ w - 1 ∧ c ≠ 0 ∧ c ∈ S :=
     fun c hc => hemem c (List.mem_of_mem_take hc)
-  have hnd2 : ([2 ^ w - 1, 0] ++ e.take 10).Nodup := by
+  have hnd2 : ([2 ^ w - 1, 0] ++ e.take 8).Nodup := by
     rw [List.nodup_append]
-    refine ⟨by simp [hy0], (List.take_sublist 10 e).nodup hend, ?_⟩
+    refine ⟨by simp [hy0], (List.take_sublist 8 e).nodup hend, ?_⟩
     intro a ha b hb hab
     simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
     obtain ⟨b1, b2, _⟩ := htmem b hb
     rcases ha with ha | ha
     · exact b1 (hab ▸ ha)
     · exact b2 (hab ▸ ha)
-  have hmem2 : ∀ x ∈ [2 ^ w - 1, 0] ++ e.take 10, x ∈ S := by
+  have hmem2 : ∀ x ∈ [2 ^ w - 1, 0] ++ e.take 8, x ∈ S := by
     intro x hx
     simp only [List.cons_append, List.nil_append, List.mem_cons] at hx
     rcases hx with hx | hx | hx
     · exact hx ▸ hy
     · exact hx ▸ h0
     · exact (htmem x hx).2.2
-  exact go_sound (fun c => c ∈ S) hU 10 [2 ^ w - 1, 0] (cands w) (e.take 10) (search w h1 h7)
+  exact go_sound (fun c => c ∈ S) hU 8 [2 ^ w - 1, 0] (cands w) (e.take 8) (search w h1 h7)
     hlen hsub hnd2 hmem2
 
 /-! ### Encoding of binary vectors -/
@@ -356,6 +267,18 @@ def Bin (x : V) : Prop := ∀ i, x i = 0 ∨ x i = 1
 def Good (C : Finset V) : Prop :=
   (∀ x ∈ C, Bin x) ∧ ∀ x ∈ C, ∀ y ∈ C, ∀ z ∈ C, x ≠ z → y ≠ z →
     ∑ i, (x i - z i) * (y i - z i) ≠ 0
+
+/-- Nine explicit binary vectors attain the upper bound. -/
+def sample (a : Fin 9) (i : Fin 7) : ℤ :=
+  if ((![0, 3, 122, 102, 85, 73, 49, 45, 30] a : ℕ).testBit i) then 1 else 0
+
+theorem attained : ∃ C : Finset V, C.card = 9 ∧ Good C := by
+  refine ⟨Finset.univ.image sample, by decide +kernel, ?_, ?_⟩
+  · simp only [Finset.forall_mem_image, Finset.mem_univ, true_implies]
+    intro a i
+    simp [sample]
+  · simp only [Finset.forall_mem_image, Finset.mem_univ, true_implies]
+    decide +kernel
 
 theorem wt_enc (x : V) : wt (enc x) = wv x := by
   rw [enc, (encB_spec _).2.2, wv]
@@ -431,7 +354,7 @@ theorem exists_perm (y : V) : ∃ σ : Equiv.Perm (Fin 7), ∀ i, (y (σ i) = 1 
   · intro h
     exact e.extendSubtype_mem i h
 
-theorem no12 (C : Finset V) (hC : Good C) (hcard : 12 ≤ C.card) : False := by
+theorem no10 (C : Finset V) (hC : Good C) (hcard : 10 ≤ C.card) : False := by
   -- translation
   have hne : C.Nonempty := Finset.card_pos.mp (by omega)
   obtain ⟨z0, hz0⟩ := hne
@@ -548,15 +471,15 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_186923.main) := by
   intro h
   obtain ⟨C, hbin, hcard, hval⟩ := h 7 (by norm_num)
   have hgood : Good C := ⟨hbin, hval⟩
-  have h12 : 12 ≤ C.card := by
+  have h10 : 10 ≤ C.card := by
     by_contra hn
-    have hle : (C.card : ℝ) ≤ 11 := by
-      have : C.card ≤ 11 := by omega
+    have hle : (C.card : ℝ) ≤ 9 := by
+      have : C.card ≤ 9 := by omega
       exact_mod_cast this
-    have h2 : (2 : ℝ) ^ (((7 : ℕ) : ℝ) / 2) ≤ 11 := hcard.trans hle
+    have h2 : (2 : ℝ) ^ (((7 : ℕ) : ℝ) / 2) ≤ 9 := hcard.trans hle
     have hpos : (0 : ℝ) ≤ (2 : ℝ) ^ (((7 : ℕ) : ℝ) / 2) := by positivity
     have hsq : ((2 : ℝ) ^ (((7 : ℕ) : ℝ) / 2)) ^ 2 = 128 := by
       rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]
       norm_num
     nlinarith
-  exact no12 C hgood h12
+  exact no10 C hgood h10

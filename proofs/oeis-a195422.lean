@@ -1,15 +1,4 @@
 import OMAStatements.S_oeis_a195422
-import Mathlib.Algebra.Order.Field.Basic
-import Mathlib.Data.Nat.Cast.Field
-import Mathlib.Data.Nat.Factorial.Basic
-import Mathlib.Data.Rat.Cast.Order
-import Mathlib.Data.Rat.Defs
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
 
 /-!
 # Two recurrences for the cyclic permanent sequence A195422

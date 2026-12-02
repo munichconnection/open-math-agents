@@ -18,12 +18,10 @@ private theorem finite_roots (tests : List (Polynomial R)) :
       simp only [Set.mem_ofPred_eq, Set.mem_union, List.mem_cons, IsRoot.def]
       aesop
 
-private theorem main : ¬ ∀ (n : ℕ) (P : Polynomial (MvPolynomial (Fin n) (ZMod 2))),
-    ∃ tests : List (MvPolynomial (Fin n) R),
-      ∀ Q Q' : Fin n → R,
-        (∀ r ∈ tests, MvPolynomial.eval Q r = 0 ↔ MvPolynomial.eval Q' r = 0) →
-        ((∀ Y : R, P.eval₂ (MvPolynomial.aeval Q).toRingHom Y ≠ 0) ↔
-          (∀ Y : R, P.eval₂ (MvPolynomial.aeval Q').toRingHom Y ≠ 0)) := by
+end OMA.P_mo_371013
+
+open Polynomial OMA.S_mo_371013 OMA.P_mo_371013 in
+theorem OMA.solution : type_of% @OMA.S_mo_371013.main := by
   intro h
   let P : Polynomial (MvPolynomial (Fin 1) (ZMod 2)) := X ^ 2 - C (MvPolynomial.X 0)
   obtain ⟨tests, htests⟩ := h 1 P
@@ -57,7 +55,3 @@ private theorem main : ¬ ∀ (n : ℕ) (P : Polynomial (MvPolynomial (Fin n) (Z
     omega
   have heven := heq.mpr hodd (X ^ n)
   exact heven (by simp [P, eval₂_sub, eval₂_pow, eval₂_X, eval₂_C, pow_mul'])
-
-end OMA.P_mo_371013
-
-theorem OMA.solution : type_of% @OMA.S_mo_371013.main := OMA.P_mo_371013.main

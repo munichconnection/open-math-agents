@@ -130,19 +130,9 @@ theorem term_count_ge (rows : List (ℕ×ℕ)) (hv : rows.all rowOK=true)
     rows.length ≤ {n | isTerm n}.ncard := by
   simpa using table_bound rows (fun _ => True) hv hn (fun _ _ => trivial)
 
-theorem term_count_ge_size (rows : List (ℕ×ℕ)) (k : ℕ) (hv : rows.all rowOK=true)
-    (hn : (rows.map Prod.fst).Nodup) (hs : rows.all (rowHasSize k)=true) :
-    rows.length ≤ {n | isTerm n ∧ (support n).card=k}.ncard := by
-  apply table_bound rows _ hv hn
-  intro r hr
-  have he := (first_spec (row_sound (List.all_eq_true.mp hv _ hr)).2).2
-  exact (congrArg Finset.card he).trans (size_sound (List.all_eq_true.mp hs _ hr))
-
 end DigitSupports
-
 namespace DigitSupports
 open OMA.S_oeis_a397780
-
 private def block00 : List (ℕ × ℕ) :=
   [(1, 0),
    (2, 1),
@@ -936,16 +926,9 @@ theorem certifiedRows_distinct : (certifiedRows.map Prod.fst).Nodup :=
 set_option maxRecDepth 100000 in
 theorem certifiedRows_length : certifiedRows.length = 666 := by decide +kernel
 
-theorem at_least_666 : 666 ≤ {n | isTerm n}.ncard := by
-  simpa only [certifiedRows_length] using
-    term_count_ge certifiedRows certifiedRows_valid certifiedRows_distinct
-
 end DigitSupports
-
 namespace DigitSupports
 open OMA.S_oeis_a397780
-
-/-- One further support, with digits zero, four, five, six and nine. -/
 def furtherRow : ℕ × ℕ := (625, 999544945995646564)
 
 private def extended := furtherRow :: certifiedRows
@@ -964,105 +947,16 @@ theorem at_least_667 : 667 ≤ {n | isTerm n}.ncard := by
   simpa only [extended, List.length_cons, certifiedRows_length] using
     term_count_ge extended extended_valid extended_distinct
 
-private def fiveRows := extended.filter (rowHasSize 5)
-
-private theorem fiveRows_valid : fiveRows.all rowOK = true := by
-  apply List.all_eq_true.mpr
-  intro r hr
-  exact List.all_eq_true.mp extended_valid r (List.mem_filter.mp hr).1
-
-private theorem fiveRows_distinct : (fiveRows.map Prod.fst).Nodup :=
-  List.Nodup.sublist ((List.filter_sublist (l := extended) (p := rowHasSize 5)).map _) extended_distinct
-
-private theorem fiveRows_size : fiveRows.all (rowHasSize 5) = true :=
-  List.all_eq_true.mpr (fun _ hr => (List.mem_filter.mp hr).2)
-
-set_option maxRecDepth 100000 in
-private theorem fiveRows_length : fiveRows.length = 244 := by decide +kernel
-
-theorem at_least_244_five : 244 ≤ {n | isTerm n ∧ (support n).card = 5}.ncard := by
-  simpa only [fiveRows_length] using
-    term_count_ge_size fiveRows 5 fiveRows_valid fiveRows_distinct fiveRows_size
-
 end DigitSupports
-
 namespace DigitSupports
-
-def fourRows : List (ℕ × ℕ) :=
-  [(15, 10010111),
-   (23, 201102),
-   (39, 5015),
-   (43, 550501),
-   (45, 235235),
-   (46, 33515),
-   (53, 452245),
-   (60, 2354235),
-   (78, 33336363361),
-   (86, 6664414162),
-   (101, 256255),
-   (102, 5162525125),
-   (108, 23523653335),
-   (114, 66645451116),
-   (116, 25625465),
-   (150, 2777177421),
-   (165, 5002775005005),
-   (275, 10004441414401),
-   (277, 20020202002),
-   (282, 338841141),
-   (293, 500000508805),
-   (338, 68444641),
-   (531, 104900499999),
-   (540, 4999932923),
-   (549, 50009995),
-   (585, 96936063),
-   (596, 49999296962),
-   (660, 499979277),
-   (771, 90099999990009999),
-   (785, 9989999048998),
-   (792, 943394898438),
-   (960, 99889877798998667)]
-
-set_option maxRecDepth 100000 in
-theorem fourRows_valid : fourRows.all rowOK = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem fourRows_four_digits : fourRows.all (rowHasSize 4) = true := by decide +kernel
-
-theorem fourRows_distinct : (fourRows.map Prod.fst).Nodup := by decide +kernel
-
-theorem fourRows_length : fourRows.length = 32 := by decide
-
 end DigitSupports
-
 namespace DigitSupports
 open OMA.S_oeis_a397780
-
-theorem at_least_32_four_kinds : 32 ≤ {n | isTerm n ∧ (support n).card=4}.ncard := by
-  simpa only [fourRows_length] using
-    term_count_ge_size fourRows 4 fourRows_valid fourRows_distinct fourRows_four_digits
-
-theorem distribution_ne :
-    (List.range 10).map (fun j => {n : ℕ | isTerm n ∧ (support n).card=j+1}.ncard) ≠
-    [2,1,2,31,243,210,120,45,10,1] := by
-  intro h
-  have h4 := congrArg (fun ns : List ℕ => ns[3]?) h
-  change some ({n | isTerm n ∧ (support n).card=4}.ncard) = some 31 at h4
-  have he := Option.some.inj h4
-  have := at_least_32_four_kinds
-  omega
-
 end DigitSupports
-
-/-! # Counterexamples to the total and two digit-set counts in OEIS A397780 -/
 namespace DigitSupports
 open OMA.S_oeis_a397780
-
 theorem total_ne_665 : {n | isTerm n}.ncard ≠ 665 := by
   have := at_least_667
-  omega
-
-theorem five_count_ne_243 : {n | isTerm n ∧ (support n).card = 5}.ncard ≠ 243 := by
-  have := at_least_244_five
   omega
 
 theorem disproof :
@@ -1081,329 +975,27 @@ open DigitSupports OMA.S_oeis_a397780
 def row0126 : ℕ × ℕ := (71, 101001020100101)
 def row0129 : ℕ × ℕ := (519, 101090009991101)
 
-private theorem extra_valid :
-    rowOK row0126 = true ∧ rowOK row0129 = true ∧ rowOK furtherRow = true := by
-  decide +kernel
-
-private def allRows := row0126 :: row0129 :: furtherRow :: certifiedRows
-
-private theorem all_valid : allRows.all rowOK = true := by
-  simp only [allRows, List.all_cons, extra_valid.1, extra_valid.2.1, extra_valid.2.2,
-    certifiedRows_valid, Bool.true_and]
-
-set_option maxRecDepth 100000 in
-private theorem extra_disjoint :
-    row0126.1 ∉ (row0129 :: furtherRow :: certifiedRows).map Prod.fst ∧
-    row0129.1 ∉ (furtherRow :: certifiedRows).map Prod.fst ∧
-    furtherRow.1 ∉ certifiedRows.map Prod.fst := by decide +kernel
-
-private theorem all_distinct : (allRows.map Prod.fst).Nodup :=
-  List.nodup_cons.mpr ⟨extra_disjoint.1, List.nodup_cons.mpr ⟨extra_disjoint.2.1,
-    List.nodup_cons.mpr ⟨extra_disjoint.2.2, certifiedRows_distinct⟩⟩⟩
-
-theorem at_least_669 : 669 ≤ {n | isTerm n}.ncard := by
-  simpa only [allRows, List.length_cons, certifiedRows_length] using
-    term_count_ge allRows all_valid all_distinct
-
-private def rows4 := row0126 :: row0129 :: fourRows
-
-private theorem four_valid : rows4.all rowOK = true := by
-  simp only [rows4, List.all_cons, extra_valid.1, extra_valid.2.1, fourRows_valid, Bool.true_and]
-
-private theorem four_size : rows4.all (rowHasSize 4) = true := by
-  have he : rowHasSize 4 row0126 = true ∧ rowHasSize 4 row0129 = true := by decide +kernel
-  simp only [rows4, List.all_cons, he.1, he.2, fourRows_four_digits, Bool.true_and]
-
-private theorem four_distinct : (rows4.map Prod.fst).Nodup := by
-  have he : row0126.1 ∉ (row0129 :: fourRows).map Prod.fst ∧
-      row0129.1 ∉ fourRows.map Prod.fst := by decide +kernel
-  exact List.nodup_cons.mpr ⟨he.1, List.nodup_cons.mpr ⟨he.2, fourRows_distinct⟩⟩
-
-theorem at_least_34_four : 34 ≤ {n | isTerm n ∧ (support n).card = 4}.ncard := by
-  simpa only [rows4, List.length_cons, fourRows_length] using
-    term_count_ge_size rows4 4 four_valid four_distinct four_size
-
 end SupportBounds
-
 namespace SupportBounds
 open OMA.S_oeis_a397780
-
-private theorem decimal_bound {n d : ℕ} (h : d ∈ decimalDigits n) : d < 10 := by
-  by_cases hz : n = 0
-  · simp [decimalDigits, hz] at h
-    omega
-  · exact Nat.digits_lt_base (by decide : 1 < 10) (by simpa [decimalDigits, hz] using h)
-
-private theorem support_subset (n : ℕ) : support n ⊆ Finset.range 10 := by
-  intro d hd
-  apply Finset.mem_range.mpr
-  rcases List.mem_append.mp (List.mem_toFinset.mp hd) with h | h <;> exact decimal_bound h
-
-/-- An excluded family of k-digit supports can be subtracted from the binomial bound. -/
-theorem ncard_le_excluding (k : ℕ) (excluded : Finset (Finset ℕ))
-    (hsub : excluded ⊆ (Finset.range 10).powersetCard k)
-    (hmiss : ∀ {n}, eligible n → support n ∉ excluded) :
-    {n | isTerm n ∧ (support n).card = k}.ncard ≤ Nat.choose 10 k - excluded.card := by
-  let S : Set ℕ := {n | isTerm n ∧ (support n).card = k}
-  let remaining := (Finset.range 10).powersetCard k \ excluded
-  have hmap (n : ℕ) (hn : n ∈ S) : support n ∈ remaining :=
-    Finset.mem_sdiff.mpr ⟨Finset.mem_powersetCard.mpr ⟨support_subset n, hn.2⟩, hmiss hn.1.1⟩
-  have hj : Set.InjOn support S := by
-    intro a ha b hb he
-    rcases lt_trichotomy a b with hab | hab | hab
-    · exact False.elim (hb.1.2 a hab ha.1.1 he)
-    · exact hab
-    · exact False.elim (ha.1.2 b hab hb.1.1 he.symm)
-  have hb := Set.ncard_le_ncard_of_injOn (s := S) (t := (↑remaining : Set (Finset ℕ))) support hmap hj
-    remaining.finite_toSet
-  simpa only [S, Set.ncard_coe_finset, remaining, Finset.card_sdiff_of_subset hsub,
-    Finset.card_powersetCard, Finset.card_range] using hb
-
 end SupportBounds
-
 namespace SupportBounds
-
-/-- Five-digit supports excluded by the units and tens digits of a square
-and the stationary decimal suffixes of a small set of residues. -/
-def forbiddenFive : Finset (Finset ℕ) :=
-  {{0,1,3,7,8}, {0,1,3,7,9}, {0,2,3,7,8}, {0,3,4,5,7},
-   {0,3,5,7,8}, {0,5,7,8,9}, {1,3,5,7,8}, {1,3,5,7,9}}
-
 end SupportBounds
-
 namespace SupportBounds
-
 open OMA.S_oeis_a397780
-
-/-- Strip all trailing zeros, preserving every positive digit in both supports. -/
-theorem core_exists {n : ℕ} (hn : n≠0) :
-    ∃ m : ℕ, 0 < m ∧ m % 10 ≠ 0 ∧ support n ⊆ insert 0 (support m) ∧
-      (∀ d ∈ Nat.digits 10 m, d ∈ support n) ∧
-      (∀ d ∈ Nat.digits 10 (m*m), d ∈ support n) := by
-  obtain ⟨k,m,hnd,he⟩ := Nat.exists_eq_pow_mul_and_not_dvd hn 10 (by decide)
-  have hm : 0 < m := by
-    by_contra! h
-    simp [show m=0 by omega] at he
-    exact hn he
-  have hp : 0 < m*m := Nat.mul_pos hm hm
-  have hsq : n*n=10^(k+k)*(m*m) := by rw [he,pow_add]; ring
-  have hword : combined n = (List.replicate k 0 ++ Nat.digits 10 m) ++
-      (List.replicate (k+k) 0 ++ Nat.digits 10 (m*m)) := by
-    simp only [combined,decimalDigits,if_neg hn,if_neg (Nat.mul_ne_zero hn hn)]
-    rw [hsq,he,Nat.digits_base_pow_mul (by decide) hm,Nat.digits_base_pow_mul (by decide) hp]
-  refine ⟨m,hm,fun h => hnd (Nat.dvd_iff_mod_eq_zero.mpr h),?_,?_,?_⟩
-  · intro d hd
-    simp only [support,List.mem_toFinset,hword,List.mem_append,List.mem_replicate] at hd
-    simp only [Finset.mem_insert,support,List.mem_toFinset,combined,decimalDigits,
-      if_neg hm.ne',if_neg hp.ne',List.mem_append]
-    aesop
-  · intro d hd
-    simp [support,hword,hd]
-  · intro d hd
-    simp [support,hword,hd]
-
-theorem real_low_two {D : Finset ℕ} {m : ℕ} (hm : 10 ≤ m)
-    (h : ∀ d ∈ Nat.digits 10 m, d ∈ D) : m%10 ∈ D ∧ m/10%10 ∈ D := by
-  have h1 : m≠0 := by omega
-  have h2 : m/10≠0 := by omega
-  rw [Nat.digits_eq_cons_digits_div (by decide) h1,
-      Nat.digits_eq_cons_digits_div (by decide) h2] at h
-  exact ⟨h _ (by simp),h _ (by simp)⟩
-
 end SupportBounds
-
 namespace SupportBounds
-
-/-- The digit at position k, with zeros above the written decimal expansion. -/
 def digit (n k : ℕ) : ℕ := n / 10^k % 10
 
-theorem digit_mem {D : Finset ℕ} {n : ℕ} (h : ∀ d ∈ Nat.digits 10 n, d ∈ D)
-    (hz : 0 ∈ D) (k : ℕ) : digit n k ∈ D := by
-  unfold digit
-  rw [← Nat.getD_digits _ _ (by decide : 2 ≤ 10),List.getD_eq_getElem?_getD]
-  by_cases hk : k < (Nat.digits 10 n).length
-  · rw [List.getElem?_eq_getElem hk]
-    exact h _ (List.getElem_mem hk)
-  · simpa [List.getElem?_eq_none (by omega : (Nat.digits 10 n).length ≤ k)] using hz
-
-private theorem square_digit (m P : ℕ) (hp : 0<P) (hpd : 10 ∣ P) :
-    (m*m/P)%10 = ((m%P)*(m%P)/P+2*(m%P)*(m/P%10))%10 := by
-  let r := m%P
-  let q := m/P
-  have he : m*m = r*r+P*(2*r*q+P*q*q) := calc
-    m*m = (r+P*q)*(r+P*q) := by rw [show r+P*q=m by exact Nat.mod_add_div _ _]
-    _ = _ := by ring
-  change (m*m/P)%10 = (r*r/P+2*r*(q%10))%10
-  rw [he,Nat.add_mul_div_left _ _ hp]
-  have hx : P*q*q ≡ 0 [MOD 10] := Nat.modEq_zero_iff_dvd.mpr
-    (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left hpd _) _)
-  have hq := (Nat.mod_modEq q 10).symm.mul_left (2*r)
-  simpa only [Nat.ModEq,add_zero] using (hq.add hx).add_left (r*r/P)
-
-private theorem stationary_parameters (k : ℕ) :
-    10 ≤ 10^(k+1) ∧ 10 ∣ 10^(k+1) := by
-  rw [pow_succ]
-  refine ⟨?_,dvd_mul_left _ _⟩
-  have h : 0 < 10^k := by positivity
-  omega
-
-theorem stationary_positive {D : Finset ℕ} {m a : ℕ}
-    (hm : ∀ k, digit m k ∈ D) (hs : ∀ k, digit (m*m) k ∈ D)
-    (ha : a*a<10) (hu : m%10=a)
-    (hforce : ∀ d : Fin 10, d.val ∈ D → (2*a*d.val)%10 ∈ D → d.val=0) :
-    m=a := by
-  have hall (k : ℕ) : m%(10^(k+1))=a := by
-    induction k with
-    | zero => simpa using hu
-    | succ k ih =>
-      let P := 10^(k+1)
-      obtain ⟨hpl,hpd⟩ := stationary_parameters k
-      have hp : 0<P := by dsimp [P]; omega
-      have hm' := hm (k+1)
-      have hs' := hs (k+1)
-      change m/P%10 ∈ D at hm'
-      change m*m/P%10 ∈ D at hs'
-      rw [square_digit _ P hp hpd,show m%P=a from ih,
-          Nat.div_eq_of_lt (by dsimp [P]; omega),zero_add] at hs'
-      have h0 := hforce ⟨m/P%10,Nat.mod_lt _ (by decide)⟩ hm' hs'
-      change m/P%10=0 at h0
-      change m%(P*10)=a
-      rw [Nat.mod_mul,h0,mul_zero,add_zero]
-      exact ih
-  have hlarge : m<10^(m+1) := by
-    have h := Nat.lt_pow_self (n:=m+1) (by decide : 1<10)
-    omega
-  simpa [Nat.mod_eq_of_lt hlarge] using hall m
-
-theorem stationary_negative {D : Finset ℕ} {m a : ℕ}
-    (hm : ∀ k, digit m k ∈ D) (hs : ∀ k, digit (m*m) k ∈ D)
-    (ha0 : 0<a) (ha : a*a<10) (hat : 2*a<10) (hu : m%10+a=10)
-    (hforce : ∀ d : Fin 10, d.val ∈ D → ((10-2*a)+2*(10-a)*d.val)%10 ∈ D → d.val=9) :
-    False := by
-  have hall (k : ℕ) : m%(10^(k+1))+a=10^(k+1) := by
-    induction k with
-    | zero => simpa using hu
-    | succ k ih =>
-      let P := 10^(k+1)
-      obtain ⟨hpl,hpd⟩ := stationary_parameters k
-      change 10≤P at hpl
-      change 10∣P at hpd
-      have hp : 0<P := by omega
-      have hp0 : P%10=0 := Nat.mod_eq_zero_of_dvd hpd
-      change m%P+a=P at ih
-      have hr : m%P=P-a := by omega
-      have htw : 2*a≤P := by omega
-      obtain ⟨u,hu'⟩ := Nat.exists_eq_add_of_le htw
-      have hid : (P-a)*(P-a) = a*a+P*(P-2*a) := by
-        have h1 : P-a=a+u := by omega
-        have h2 : P-2*a=u := by omega
-        rw [h1,h2,hu']
-        ring
-      have divsq : (P-a)*(P-a)/P=P-2*a := by
-        rw [hid,Nat.add_mul_div_left _ _ hp,Nat.div_eq_of_lt (by omega),zero_add]
-      have hm' := hm (k+1)
-      have hs' := hs (k+1)
-      change m/P%10 ∈ D at hm'
-      change m*m/P%10 ∈ D at hs'
-      rw [square_digit _ P hp hpd,hr,divsq] at hs'
-      have eq1 : P-a ≡ 10-a [MOD 10] := by unfold Nat.ModEq; omega
-      have eq2 : P-2*a ≡ 10-2*a [MOD 10] := by unfold Nat.ModEq; omega
-      have eq3 := eq2.add ((eq1.mul_left 2).mul_right (m/P%10))
-      have hd := hforce ⟨m/P%10,Nat.mod_lt _ (by decide)⟩ hm' (eq3 ▸ hs')
-      change m/P%10=9 at hd
-      change m%(P*10)+a=P*10
-      rw [Nat.mod_mul,hd]
-      omega
-  have hlarge := Nat.lt_pow_self (n:=m+a+1) (by decide : 1<10)
-  have hcontra := hall (m+a)
-  rw [Nat.mod_eq_of_lt (by omega)] at hcontra
-  omega
-
 end SupportBounds
-
-namespace SupportBounds
-
-open OMA.S_oeis_a397780
-
-private def positiveCase (D : Finset ℕ) (r : ℕ) : Prop :=
-  ∃ a : Fin 4, a.val*a.val < 10 ∧ r%10=a.val ∧
-    ∀ d : Fin 10, d.val ∈ D → (2*a.val*d.val)%10 ∈ D → d.val=0
-
-private def negativeCase (D : Finset ℕ) (r : ℕ) : Prop :=
-  ∃ a : Fin 4, 0<a.val ∧ a.val*a.val < 10 ∧ 2*a.val<10 ∧ r%10+a.val=10 ∧
-    ∀ d : Fin 10, d.val ∈ D → ((10-2*a.val)+2*(10-a.val)*d.val)%10 ∈ D → d.val=9
-
-private instance (D : Finset ℕ) (r : ℕ) : Decidable (positiveCase D r) := by unfold positiveCase; infer_instance
-private instance (D : Finset ℕ) (r : ℕ) : Decidable (negativeCase D r) := by unfold negativeCase; infer_instance
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
-private theorem classify : ∀ D ∈ forbiddenFive, ∀ r : Fin 100,
-    r.val%10≠0 → r.val%10 ∈ D → r.val/10 ∈ D →
-    (r.val*r.val)%10 ∈ D → (r.val*r.val)%100/10 ∈ D →
-    0 ∈ D ∧ (positiveCase D r.val ∨ negativeCase D r.val) := by
-  decide +kernel
-
-private theorem small : ∀ D ∈ forbiddenFive, ∀ a : Fin 10, ¬D ⊆ insert 0 (support a.val) := by
-  decide +kernel
-
-/-- None of the eight impossible five-digit sets is even the support of a
-decimal integer and its square, independently of the multiplicity condition. -/
-theorem five_exclusions_unconditional (n : ℕ) : support n ∉ forbiddenFive := by
-  intro h
-  by_cases hz : n=0
-  · subst n
-    exact (by decide +kernel : support 0 ∉ forbiddenFive) h
-  obtain ⟨m,hm,hu,hsub,hd,hs⟩ := core_exists hz
-  by_cases hsmall : m<10
-  · exact small _ h ⟨m,hsmall⟩ hsub
-  have hl := real_low_two (by omega : 10 ≤ m) hd
-  have hls := real_low_two (by nlinarith : 10 ≤ m*m) hs
-  let r : Fin 100 := ⟨m%100,Nat.mod_lt _ (by decide)⟩
-  have hrem : m ≡ r.val [MOD 100] := (Nat.mod_modEq m 100).symm
-  have hs100 : (m*m)%100 = (r.val*r.val)%100 := hrem.mul hrem
-  have hs10 : (m*m)%10 = (r.val*r.val)%10 := (hrem.mul hrem).of_dvd (by decide : 10∣100)
-  have hu10 : r.val%10=m%10 := hrem.symm.of_dvd (by decide : 10∣100)
-  have hrten : r.val/10=m/10%10 := Nat.mod_mul_right_div_self m 10 10
-  have hsten : (r.val*r.val)%100/10=m*m/10%10 := by
-    rw [←hs100]
-    exact Nat.mod_mul_right_div_self _ 10 10
-  have hv := classify _ h r (by simpa only [hu10] using hu) (hu10.symm ▸ hl.1)
-      (hrten.symm ▸ hl.2) (hs10 ▸ hls.1) (hsten.symm ▸ hls.2)
-  obtain ⟨h0,hpos|hneg⟩ := hv
-  · obtain ⟨a,ha,he,force⟩ := hpos
-    have me := stationary_positive (digit_mem hd h0) (digit_mem hs h0) ha (hu10 ▸ he) force
-    exact small _ h ⟨m,by have := a.isLt; omega⟩ hsub
-  · obtain ⟨a,ha0,ha,ht,he,force⟩ := hneg
-    exact stationary_negative (digit_mem hd h0) (digit_mem hs h0) ha0 ha ht (hu10 ▸ he) force
-
-theorem five_exclusions {n : ℕ} (_ : eligible n) : support n ∉ forbiddenFive :=
-  five_exclusions_unconditional n
-
-end SupportBounds
-
 namespace SupportBounds
 open OMA.S_oeis_a397780
-
-private theorem five_subset : forbiddenFive ⊆ (Finset.range 10).powersetCard 5 := by
-  decide +kernel
-
-private theorem five_card : forbiddenFive.card = 8 := by decide +kernel
-
-theorem at_most_244_five : {n | isTerm n ∧ (support n).card = 5}.ncard ≤ 244 := by
-  have hc : Nat.choose 10 5 - 8 = 244 := by decide +kernel
-  simpa only [five_card, hc] using ncard_le_excluding 5 forbiddenFive five_subset @five_exclusions
-
-/-- Exactly 244 least eligible integers have a five-digit support. -/
-theorem exactly_244_five : {n | isTerm n ∧ (support n).card = 5}.ncard = 244 :=
-  Nat.le_antisymm at_most_244_five DigitSupports.at_least_244_five
-
 end SupportBounds
-
+namespace SupportBounds
+open OMA.S_oeis_a397780
+end SupportBounds
 namespace SupportBounds.Symmetric
 open DigitSupports OMA.S_oeis_a397780
-
-/-- A semantic row can be supplied by any proved decimal representation. -/
 def validFor (P : Finset ℕ → Prop) (r : ℕ × ℕ) : Prop :=
   mask (support r.2)=r.1 ∧ eligible r.2 ∧ P (support r.2)
 
@@ -1540,128 +1132,94 @@ namespace SupportBounds.Symmetric
 
 open OMA.S_oeis_a397780
 
-private def root7Part0 : Word :=
-  (.join (.join (.join (.join (.join (.digit 0 0) (.digit 72 0)) (.join (.digit 294 0) (.digit 173 0))) (.join (.join (.digit 142 0) (.digit 11 0)) (.join (.digit 34 0) (.digit 163 0)))) (.join (.join (.join (.digit 21 0) (.digit 17 0)) (.join (.digit 49 0) (.digit 1217 0))) (.join (.join (.digit 441 0) (.digit 68 0)) (.join (.digit 937 0) (.digit 388 0))))) (.join (.join (.join (.join (.digit 112 0) (.digit 63 0)) (.join (.digit 371 0) (.digit 9 0))) (.join (.join (.digit 134 0) (.digit 239 0)) (.join (.digit 276 0) (.digit 291 0)))) (.join (.join (.join (.digit 233 0) (.digit 829 0)) (.join (.digit 216 0) (.digit 111 0))) (.join (.join (.digit 242 0) (.digit 71 0)) (.join (.digit 1030 0) (.digit 10 0))))))
+/-- Decode a packed run-length word: 15-bit fields (12-bit gap, 3-bit digit index). -/
+private def unpackWord : ℕ → ℕ → Word
+  | _, 0 => .digit 0 0
+  | p, 1 => .digit (p &&& 4095) ((p &&& 32767) >>> 12)
+  | p, n + 2 => .join (.digit (p &&& 4095) ((p &&& 32767) >>> 12)) (unpackWord (p >>> 15) (n + 1))
 
-private def root7Part1 : Word :=
-  (.join (.join (.join (.join (.digit 174 0) (.digit 7 0)) (.join (.digit 181 0) (.digit 0 0))) (.join (.join (.digit 311 0) (.digit 425 0)) (.join (.digit 704 0) (.digit 300 0)))) (.join (.join (.join (.digit 287 0) (.digit 396 0)) (.join (.digit 1067 0) (.digit 8 0))) (.join (.join (.digit 633 0) (.digit 112 0)) (.join (.digit 55 0) (.join (.digit 455 0) (.digit 39 0))))))
+private def root7Part0 : Word := unpackWord 0x14101802380f200de036019e80e9024604500778086001205cc01f807003080ea402201b9098200c4008801501460088005808e015a04980240000 32
+
+private def root7Part1 : Word := unpackWord 0x27038e00dc0380279001010ac0c6011f02580b000d48137000002d400380ae 17
 
 def root7 : Word :=
   (.join root7Part0 root7Part1)
 
-private def square7Part0 : Word :=
-  (.join (.join (.join (.join (.join (.digit 0 0) (.digit 72 1)) (.join (.digit 72 0) (.digit 221 1))) (.join (.join (.digit 72 1) (.digit 100 1)) (.join (.digit 72 1) (.digit 69 1)))) (.join (.join (.join (.digit 11 1) (.digit 34 1)) (.join (.digit 3 0) (.digit 21 1))) (.join (.join (.digit 11 1) (.digit 34 1)) (.join (.digit 90 1) (.digit 13 1))))) (.join (.join (.join (.join (.digit 7 1) (.digit 17 1)) (.join (.digit 32 1) (.digit 16 1))) (.join (.join (.digit 4 1) (.digit 17 1)) (.join (.digit 43 1) (.digit 5 1)))) (.join (.join (.join (.digit 5 1) (.digit 18 0)) (.join (.digit 15 1) (.digit 126 1))) (.join (.join (.digit 11 1) (.digit 24 1)) (.join (.digit 9 1) (.digit 11 1))))))
+private def square7Part0 : Word := unpackWord 0x2016402480c100b20fc403c0091005200a40ac8089004202040808089007201a4168811100b202a000c811100b208a4120832104821ba01208240000 32
 
-private def square7Part1 : Word :=
-  (.join (.join (.join (.join (.join (.digit 17 1) (.digit 49 1)) (.join (.digit 15 0) (.digit 11 1))) (.join (.join (.digit 11 0) (.digit 22 1)) (.join (.digit 11 1) (.digit 8 1)))) (.join (.join (.join (.digit 21 1) (.digit 3 0)) (.join (.digit 13 1) (.digit 49 1))) (.join (.join (.digit 52 1) (.digit 11 1)) (.join (.digit 9 1) (.digit 11 1))))) (.join (.join (.join (.join (.digit 5 1) (.digit 6 1)) (.join (.digit 4 1) (.digit 16 1))) (.join (.join (.digit 17 1) (.digit 2 1)) (.join (.digit 11 1) (.digit 34 1)))) (.join (.join (.join (.digit 73 0) (.digit 21 1)) (.join (.digit 17 1) (.digit 3 0))) (.join (.join (.digit 17 1) (.digit 17 0)) (.join (.digit 9 1) (.digit 21 1))))))
+private def square7Part1 : Word := unpackWord 0x202a402400890110006404480a80492044402c80110112020401080310052016402480590342062403400190152010402c80b000b2016003c8189011 32
 
-private def square7Part2 : Word :=
-  (.join (.join (.join (.join (.join (.digit 17 1) (.digit 49 0)) (.join (.digit 231 1) (.digit 72 1))) (.join (.join (.digit 294 1) (.digit 73 1)) (.join (.digit 68 1) (.digit 3 1)))) (.join (.join (.join (.digit 26 1) (.digit 41 1)) (.join (.digit 100 1) (.digit 11 1))) (.join (.join (.digit 34 1) (.digit 77 1)) (.join (.digit 68 1) (.digit 16 1))))) (.join (.join (.join (.join (.digit 21 1) (.digit 17 1)) (.join (.digit 47 1) (.digit 1 1))) (.join (.join (.digit 66 1) (.digit 73 1)) (.join (.digit 11 1) (.digit 34 1)))) (.join (.join (.join (.digit 21 1) (.digit 11 1)) (.join (.digit 34 1) (.digit 94 1))) (.join (.join (.digit 21 1) (.digit 17 1)) (.join (.digit 28 1) (.digit 20 1))))))
+private def square7Part2 : Word := unpackWord 0x20284070808901520bc408880590152044402c8249042200240bc808901520204110826902220164190814901a2006411082491262090439c0189011 32
 
-private def square7Part3 : Word :=
-  (.join (.join (.join (.join (.join (.digit 0 1) (.digit 17 1)) (.join (.digit 1 1) (.digit 47 1))) (.join (.join (.digit 24 1) (.digit 294 1)) (.join (.digit 20 1) (.digit 72 1)))) (.join (.join (.join (.digit 39 1) (.digit 39 1)) (.join (.digit 23 1) (.digit 8 1))) (.join (.join (.digit 63 1) (.digit 45 1)) (.join (.digit 11 1) (.digit 34 1))))) (.join (.join (.join (.join (.digit 22 0) (.digit 1 1)) (.join (.digit 112 1) (.digit 25 1))) (.join (.join (.digit 21 1) (.digit 12 1)) (.join (.digit 2 1) (.digit 1 1)))) (.join (.join (.join (.digit 1 1) (.digit 9 1)) (.join (.digit 37 1) (.digit 24 1))) (.join (.join (.digit 9 1) (.digit 22 1)) (.join (.digit 29 1) (.digit 8 1))))))
+private def square7Part3 : Word := unpackWord 0x2010407480b1009203040948049001200240088061015203241c080080162044402c816903f2010405c8139027209040508931018205e40048089000 32
 
-private def square7Part4 : Word :=
-  (.join (.join (.join (.join (.join (.digit 2 1) (.digit 21 1)) (.join (.digit 12 1) (.digit 34 1))) (.join (.join (.digit 30 1) (.digit 9 1)) (.join (.digit 1 1) (.digit 34 1)))) (.join (.join (.join (.digit 16 1) (.digit 11 1)) (.join (.digit 2 1) (.digit 18 1))) (.join (.join (.digit 12 1) (.digit 7 1)) (.join (.digit 0 1) (.digit 8 1))))) (.join (.join (.join (.join (.digit 6 1) (.digit 1 1)) (.join (.digit 49 1) (.digit 20 1))) (.join (.join (.digit 1 1) (.digit 21 1)) (.join (.digit 17 1) (.digit 12 1)))) (.join (.join (.join (.digit 10 1) (.digit 17 1)) (.join (.digit 3 1) (.digit 3 1))) (.join (.join (.digit 1 1) (.digit 11 1)) (.join (.digit 49 1) (.digit 47 1))))))
+private def square7Part4 : Word := unpackWord 0x205e40c480590012006400c808900a2018404480a9001202840c4800900620104000803900c20244008805901020444004804901e2044403080a9002 32
 
-private def square7Part5 : Word :=
-  (.join (.join (.join (.join (.join (.digit 22 1) (.digit 1 1)) (.join (.digit 7 1) (.digit 1 1))) (.join (.join (.digit 3 0) (.digit 5 1)) (.join (.digit 24 1) (.digit 2 1)))) (.join (.join (.join (.digit 6 1) (.digit 10 1)) (.join (.digit 16 1) (.digit 59 1))) (.join (.join (.digit 8 0) (.digit 2 1)) (.join (.digit 34 1) (.digit 18 1))))) (.join (.join (.join (.join (.digit 9 1) (.digit 11 1)) (.join (.digit 8 1) (.digit 0 1))) (.join (.join (.digit 7 1) (.digit 9 1)) (.join (.digit 7 1) (.digit 31 1)))) (.join (.join (.join (.digit 9 1) (.digit 30 1)) (.join (.digit 2 1) (.digit 10 1))) (.join (.join (.digit 21 1) (.digit 6 1)) (.join (.digit 10 1) (.digit 0 1))))))
+private def square7Part5 : Word := unpackWord 0x2000402880310152014400880f1009203e401c80490072000402080590092024408880100082076404080510062004406080280032002401c8009016 32
 
-private def square7Part6 : Word :=
-  (.join (.join (.join (.join (.join (.digit 34 1) (.digit 13 1)) (.join (.digit 56 1) (.digit 15 1))) (.join (.join (.digit 56 1) (.digit 4 1)) (.join (.digit 14 1) (.digit 21 1)))) (.join (.join (.join (.digit 17 1) (.digit 0 1)) (.join (.digit 24 1) (.digit 11 1))) (.join (.join (.digit 11 1) (.digit 22 1)) (.join (.digit 101 1) (.digit 59 1))))) (.join (.join (.join (.join (.digit 1 1) (.digit 21 1)) (.join (.digit 17 1) (.digit 40 1))) (.join (.join (.digit 8 1) (.digit 2 1)) (.join (.digit 3 1) (.digit 30 1)))) (.join (.join (.join (.digit 21 1) (.digit 21 1)) (.join (.digit 37 1) (.digit 8 1))) (.join (.join (.digit 54 1) (.digit 17 1)) (.join (.digit 21 1) (.digit 0 1))))))
+private def square7Part6 : Word := unpackWord 0x2000405480890362010409480a9015203c400c80110082050404480a90012076419480b100b201640608001011202a40388021038201e40e08069022 32
 
-private def square7Part7 : Word :=
-  (.join (.join (.join (.join (.join (.digit 11 1) (.digit 4 1)) (.join (.digit 29 1) (.digit 19 1))) (.join (.join (.digit 77 1) (.digit 65 1)) (.join (.digit 6 1) (.digit 5 1)))) (.join (.join (.join (.digit 8 1) (.digit 17 1)) (.join (.digit 41 1) (.digit 7 1))) (.join (.join (.digit 29 1) (.digit 5 1)) (.join (.digit 3 1) (.digit 20 1))))) (.join (.join (.join (.join (.digit 38 1) (.digit 4 1)) (.join (.digit 28 1) (.digit 34 1))) (.join (.join (.digit 3 1) (.digit 1 1)) (.join (.digit 36 1) (.digit 33 1)))) (.join (.join (.join (.digit 139 1) (.digit 28 1)) (.join (.digit 0 1) (.digit 12 1))) (.join (.join (.digit 42 1) (.digit 9 1)) (.join (.digit 5 1) (.digit 0 1))))))
+private def square7Part7 : Word := unpackWord 0x20004014804902a2018400080e108b2042409080090032044407080210262028400c802901d200e40a48089008200a4018820904d20264074802100b 32
 
-private def square7Part8 : Word :=
-  (.join (.join (.join (.join (.join (.digit 39 1) (.digit 11 6)) (.join (.digit 9 1) (.digit 9 1))) (.join (.join (.digit 14 1) (.digit 26 1)) (.join (.digit 13 1) (.digit 68 1)))) (.join (.join (.join (.digit 5 1) (.digit 22 1)) (.join (.digit 24 1) (.digit 5 1))) (.join (.join (.digit 11 1) (.digit 3 1)) (.join (.digit 17 1) (.digit 3 1))))) (.join (.join (.join (.join (.digit 8 1) (.digit 36 1)) (.join (.digit 25 1) (.digit 0 1))) (.join (.join (.digit 0 1) (.digit 11 1)) (.join (.digit 34 1) (.digit 20 1)))) (.join (.join (.join (.digit 3 1) (.digit 26 1)) (.join (.digit 0 1) (.digit 20 1))) (.join (.join (.digit 4 1) (.digit 12 1)) (.join (.digit 32 1) (.digit 12 1))))))
+private def square7Part8 : Word := unpackWord 0x2018408080610042028400080d100320284088805900020004064812100820064044801900b200a406080b10052088403480d100e201240270059027 32
 
-private def square7Part9 : Word :=
-  (.join (.join (.join (.join (.join (.digit 3 1) (.digit 21 1)) (.join (.digit 21 1) (.digit 9 1))) (.join (.join (.digit 5 1) (.digit 1 1)) (.join (.digit 3 1) (.digit 20 1)))) (.join (.join (.join (.digit 13 1) (.digit 10 1)) (.join (.digit 13 1) (.digit 11 1))) (.join (.join (.digit 17 1) (.digit 14 1)) (.join (.digit 1 1) (.digit 91 1))))) (.join (.join (.join (.join (.digit 6 0) (.digit 14 1)) (.join (.digit 17 1) (.digit 31 1))) (.join (.join (.digit 17 1) (.digit 3 1)) (.join (.digit 17 1) (.digit 1 1)))) (.join (.join (.join (.digit 5 1) (.digit 41 1)) (.join (.digit 4 1) (.digit 9 1))) (.join (.join (.digit 5 1) (.digit 0 1)) (.join (.digit 22 1) (.digit 10 1))))))
+private def square7Part9 : Word := unpackWord 0x201440588001005201240108149005200240448019011203e4044807000620b64004807101120164034805100d2028400c80090052012405480a9003 32
 
-private def square7Part10 : Word :=
-  (.join (.join (.join (.join (.join (.digit 14 0) (.digit 46 1)) (.join (.digit 10 1) (.digit 5 1))) (.join (.join (.digit 14 1) (.digit 35 1)) (.join (.digit 12 0) (.digit 31 1)))) (.join (.join (.join (.digit 7 1) (.digit 15 1)) (.join (.digit 48 1) (.digit 7 1))) (.join (.join (.digit 77 1) (.digit 3 1)) (.join (.digit 9 1) (.digit 8 1))))) (.join (.join (.join (.join (.digit 7 1) (.digit 0 1)) (.join (.digit 1 1) (.digit 69 1))) (.join (.join (.digit 0 1) (.digit 11 1)) (.join (.digit 9 1) (.digit 21 1)))) (.join (.join (.join (.digit 31 1) (.digit 2 1)) (.join (.digit 6 1) (.digit 5 1))) (.join (.join (.digit 10 1) (.digit 0 1)) (.join (.digit 7 1) (.digit 44 1))))))
+private def square7Part10 : Word := unpackWord 0x2058401c800100a200a4018801101f202a40248059000208a4004800100720104024801904d200e40c08079007203e0030811900e200a4028817000e 32
 
-private def square7Part11 : Word :=
-  (.join (.join (.join (.join (.join (.digit 14 1) (.digit 48 1)) (.join (.digit 13 1) (.digit 3 1))) (.join (.join (.digit 6 1) (.digit 0 1)) (.join (.digit 10 1) (.digit 19 1)))) (.join (.join (.join (.digit 3 1) (.digit 1 1)) (.join (.digit 1 1) (.digit 6 1))) (.join (.join (.digit 0 1) (.digit 0 1)) (.join (.digit 0 1) (.digit 15 1))))) (.join (.join (.join (.join (.digit 84 1) (.digit 10 1)) (.join (.digit 12 1) (.digit 7 1))) (.join (.join (.digit 3 1) (.digit 7 1)) (.join (.digit 4 1) (.digit 1 0)))) (.join (.join (.join (.digit 8 1) (.digit 0 1)) (.join (.digit 2 1) (.digit 2 1))) (.join (.join (.digit 3 6) (.digit 0 1)) (.join (.digit 6 1) (.digit 2 1))))))
+private def square7Part11 : Word := unpackWord 0x200440188006003200440088001008000240108039003200e40308051054201e40008001000200c4004800900320264028800100620064034818100e 32
 
-private def square7Part12 : Word :=
-  (.join (.join (.join (.join (.join (.digit 6 1) (.digit 10 1)) (.join (.digit 23 1) (.digit 14 1))) (.join (.join (.digit 10 1) (.digit 13 1)) (.join (.digit 28 1) (.digit 2 1)))) (.join (.join (.join (.digit 9 1) (.digit 3 1)) (.join (.digit 3 1) (.digit 0 1))) (.join (.join (.digit 10 1) (.digit 0 1)) (.join (.digit 7 1) (.digit 7 1))))) (.join (.join (.join (.join (.digit 10 1) (.digit 2 1)) (.join (.digit 3 1) (.digit 0 1))) (.join (.join (.digit 2 1) (.digit 2 1)) (.join (.digit 6 1) (.digit 1 1)))) (.join (.join (.join (.digit 5 1) (.digit 17 1)) (.join (.digit 23 1) (.digit 0 1))) (.join (.join (.digit 6 1) (.digit 7 6)) (.join (.digit 42 1) (.digit 25 1))))))
+private def square7Part12 : Word := unpackWord 0x203240ab00390062000405c80890052002401880110022000400c801100a200e401c800100a2000400c801900920044070806900a201c405c8051006 32
 
-private def square7Part13 : Word :=
-  (.join (.join (.join (.join (.join (.digit 14 1) (.digit 0 1)) (.join (.digit 9 1) (.digit 9 1))) (.join (.join (.digit 0 1) (.digit 0 1)) (.join (.digit 4 1) (.digit 2 1)))) (.join (.join (.join (.digit 8 1) (.digit 0 1)) (.join (.digit 48 1) (.digit 0 1))) (.join (.join (.digit 5 1) (.digit 4 1)) (.join (.digit 11 1) (.digit 29 1))))) (.join (.join (.join (.join (.digit 4 1) (.digit 6 1)) (.join (.digit 51 1) (.digit 2 1))) (.join (.join (.digit 53 1) (.digit 5 1)) (.join (.digit 16 1) (.digit 9 1)))) (.join (.join (.join (.digit 14 1) (.digit 21 1)) (.join (.digit 4 1) (.digit 2 1))) (.join (.join (.digit 9 1) (.digit 24 1)) (.join (.digit 6 1) (.digit 10 0))))))
+private def square7Part13 : Word := unpackWord 0x14401880c10092004401080a900e201240408029035200440cc8031004203a402c8021005200040c0800100820044010800100020124024800100e 32
 
-private def square7Part14 : Word :=
-  (.join (.join (.join (.join (.join (.digit 6 1) (.digit 8 1)) (.join (.digit 20 1) (.digit 8 1))) (.join (.join (.digit 85 1) (.digit 11 1)) (.join (.digit 7 1) (.digit 26 1)))) (.join (.join (.join (.digit 4 1) (.digit 9 1)) (.join (.digit 30 1) (.digit 51 1))) (.join (.join (.digit 32 1) (.digit 18 1)) (.join (.digit 13 1) (.digit 21 1))))) (.join (.join (.join (.join (.digit 17 1) (.digit 34 1)) (.join (.digit 9 1) (.digit 4 1))) (.join (.join (.digit 19 1) (.digit 66 1)) (.join (.digit 5 1) (.digit 0 1)))) (.join (.join (.join (.digit 8 1) (.digit 10 1)) (.join (.digit 6 0) (.digit 8 1))) (.join (.join (.digit 5 1) (.digit 69 1)) (.join (.digit 54 1) (.digit 4 1))))))
+private def square7Part14 : Word := unpackWord 0x200840d88229005201000188051008200040148211013200840248111011202a403480910202066407880490042034401c8059055201040508041006 32
 
-private def square7Part15 : Word :=
-  (.join (.join (.join (.join (.join (.digit 22 1) (.digit 7 1)) (.join (.digit 10 1) (.digit 61 1))) (.join (.join (.digit 8 1) (.digit 1 1)) (.join (.digit 6 1) (.digit 15 1)))) (.join (.join (.join (.digit 8 1) (.digit 2 1)) (.join (.digit 26 1) (.digit 5 1))) (.join (.join (.digit 1 1) (.digit 27 1)) (.join (.digit 0 1) (.digit 2 1))))) (.join (.join (.join (.join (.digit 37 1) (.digit 23 1)) (.join (.digit 10 1) (.digit 5 1))) (.join (.join (.digit 32 1) (.digit 0 1)) (.join (.digit 17 1) (.digit 0 1)))) (.join (.join (.join (.digit 9 1) (.digit 11 1)) (.join (.digit 9 1) (.digit 7 1))) (.join (.join (.digit 4 1) (.digit 15 1)) (.join (.digit 28 6) (.digit 2 1))))))
+private def square7Part15 : Word := unpackWord 0x200580708079004200e40248059009200040448001020200a402880b90252004400080d9001200a40688011008201e40188009008207a40288039016 32
 
-private def square7Part16 : Word :=
-  (.join (.join (.join (.join (.join (.digit 8 1) (.digit 13 1)) (.join (.digit 7 1) (.digit 12 1))) (.join (.join (.digit 19 1) (.digit 5 1)) (.join (.digit 13 1) (.digit 7 1)))) (.join (.join (.join (.digit 7 1) (.digit 6 1)) (.join (.digit 9 1) (.digit 12 1))) (.join (.join (.digit 11 1) (.digit 59 1)) (.join (.digit 5 1) (.digit 4 1))))) (.join (.join (.join (.join (.digit 0 1) (.digit 15 1)) (.join (.digit 0 1) (.digit 11 1))) (.join (.join (.digit 4 1) (.digit 3 1)) (.join (.digit 29 1) (.digit 0 1)))) (.join (.join (.join (.digit 1 1) (.digit 11 1)) (.join (.digit 0 1) (.digit 8 1))) (.join (.join (.digit 7 1) (.digit 8 1)) (.join (.digit 7 1) (.digit 1 1))))))
+private def square7Part16 : Word := unpackWord 0x2002401c80410072010400080590012000407480190042016400080790002008401481d900b201840248031007200e403480290132018401c8069008 32
 
-private def square7Part17 : Word :=
-  (.join (.join (.join (.join (.join (.digit 30 1) (.digit 13 1)) (.join (.digit 56 1) (.digit 9 1))) (.join (.join (.digit 18 0) (.digit 3 1)) (.join (.digit 22 1) (.digit 3 1)))) (.join (.join (.join (.digit 13 1) (.digit 7 1)) (.join (.digit 7 1) (.digit 9 1))) (.join (.join (.digit 2 1) (.digit 41 1)) (.join (.digit 4 1) (.digit 8 1))))) (.join (.join (.join (.join (.digit 83 1) (.digit 2 1)) (.join (.digit 6 1) (.digit 4 1))) (.join (.join (.digit 14 1) (.digit 19 1)) (.join (.digit 21 1) (.digit 9 1)))) (.join (.join (.join (.digit 7 1) (.digit 51 1)) (.join (.digit 2 1) (.digit 19 1))) (.join (.join (.digit 10 1) (.digit 37 1)) (.join (.digit 2 1) (.digit 18 1))))))
+private def square7Part17 : Word := unpackWord 0x20244008812900a20264008819900720124054809900e2008401880110532010401081490022012401c803900d200640588018012201240e0806901e 32
 
-private def square7Part18 : Word :=
-  (.join (.join (.join (.join (.join (.digit 17 1) (.digit 18 1)) (.join (.digit 30 1) (.digit 2 1))) (.join (.join (.digit 34 1) (.digit 8 1)) (.join (.digit 7 1) (.digit 22 1)))) (.join (.join (.join (.digit 2 1) (.digit 0 1)) (.join (.digit 8 1) (.digit 23 1))) (.join (.join (.digit 37 1) (.digit 1 1)) (.join (.digit 8 1) (.digit 67 1))))) (.join (.join (.join (.join (.digit 4 1) (.digit 0 1)) (.join (.digit 11 1) (.digit 10 1))) (.join (.join (.digit 33 1) (.digit 16 1)) (.join (.digit 45 1) (.digit 4 1)))) (.join (.join (.join (.digit 10 1) (.digit 32 1)) (.join (.digit 19 1) (.digit 2 1))) (.join (.join (.digit 5 1) (.digit 1 1)) (.join (.digit 5 1) (.digit 5 1))))))
+private def square7Part18 : Word := unpackWord 0x200a401480090052004404c810100a200840b480810212014402c8001004208640208009025202e40208001002202c401c8041022200440788091011 32
 
-private def square7Part19 : Word :=
-  (.join (.join (.join (.join (.join (.digit 8 1) (.digit 69 1)) (.join (.digit 3 1) (.digit 15 1))) (.join (.join (.digit 0 1) (.digit 6 1)) (.join (.digit 55 1) (.digit 7 1)))) (.join (.join (.join (.digit 2 1) (.digit 1 1)) (.join (.digit 0 1) (.digit 5 1))) (.join (.join (.digit 7 1) (.digit 8 1)) (.join (.digit 23 1) (.digit 47 1))))) (.join (.join (.join (.join (.digit 2 1) (.digit 13 1)) (.join (.digit 0 1) (.digit 2 1))) (.join (.join (.digit 23 1) (.digit 8 1)) (.join (.digit 2 1) (.digit 8 1)))) (.join (.join (.join (.digit 9 1) (.digit 0 1)) (.join (.digit 3 1) (.digit 0 1))) (.join (.join (.digit 4 1) (.digit 0 1)) (.join (.digit 3 1) (.digit 5 1))))))
+private def square7Part19 : Word := unpackWord 0x200a400c80010042000400c8001009201040088041017200440008069002205e405c8041007200a40008009002200e40dc8031000201e400c8229008 32
 
-private def square7Part20 : Word :=
-  (.join (.join (.join (.join (.join (.digit 0 1) (.digit 1 1)) (.join (.digit 14 1) (.digit 45 1))) (.join (.join (.digit 9 1) (.digit 16 1)) (.join (.digit 27 1) (.digit 4 1)))) (.join (.join (.join (.digit 10 1) (.digit 0 1)) (.join (.digit 10 1) (.digit 7 1))) (.join (.join (.digit 0 1) (.digit 1 1)) (.join (.digit 6 1) (.digit 1 1))))) (.join (.join (.join (.join (.digit 5 1) (.digit 1 1)) (.join (.digit 4 1) (.digit 2 1))) (.join (.join (.digit 5 1) (.digit 8 1)) (.join (.digit 8 1) (.digit 16 1)))) (.join (.join (.join (.digit 7 1) (.digit 15 1)) (.join (.digit 8 1) (.digit 15 1))) (.join (.join (.digit 22 1) (.digit 13 1)) (.join (.digit 7 1) (.digit 3 0))))))
+private def square7Part20 : Word := unpackWord 0x6401c8069016201e40208079007202040208041005200440108009005200240188009000200e4028800100a2008406c8081009205a40388009000 32
 
-private def square7Part21 : Word :=
-  (.join (.join (.join (.join (.join (.digit 32 1) (.digit 0 1)) (.join (.digit 7 1) (.digit 0 1))) (.join (.join (.digit 0 1) (.digit 8 1)) (.join (.digit 10 1) (.digit 11 1)))) (.join (.join (.join (.digit 43 1) (.digit 0 1)) (.join (.digit 3 1) (.digit 52 1))) (.join (.join (.digit 0 1) (.digit 10 1)) (.join (.digit 17 1) (.digit 8 1))))) (.join (.join (.join (.join (.digit 5 1) (.digit 4 1)) (.join (.digit 7 1) (.digit 1 1))) (.join (.join (.digit 9 1) (.digit 19 1)) (.join (.digit 11 1) (.digit 0 1)))) (.join (.join (.join (.digit 12 1) (.digit 20 1)) (.join (.digit 3 1) (.digit 1 1))) (.join (.join (.digit 7 1) (.digit 0 1)) (.join (.digit 5 1) (.digit 9 1))))))
+private def square7Part21 : Word := unpackWord 0x2012401480010072002400c80a100c2000402c80990092002401c80210052010404480510002068400c800102b2016402880410002000401c8001020 32
 
-private def square7Part22 : Word :=
-  (.join (.join (.join (.join (.join (.digit 9 1) (.digit 24 1)) (.join (.digit 11 1) (.digit 6 1))) (.join (.join (.digit 17 1) (.digit 0 1)) (.join (.digit 8 1) (.digit 5 0)))) (.join (.join (.join (.digit 2 1) (.digit 11 1)) (.join (.digit 29 1) (.digit 4 1))) (.join (.join (.digit 6 1) (.digit 9 1)) (.join (.digit 3 1) (.digit 7 1))))) (.join (.join (.join (.join (.digit 4 1) (.digit 0 1)) (.join (.digit 19 1) (.digit 6 1))) (.join (.join (.digit 22 1) (.digit 2 1)) (.join (.digit 3 1) (.digit 10 1)))) (.join (.join (.join (.digit 4 1) (.digit 18 1)) (.join (.digit 2 1) (.digit 1 1))) (.join (.join (.digit 5 1) (.digit 9 1)) (.join (.digit 11 1) (.digit 3 1))))))
+private def square7Part22 : Word := unpackWord 0x2006402c80490052002400880910042014400c8011016200c404c8001004200e400c8049006200840748059002000a40208001011200c402c80c1009 32
 
-private def square7Part23 : Word :=
-  (.join (.join (.join (.join (.join (.digit 9 0) (.digit 11 1)) (.join (.digit 11 1) (.digit 5 1))) (.join (.join (.digit 6 1) (.digit 0 1)) (.join (.digit 34 1) (.digit 6 1)))) (.join (.join (.join (.digit 11 1) (.digit 21 1)) (.join (.digit 9 1) (.digit 6 1))) (.join (.join (.digit 0 1) (.digit 6 1)) (.join (.digit 7 1) (.digit 34 1))))) (.join (.join (.join (.join (.digit 4 1) (.digit 10 1)) (.join (.digit 4 1) (.digit 31 1))) (.join (.join (.digit 7 1) (.digit 3 1)) (.join (.digit 11 1) (.digit 10 1)))) (.join (.join (.join (.digit 4 1) (.digit 6 1)) (.join (.digit 4 1) (.digit 27 1))) (.join (.join (.digit 6 1) (.digit 6 1)) (.join (.digit 0 1) (.digit 19 1))))))
+private def square7Part23 : Word := unpackWord 0x2026400080310062036401080310042014402c8019007203e401080510042044401c8031000200c402480a900b200c40888001006200a402c8058009 32
 
-private def square7Part24 : Word :=
-  (.join (.join (.join (.join (.join (.digit 22 1) (.digit 7 1)) (.join (.digit 1 1) (.digit 62 1))) (.join (.join (.digit 0 1) (.digit 20 1)) (.join (.digit 1 1) (.digit 15 6)))) (.join (.join (.join (.digit 8 1) (.digit 3 1)) (.join (.digit 8 1) (.digit 17 1))) (.join (.join (.digit 9 1) (.digit 21 1)) (.join (.digit 4 1) (.digit 0 1))))) (.join (.join (.join (.join (.digit 6 1) (.digit 4 1)) (.join (.digit 53 0) (.digit 11 1))) (.join (.join (.digit 41 1) (.digit 63 1)) (.join (.digit 27 1) (.digit 42 1)))) (.join (.join (.join (.digit 9 1) (.digit 29 1)) (.join (.digit 7 1) (.digit 8 1))) (.join (.join (.digit 51 1) (.digit 8 1)) (.join (.digit 26 1) (.digit 7 1))))))
+private def square7Part24 : Word := unpackWord 0x200e406880410332010401c80e90092054406c81f9029201600d480210062000401080a9009202240208019008c01e400480a1000207c40048039016 32
 
-private def square7Part25 : Word :=
-  (.join (.join (.join (.join (.join (.digit 24 1) (.digit 8 1)) (.join (.digit 10 1) (.digit 10 1))) (.join (.join (.digit 7 1) (.digit 31 1)) (.join (.digit 51 1) (.digit 8 1)))) (.join (.join (.join (.digit 0 1) (.digit 72 1)) (.join (.digit 0 1) (.digit 6 1))) (.join (.join (.digit 22 1) (.digit 7 1)) (.join (.digit 2 1) (.digit 10 1))))) (.join (.join (.join (.join (.digit 8 1) (.digit 32 1)) (.join (.digit 3 1) (.digit 43 1))) (.join (.join (.digit 10 1) (.digit 11 1)) (.join (.digit 23 1) (.digit 0 1)))) (.join (.join (.join (.digit 13 1) (.digit 9 1)) (.join (.digit 1 1) (.digit 7 1))) (.join (.join (.digit 4 1) (.digit 47 1)) (.join (.digit 23 1) (.digit 26 1))))))
+private def square7Part25 : Word := unpackWord 0x2034405c8179004200e4004804900d2000405c805900a2056400c8101008201440088039016200c40008241000201040cc80f9007201440288041018 32
 
-private def square7Part26 : Word :=
-  (.join (.join (.join (.join (.join (.digit 7 1) (.digit 12 1)) (.join (.digit 17 1) (.digit 17 1))) (.join (.join (.digit 10 1) (.digit 9 1)) (.join (.digit 0 1) (.digit 28 1)))) (.join (.join (.join (.digit 20 1) (.digit 10 1)) (.join (.digit 11 1) (.digit 21 1))) (.join (.join (.digit 15 1) (.digit 0 1)) (.join (.digit 16 1) (.digit 12 1))))) (.join (.join (.join (.join (.digit 0 1) (.digit 18 1)) (.join (.digit 1 1) (.digit 6 1))) (.join (.join (.digit 0 1) (.digit 9 1)) (.join (.digit 0 1) (.digit 10 1)))) (.join (.join (.join (.digit 3 1) (.digit 5 1)) (.join (.digit 31 1) (.digit 7 1))) (.join (.join (.digit 67 1) (.digit 11 1)) (.join (.digit 8 1) (.digit 5 1))))))
+private def square7Part26 : Word := unpackWord 0x200a40208059043200e407c8029003201440008049000200c4004809100020184040800100f202a402c805101420384000804900a202240448061007 32
 
-private def square7Part27 : Word :=
-  (.join (.join (.join (.join (.join (.digit 14 1) (.digit 0 1)) (.join (.digit 40 1) (.digit 27 1))) (.join (.join (.digit 1 1) (.digit 0 1)) (.join (.digit 31 1) (.digit 3 1)))) (.join (.join (.join (.digit 57 1) (.digit 57 1)) (.join (.digit 5 1) (.digit 39 1))) (.join (.join (.digit 28 1) (.digit 12 1)) (.join (.digit 26 1) (.digit 2 1))))) (.join (.join (.join (.join (.digit 15 1) (.digit 8 1)) (.join (.digit 15 1) (.digit 0 1))) (.join (.join (.digit 11 1) (.digit 74 1)) (.join (.digit 8 1) (.digit 14 1)))) (.join (.join (.join (.digit 5 1) (.digit 33 1)) (.join (.digit 8 1) (.digit 67 1))) (.join (.join (.digit 17 1) (.digit 94 1)) (.join (.digit 0 0) (.digit 10 1))))))
+private def square7Part27 : Word := unpackWord 0x2014000082f1011208640208109005201c4020825100b2000403c804100f20044068806101c204e401481c90392006407c8001001203640a0800100e 32
 
-private def square7Part28 : Word :=
-  (.join (.join (.join (.join (.join (.digit 0 1) (.digit 9 0)) (.join (.digit 32 1) (.digit 11 1))) (.join (.join (.digit 16 1) (.digit 60 1)) (.join (.digit 35 1) (.digit 4 1)))) (.join (.join (.join (.digit 3 1) (.digit 0 1)) (.join (.digit 2 1) (.digit 2 1))) (.join (.join (.digit 2 1) (.digit 4 1)) (.join (.digit 69 1) (.digit 25 1))))) (.join (.join (.join (.join (.digit 24 1) (.digit 8 1)) (.join (.digit 26 1) (.digit 9 0))) (.join (.join (.digit 3 1) (.digit 0 1)) (.join (.digit 2 1) (.digit 6 1)))) (.join (.join (.join (.digit 0 6) (.digit 55 1)) (.join (.digit 1 1) (.digit 5 1))) (.join (.join (.digit 21 1) (.digit 26 1)) (.join (.digit 9 1) (.digit 39 1))))))
+private def square7Part28 : Word := unpackWord 0x204e402480d1015200a400481be000200c400880010030012406880410182032411480210022004400880010032008408c81e1010201640800049000 32
 
-private def square7Part29 : Word :=
-  (.join (.join (.join (.join (.join (.digit 5 1) (.digit 4 1)) (.join (.digit 0 1) (.digit 1 1))) (.join (.join (.digit 0 1) (.digit 3 1)) (.join (.digit 0 1) (.digit 3 1)))) (.join (.join (.join (.digit 45 1) (.digit 41 1)) (.join (.digit 25 1) (.digit 10 1))) (.join (.join (.digit 16 1) (.digit 16 1)) (.join (.digit 17 0) (.digit 0 1))))) (.join (.join (.join (.join (.digit 0 0) (.digit 20 1)) (.join (.digit 13 1) (.digit 34 1))) (.join (.join (.digit 9 1) (.digit 8 1)) (.join (.digit 8 1) (.digit 22 1)))) (.join (.join (.join (.digit 7 1) (.digit 16 1)) (.join (.digit 36 1) (.digit 2 1))) (.join (.join (.digit 6 1) (.digit 3 1)) (.join (.digit 17 1) (.digit 23 1))))))
+private def square7Part29 : Word := unpackWord 0x202e40448019006200440908081007202c402080410092044403480a000020000044808101020144064814902d200640008019000200240008021005 32
 
-private def square7Part30 : Word :=
-  (.join (.join (.join (.join (.join (.digit 9 1) (.digit 9 1)) (.join (.digit 4 1) (.digit 34 1))) (.join (.join (.digit 9 1) (.digit 1 1)) (.join (.digit 0 1) (.digit 10 1)))) (.join (.join (.join (.digit 4 1) (.digit 7 1)) (.join (.digit 24 1) (.digit 1 1))) (.join (.join (.digit 8 1) (.digit 4 1)) (.join (.digit 3 1) (.digit 2 1))))) (.join (.join (.join (.join (.digit 5 1) (.digit 64 1)) (.join (.digit 91 1) (.digit 4 1))) (.join (.join (.digit 2 1) (.digit 12 1)) (.join (.digit 25 1) (.digit 20 1)))) (.join (.join (.join (.digit 8 6) (.digit 70 1)) (.join (.digit 9 1) (.digit 0 1))) (.join (.join (.digit 25 1) (.digit 2 1)) (.join (.digit 1 1) (.digit 0 1))))))
+private def square7Part30 : Word := unpackWord 0x2000400480110192000402482360082028406480610022008416c82010052004400c8021008200240608039004201440008009009204440108049009 32
 
-private def square7Part31 : Word :=
-  (.join (.join (.join (.join (.join (.digit 6 1) (.digit 94 1)) (.join (.digit 4 1) (.digit 34 1))) (.join (.join (.digit 20 1) (.digit 47 1)) (.join (.digit 71 1) (.digit 2 1)))) (.join (.join (.join (.digit 25 1) (.digit 15 1)) (.join (.digit 10 1) (.digit 2 1))) (.join (.join (.digit 39 1) (.digit 16 1)) (.join (.digit 55 1) (.digit 58 1))))) (.join (.join (.join (.join (.digit 5 1) (.digit 1 1)) (.join (.digit 96 1) (.digit 9 1))) (.join (.join (.digit 3 1) (.digit 6 1)) (.join (.digit 18 1) (.digit 29 1)))) (.join (.join (.join (.digit 14 1) (.digit 0 1)) (.join (.digit 1 1) (.digit 8 1))) (.join (.join (.digit 21 0) (.digit 76 1)) (.join (.digit 7 1) (.digit 87 1))))))
+private def square7Part31 : Word := unpackWord 0x20ae401c826001520104004800100e203a40488031003201241808009005207440dc80810272004402880790192004411c81790142044401082f1006 32
 
-private def square7Part32 : Word :=
-  (.join (.join (.join (.join (.join (.digit 5 1) (.digit 6 1)) (.join (.digit 3 1) (.digit 4 1))) (.join (.join (.digit 17 1) (.digit 53 1)) (.join (.digit 0 1) (.digit 10 1)))) (.join (.join (.join (.digit 18 1) (.digit 8 1)) (.join (.digit 57 1) (.digit 7 1))) (.join (.join (.digit 33 1) (.digit 39 1)) (.join (.digit 93 1) (.digit 8 1))))) (.join (.join (.join (.join (.digit 4 1) (.digit 0 1)) (.join (.digit 19 1) (.digit 3 1))) (.join (.join (.digit 6 1) (.digit 24 1)) (.join (.digit 0 1) (.digit 8 1)))) (.join (.join (.join (.digit 82 1) (.digit 19 1)) (.join (.digit 36 1) (.digit 7 1))) (.join (.join (.digit 10 1) (.digit 47 1)) (.join (.digit 38 1) (.digit 72 1))))))
+private def square7Part32 : Word := unpackWord 0x20904098817900a200e409080990522010400080c10062006404c8001004201041748139021200e40e480410122014400081a90112008400c8031005 32
 
-private def square7Part33 : Word :=
-  (.join (.join (.join (.join (.join (.digit 0 1) (.digit 9 1)) (.join (.digit 0 1) (.digit 44 1))) (.join (.join (.digit 7 1) (.digit 47 1)) (.join (.digit 55 1) (.digit 73 1)))) (.join (.join (.join (.digit 52 1) (.digit 18 1)) (.join (.digit 8 1) (.digit 11 1))) (.join (.join (.digit 16 1) (.digit 2 1)) (.join (.digit 55 1) (.digit 15 1))))) (.join (.join (.join (.join (.digit 40 0) (.digit 14 1)) (.join (.digit 28 1) (.digit 39 1))) (.join (.join (.digit 71 1) (.digit 39 1)) (.join (.digit 37 1) (.digit 8 1)))) (.join (.join (.join (.digit 1 1) (.digit 8 1)) (.join (.digit 26 1) (.digit 19 1))) (.join (.join (.digit 97 1) (.digit 20 1)) (.join (.digit 7 1) (.digit 0 1))))))
+private def square7Part33 : Word := unpackWord 0x2000401c80a1061202640688041001201040948139047204e40708070028201e40dc8011010201640208091034209240dc8179007205840008049000 32
 
-private def square7Part34 : Word :=
-  (.join (.join (.join (.join (.join (.digit 7 1) (.digit 1 1)) (.join (.digit 31 1) (.digit 39 1))) (.join (.join (.digit 77 1) (.digit 12 0)) (.join (.digit 7 1) (.digit 0 1)))) (.join (.join (.join (.digit 7 1) (.digit 0 1)) (.join (.digit 256 1) (.digit 10 1))) (.join (.join (.digit 1 1) (.digit 32 1)) (.join (.digit 8 1) (.digit 53 1))))) (.join (.join (.join (.join (.digit 3 1) (.digit 10 1)) (.join (.digit 44 1) (.digit 10 1))) (.join (.join (.digit 5 1) (.digit 7 1)) (.join (.digit 104 1) (.digit 1 0)))) (.join (.join (.join (.digit 5 1) (.digit 47 1)) (.join (.digit 7 1) (.digit 12 1))) (.join (.join (.digit 0 1) (.digit 32 1)) (.join (.digit 61 1) (.digit 8 1))))))
+private def square7Part34 : Word := unpackWord 0x201040f481010002018401c8179005000241a08039005201440b08051003206a402081010012014440080010072000401c006104d204e407c8009007 32
 
-private def square7Part35 : Word :=
-  (.join (.join (.join (.join (.join (.digit 7 1) (.digit 0 1)) (.join (.digit 54 1) (.digit 0 1))) (.join (.join (.digit 78 1) (.digit 10 1)) (.join (.digit 28 1) (.digit 10 1)))) (.join (.join (.join (.digit 12 1) (.digit 8 1)) (.join (.digit 103 1) (.digit 8 1))) (.join (.join (.digit 7 1) (.digit 31 1)) (.join (.digit 6 1) (.digit 0 1))))) (.join (.join (.join (.join (.digit 141 1) (.digit 0 1)) (.join (.digit 38 1) (.digit 0 1))) (.join (.join (.digit 52 0) (.digit 19 1)) (.join (.digit 61 1) (.digit 8 1)))) (.join (.join (.join (.digit 41 1) (.digit 55 1)) (.join (.digit 29 1) (.digit 39 1))) (.join (.join (.digit 123 1) (.digit 8 1)) (.join (.digit 252 1) (.digit 25 1))))))
+private def square7Part35 : Word := unpackWord 0x203243f0804107b204e407481b9029201040f4809803420004098800108d2000401880f90072010419c804100c20144070805104e200040d88001007 32
 
-private def square7Part36 : Word :=
-  (.join (.join (.join (.join (.join (.digit 8 1) (.digit 4 1)) (.join (.digit 39 1) (.digit 112 1))) (.join (.join (.digit 55 1) (.digit 131 1)) (.join (.digit 41 1) (.digit 8 1)))) (.join (.join (.join (.digit 61 1) (.digit 55 1)) (.join (.digit 118 1) (.digit 35 1))) (.join (.join (.digit 39 1) (.digit 36 1)) (.join (.digit 55 1) (.digit 167 1))))) (.join (.join (.join (.join (.digit 39 1) (.digit 19 1)) (.join (.digit 112 1) (.digit 55 1))) (.join (.join (.digit 58 1) (.digit 39 1)) (.join (.digit 156 0) (.digit 8 1)))) (.join (.join (.join (.digit 8 0) (.digit 181 1)) (.join (.digit 39 1) (.digit 402 1))) (.join (.join (.digit 8 1) (.digit 103 1)) (.join (.digit 8 1) (.digit 46 1))))))
+private def square7Part36 : Word := unpackWord 0x205c402083390082324409c85a800820100270813903a206e41c08099027214e40dc8121027204641d881b903d201040a4841903720e0409c8021008 32
 
-private def square7Part37 : Word :=
-  (.join (.join (.join (.join (.digit 8 1) (.digit 446 1)) (.join (.digit 8 1) (.join (.digit 8 0) (.digit 21 1)))) (.join (.join (.digit 8 1) (.digit 81 1)) (.join (.digit 55 1) (.join (.digit 56 0) (.digit 55 1))))) (.join (.join (.join (.digit 55 0) (.digit 286 1)) (.join (.digit 39 1) (.join (.digit 72 1) (.digit 39 1)))) (.join (.join (.digit 15 1) (.digit 39 1)) (.join (.digit 415 0) (.join (.digit 39 1) (.digit 39 0))))))
+private def square7Part37 : Word := unpackWord 0x4e409c0cf9027201e409c8241027223c00dc81b8038206e41448041015001040208df1008 20
 
 def square7 : Word :=
   (.join (.join (.join (.join (.join square7Part0 square7Part1) (.join square7Part2 square7Part3)) (.join (.join square7Part4 square7Part5) (.join square7Part6 (.join square7Part7 square7Part8)))) (.join (.join (.join square7Part9 square7Part10) (.join square7Part11 (.join square7Part12 square7Part13))) (.join (.join square7Part14 square7Part15) (.join square7Part16 (.join square7Part17 square7Part18))))) (.join (.join (.join (.join square7Part19 square7Part20) (.join square7Part21 square7Part22)) (.join (.join square7Part23 square7Part24) (.join square7Part25 (.join square7Part26 square7Part27)))) (.join (.join (.join square7Part28 square7Part29) (.join square7Part30 (.join square7Part31 square7Part32))) (.join (.join square7Part33 square7Part34) (.join square7Part35 (.join square7Part36 square7Part37))))))
@@ -1683,209 +1241,142 @@ namespace SupportBounds.Symmetric
 
 open OMA.S_oeis_a397780
 
-private def root8Part0 : Word :=
-  (.join (.join (.join (.join (.join (.digit 0 0) (.digit 607 0)) (.join (.digit 309 0) (.digit 572 0))) (.join (.join (.digit 166 0) (.digit 197 0)) (.join (.digit 432 0) (.digit 1668 0)))) (.join (.join (.join (.digit 391 0) (.digit 1126 0)) (.join (.digit 2069 0) (.digit 678 0))) (.join (.join (.digit 61 0) (.digit 1365 0)) (.join (.digit 881 0) (.digit 178 0))))) (.join (.join (.join (.join (.digit 265 0) (.digit 301 0)) (.join (.digit 265 0) (.digit 200 0))) (.join (.join (.digit 938 0) (.digit 3 0)) (.join (.digit 1485 0) (.digit 220 0)))) (.join (.join (.join (.digit 316 0) (.digit 1135 0)) (.join (.digit 794 0) (.digit 435 0))) (.join (.join (.digit 1164 0) (.digit 859 0)) (.join (.digit 18 0) (.digit 871 0))))))
+private def root8Part0 : Word := unpackWord 0x6ce00481ad848c03660c68237813c01b8173400183aa01900424096810901640dc42aa803d054c205423301870d0806c006280a6047804d412f8000 32
 
-private def root8Part1 : Word :=
-  (.join (.join (.join (.join (.join (.digit 585 0) (.digit 1069 0)) (.join (.digit 396 0) (.digit 1316 0))) (.join (.join (.digit 25 0) (.digit 181 0)) (.join (.digit 550 0) (.digit 806 0)))) (.join (.join (.join (.digit 561 0) (.digit 85 0)) (.join (.digit 278 0) (.digit 58 0))) (.join (.join (.digit 56 0) (.digit 603 0)) (.join (.digit 268 0) (.digit 464 0))))) (.join (.join (.join (.join (.digit 630 0) (.digit 256 0)) (.join (.digit 482 0) (.digit 3320 0))) (.join (.join (.digit 68 0) (.digit 30 0)) (.join (.digit 603 0) (.digit 60 0)))) (.join (.join (.join (.digit 534 0) (.digit 1673 0)) (.join (.digit 338 0) (.digit 2246 0))) (.join (.join (.digit 2013 0) (.digit 497 0)) (.join (.digit 522 0) (.digit 419 0))))))
+private def root8Part1 : Word := unpackWord 0x34608280f887dd118c054834482160078096c00f004419f00788080027603a0043012d80380074045802a8231064c089805a80190a4806302168249 32
 
 def root8 : Word :=
   (.join root8Part0 root8Part1)
 
-private def square8Part0 : Word :=
-  (.join (.join (.join (.join (.join (.digit 0 0) (.digit 607 1)) (.join (.digit 309 1) (.digit 297 0))) (.join (.join (.digit 274 1) (.digit 34 1)) (.join (.digit 131 1) (.digit 177 0)))) (.join (.join (.join (.digit 19 1) (.digit 242 1)) (.join (.digit 166 1) (.digit 22 1))) (.join (.join (.digit 119 1) (.digit 54 1)) (.join (.digit 111 1) (.digit 197 1))))) (.join (.join (.join (.join (.digit 122 1) (.digit 84 0)) (.join (.digit 166 1) (.digit 57 1))) (.join (.join (.digit 108 0) (.digit 30 1)) (.join (.digit 166 1) (.digit 197 0)))) (.join (.join (.join (.digit 67 1) (.digit 166 1)) (.join (.digit 10 1) (.digit 186 1))) (.join (.join (.digit 204 1) (.digit 215 1)) (.join (.digit 11 0) (.digit 297 1))))))
+private def square8Part0 : Word := unpackWord 0x2252002c86b90cc217440288531043018a429880f006c2072429802a107a218a41bc81b1077202c429887910130162420c8111112025244d492f8000 32
 
-private def square8Part1 : Word :=
-  (.join (.join (.join (.join (.join (.digit 81 1) (.digit 309 1)) (.join (.digit 180 1) (.digit 27 1))) (.join (.join (.digit 138 1) (.digit 197 1)) (.join (.digit 26 1) (.digit 166 1)))) (.join (.join (.join (.digit 76 1) (.digit 120 1)) (.join (.digit 40 1) (.digit 147 1))) (.join (.join (.digit 243 1) (.digit 328 1)) (.join (.digit 166 1) (.digit 197 1))))) (.join (.join (.join (.join (.digit 213 1) (.digit 218 1)) (.join (.digit 149 0) (.digit 238 1))) (.join (.join (.digit 70 1) (.digit 61 1)) (.join (.digit 19 1) (.digit 156 1)))) (.join (.join (.join (.digit 234 0) (.digit 133 1)) (.join (.digit 61 1) (.digit 141 1))) (.join (.join (.digit 105 1) (.digit 60 1)) (.join (.digit 0 1) (.digit 196 1))))))
+private def square8Part1 : Word := unpackWord 0x2188400081e1069211a40f484280ea2138404c81e904621dc025486d10d5218a42988a410f3212640a083c104c214c4068862908a203642d089a9051 32
 
-private def square8Part2 : Word :=
-  (.join (.join (.join (.join (.join (.digit 31 1) (.digit 218 1)) (.join (.digit 62 1) (.digit 61 1))) (.join (.join (.digit 47 1) (.digit 8 1)) (.join (.digit 47 1) (.digit 61 1)))) (.join (.join (.join (.digit 135 1) (.digit 61 1)) (.join (.digit 117 1) (.digit 252 1))) (.join (.join (.digit 20 1) (.digit 35 1)) (.join (.digit 4 1) (.digit 137 1))))) (.join (.join (.join (.join (.digit 238 0) (.digit 26 1)) (.join (.digit 162 1) (.digit 0 1))) (.join (.join (.digit 137 1) (.digit 28 1)) (.join (.digit 10 1) (.digit 130 1)))) (.join (.join (.join (.digit 50 1) (.digit 4 1)) (.join (.digit 38 1) (.digit 39 1))) (.join (.join (.digit 43 1) (.digit 116 1)) (.join (.digit 140 1) (.digit 5 1))))))
+private def square8Part2 : Word := unpackWord 0x200a423083a102b204e409880210322104402880e10892000428880d00ee21124010811901421f841d481e9087207a40bc804102f207a40f886d101f 32
 
-private def square8Part3 : Word :=
-  (.join (.join (.join (.join (.join (.digit 1 1) (.digit 43 1)) (.join (.digit 83 1) (.digit 129 1))) (.join (.join (.digit 26 1) (.digit 9 1)) (.join (.digit 6 1) (.digit 4 1)))) (.join (.join (.join (.digit 39 1) (.digit 111 1)) (.join (.digit 14 1) (.digit 18 1))) (.join (.join (.digit 74 1) (.digit 4 1)) (.join (.digit 98 1) (.digit 4 1))))) (.join (.join (.join (.join (.digit 61 1) (.digit 0 1)) (.join (.digit 28 1) (.digit 20 1))) (.join (.join (.digit 3 1) (.digit 80 1)) (.join (.digit 50 1) (.digit 11 1)))) (.join (.join (.join (.digit 103 1) (.digit 62 1)) (.join (.digit 19 1) (.digit 15 1))) (.join (.join (.digit 98 1) (.digit 67 1)) (.join (.digit 33 1) (.digit 28 1))))))
+private def square8Part3 : Word := unpackWord 0x203840848219062201e404c81f1067201640c8828100320284070800103d20084188802104a20244038837902720084018804901a2102414c8159001 32
 
-private def square8Part4 : Word :=
-  (.join (.join (.join (.join (.join (.digit 26 1) (.digit 3 1)) (.join (.digit 103 1) (.digit 2 1))) (.join (.join (.digit 163 1) (.digit 33 1)) (.join (.digit 0 1) (.digit 3 1)))) (.join (.join (.join (.digit 0 1) (.digit 90 1)) (.join (.digit 61 1) (.digit 72 1))) (.join (.join (.digit 165 1) (.digit 34 1)) (.join (.digit 139 1) (.digit 0 1))))) (.join (.join (.join (.join (.digit 3 1) (.digit 162 1)) (.join (.digit 3 1) (.digit 48 1))) (.join (.join (.digit 93 1) (.digit 50 1)) (.join (.digit 3 1) (.digit 123 1)))) (.join (.join (.join (.digit 43 1) (.digit 69 1)) (.join (.digit 98 1) (.digit 52 1))) (.join (.join (.digit 38 1) (.digit 3 1)) (.join (.digit 25 1) (.digit 56 1))))))
+private def square8Part4 : Word := unpackWord 0x20704064801902620684188822902b20f6400c819105d2060400c85110032000422c81110a5209040f482d10002006400081090a32004419c801901a 32
 
-private def square8Part5 : Word :=
-  (.join (.join (.join (.join (.join (.digit 28 0) (.digit 2 1)) (.join (.digit 33 1) (.digit 109 1))) (.join (.join (.digit 76 1) (.digit 6 1)) (.join (.digit 5 1) (.digit 175 1)))) (.join (.join (.join (.digit 125 1) (.digit 1 1)) (.join (.digit 34 1) (.digit 37 1))) (.join (.join (.digit 64 1) (.digit 61 1)) (.join (.digit 1 1) (.digit 15 1))))) (.join (.join (.join (.join (.digit 37 1) (.digit 7 1)) (.join (.digit 113 1) (.digit 21 1))) (.join (.join (.digit 22 1) (.digit 41 1)) (.join (.digit 91 1) (.digit 15 1)))) (.join (.join (.join (.digit 47 1) (.digit 118 1)) (.join (.digit 76 0) (.digit 5 1))) (.join (.join (.digit 2 1) (.digit 6 1)) (.join (.digit 45 1) (.digit 58 1))))))
+private def square8Part5 : Word := unpackWord 0x207440b48031002200a013083b102f201e416c8149016202a41c48039025201e400481e9040204a4088800907d215e4014803104c20da4084801001c 32
 
-private def square8Part6 : Word :=
-  (.join (.join (.join (.join (.join (.digit 2 0) (.digit 70 1)) (.join (.digit 0 1) (.digit 2 1))) (.join (.join (.digit 37 1) (.digit 70 1)) (.join (.digit 10 1) (.digit 234 1)))) (.join (.join (.join (.digit 19 1) (.digit 12 1)) (.join (.digit 3 1) (.digit 40 1))) (.join (.join (.digit 116 1) (.digit 25 1)) (.join (.digit 28 1) (.digit 87 1))))) (.join (.join (.join (.join (.digit 166 1) (.digit 54 1)) (.join (.digit 125 1) (.digit 16 1))) (.join (.join (.digit 170 1) (.digit 61 1)) (.join (.digit 59 1) (.digit 80 1)))) (.join (.join (.join (.digit 53 1) (.digit 1 1)) (.join (.digit 2 1) (.digit 23 1))) (.join (.join (.digit 3 1) (.digit 78 1)) (.join (.digit 12 1) (.digit 43 1))))))
+private def square8Part6 : Word := unpackWord 0x205640308271003202e4008800903520a040ec81e90aa202041f481b10a620ae407080c90742050400c806101321d440288231025200440008230002 32
 
-private def square8Part7 : Word :=
-  (.join (.join (.join (.join (.join (.digit 51 1) (.digit 145 1)) (.join (.digit 23 1) (.digit 0 1))) (.join (.join (.digit 45 1) (.digit 99 1)) (.join (.digit 66 1) (.digit 7 1)))) (.join (.join (.join (.digit 11 1) (.digit 61 1)) (.join (.digit 5 1) (.digit 26 1))) (.join (.join (.digit 79 1) (.digit 2 1)) (.join (.digit 0 1) (.digit 61 1))))) (.join (.join (.join (.join (.digit 63 1) (.digit 28 1)) (.join (.digit 12 1) (.digit 18 1))) (.join (.join (.digit 38 1) (.digit 39 1)) (.join (.digit 61 1) (.digit 27 1)))) (.join (.join (.join (.digit 10 0) (.digit 64 1)) (.join (.digit 135 1) (.digit 61 1))) (.join (.join (.digit 84 1) (.digit 60 1)) (.join (.digit 18 1) (.digit 3 1))))))
+private def square8Part7 : Word := unpackWord 0x2006404881e1054207a421c820000a203640f481390262024403080e103f207a4000801104f2034401481e900b200e4108831902d2000405c8489033 32
 
-private def square8Part8 : Word :=
-  (.join (.join (.join (.join (.join (.digit 34 1) (.digit 35 1)) (.join (.digit 25 1) (.digit 39 1))) (.join (.join (.digit 29 1) (.digit 68 1)) (.join (.digit 23 1) (.digit 26 1)))) (.join (.join (.join (.digit 10 1) (.digit 7 1)) (.join (.digit 58 1) (.digit 84 1))) (.join (.join (.digit 3 1) (.digit 8 1)) (.join (.digit 32 1) (.digit 3 1))))) (.join (.join (.join (.join (.digit 128 1) (.digit 168 1)) (.join (.digit 47 1) (.digit 13 1))) (.join (.join (.digit 5 1) (.digit 1 1)) (.join (.digit 10 1) (.digit 15 1)))) (.join (.join (.join (.digit 131 1) (.digit 18 1)) (.join (.digit 128 1) (.digit 2 1))) (.join (.join (.digit 0 1) (.digit 17 1)) (.join (.digit 27 1) (.digit 11 1))))))
+private def square8Part8 : Word := unpackWord 0x2016406c8089000200442008091083201e40288009005201a40bc854108020064080804100320a840e8803900a2034405c822101d204e40648119022 32
 
-private def square8Part9 : Word :=
-  (.join (.join (.join (.join (.join (.digit 3 1) (.digit 2 1)) (.join (.digit 13 1) (.digit 43 1))) (.join (.join (.digit 29 0) (.digit 121 1)) (.join (.digit 8 1) (.digit 47 1)))) (.join (.join (.join (.digit 78 1) (.digit 67 1)) (.join (.digit 5 1) (.digit 12 1))) (.join (.join (.digit 12 0) (.digit 3 1)) (.join (.digit 56 1) (.digit 12 1))))) (.join (.join (.join (.join (.digit 12 1) (.digit 138 1)) (.join (.digit 1 1) (.digit 37 1))) (.join (.join (.digit 29 1) (.digit 92 1)) (.join (.digit 36 1) (.digit 90 1)))) (.join (.join (.join (.digit 14 0) (.digit 35 1)) (.join (.digit 54 1) (.digit 23 1))) (.join (.join (.digit 7 1) (.digit 39 1)) (.join (.digit 81 1) (.digit 36 1))))))
+private def square8Part9 : Word := unpackWord 0x204841448139007202e40d8811800e20b4409082e101d204a4004845100c201840e0801800c20184014821904e205e402083c801d205640348011003 32
 
-private def square8Part10 : Word :=
-  (.join (.join (.join (.join (.join (.digit 19 7) (.digit 21 1)) (.join (.digit 2 1) (.digit 53 1))) (.join (.join (.digit 3 1) (.digit 57 1)) (.join (.digit 36 1) (.digit 22 1)))) (.join (.join (.join (.digit 1 1) (.digit 62 1)) (.join (.digit 30 1) (.digit 4 0))) (.join (.join (.digit 7 1) (.digit 24 1)) (.join (.digit 26 1) (.digit 34 1))))) (.join (.join (.join (.join (.digit 26 1) (.digit 42 1)) (.join (.digit 100 1) (.digit 42 1))) (.join (.join (.digit 67 1) (.digit 27 1)) (.join (.digit 33 1) (.digit 27 1)))) (.join (.join (.join (.digit 33 1) (.digit 18 1)) (.join (.digit 11 0) (.digit 48 1))) (.join (.join (.digit 77 1) (.digit 3 1)) (.join (.digit 69 1) (.digit 14 1))))))
+private def square8Part10 : Word := unpackWord 0x201c4114801904d2060002c80910212036408480d904320544190815101a2044406880c10070008407881f1001202c409081c9003206a400880af013 32
 
-private def square8Part11 : Word :=
-  (.join (.join (.join (.join (.join (.digit 55 1) (.digit 25 1)) (.join (.digit 3 1) (.digit 3 1))) (.join (.join (.digit 3 1) (.digit 50 1)) (.join (.digit 18 1) (.digit 21 0)))) (.join (.join (.join (.digit 11 1) (.digit 31 1)) (.join (.digit 33 1) (.digit 91 1))) (.join (.join (.digit 3 1) (.digit 36 1)) (.join (.digit 14 1) (.digit 106 1))))) (.join (.join (.join (.join (.digit 75 1) (.digit 35 1)) (.join (.digit 12 1) (.digit 13 1))) (.join (.join (.digit 3 1) (.digit 1 1)) (.join (.digit 25 1) (.digit 49 1)))) (.join (.join (.join (.digit 24 1) (.digit 49 1)) (.join (.digit 11 1) (.digit 44 1))) (.join (.join (.digit 8 1) (.digit 42 1)) (.join (.digit 3 1) (.digit 45 1))))))
+private def square8Part11 : Word := unpackWord 0x205a400c81510082058402c8189018206240648009003201a4030811904b20d44038812100320b6408480f900b002a404881910032006400c80c9037 32
 
-private def square8Part12 : Word :=
-  (.join (.join (.join (.join (.join (.digit 25 1) (.digit 27 1)) (.join (.digit 7 1) (.digit 20 1))) (.join (.join (.digit 67 1) (.digit 3 1)) (.join (.digit 52 1) (.digit 47 1)))) (.join (.join (.join (.digit 41 1) (.digit 18 1)) (.join (.digit 25 1) (.digit 83 1))) (.join (.join (.digit 21 1) (.digit 123 1)) (.join (.digit 12 1) (.digit 12 1))))) (.join (.join (.join (.join (.digit 6 1) (.digit 41 7)) (.join (.digit 91 1) (.digit 18 1))) (.join (.join (.digit 6 1) (.digit 14 1)) (.join (.digit 45 1) (.digit 44 1)))) (.join (.join (.join (.digit 65 1) (.digit 9 1)) (.join (.digit 15 1) (.digit 0 1))) (.join (.join (.digit 56 1) (.digit 61 1)) (.join (.digit 5 0) (.digit 2 1))))))
+private def square8Part12 : Word := unpackWord 0x2004001481e90382000403c8049041205840b480710062024416f81490062018403083d901520a640648091029205e40d080190432028401c80d9019 32
 
-private def square8Part13 : Word :=
-  (.join (.join (.join (.join (.join (.digit 0 1) (.digit 3 0)) (.join (.digit 45 1) (.digit 1 1))) (.join (.join (.digit 27 1) (.digit 14 1)) (.join (.digit 20 1) (.digit 8 1)))) (.join (.join (.join (.digit 36 1) (.digit 39 1)) (.join (.digit 29 1) (.digit 5 1))) (.join (.join (.digit 38 1) (.digit 23 1)) (.join (.digit 1 1) (.digit 12 1))))) (.join (.join (.join (.join (.digit 29 1) (.digit 58 1)) (.join (.digit 8 1) (.digit 57 1))) (.join (.join (.digit 8 1) (.digit 3 1)) (.join (.digit 54 1) (.digit 6 1)))) (.join (.join (.join (.digit 19 1) (.digit 29 1)) (.join (.digit 5 1) (.digit 14 1))) (.join (.join (.digit 5 1) (.digit 4 1)) (.join (.digit 51 1) (.digit 42 1))))))
+private def square8Part13 : Word := unpackWord 0x205440cc8021005201c401480e9013200c40d880190082072402081d101d2018400480b9026200a4074813902420104050807101b200240b40019000 32
 
-private def square8Part14 : Word :=
-  (.join (.join (.join (.join (.join (.digit 43 1) (.digit 41 1)) (.join (.digit 73 1) (.digit 35 1))) (.join (.join (.digit 86 1) (.digit 13 1)) (.join (.digit 12 1) (.digit 1 1)))) (.join (.join (.join (.digit 8 1) (.digit 39 1)) (.join (.digit 3 1) (.digit 3 1))) (.join (.join (.digit 26 1) (.digit 27 1)) (.join (.digit 6 1) (.digit 30 1))))) (.join (.join (.join (.join (.digit 14 1) (.digit 3 1)) (.join (.digit 6 1) (.digit 61 1))) (.join (.join (.digit 18 1) (.digit 62 1)) (.join (.digit 42 1) (.digit 10 1)))) (.join (.join (.join (.digit 41 1) (.digit 5 1)) (.join (.digit 11 1) (.digit 15 1))) (.join (.join (.digit 3 1) (.digit 24 1)) (.join (.digit 91 1) (.digit 85 1))))))
+private def square8Part14 : Word := unpackWord 0x20aa416c80c1003201e402c8029029201440a881f1012207a4018801900e203c401880d901a2006400c813900820024030806905620464124814902b 32
 
-private def square8Part15 : Word :=
-  (.join (.join (.join (.join (.join (.digit 13 1) (.digit 3 1)) (.join (.digit 39 1) (.digit 2 1))) (.join (.join (.digit 19 1) (.digit 27 1)) (.join (.digit 6 1) (.digit 33 1)))) (.join (.join (.join (.digit 16 1) (.digit 74 1)) (.join (.digit 10 1) (.digit 6 1))) (.join (.join (.digit 18 7) (.digit 8 1)) (.join (.digit 33 1) (.digit 4 1))))) (.join (.join (.join (.join (.digit 3 1) (.digit 3 1)) (.join (.digit 2 1) (.digit 2 1))) (.join (.join (.digit 23 1) (.digit 19 1)) (.join (.digit 9 1) (.digit 30 1)))) (.join (.join (.join (.digit 19 1) (.digit 8 1)) (.join (.digit 5 1) (.digit 10 1))) (.join (.join (.digit 32 1) (.digit 22 1)) (.join (.digit 16 1) (.digit 8 1))))))
+private def square8Part15 : Word := unpackWord 0x2010404080b1020201440148041013203c40248099017200440088019003200840848047012200c402882510102042401880d90132004409c801900d 32
 
-private def square8Part16 : Word :=
-  (.join (.join (.join (.join (.join (.digit 7 1) (.digit 81 1)) (.join (.digit 0 1) (.digit 25 1))) (.join (.join (.digit 23 1) (.digit 7 1)) (.join (.digit 8 1) (.digit 11 1)))) (.join (.join (.join (.digit 35 1) (.digit 37 1)) (.join (.digit 29 1) (.digit 21 1))) (.join (.join (.digit 2 1) (.digit 2 1)) (.join (.digit 16 1) (.digit 116 1))))) (.join (.join (.join (.join (.digit 8 1) (.digit 12 1)) (.join (.digit 45 1) (.digit 18 1))) (.join (.join (.digit 44 1) (.digit 7 1)) (.join (.digit 5 1) (.digit 14 1)))) (.join (.join (.join (.digit 8 1) (.digit 5 1)) (.join (.digit 26 1) (.digit 19 1))) (.join (.join (.digit 54 1) (.digit 14 0)) (.join (.digit 8 1) (.digit 30 1))))))
+private def square8Part16 : Word := unpackWord 0x203c40200071036202640688029008201c4014803902c202440b4806100820e840408011002202a40748129023201640208039017203240008289007 32
 
-private def square8Part17 : Word :=
-  (.join (.join (.join (.join (.join (.digit 40 1) (.digit 39 1)) (.join (.digit 30 1) (.digit 31 1))) (.join (.join (.digit 3 1) (.digit 9 1)) (.join (.digit 22 1) (.digit 53 1)))) (.join (.join (.join (.digit 54 1) (.digit 19 1)) (.join (.digit 54 1) (.digit 18 1))) (.join (.join (.digit 2 1) (.digit 14 0)) (.join (.digit 7 1) (.digit 3 1))))) (.join (.join (.join (.join (.digit 0 1) (.digit 20 1)) (.join (.digit 12 1) (.digit 18 1))) (.join (.join (.digit 5 1) (.digit 0 1)) (.join (.digit 0 1) (.digit 19 1)))) (.join (.join (.join (.digit 1 1) (.digit 67 1)) (.join (.digit 10 1) (.digit 79 1))) (.join (.join (.digit 61 1) (.digit 5 1)) (.join (.digit 17 1) (.digit 31 1))))))
+private def square8Part17 : Word := unpackWord 0x203e4044802903d209e402882190012026400080010052024403080a10002006401c0071002202440d88099036206a40588049003203e40788139028 32
 
-private def square8Part18 : Word :=
-  (.join (.join (.join (.join (.join (.digit 29 1) (.digit 26 1)) (.join (.digit 55 1) (.digit 9 1))) (.join (.join (.digit 40 1) (.digit 3 1)) (.join (.digit 92 0) (.digit 4 1)))) (.join (.join (.join (.digit 16 1) (.digit 75 1)) (.join (.digit 9 1) (.digit 57 1))) (.join (.join (.digit 5 7) (.digit 38 1)) (.join (.digit 8 1) (.digit 9 1))))) (.join (.join (.join (.join (.digit 31 1) (.digit 76 1)) (.join (.digit 3 1) (.digit 20 1))) (.join (.join (.digit 5 1) (.digit 16 1)) (.join (.digit 2 1) (.digit 18 1)))) (.join (.join (.join (.digit 4 1) (.digit 14 1)) (.join (.digit 16 1) (.digit 1 1))) (.join (.join (.digit 51 1) (.digit 2 1)) (.join (.digit 6 1) (.digit 54 1))))))
+private def square8Part18 : Word := unpackWord 0x206c401880110332002404080710042024400880810052028400c826101f201240208137005207240248259010200801708019028201240dc80d101d 32
 
-private def square8Part19 : Word :=
-  (.join (.join (.join (.join (.join (.digit 32 1) (.digit 28 1)) (.join (.digit 28 1) (.digit 18 1))) (.join (.join (.digit 69 1) (.digit 33 1)) (.join (.digit 23 1) (.digit 2 1)))) (.join (.join (.join (.digit 12 1) (.digit 18 1)) (.join (.digit 6 1) (.digit 49 1))) (.join (.join (.digit 11 1) (.digit 4 1)) (.join (.digit 45 1) (.digit 18 1))))) (.join (.join (.join (.join (.digit 1 1) (.digit 80 1)) (.join (.digit 41 1) (.digit 4 1))) (.join (.join (.digit 2 1) (.digit 25 1)) (.join (.digit 87 1) (.digit 18 1)))) (.join (.join (.join (.digit 37 1) (.digit 94 1)) (.join (.digit 16 1) (.digit 31 1))) (.join (.join (.digit 18 1) (.digit 38 1)) (.join (.digit 15 1) (.digit 4 1))))))
+private def square8Part19 : Word := unpackWord 0x2008403c8131012203e404082f10252024415c80c9002200840a48281001202440b4802100b20624018809100c2004405c81090452024407080e1020 32
 
-private def square8Part20 : Word :=
-  (.join (.join (.join (.join (.join (.digit 3 1) (.digit 0 1)) (.join (.digit 31 1) (.digit 1 1))) (.join (.join (.digit 3 1) (.digit 66 1)) (.join (.digit 12 1) (.digit 60 1)))) (.join (.join (.join (.digit 2 1) (.digit 76 1)) (.join (.digit 60 1) (.digit 11 1))) (.join (.join (.digit 7 1) (.digit 17 1)) (.join (.digit 8 1) (.digit 29 1))))) (.join (.join (.join (.join (.digit 24 1) (.digit 33 1)) (.join (.digit 56 1) (.digit 27 1))) (.join (.join (.digit 64 1) (.digit 17 1)) (.join (.digit 28 1) (.digit 25 1)))) (.join (.join (.join (.digit 35 1) (.digit 8 1)) (.join (.digit 8 1) (.digit 7 1))) (.join (.join (.digit 21 0) (.digit 0 1)) (.join (.digit 42 1) (.digit 47 1))))))
+private def square8Part20 : Word := unpackWord 0x205e40a88000015200e40208041023203240708089040203640e08109018203a40208089007201640f082610022078403082110032002407c8001003 32
 
-private def square8Part21 : Word :=
-  (.join (.join (.join (.join (.join (.digit 2 1) (.digit 0 1)) (.join (.digit 1 1) (.digit 12 1))) (.join (.join (.digit 3 1) (.digit 44 1)) (.join (.digit 2 1) (.digit 36 1)))) (.join (.join (.join (.digit 102 1) (.digit 50 1)) (.join (.digit 17 1) (.digit 30 1))) (.join (.join (.digit 25 1) (.digit 27 1)) (.join (.digit 28 1) (.digit 105 1))))) (.join (.join (.join (.join (.digit 30 1) (.digit 6 1)) (.join (.digit 18 1) (.digit 15 1))) (.join (.join (.digit 45 1) (.digit 10 1)) (.join (.digit 54 1) (.digit 17 1)))) (.join (.join (.join (.digit 53 1) (.digit 33 1)) (.join (.digit 27 1) (.digit 19 1))) (.join (.join (.digit 8 1) (.digit 2 1)) (.join (.digit 36 1) (.digit 2 1))))))
+private def square8Part21 : Word := unpackWord 0x2004409080110082026406c8109035202240d8805102d201e4048803101e20d2407080d9019203c40448191066204840088161003201840048001002 32
 
-private def square8Part22 : Word :=
-  (.join (.join (.join (.join (.join (.digit 3 1) (.digit 19 1)) (.join (.digit 3 1) (.digit 50 1))) (.join (.join (.digit 5 1) (.digit 19 1)) (.join (.digit 132 1) (.digit 9 1)))) (.join (.join (.join (.digit 1 1) (.digit 26 1)) (.join (.digit 29 1) (.digit 27 1))) (.join (.join (.digit 2 1) (.digit 6 1)) (.join (.digit 3 1) (.digit 6 1))))) (.join (.join (.join (.join (.digit 4 1) (.digit 80 1)) (.join (.digit 30 1) (.digit 42 1))) (.join (.join (.digit 18 1) (.digit 7 1)) (.join (.digit 42 1) (.digit 3 1)))) (.join (.join (.join (.digit 8 1) (.digit 7 0)) (.join (.digit 10 1) (.digit 1 1))) (.join (.join (.digit 11 1) (.digit 14 1)) (.join (.digit 45 1) (.digit 23 1))))))
+private def square8Part22 : Word := unpackWord 0x202e40b4807100b200240280039008200640a88039012205440788281004200c400c80310022036407480d10012012421080990052064400c8099003 32
 
-private def square8Part23 : Word :=
-  (.join (.join (.join (.join (.join (.digit 3 1) (.digit 14 1)) (.join (.digit 43 1) (.digit 30 1))) (.join (.join (.digit 8 1) (.digit 16 1)) (.join (.digit 1 1) (.digit 40 1)))) (.join (.join (.join (.digit 30 1) (.digit 1 1)) (.join (.digit 28 1) (.digit 35 1))) (.join (.join (.digit 14 1) (.digit 9 1)) (.join (.digit 31 1) (.digit 7 1))))) (.join (.join (.join (.join (.digit 3 1) (.digit 30 1)) (.join (.digit 15 1) (.digit 2 1))) (.join (.join (.digit 16 1) (.digit 6 1)) (.join (.digit 15 1) (.digit 18 1)))) (.join (.join (.join (.digit 19 1) (.digit 6 1)) (.join (.digit 33 1) (.digit 10 1))) (.join (.join (.digit 14 1) (.digit 1 1)) (.join (.digit 30 1) (.digit 119 1))))))
+private def square8Part23 : Word := unpackWord 0x20ee4078800900e2014408480310132024403c80310102004403c80f1003200e407c804900e20464070800901e205040048081008203c40ac8071003 32
 
-private def square8Part24 : Word :=
-  (.join (.join (.join (.join (.join (.digit 3 1) (.digit 12 1)) (.join (.digit 8 1) (.digit 2 1))) (.join (.join (.digit 15 1) (.digit 17 1)) (.join (.digit 2 1) (.digit 13 1)))) (.join (.join (.join (.digit 2 0) (.digit 10 1)) (.join (.digit 24 1) (.digit 0 1))) (.join (.join (.digit 4 1) (.digit 16 1)) (.join (.digit 37 1) (.digit 1 1))))) (.join (.join (.join (.join (.digit 25 1) (.digit 4 1)) (.join (.digit 46 1) (.digit 3 1))) (.join (.join (.digit 1 1) (.digit 15 1)) (.join (.digit 3 1) (.digit 5 1)))) (.join (.join (.join (.digit 20 1) (.digit 0 1)) (.join (.digit 0 1) (.digit 31 1))) (.join (.join (.digit 126 1) (.digit 9 1)) (.join (.digit 20 1) (.digit 39 1))))))
+private def square8Part24 : Word := unpackWord 0x204e4050804907e203e40008001014200a400c8079001200640b88021019200240948081004200040608050002201a4008808900f200440208061003 32
 
-private def square8Part25 : Word :=
-  (.join (.join (.join (.join (.join (.digit 22 1) (.digit 11 1)) (.join (.digit 13 1) (.digit 37 1))) (.join (.join (.digit 24 1) (.digit 3 1)) (.join (.digit 18 1) (.digit 34 1)))) (.join (.join (.join (.digit 8 1) (.digit 34 1)) (.join (.digit 16 1) (.digit 2 1))) (.join (.join (.digit 6 1) (.digit 25 1)) (.join (.digit 21 1) (.digit 25 1))))) (.join (.join (.join (.join (.digit 16 1) (.digit 4 1)) (.join (.digit 13 1) (.digit 1 1))) (.join (.join (.digit 2 1) (.digit 15 1)) (.join (.digit 60 1) (.digit 14 1)))) (.join (.join (.join (.digit 31 1) (.digit 9 1)) (.join (.digit 6 1) (.digit 12 1))) (.join (.join (.digit 5 1) (.digit 5 1)) (.join (.digit 12 1) (.digit 72 1))))))
+private def square8Part25 : Word := unpackWord 0x20904030802900520184018804901f201c40f080790022002403480210102032405480c9006200440408111008204440488019018204a40348059016 32
 
-private def square8Part26 : Word :=
-  (.join (.join (.join (.join (.join (.digit 64 1) (.digit 18 1)) (.join (.digit 5 1) (.digit 4 1))) (.join (.join (.digit 78 1) (.digit 59 1)) (.join (.digit 22 1) (.digit 21 1)))) (.join (.join (.join (.digit 25 1) (.digit 32 1)) (.join (.digit 14 1) (.digit 6 1))) (.join (.join (.digit 6 1) (.digit 27 1)) (.join (.digit 17 1) (.digit 26 1))))) (.join (.join (.join (.join (.digit 73 1) (.digit 4 1)) (.join (.digit 18 1) (.digit 58 1))) (.join (.join (.digit 17 1) (.digit 25 1)) (.join (.digit 21 1) (.digit 15 1)))) (.join (.join (.join (.digit 12 1) (.digit 36 1)) (.join (.digit 66 1) (.digit 1 1))) (.join (.join (.digit 19 1) (.digit 2 1)) (.join (.digit 3 1) (.digit 3 1))))))
+private def square8Part26 : Word := unpackWord 0x2006400c801101320024108812100c201e405480c90112074404880210492034404480d9006200c40388101019202a405881d904e200840148091040 32
 
-private def square8Part27 : Word :=
-  (.join (.join (.join (.join (.join (.digit 17 1) (.digit 3 1)) (.join (.digit 30 1) (.digit 53 1))) (.join (.join (.digit 18 1) (.digit 18 1)) (.join (.digit 0 1) (.digit 5 1)))) (.join (.join (.join (.digit 12 1) (.digit 2 1)) (.join (.digit 0 1) (.digit 0 1))) (.join (.join (.digit 2 1) (.digit 26 1)) (.join (.digit 3 1) (.digit 27 1))))) (.join (.join (.join (.join (.digit 59 1) (.digit 13 1)) (.join (.digit 25 1) (.digit 28 1))) (.join (.join (.digit 2 1) (.digit 7 1)) (.join (.digit 13 1) (.digit 4 1)))) (.join (.join (.join (.digit 0 1) (.digit 14 1)) (.join (.digit 4 1) (.digit 5 1))) (.join (.join (.digit 7 1) (.digit 4 0)) (.join (.digit 7 1) (.digit 8 1))))))
+private def square8Part27 : Word := unpackWord 0x2010401c0021007200a4010807100020084034803900220384064806903b2036400c80d100220004000801100c200a40008091012206a40788019011 32
 
-private def square8Part28 : Word :=
-  (.join (.join (.join (.join (.join (.digit 49 1) (.digit 12 1)) (.join (.digit 58 1) (.digit 3 1))) (.join (.join (.digit 6 1) (.digit 22 1)) (.join (.digit 14 1) (.digit 7 1)))) (.join (.join (.join (.digit 37 1) (.digit 37 1)) (.join (.digit 10 1) (.digit 31 1))) (.join (.join (.digit 4 1) (.digit 3 1)) (.join (.digit 16 1) (.digit 4 1))))) (.join (.join (.join (.join (.digit 22 1) (.digit 35 1)) (.join (.digit 10 1) (.digit 45 1))) (.join (.join (.digit 10 1) (.digit 4 1)) (.join (.digit 3 1) (.digit 66 1)))) (.join (.join (.join (.digit 15 1) (.digit 20 1)) (.join (.digit 34 1) (.digit 4 1))) (.join (.join (.digit 8 1) (.digit 12 1)) (.join (.digit 31 1) (.digit 26 1))))))
+private def square8Part28 : Word := unpackWord 0x2034407c80610082008408880a100f2084400c802100a205a40288119016200840408019004203e40288129025200e403880b1006200640e88061031 32
 
-private def square8Part29 : Word :=
-  (.join (.join (.join (.join (.join (.digit 28 1) (.digit 13 1)) (.join (.digit 13 1) (.digit 4 1))) (.join (.join (.digit 4 1) (.digit 25 1)) (.join (.digit 35 1) (.digit 23 1)))) (.join (.join (.join (.digit 18 1) (.digit 10 1)) (.join (.digit 23 1) (.digit 58 1))) (.join (.join (.digit 14 1) (.digit 22 1)) (.join (.digit 18 1) (.digit 20 1))))) (.join (.join (.join (.join (.digit 5 1) (.digit 8 1)) (.join (.digit 2 1) (.digit 1 1))) (.join (.join (.digit 5 1) (.digit 10 1)) (.join (.digit 15 1) (.digit 8 1)))) (.join (.join (.join (.digit 1 1) (.digit 11 1)) (.join (.digit 3 1) (.digit 29 1))) (.join (.join (.digit 10 1) (.digit 1 1)) (.join (.digit 56 1) (.digit 27 1))))))
+private def square8Part29 : Word := unpackWord 0x203640e0800900a203a400c80590012010403c80510052002400880410052028404880b100e2074405c8051012202e408c80c900420084034806901c 32
 
-private def square8Part30 : Word :=
-  (.join (.join (.join (.join (.join (.digit 12 1) (.digit 25 1)) (.join (.digit 36 1) (.digit 19 1))) (.join (.join (.digit 5 1) (.digit 6 1)) (.join (.digit 39 1) (.digit 71 1)))) (.join (.join (.join (.digit 53 1) (.digit 54 1)) (.join (.digit 25 1) (.digit 18 1))) (.join (.join (.digit 2 1) (.digit 41 1)) (.join (.digit 9 1) (.digit 2 1))))) (.join (.join (.join (.join (.digit 0 1) (.digit 26 0)) (.join (.digit 18 1) (.digit 11 1))) (.join (.join (.digit 1 1) (.digit 4 0)) (.join (.digit 16 1) (.digit 3 1)))) (.join (.join (.join (.digit 17 1) (.digit 2 1)) (.join (.digit 5 1) (.digit 3 1))) (.join (.join (.digit 24 1) (.digit 8 1)) (.join (.digit 58 1) (.digit 82 1))))))
+private def square8Part30 : Word := unpackWord 0x20a440e880410182006401480110112006404000210012016404800d10002004402481490022024406481b1035208e409c80310052026409080c900c 32
 
-private def square8Part31 : Word :=
-  (.join (.join (.join (.join (.join (.digit 2 1) (.digit 41 1)) (.join (.digit 22 1) (.digit 3 1))) (.join (.join (.digit 43 1) (.digit 1 1)) (.join (.digit 8 1) (.digit 3 1)))) (.join (.join (.join (.digit 47 1) (.digit 4 1)) (.join (.digit 3 1) (.digit 28 1))) (.join (.join (.digit 38 1) (.digit 0 1)) (.join (.digit 44 1) (.digit 48 1))))) (.join (.join (.join (.join (.digit 10 1) (.digit 19 1)) (.join (.digit 53 1) (.digit 8 1))) (.join (.join (.digit 11 1) (.digit 118 1)) (.join (.digit 6 1) (.digit 41 1)))) (.join (.join (.join (.digit 5 1) (.digit 12 1)) (.join (.digit 8 1) (.digit 48 1))) (.join (.join (.digit 36 1) (.digit 0 1)) (.join (.digit 2 1) (.digit 3 1))))))
+private def square8Part31 : Word := unpackWord 0x2006400880010242060402080610052052401883b100b201040d4809900a206040b080010262038400c802102f20064020800902b200640588149002 32
 
-private def square8Part32 : Word :=
-  (.join (.join (.join (.join (.join (.digit 17 1) (.digit 22 1)) (.join (.digit 3 1) (.digit 3 1))) (.join (.join (.digit 52 1) (.digit 2 1)) (.join (.digit 66 1) (.digit 21 1)))) (.join (.join (.join (.digit 5 1) (.digit 56 1)) (.join (.digit 8 1) (.digit 43 1))) (.join (.join (.digit 3 1) (.digit 10 1)) (.join (.digit 26 1) (.digit 41 1))))) (.join (.join (.join (.join (.digit 27 1) (.digit 2 1)) (.join (.digit 12 1) (.digit 2 1))) (.join (.join (.digit 4 1) (.digit 17 1)) (.join (.digit 2 1) (.digit 15 1)))) (.join (.join (.join (.digit 39 1) (.digit 8 1)) (.join (.digit 94 1) (.digit 39 1))) (.join (.join (.digit 6 1) (.digit 49 1)) (.join (.digit 15 1) (.digit 10 1))))))
+private def square8Part32 : Word := unpackWord 0x2014403c8189006204e41788041027201e4008808900420044030801101b2052406880510032056402081c1005202a410880110342006400c80b1011 32
 
-private def square8Part33 : Word :=
-  (.join (.join (.join (.join (.join (.digit 1 1) (.digit 15 0)) (.join (.digit 5 1) (.digit 3 1))) (.join (.join (.digit 7 1) (.digit 23 1)) (.join (.digit 1 1) (.digit 36 1)))) (.join (.join (.join (.digit 19 1) (.digit 56 1)) (.join (.digit 32 1) (.digit 23 1))) (.join (.join (.digit 10 1) (.digit 8 1)) (.join (.digit 1 1) (.digit 22 1))))) (.join (.join (.join (.join (.digit 2 1) (.digit 33 1)) (.join (.digit 3 1) (.digit 0 1))) (.join (.join (.digit 1 1) (.digit 16 1)) (.join (.digit 0 1) (.digit 12 1)))) (.join (.join (.join (.digit 30 1) (.digit 12 1)) (.join (.digit 17 1) (.digit 40 1))) (.join (.join (.digit 15 1) (.digit 5 1)) (.join (.digit 19 1) (.digit 20 1))))))
+private def square8Part33 : Word := unpackWord 0x2028404c802900f20504044806101e2018400080810012000400c8109002202c4004804100a202e408081c10132048400480b9007200640140079001 32
 
-private def square8Part34 : Word :=
-  (.join (.join (.join (.join (.join (.digit 78 1) (.digit 5 1)) (.join (.digit 17 1) (.digit 32 1))) (.join (.join (.digit 1 1) (.digit 1 1)) (.join (.digit 20 1) (.digit 26 1)))) (.join (.join (.join (.digit 6 1) (.digit 65 1)) (.join (.digit 2 1) (.digit 11 1))) (.join (.join (.digit 6 1) (.digit 4 1)) (.join (.digit 9 1) (.digit 56 1))))) (.join (.join (.join (.join (.digit 37 1) (.digit 3 1)) (.join (.digit 40 1) (.digit 43 1))) (.join (.join (.digit 15 1) (.digit 0 1)) (.join (.digit 0 1) (.digit 22 1)))) (.join (.join (.join (.digit 6 1) (.digit 30 1)) (.join (.digit 11 1) (.digit 87 1))) (.join (.join (.digit 9 0) (.digit 8 1)) (.join (.digit 30 1) (.digit 0 1))))))
+private def square8Part34 : Word := unpackWord 0x20004078804000920ae402c80f1006202c4000800100f205640a0801902520704024802100620164008820900620344050800900120404044802904e 32
 
-private def square8Part35 : Word :=
-  (.join (.join (.join (.join (.join (.digit 27 1) (.digit 10 1)) (.join (.digit 47 1) (.digit 50 1))) (.join (.join (.digit 25 1) (.digit 3 1)) (.join (.digit 55 1) (.digit 1 1)))) (.join (.join (.join (.digit 56 1) (.digit 25 1)) (.join (.digit 4 1) (.digit 7 1))) (.join (.join (.digit 33 1) (.digit 2 1)) (.join (.digit 11 1) (.digit 12 1))))) (.join (.join (.join (.join (.digit 21 1) (.digit 12 1)) (.join (.digit 12 1) (.digit 10 1))) (.join (.join (.digit 6 1) (.digit 52 1)) (.join (.digit 0 1) (.digit 14 1)))) (.join (.join (.join (.digit 6 1) (.digit 23 1)) (.join (.digit 11 1) (.digit 51 1))) (.join (.join (.digit 4 1) (.digit 39 1)) (.join (.digit 46 1) (.digit 17 1))))))
+private def square8Part35 : Word := unpackWord 0x202240b881390042066402c80b9006201c400081a10062014403080610152018402c8011021200e401080c9038200240dc8019019206440bc805101b 32
 
-private def square8Part36 : Word :=
-  (.join (.join (.join (.join (.join (.digit 4 1) (.digit 77 1)) (.join (.digit 13 1) (.digit 18 1))) (.join (.join (.digit 41 1) (.digit 31 1)) (.join (.digit 18 1) (.digit 85 1)))) (.join (.join (.join (.digit 9 1) (.digit 19 1)) (.join (.digit 85 1) (.digit 18 1))) (.join (.join (.digit 2 1) (.digit 7 1)) (.join (.digit 5 1) (.digit 43 1))))) (.join (.join (.join (.join (.digit 7 1) (.digit 23 1)) (.join (.digit 18 1) (.digit 18 1))) (.join (.join (.digit 6 1) (.digit 5 1)) (.join (.digit 3 1) (.digit 8 1)))) (.join (.join (.join (.digit 5 1) (.digit 14 1)) (.join (.digit 24 1) (.digit 11 1))) (.join (.join (.digit 22 1) (.digit 8 1)) (.join (.digit 12 1) (.digit 11 1))))))
+private def square8Part36 : Word := unpackWord 0x2016403080410162016406080710052010400c80290062024404880b900720564014803900220244154809900920aa404880f9029202440348269004 32
 
-private def square8Part37 : Word :=
-  (.join (.join (.join (.join (.join (.digit 5 1) (.digit 19 1)) (.join (.digit 2 1) (.digit 13 1))) (.join (.join (.digit 4 1) (.digit 17 1)) (.join (.digit 0 1) (.digit 17 1)))) (.join (.join (.join (.digit 68 1) (.digit 30 1)) (.join (.digit 42 1) (.digit 1 1))) (.join (.join (.digit 10 1) (.digit 12 1)) (.join (.digit 28 1) (.digit 24 1))))) (.join (.join (.join (.join (.digit 15 1) (.digit 26 1)) (.join (.digit 15 1) (.digit 39 1))) (.join (.join (.digit 12 1) (.digit 3 1)) (.join (.digit 24 1) (.digit 1 1)))) (.join (.join (.join (.digit 79 1) (.digit 14 1)) (.join (.digit 23 1) (.digit 21 1))) (.join (.join (.digit 6 1) (.digit 10 1)) (.join (.digit 7 1) (.digit 13 1))))))
+private def square8Part37 : Word := unpackWord 0x201a401c8051006202a405c807104f20024060801900c204e403c80d100f20304070806100a200240a880f1044202240008089004201a40088099005 32
 
-private def square8Part38 : Word :=
-  (.join (.join (.join (.join (.join (.digit 20 1) (.digit 17 1)) (.join (.digit 1 0) (.digit 0 1))) (.join (.join (.digit 47 1) (.digit 8 1)) (.join (.digit 21 1) (.digit 3 1)))) (.join (.join (.join (.digit 8 1) (.digit 22 1)) (.join (.digit 60 1) (.digit 10 1))) (.join (.join (.digit 40 1) (.digit 6 1)) (.join (.digit 9 1) (.digit 19 1))))) (.join (.join (.join (.join (.digit 31 1) (.digit 16 1)) (.join (.digit 30 1) (.digit 8 1))) (.join (.join (.digit 26 1) (.digit 14 1)) (.join (.digit 37 1) (.digit 7 1)))) (.join (.join (.join (.digit 3 1) (.digit 41 1)) (.join (.digit 26 1) (.digit 4 1))) (.join (.join (.digit 11 1) (.digit 13 1)) (.join (.digit 73 1) (.digit 2 1))))))
+private def square8Part38 : Word := unpackWord 0x20044124806900b200840688149003200e4094807101a20104078808101f202640248031028201440f080b100820064054804102f200000048089014 32
 
-private def square8Part39 : Word :=
-  (.join (.join (.join (.join (.join (.digit 19 1) (.digit 8 1)) (.join (.digit 16 1) (.digit 13 1))) (.join (.join (.digit 27 1) (.digit 14 1)) (.join (.digit 5 1) (.digit 11 1)))) (.join (.join (.join (.digit 0 1) (.digit 5 1)) (.join (.digit 41 0) (.digit 5 1))) (.join (.join (.digit 16 1) (.digit 34 1)) (.join (.digit 6 1) (.digit 56 1))))) (.join (.join (.join (.join (.digit 33 1) (.digit 27 1)) (.join (.digit 32 1) (.digit 77 1))) (.join (.join (.digit 29 1) (.digit 31 1)) (.join (.digit 60 1) (.digit 16 1)))) (.join (.join (.join (.digit 20 1) (.digit 29 1)) (.join (.digit 3 1) (.digit 10 1))) (.join (.join (.digit 18 1) (.digit 10 1)) (.join (.digit 55 1) (.digit 4 1))))))
+private def square8Part39 : Word := unpackWord 0x200840dc80510122014400c80e9014202040f080f901d209a408080d9021207040188111010200a00a4802900020164014807101b201a40408041013 32
 
-private def square8Part40 : Word :=
-  (.join (.join (.join (.join (.join (.digit 3 1) (.digit 9 1)) (.join (.digit 2 1) (.digit 51 1))) (.join (.join (.digit 3 1) (.digit 26 1)) (.join (.digit 3 1) (.digit 29 1)))) (.join (.join (.join (.digit 20 1) (.digit 4 1)) (.join (.digit 77 1) (.digit 17 1))) (.join (.join (.digit 17 1) (.digit 3 1)) (.join (.digit 5 1) (.digit 8 1))))) (.join (.join (.join (.join (.digit 34 1) (.digit 4 1)) (.join (.digit 0 1) (.digit 17 1))) (.join (.join (.digit 1 1) (.digit 6 1)) (.join (.digit 0 1) (.digit 27 1)))) (.join (.join (.join (.digit 12 1) (.digit 5 1)) (.join (.digit 8 1) (.digit 117 1))) (.join (.join (.digit 54 1) (.digit 46 1)) (.join (.digit 37 1) (.digit 27 1))))))
+private def square8Part40 : Word := unpackWord 0x20364094817103620ea4020802900c203640008031001202240008021022201040148019011202241348021014203a400c80d1003206640088049003 32
 
-private def square8Part41 : Word :=
-  (.join (.join (.join (.join (.join (.digit 3 1) (.digit 16 1)) (.join (.digit 25 1) (.digit 13 1))) (.join (.join (.digit 3 1) (.digit 30 1)) (.join (.digit 20 1) (.digit 2 1)))) (.join (.join (.join (.digit 35 1) (.digit 7 1)) (.join (.digit 17 1) (.digit 46 1))) (.join (.join (.digit 60 1) (.digit 5 1)) (.join (.digit 12 1) (.digit 60 1))))) (.join (.join (.join (.join (.digit 12 1) (.digit 9 1)) (.join (.digit 61 1) (.digit 0 1))) (.join (.join (.digit 4 1) (.digit 58 1)) (.join (.digit 38 1) (.digit 2 1)))) (.join (.join (.join (.digit 14 1) (.digit 0 1)) (.join (.digit 17 1) (.digit 3 1))) (.join (.join (.digit 34 1) (.digit 43 1)) (.join (.digit 2 1) (.digit 85 1))))))
+private def square8Part41 : Word := unpackWord 0x20aa4008815902220064044800100e2004409881d1004200040f4804900c20784030802903c205c404480390232004405080f1003201a40648081003 32
 
-private def square8Part42 : Word :=
-  (.join (.join (.join (.join (.join (.digit 11 1) (.digit 5 1)) (.join (.digit 8 1) (.digit 59 1))) (.join (.join (.digit 8 1) (.digit 21 1)) (.join (.digit 14 1) (.digit 105 1)))) (.join (.join (.join (.digit 16 1) (.digit 18 1)) (.join (.digit 3 1) (.digit 4 1))) (.join (.join (.digit 23 1) (.digit 22 1)) (.join (.digit 6 1) (.digit 0 1))))) (.join (.join (.join (.join (.digit 22 1) (.digit 32 1)) (.join (.digit 17 1) (.digit 8 1))) (.join (.join (.digit 12 1) (.digit 120 1)) (.join (.digit 6 1) (.digit 6 0)))) (.join (.join (.join (.digit 25 1) (.digit 25 0)) (.join (.digit 2 1) (.digit 30 1))) (.join (.join (.digit 25 1) (.digit 18 1)) (.join (.digit 20 1) (.digit 44 1))))))
+private def square8Part42 : Word := unpackWord 0x205840508091019203c400800c9019000c401883c100c2010404481010162000401880b10172008400c809101020d2403880a900820764020802900b 32
 
-private def square8Part43 : Word :=
-  (.join (.join (.join (.join (.join (.digit 10 1) (.digit 4 1)) (.join (.digit 20 1) (.digit 14 1))) (.join (.join (.digit 67 1) (.digit 14 1)) (.join (.digit 3 1) (.digit 36 1)))) (.join (.join (.join (.digit 16 1) (.digit 23 1)) (.join (.digit 1 0) (.digit 12 1))) (.join (.join (.digit 4 1) (.digit 48 1)) (.join (.digit 16 1) (.digit 73 1))))) (.join (.join (.join (.join (.digit 2 1) (.digit 15 1)) (.join (.digit 96 1) (.digit 7 1))) (.join (.join (.digit 49 1) (.digit 2 1)) (.join (.digit 7 1) (.digit 19 1)))) (.join (.join (.join (.digit 5 1) (.digit 25 1)) (.join (.digit 26 1) (.digit 49 1))) (.join (.join (.digit 6 1) (.digit 1 1)) (.join (.digit 34 1) (.digit 3 1))))))
+private def square8Part43 : Word := unpackWord 0x2006408880090062062406880c90052026401c8011031200e418080790022092404081810042018000480b90102048400c8071043201c4050802100a 32
 
-private def square8Part44 : Word :=
-  (.join (.join (.join (.join (.join (.digit 30 1) (.digit 1 1)) (.join (.digit 87 1) (.digit 11 1))) (.join (.join (.digit 6 1) (.digit 45 1)) (.join (.digit 8 1) (.digit 31 1)))) (.join (.join (.join (.digit 12 1) (.digit 14 1)) (.join (.digit 16 1) (.digit 13 1))) (.join (.join (.digit 12 1) (.digit 35 1)) (.join (.digit 3 1) (.digit 10 1))))) (.join (.join (.join (.join (.digit 5 1) (.digit 72 1)) (.join (.digit 45 1) (.digit 53 1))) (.join (.join (.digit 33 1) (.digit 18 0)) (.join (.digit 25 1) (.digit 21 1)))) (.join (.join (.join (.digit 0 1) (.digit 24 1)) (.join (.digit 36 1) (.digit 138 1))) (.join (.join (.digit 5 1) (.digit 19 1)) (.join (.digit 15 1) (.digit 15 1))))))
+private def square8Part44 : Word := unpackWord 0x201e403c80990052114409080c1000202a40640091021206a40b482410052014400c811900c201a4040807100c203e402081690062016415c800901e 32
 
-private def square8Part45 : Word :=
-  (.join (.join (.join (.join (.join (.digit 4 1) (.digit 55 1)) (.join (.digit 8 1) (.digit 20 1))) (.join (.join (.digit 30 1) (.digit 37 1)) (.join (.digit 30 1) (.digit 33 1)))) (.join (.join (.join (.digit 38 1) (.digit 21 1)) (.join (.digit 15 1) (.digit 23 1))) (.join (.join (.digit 1 1) (.digit 10 1)) (.join (.digit 48 1) (.digit 18 1))))) (.join (.join (.join (.join (.digit 6 1) (.digit 84 1)) (.join (.digit 10 1) (.digit 16 1))) (.join (.join (.digit 24 1) (.digit 43 7)) (.join (.digit 30 1) (.digit 39 1)))) (.join (.join (.join (.digit 3 1) (.digit 12 1)) (.join (.digit 8 1) (.digit 14 1))) (.join (.join (.digit 17 1) (.digit 19 1)) (.join (.digit 5 1) (.digit 0 1))))))
+private def square8Part45 : Word := unpackWord 0x200040148099011201c40208061003204e407b81590182020402882a1006202440c08051001202e403c80a902620424078812901e2028402081b9004 32
 
-private def square8Part46 : Word :=
-  (.join (.join (.join (.join (.join (.digit 29 1) (.digit 11 1)) (.join (.digit 8 1) (.digit 4 1))) (.join (.join (.digit 7 1) (.digit 38 1)) (.join (.digit 18 1) (.digit 58 1)))) (.join (.join (.join (.digit 0 1) (.digit 55 1)) (.join (.digit 46 1) (.digit 22 1))) (.join (.join (.digit 72 1) (.digit 12 1)) (.join (.digit 8 1) (.digit 12 1))))) (.join (.join (.join (.join (.digit 61 1) (.digit 60 1)) (.join (.digit 2 1) (.digit 10 0))) (.join (.join (.digit 80 1) (.digit 3 1)) (.join (.digit 21 1) (.digit 12 1)))) (.join (.join (.join (.digit 8 1) (.digit 37 1)) (.join (.digit 11 1) (.digit 56 1))) (.join (.join (.digit 10 1) (.digit 41 1)) (.join (.digit 60 1) (.digit 25 1))))))
+private def square8Part46 : Word := unpackWord 0x203240f0814900a2070402c81290082018405480190500014400881e103d201840208061048202c40b881b900020744048813100720084020805901d 32
 
-private def square8Part47 : Word :=
-  (.join (.join (.join (.join (.join (.digit 9 7) (.digit 3 1)) (.join (.digit 35 1) (.digit 28 1))) (.join (.join (.digit 16 1) (.digit 13 1)) (.join (.digit 34 1) (.digit 36 1)))) (.join (.join (.join (.digit 3 1) (.digit 85 1)) (.join (.digit 43 1) (.digit 52 1))) (.join (.join (.digit 60 1) (.digit 8 1)) (.join (.digit 24 1) (.digit 0 1))))) (.join (.join (.join (.join (.digit 27 1) (.digit 54 1)) (.join (.digit 2 1) (.digit 36 1))) (.join (.join (.digit 21 1) (.digit 7 1)) (.join (.digit 28 1) (.digit 19 1)))) (.join (.join (.join (.digit 46 1) (.digit 18 1)) (.join (.digit 14 0) (.digit 26 1))) (.join (.join (.digit 38 1) (.digit 19 1)) (.join (.digit 35 1) (.digit 13 1))))))
+private def square8Part47 : Word := unpackWord 0x201a408c809902620340038809102e2026407080390152048400881b101b20004060804103c206840ac82a90032048408880690102038408c801f009 32
 
-private def square8Part48 : Word :=
-  (.join (.join (.join (.join (.join (.digit 4 1) (.digit 2 1)) (.join (.digit 27 0) (.digit 6 1))) (.join (.join (.digit 11 1) (.digit 18 1)) (.join (.digit 11 1) (.digit 18 1)))) (.join (.join (.join (.digit 80 1) (.digit 0 1)) (.join (.digit 13 1) (.digit 10 1))) (.join (.join (.digit 16 1) (.digit 2 1)) (.join (.digit 55 1) (.digit 25 1))))) (.join (.join (.join (.join (.digit 0 1) (.digit 29 1)) (.join (.digit 28 1) (.digit 12 1))) (.join (.join (.digit 6 1) (.digit 31 1)) (.join (.digit 1 1) (.digit 2 1)))) (.join (.join (.join (.digit 11 1) (.digit 9 1)) (.join (.digit 15 1) (.digit 28 1))) (.join (.join (.digit 0 1) (.digit 94 0)) (.join (.digit 12 1) (.digit 8 1))))))
+private def square8Part48 : Word := unpackWord 0x2010403002f10002038403c804900b2004400480f90062018407080e9000203240dc80110102014403480010502024402c809100b200c006c8011004 32
 
-private def square8Part49 : Word :=
-  (.join (.join (.join (.join (.join (.digit 34 1) (.digit 1 1)) (.join (.digit 2 1) (.digit 33 1))) (.join (.join (.digit 8 1) (.digit 9 1)) (.join (.digit 0 1) (.digit 1 0)))) (.join (.join (.join (.digit 38 1) (.digit 3 1)) (.join (.digit 13 1) (.digit 0 1))) (.join (.join (.digit 55 0) (.digit 10 1)) (.join (.digit 0 1) (.digit 34 1))))) (.join (.join (.join (.join (.digit 3 1) (.digit 48 1)) (.join (.digit 8 1) (.digit 9 1))) (.join (.join (.digit 0 1) (.digit 2 1)) (.join (.digit 2 1) (.digit 24 1)))) (.join (.join (.join (.digit 43 1) (.digit 13 1)) (.join (.digit 85 1) (.digit 12 1))) (.join (.join (.digit 5 1) (.digit 3 1)) (.join (.digit 9 1) (.digit 20 1))))))
+private def square8Part49 : Word := unpackWord 0x20284024801900520184154806902b203040088011000201240208181003204440008050037200040348019026000240008049008204240088009022 32
 
-private def square8Part50 : Word :=
-  (.join (.join (.join (.join (.join (.digit 26 1) (.digit 15 1)) (.join (.digit 3 1) (.digit 51 1))) (.join (.join (.digit 11 1) (.digit 17 1)) (.join (.digit 0 1) (.digit 8 1)))) (.join (.join (.join (.digit 58 1) (.digit 56 1)) (.join (.digit 10 1) (.digit 21 1))) (.join (.join (.digit 68 1) (.digit 30 1)) (.join (.digit 17 1) (.digit 1 1))))) (.join (.join (.join (.join (.digit 54 1) (.digit 3 7)) (.join (.digit 40 1) (.digit 1 1))) (.join (.join (.digit 13 1) (.digit 52 1)) (.join (.digit 16 1) (.digit 239 1)))) (.join (.join (.join (.digit 24 0) (.digit 13 1)) (.join (.digit 51 1) (.digit 6 1))) (.join (.join (.digit 53 1) (.digit 2 1)) (.join (.digit 0 1) (.digit 1 1))))))
+private def square8Part50 : Word := unpackWord 0x200240008011035200c40cc806801821de404081a100d200240a380190362002404480f1044202a402881c103a20104000808900b2066400c807901a 32
 
-private def square8Part51 : Word :=
-  (.join (.join (.join (.join (.join (.digit 9 1) (.digit 50 1)) (.join (.digit 61 1) (.digit 12 1))) (.join (.join (.digit 10 1) (.digit 85 1)) (.join (.digit 38 1) (.digit 52 1)))) (.join (.join (.join (.digit 40 1) (.digit 37 1)) (.join (.digit 0 0) (.digit 8 1))) (.join (.join (.digit 3 1) (.digit 16 1)) (.join (.digit 27 1) (.digit 2 1))))) (.join (.join (.join (.join (.digit 23 1) (.digit 21 1)) (.join (.digit 58 1) (.digit 24 1))) (.join (.join (.digit 4 1) (.digit 26 1)) (.join (.digit 55 1) (.digit 78 1)))) (.join (.join (.join (.digit 5 1) (.digit 23 1)) (.join (.digit 18 1) (.digit 15 1))) (.join (.join (.digit 3 1) (.digit 30 1)) (.join (.digit 6 1) (.digit 14 1))))))
+private def square8Part51 : Word := unpackWord 0x201c401880f1003201e404880b9005209c40dc80d1004203040e880a90172004406c80810032010000081290282068409882a900a201840f48191009 32
 
-private def square8Part52 : Word :=
-  (.join (.join (.join (.join (.join (.digit 1 1) (.digit 30 1)) (.join (.digit 42 1) (.digit 11 1))) (.join (.join (.digit 27 1) (.digit 68 1)) (.join (.digit 60 1) (.digit 0 1)))) (.join (.join (.join (.digit 18 1) (.digit 30 1)) (.join (.digit 49 1) (.digit 19 1))) (.join (.join (.digit 58 1) (.digit 23 0)) (.join (.digit 18 1) (.digit 13 1))))) (.join (.join (.join (.join (.digit 98 1) (.digit 16 1)) (.join (.digit 4 1) (.digit 9 1))) (.join (.join (.digit 1 1) (.digit 26 1)) (.join (.digit 137 1) (.digit 17 1)))) (.join (.join (.join (.digit 20 1) (.digit 52 1)) (.join (.digit 145 1) (.digit 61 1))) (.join (.join (.digit 5 1) (.digit 49 1)) (.join (.digit 0 1) (.digit 39 1))))))
+private def square8Part52 : Word := unpackWord 0x204e40008189005207a424481a10142022422480d1001201240108081062201a404800b903a202640c480f1012200040f0822101b201640a880f1001 32
 
-private def square8Part53 : Word :=
-  (.join (.join (.join (.join (.join (.digit 16 1) (.digit 25 1)) (.join (.digit 18 1) (.digit 11 1))) (.join (.join (.digit 11 1) (.digit 25 1)) (.join (.digit 4 1) (.digit 25 1)))) (.join (.join (.join (.digit 16 1) (.digit 17 1)) (.join (.digit 28 1) (.digit 17 1))) (.join (.join (.digit 68 1) (.digit 30 1)) (.join (.digit 53 1) (.digit 76 1))))) (.join (.join (.join (.join (.digit 77 0) (.digit 11 1)) (.join (.digit 25 1) (.digit 70 1))) (.join (.join (.digit 77 1) (.digit 25 1)) (.join (.digit 28 1) (.digit 5 1)))) (.join (.join (.join (.digit 8 1) (.digit 16 1)) (.join (.digit 36 1) (.digit 23 1))) (.join (.join (.digit 6 1) (.digit 52 1)) (.join (.digit 60 1) (.digit 57 0))))))
+private def square8Part53 : Word := unpackWord 0x7240f081a1006202e40908081008200a407080c904d208c4064805804d209840d480f10442022407080890102032401080c900b2016404880c9010 32
 
-private def square8Part54 : Word :=
-  (.join (.join (.join (.join (.join (.digit 46 1) (.digit 178 1)) (.join (.digit 2 1) (.digit 27 1))) (.join (.join (.digit 10 1) (.digit 0 1)) (.join (.digit 17 1) (.digit 7 1)))) (.join (.join (.join (.digit 23 1) (.digit 112 1)) (.join (.digit 34 1) (.digit 9 1))) (.join (.join (.digit 5 1) (.digit 9 1)) (.join (.digit 41 1) (.digit 32 1))))) (.join (.join (.join (.join (.digit 35 1) (.digit 21 1)) (.join (.digit 8 1) (.digit 119 1))) (.join (.join (.digit 86 1) (.digit 122 1)) (.join (.digit 0 0) (.digit 61 1)))) (.join (.join (.join (.digit 68 1) (.digit 61 1)) (.join (.digit 6 1) (.digit 16 1))) (.join (.join (.digit 13 1) (.digit 41 1)) (.join (.digit 12 1) (.digit 9 1))))))
+private def square8Part54 : Word := unpackWord 0x20124030814900d2020401881e9044207a000083d105620ee402080a9023204040a48049005201240888381017200e4044800100a20364008859102e 32
 
-private def square8Part55 : Word :=
-  (.join (.join (.join (.join (.join (.digit 15 1) (.digit 4 1)) (.join (.digit 16 1) (.digit 121 1))) (.join (.join (.digit 39 1) (.digit 58 1)) (.join (.digit 9 1) (.digit 30 1)))) (.join (.join (.join (.digit 15 1) (.digit 11 1)) (.join (.digit 30 1) (.digit 25 1))) (.join (.join (.digit 30 1) (.digit 19 1)) (.join (.digit 46 1) (.digit 55 1))))) (.join (.join (.join (.join (.digit 33 1) (.digit 26 1)) (.join (.digit 24 1) (.digit 32 1))) (.join (.join (.digit 22 1) (.digit 4 1)) (.join (.digit 20 1) (.digit 181 1)))) (.join (.join (.join (.digit 14 1) (.digit 15 1)) (.join (.digit 42 1) (.digit 1 1))) (.join (.join (.digit 23 1) (.digit 30 7)) (.join (.digit 3 1) (.digit 14 1))))))
+private def square8Part55 : Word := unpackWord 0x201c400f80f1017200240a8807900e216a405080210162040406080d1021206e40b8809901e20324078805900f203c402481d102720f24040802100f 32
 
-private def square8Part56 : Word :=
-  (.join (.join (.join (.join (.join (.digit 6 1) (.digit 34 1)) (.join (.digit 53 1) (.digit 45 1))) (.join (.join (.digit 7 1) (.digit 31 1)) (.join (.digit 6 1) (.digit 29 1)))) (.join (.join (.join (.digit 30 1) (.digit 150 1)) (.join (.digit 59 1) (.digit 17 1))) (.join (.join (.digit 18 1) (.digit 15 1)) (.join (.digit 5 1) (.digit 41 1))))) (.join (.join (.join (.join (.digit 14 1) (.digit 7 1)) (.join (.digit 29 1) (.digit 30 1))) (.join (.join (.digit 37 1) (.digit 30 1)) (.join (.digit 24 1) (.digit 113 1)))) (.join (.join (.join (.digit 17 1) (.digit 38 1)) (.join (.digit 3 1) (.digit 86 1))) (.join (.join (.digit 18 1) (.digit 159 1)) (.join (.digit 26 1) (.digit 37 1))))))
+private def square8Part56 : Word := unpackWord 0x204a406884f901220ac400c813101120e2406080f1025203c4074803900e205240148079012202240ec84b101e203a401880f9007205a40d48111006 32
 
-private def square8Part57 : Word :=
-  (.join (.join (.join (.join (.join (.digit 68 1) (.digit 3 1)) (.join (.digit 26 1) (.digit 23 1))) (.join (.join (.digit 9 1) (.digit 41 1)) (.join (.digit 18 1) (.digit 8 1)))) (.join (.join (.join (.digit 7 1) (.digit 44 1)) (.join (.digit 43 1) (.digit 24 1))) (.join (.join (.digit 30 1) (.digit 166 1)) (.join (.digit 85 1) (.digit 36 1))))) (.join (.join (.join (.join (.digit 21 1) (.digit 34 1)) (.join (.digit 5 1) (.digit 29 1))) (.join (.join (.digit 24 1) (.digit 43 1)) (.join (.digit 30 1) (.digit 22 1)))) (.join (.join (.join (.digit 25 1) (.digit 58 1)) (.join (.digit 0 1) (.digit 11 1))) (.join (.join (.digit 20 1) (.digit 22 1)) (.join (.digit 2 1) (.digit 13 1))))))
+private def square8Part57 : Word := unpackWord 0x201a400880b10142016400081d1019202c40788159018203a4014811101520484154853101e203040ac8161007201040488149009202e40688019044 32
 
-private def square8Part58 : Word :=
-  (.join (.join (.join (.join (.join (.digit 44 1) (.digit 122 1)) (.join (.digit 37 1) (.digit 4 1))) (.join (.join (.digit 48 1) (.digit 4 1)) (.join (.digit 12 1) (.digit 43 1)))) (.join (.join (.join (.digit 99 1) (.digit 60 1)) (.join (.digit 51 1) (.digit 51 1))) (.join (.join (.digit 43 1) (.digit 25 1)) (.join (.digit 61 1) (.digit 38 1))))) (.join (.join (.join (.join (.digit 97 1) (.digit 69 1)) (.join (.digit 91 1) (.digit 136 1))) (.join (.join (.digit 39 1) (.digit 85 1)) (.join (.digit 39 1) (.digit 204 1)))) (.join (.join (.join (.digit 133 1) (.digit 17 1)) (.join (.digit 22 1) (.digit 250 1))) (.join (.join (.digit 21 1) (.digit 25 1)) (.join (.digit 87 1) (.digit 9 1))))))
+private def square8Part58 : Word := unpackWord 0x2012415c80c901521f4405880890852198409c82a90272110416c8229061204c40f480c902b206640cc81e10632056403080210302008409483d102c 32
 
-private def square8Part59 : Word :=
-  (.join (.join (.join (.join (.join (.digit 75 1) (.digit 7 1)) (.join (.digit 26 1) (.digit 81 1))) (.join (.join (.digit 161 1) (.digit 18 1)) (.join (.digit 25 1) (.digit 13 1)))) (.join (.join (.join (.digit 35 1) (.digit 20 1)) (.join (.digit 110 1) (.digit 11 1))) (.join (.join (.digit 40 1) (.digit 261 1)) (.join (.digit 25 1) (.digit 9 1))))) (.join (.join (.join (.join (.digit 7 0) (.digit 68 1)) (.join (.digit 30 1) (.digit 33 1))) (.join (.join (.digit 3 0) (.digit 25 1)) (.join (.digit 4 1) (.digit 22 1)))) (.join (.join (.join (.digit 7 0) (.digit 175 1)) (.join (.digit 25 1) (.digit 0 1))) (.join (.join (.digit 97 1) (.digit 82 1)) (.join (.digit 119 1) (.digit 10 1))))))
+private def square8Part59 : Word := unpackWord 0x201441dc8291061200040648578007202c401080c8003204240788220007201240648829028201641b880a1023201a406480910a120a24068803904b 32
 
-private def square8Part60 : Word :=
-  (.join (.join (.join (.join (.join (.digit 49 1) (.digit 7 1)) (.join (.digit 30 1) (.digit 29 1))) (.join (.join (.digit 30 1) (.digit 2 1)) (.join (.digit 130 1) (.digit 63 1)))) (.join (.join (.join (.digit 71 1) (.digit 13 1)) (.join (.digit 150 1) (.digit 68 1))) (.join (.join (.digit 30 1) (.digit 7 0)) (.join (.digit 19 1) (.digit 40 1))))) (.join (.join (.join (.join (.digit 17 1) (.digit 11 1)) (.join (.digit 22 1) (.digit 7 0))) (.join (.join (.digit 13 1) (.digit 16 1)) (.join (.digit 85 1) (.digit 108 1)))) (.join (.join (.join (.digit 169 1) (.digit 15 1)) (.join (.digit 42 1) (.digit 18 1))) (.join (.join (.digit 37 1) (.digit 22 1)) (.join (.digit 18 1) (.digit 63 1))))))
+private def square8Part60 : Word := unpackWord 0x207e404880b1025202440a880790a920d84154808100d000e405880590112050404c003901e208842588069047207e4208801101e203a40788039031 32
 
-private def square8Part61 : Word :=
-  (.join (.join (.join (.join (.join (.digit 21 1) (.digit 68 1)) (.join (.digit 177 1) (.digit 31 1))) (.join (.join (.digit 54 1) (.digit 3 1)) (.join (.digit 56 1) (.digit 24 1)))) (.join (.join (.join (.digit 9 0) (.digit 45 1)) (.join (.digit 222 1) (.digit 12 1))) (.join (.join (.digit 32 1) (.digit 12 1)) (.join (.digit 45 1) (.digit 10 1))))) (.join (.join (.join (.join (.digit 57 1) (.digit 30 1)) (.join (.digit 94 1) (.digit 143 1))) (.join (.join (.digit 66 1) (.digit 1 1)) (.join (.digit 30 1) (.digit 24 1)))) (.join (.join (.join (.digit 74 1) (.digit 75 1)) (.join (.digit 88 1) (.digit 60 1))) (.join (.join (.digit 30 1) (.digit 87 1)) (.join (.digit 44 1) (.digit 107 1))))))
+private def square8Part61 : Word := unpackWord 0x20d640b082b901e20784160825904a203040788009042211e417880f1039201440b48061020201843788168009203040e08019036203e42c48221015 32
 
-private def square8Part62 : Word :=
-  (.join (.join (.join (.join (.join (.digit 5 1) (.digit 60 1)) (.join (.digit 174 1) (.digit 14 1))) (.join (.join (.digit 5 1) (.digit 48 1)) (.join (.digit 210 1) (.digit 78 1)))) (.join (.join (.join (.digit 137 1) (.digit 39 1)) (.join (.digit 162 1) (.digit 256 1))) (.join (.join (.digit 62 1) (.digit 285 1)) (.join (.digit 68 1) (.digit 30 1))))) (.join (.join (.join (.join (.digit 33 1) (.digit 253 0)) (.join (.digit 315 1) (.digit 22 1))) (.join (.join (.digit 37 1) (.digit 300 0)) (.join (.digit 233 1) (.digit 713 1)))) (.join (.join (.join (.digit 68 1) (.digit 30 1)) (.join (.digit 397 1) (.digit 68 1))) (.join (.join (.digit 30 1) (.digit 105 1)) (.join (.digit 60 1) (.digit 194 1))))))
+private def square8Part62 : Word := unpackWord 0x218440f0834901e2088463480f1044259243a40961025202c44ec07e9021203c411088e903e220042888139089209c43488181005201c42b881e1005 32
 
-private def square8Part63 : Word :=
-  (.join (.join (.join (.join (.join (.digit 60 1) (.digit 68 1)) (.join (.digit 30 1) (.digit 80 1))) (.join (.join (.digit 60 1) (.digit 35 1)) (.join (.digit 0 1) (.digit 140 1)))) (.join (.join (.join (.digit 68 1) (.digit 30 1)) (.join (.digit 183 1) (.digit 60 1))) (.join (.join (.digit 11 1) (.digit 346 1)) (.join (.digit 60 1) (.digit 114 1))))) (.join (.join (.join (.join (.digit 419 1) (.digit 232 1)) (.join (.digit 338 1) (.digit 158 1))) (.join (.join (.digit 73 0) (.digit 264 1)) (.join (.digit 183 1) (.digit 338 1)))) (.join (.join (.join (.digit 80 1) (.digit 338 1)) (.join (.digit 805 1) (.digit 497 1))) (.join (.join (.digit 522 1) (.digit 419 1)) (.join (.digit 572 0) (.digit 497 1))))))
+private def square8Part63 : Word := unpackWord 0x23e208f08d1920a23e24c948a9105022a442dc8840049213c454887411a320e440f08ad100b207842dc80f104421184000811903c20a04078822103c 32
 
-private def square8Part64 : Word :=
-  (.join (.join (.join (.digit 497 0) (.digit 24 1)) (.join (.digit 419 1) (.digit 77 1))) (.join (.join (.digit 419 1) (.digit 102 0)) (.join (.digit 419 1) (.digit 419 0))))
+private def square8Part64 : Word := unpackWord 0x346468c03311a3209a468c80c01f1 8
 
 def square8 : Word :=
   (.join (.join (.join (.join (.join (.join square8Part0 square8Part1) (.join square8Part2 square8Part3)) (.join (.join square8Part4 square8Part5) (.join square8Part6 square8Part7))) (.join (.join (.join square8Part8 square8Part9) (.join square8Part10 square8Part11)) (.join (.join square8Part12 square8Part13) (.join square8Part14 square8Part15)))) (.join (.join (.join (.join square8Part16 square8Part17) (.join square8Part18 square8Part19)) (.join (.join square8Part20 square8Part21) (.join square8Part22 square8Part23))) (.join (.join (.join square8Part24 square8Part25) (.join square8Part26 square8Part27)) (.join (.join square8Part28 square8Part29) (.join square8Part30 square8Part31))))) (.join (.join (.join (.join (.join square8Part32 square8Part33) (.join square8Part34 square8Part35)) (.join (.join square8Part36 square8Part37) (.join square8Part38 square8Part39))) (.join (.join (.join square8Part40 square8Part41) (.join square8Part42 square8Part43)) (.join (.join square8Part44 square8Part45) (.join square8Part46 square8Part47)))) (.join (.join (.join (.join square8Part48 square8Part49) (.join square8Part50 square8Part51)) (.join (.join square8Part52 square8Part53) (.join square8Part54 square8Part55))) (.join (.join (.join square8Part56 square8Part57) (.join square8Part58 square8Part59)) (.join (.join square8Part60 square8Part61) (.join square8Part62 (.join square8Part63 square8Part64)))))))
@@ -1910,8 +1401,6 @@ private def seven : ℕ × ℕ := (135,root7.value)
 private def eight : ℕ × ℕ := (263,root8.value)
 private def added := [seven,eight,row0126,row0129]
 private def every := added ++ furtherRow :: certifiedRows
-private def four := added ++ fourRows
-
 private theorem knownOK : rowOK row0126=true ∧ rowOK row0129=true ∧ rowOK furtherRow=true ∧
     rowHasSize 4 row0126=true ∧ rowHasSize 4 row0129=true := by decide +kernel
 
@@ -1943,8 +1432,6 @@ private theorem every_distinct : (every.map Prod.fst).Nodup :=
     List.nodup_cons.mpr ⟨disjoint_all.2.2.1,List.nodup_cons.mpr ⟨disjoint_all.2.2.2.1,
       List.nodup_cons.mpr ⟨disjoint_all.2.2.2.2,certifiedRows_distinct⟩⟩⟩⟩⟩
 
-private theorem four_distinct : (four.map Prod.fst).Nodup := by decide +kernel
-
 theorem at_least_671 : 671 ≤ {n | isTerm n}.ncard := by
   have hv (r) (hr : r∈every) : validFor (fun _ => True) r := by
     rcases List.mem_append.mp hr with h|h
@@ -1956,17 +1443,7 @@ theorem at_least_671 : 671 ≤ {n | isTerm n}.ncard := by
   have hl : every.length=671 := by simp [every,added,certifiedRows_length]
   simpa [hl] using semantic_bound every _ hv every_distinct
 
-theorem at_least_36_four : 36 ≤ {n | isTerm n ∧ (support n).card=4}.ncard := by
-  have hv (r) (hr : r∈four) : validFor (fun s => s.card=4) r := by
-    rcases List.mem_append.mp hr with h|h
-    · exact added_good r h
-    · exact smaller (List.all_eq_true.mp fourRows_valid r h)
-        (List.all_eq_true.mp fourRows_four_digits r h)
-  have hl : four.length=36 := by simp [four,added,fourRows_length]
-  simpa only [hl] using semantic_bound four _ hv four_distinct
-
 end SupportBounds.Symmetric
-
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a397780.main) := by
   intro h
   have lower := SupportBounds.Symmetric.at_least_671

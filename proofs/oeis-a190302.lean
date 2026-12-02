@@ -12,7 +12,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a190302.main := by
   let k := Nat.log 10 n
   have hlo : 10 ^ k ≤ n := Nat.pow_log_le_self 10 hn.ne'
   have hhi : n < 10 ^ (k + 1) := Nat.lt_pow_succ_log_self (by decide) n
-  have hpow : 10 ^ (k + 1) = 10 * 10 ^ k := Nat.pow_succ'
   let m := if n < 2 * 10 ^ k then 1 else if n < 4 * 10 ^ k then 5 else
     if n < 5 * 10 ^ k then 4 else 2
   have hm : (0 < m ∧ BeginsWithOne (m * n)) ∧ m < 6 := by

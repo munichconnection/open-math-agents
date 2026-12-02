@@ -7,6 +7,7 @@ import Mathlib.Combinatorics.SimpleGraph.Triangle.Removal
 Following Solymosi's proof of Theorem 2.1, each pair in `A` supplies a triangle `(x, y, x * y)`.
 -/
 
+-- Original proof: @Genbox. Shortening: @mnewlin.
 open Finset SimpleGraph TripartiteFromTriangles
 
 variable {G : Type*} [Group G]
@@ -50,25 +51,10 @@ private lemma triangle_count (A : Finset (G × G)) :
       simp [C, Set.MapsTo, Set.LeftInvOn, Set.RightInvOn] <;> aesop
   · simp [C, Green18.numBmzCorners, filter_filter, and_comm]
 
-private def parts (G : Type*) : G ⊕ G ⊕ G ≃ Fin 3 × G where
-  toFun := Sum.elim (Prod.mk 0) (Sum.elim (Prod.mk 1) (Prod.mk 2))
-  invFun := fun ⟨i, x⟩ ↦ ![Sum3.in₀ x, Sum3.in₁ x, Sum3.in₂ x] i
-  left_inv := by rintro (x | x | x) <;> rfl
-  right_inv := by rintro ⟨i, x⟩; fin_cases i <;> rfl
-
 private lemma removal {G : Type*} [Fintype G] [DecidableEq G] [Nonempty G]
     {t : Finset (G × G × G)} {ε : ℝ} (h : (graph t).FarFromTriangleFree ε) :
     triangleRemovalBound ε * (3 * (Fintype.card G : ℝ)) ^ 3 ≤ ((graph t).cliqueFinset 3).card := by
-  let e := parts G
-  have hf : ((graph t).map e.toEmbedding).FarFromTriangleFree ε := by
-    apply farFromTriangleFree_iff.2
-    intro H _ hH hfree
-    -- Pull the triangle-free subgraph back to the original vertex labels.
-    have hsub : H.map e.symm.toEmbedding ≤ graph t := by
-      simpa only [map_le_iff_le_comap, comap_symm] using hH
-    have h' := h.le_card_sub_card hsub (cliqueFree_map_iff.mpr hfree)
-    simpa only [← Fintype.card_congr e, edgeFinset_map, card_map] using h'
-  simpa [Fintype.card_prod, cliqueFinset_map] using hf.le_card_cliqueFinset
+  convert h.le_card_cliqueFinset using 1 <;> simp only [Fintype.card_sum, Nat.cast_add] <;> ring
 
 theorem OMA.solution :
     type_of% @Green18.green_18.bmz_corners := by

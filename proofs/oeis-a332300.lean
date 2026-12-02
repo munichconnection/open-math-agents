@@ -25,16 +25,10 @@ lemma p_div_prime_mem {p q : ℕ} [Fact p.Prime] (hq : q.Prime) :
     (p : ℚ) * (1 / q) ∈ R p := by
   by_cases h : q = p
   · subst h
-    have h0 : (q : ℚ) ≠ 0 := by exact_mod_cast hq.ne_zero
-    have h1 : (q : ℚ) * (1 / q) = 1 := by field_simp
-    rw [h1]
-    exact one_mem _
+    simpa [hq.ne_zero] using (one_mem (R q))
   · refine mul_mem (natCast_mem _ p) ?_
-    rw [mem_R_iff]
-    have h1 : ((1 : ℚ) / q).den = q := by simp [hq.ne_zero]
-    rw [h1]
-    intro hd
-    exact h ((Nat.prime_dvd_prime_iff_eq Fact.out hq).mp hd).symm
+    simpa [mem_R_iff, hq.ne_zero] using
+      (Nat.prime_dvd_prime_iff_eq Fact.out hq).not.mpr (Ne.symm h)
 
 lemma p_mul_bernoulli_mem {p : ℕ} [Fact p.Prime] (i : ℕ) :
     (p : ℚ) * bernoulli i ∈ R p := by
@@ -83,11 +77,8 @@ lemma sq_dvd_sum {p : ℕ} (hp : p.Prime) (h3 : 3 < p) :
       (fun k hk => ZMod.val_cast_of_lt (mem_range.mp hk))
       (fun x _ => ZMod.natCast_zmod_val x) (fun k hk => (hg k).symm)
   have h2 : (2 : ZMod p) ≠ 0 := by
-    intro h
-    have h' : ((2 : ℕ) : ZMod p) = 0 := by exact_mod_cast h
-    rw [ZMod.natCast_eq_zero_iff] at h'
-    have := Nat.le_of_dvd (by norm_num) h'
-    omega
+    simpa using (ZMod.natCast_eq_zero_iff 2 p).not.mpr
+      (Nat.not_dvd_of_pos_of_lt (by decide : 0 < 2) (by omega : 2 < p))
   have hperm : ∑ x : ZMod p, (((2 * x).val : ℕ) : ZMod (p ^ 2)) ^ (2 * p)
       = ∑ x : ZMod p, ((x.val : ℕ) : ZMod (p ^ 2)) ^ (2 * p) :=
     Fintype.sum_equiv (Equiv.mulLeft₀ (2 : ZMod p) h2) _ _ (fun _ => rfl)
@@ -136,10 +127,7 @@ lemma faulhaber_split (n m : ℕ) :
   field_simp
 
 lemma inv_mem {p : ℕ} [Fact p.Prime] : (1 : ℚ) / ((2 * p + 1 : ℕ) : ℚ) ∈ R p := by
-  rw [mem_R_iff]
-  have h1 : ((1 : ℚ) / ((2 * p + 1 : ℕ) : ℚ)).den = 2 * p + 1 := by
-    rw [one_div, Rat.inv_natCast_den, if_neg (Nat.succ_ne_zero _)]
-  rw [h1]
+  simp only [mem_R_iff, one_div, Rat.inv_natCast_den, if_neg (Nat.succ_ne_zero _)]
   intro hd
   have h2 : p ∣ 1 := (Nat.dvd_add_right (dvd_mul_left p 2)).mp hd
   exact (Fact.out : p.Prime).one_lt.ne' (Nat.dvd_one.mp h2)
@@ -183,14 +171,10 @@ theorem main' (p : ℕ) (hp : p.Prime) (h3 : 3 < p) : (p : ℤ) ∣ (bernoulli (
     linear_combination (-1 : ℚ) * hF
   have hYmem : (c - T : ℚ) ∈ R p := sub_mem (intCast_mem _ _) hTmem
   rw [mem_R_iff] at hYmem
-  have e1 : ((bernoulli (2 * p)).num : ℚ) * ((c - T : ℚ).den : ℚ)
-      = p * (c - T : ℚ).num * ((bernoulli (2 * p)).den : ℚ) := by
-    have a := Rat.mul_den_eq_num (bernoulli (2 * p))
-    have b := Rat.mul_den_eq_num (c - T : ℚ)
-    rw [← a, ← b]
-    linear_combination ((bernoulli (2 * p)).den : ℚ) * ((c - T : ℚ).den : ℚ) * key
   have e2 : (bernoulli (2 * p)).num * ((c - T : ℚ).den : ℤ)
-      = p * (c - T : ℚ).num * ((bernoulli (2 * p)).den : ℤ) := by exact_mod_cast e1
+      = p * (c - T : ℚ).num * ((bernoulli (2 * p)).den : ℤ) := by
+    simpa only [← key, Rat.den_natCast, Rat.num_natCast, Nat.cast_one, mul_one]
+      using Rat.mul_num_den' (p : ℚ) (c - T)
   have hd : (p : ℤ) ∣ (bernoulli (2 * p)).num * ((c - T : ℚ).den : ℤ) :=
     ⟨(c - T : ℚ).num * ((bernoulli (2 * p)).den : ℤ), by rw [e2]; ring⟩
   rcases (Nat.prime_iff_prime_int.mp hp).dvd_or_dvd hd with h | h

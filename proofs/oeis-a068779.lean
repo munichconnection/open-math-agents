@@ -26,11 +26,9 @@ private theorem candidate_valid (n : ℕ) (lo : 5 ≤ n) (hi : n < 10) :
   interval_cases n <;> decide +kernel
 
 private theorem bounded (a : ℕ) (ha : a ≤ 890) :
-    10 ∣ a ∨ a / digitReversal a < 5 ∨ candidate (a / digitReversal a) < a := by
-  have checked : (List.range 891).all (fun k =>
-      decide (10 ∣ k ∨ k / digitReversal k < 5 ∨ candidate (k / digitReversal k) < k)) = true := by
-    decide +kernel
-  exact of_decide_eq_true (List.all_eq_true.mp checked a (List.mem_range.mpr (by omega)))
+    10 ∣ a ∨ a / digitReversal a < 5 ∨ candidate (a / digitReversal a) < a :=
+  (by decide +kernel : ∀ k ≤ 890,
+    10 ∣ k ∨ k / digitReversal k < 5 ∨ candidate (k / digitReversal k) < k) a ha
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a068779.main := by
   rintro n a hn ⟨⟨ha, hq⟩, least⟩

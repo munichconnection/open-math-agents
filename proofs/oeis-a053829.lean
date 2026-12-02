@@ -1,63 +1,17 @@
 import OMAStatements.S_oeis_a053829
 
 -- Problem: A053829: Sum of digits of (n written in base 8).
--- Upstream: formal-conjectures statements/oeis-a053829.lean:0 (declaration OMA.S_oeis_a053829.main)
--- Credit: @agchua (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
--- Idea: a(n) = n % 8 + a(n / 8), hence by induction on m: a(8^m + j) = 1 + a(j) for j < 8^m
--- (adding 8^m to a number below 8^m puts one new digit 1 in front). Take K = n.
+-- First proof: @agchua. Shorter proof: @Alexander39t51.
+-- Idea: for j < 8^k the base-8 digits of 8^k + j are those of j, padded with zeros, then a 1.
 
-namespace H07A053829
-
-open OMA.S_oeis_a053829
-
-theorem a_zero : a 0 = 0 := by
-  simp [a]
-
-theorem a_step (n : ℕ) : a n = n % 8 + a (n / 8) := by
-  rcases Nat.eq_zero_or_pos n with h | h
-  · subst h
-    simp
-  · unfold a
-    rw [Nat.digits_def' (by norm_num : 1 < 8) h, List.sum_cons]
-
-theorem a_one : a 1 = 1 := by
-  simpa [a_zero] using a_step 1
-
-theorem a_shift (m : ℕ) : ∀ j : ℕ, j < 8 ^ m → a (8 ^ m + j) = 1 + a j := by
-  induction m with
-  | zero =>
-    simp only [pow_zero]
-    intro j hj
-    obtain rfl : j = 0 := by omega
-    simp [a_zero, a_one]
-  | succ m ih =>
-    intro j hj
-    rw [pow_succ] at hj ⊢
-    have h := a_step (8 ^ m * 8 + j)
-    rw [show (8 ^ m * 8 + j) % 8 = j % 8 by omega,
-      show (8 ^ m * 8 + j) / 8 = 8 ^ m + j / 8 by omega,
-      ih (j / 8) (by omega)] at h
-    have := a_step j
-    omega
-
-theorem lt_pow8 (n : ℕ) : n < 8 ^ n := by
-  induction n with
-  | zero => norm_num
-  | succ k ih =>
-    rw [pow_succ]
-    omega
-
-end H07A053829
-
-open OMA.S_oeis_a053829 H07A053829 in
+open OMA.S_oeis_a053829 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a053829.main := by
   intro n _
   refine ⟨n, fun k hk => ?_⟩
-  have hlt : n < 8 ^ k :=
-    calc n < 8 ^ n := lt_pow8 n
-      _ ≤ 8 ^ k := Nat.pow_le_pow_right (by norm_num) hk
-  constructor
-  · omega
-  · unfold rowEntry A173528
-    exact a_shift k (n - 1) (by omega)
+  have h : n < 8 ^ k := (Nat.lt_pow_self (by norm_num)).trans_le (Nat.pow_le_pow_right (by norm_num) hk)
+  obtain ⟨t, ht⟩ := Nat.exists_eq_add_of_le ((Nat.digits_length_le_iff (b := 8) (k := k) (by norm_num) (n - 1)).2 (by omega))
+  have := Nat.digits_append_zeroes_append_digits (k := t) (by norm_num : 1 < 8) one_pos (n := n - 1)
+  rw [← ht, mul_one] at this
+  refine ⟨by omega, ?_⟩
+  rw [rowEntry, A173528, a, a, add_comm, ← this]
+  simp [add_comm]

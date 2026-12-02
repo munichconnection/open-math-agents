@@ -15,13 +15,15 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (master_gen one_add_le_B
   mersenne_bound two_pow_of_no_odd_prime two_pow_mul_pow_of_odd_primes_eq)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1 (hK5)
 
+def Least (c p : ℕ) : Prop := ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → c ≤ f
+
 theorem smooth64 : ∀ k : Fin 64, k.val % 2 = 0 →
     (∀ f ∈ ([3, 7, 11, 13, 17, 19, 23, 29, 31] : List ℕ), ¬ f ∣ k.val) →
     k.val ∈ ([2, 4, 8, 10, 16, 20, 32, 40, 50] : List ℕ) := by decide
 
 /-- A successor below 64 c of a prime c > 31 is c * k - 1 with k even and 5-smooth. -/
 theorem kform {c p : ℕ} (hc : 31 < c) (hodd : c % 2 = 1) (hp : p.Prime) (hd : c ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → c ≤ f)
+    (least : Least c p)
     (hlt : p + 1 < c * 64) :
     ∃ k ∈ ([2, 4, 8, 10, 16, 20, 32, 40, 50] : List ℕ), p + 1 = c * k := by
   obtain ⟨k, hk⟩ := hd
@@ -148,1469 +150,6 @@ theorem five_leaves {S : Finset ℕ} {β : ℕ → ℚ}
       ← Finset.prod_filter_mul_prod_filter_not T (fun q => k q ≤ 11) β]
   exact hABC.trans_eq (by dsimp [tailFactor]; ring)
 
-theorem nx61 {p : ℕ} (hp : p.Prime) (hd : 61 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 61 ≤ f) :
-    p = 487 ∨ p = 1951 ∨ p = 3049 ∨ 3903 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 61) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 121 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 243 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 609 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 975 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1219 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 2439 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-
-theorem nx73 {p : ℕ} (hp : p.Prime) (hd : 73 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 73 ≤ f) :
-    p = 1459 ∨ 4671 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 73) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 145 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 291 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 583 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 729 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1167 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 2335 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 2919 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 3649 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx127 {p : ℕ} (hp : p.Prime) (hd : 127 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 127 ≤ f) :
-    p = 2539 ∨ 8127 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 127) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 253 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 507 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1015 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1269 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 2031 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 4063 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 5079 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 6349 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx199 {p : ℕ} (hp : p.Prime) (hd : 199 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 199 ≤ f) :
-    p = 397 ∨ p = 6367 ∨ p = 9949 ∨ 12735 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 199) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · omega
-  · have h : p = 795 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1591 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1989 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 3183 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 3979 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 7959 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-
-theorem nx397 {p : ℕ} (hp : p.Prime) (hd : 397 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 397 ≤ f) :
-    p = 12703 ∨ 25407 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 397) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 793 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1587 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 3175 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 3969 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 6351 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 7939 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 15879 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 19849 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx487 {p : ℕ} (hp : p.Prime) (hd : 487 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 487 ≤ f) :
-    p = 9739 ∨ p = 15583 ∨ 31167 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 487) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 973 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1947 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 3895 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 4869 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 7791 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · omega
-  · have h : p = 19479 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 24349 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx499 {p : ℕ} (hp : p.Prime) (hd : 499 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 499 ≤ f) :
-    p = 997 ∨ 31935 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 499) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · omega
-  · have h : p = 1995 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 3991 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 4989 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 7983 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 9979 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 15967 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 19959 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 24949 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx997 {p : ℕ} (hp : p.Prime) (hd : 997 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 997 ≤ f) :
-    p = 1993 ∨ 63807 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 997) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · omega
-  · have h : p = 3987 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 7975 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 9969 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 15951 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 19939 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 31903 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 39879 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 49849 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx1249 {p : ℕ} (hp : p.Prime) (hd : 1249 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 1249 ≤ f) :
-    p = 24979 ∨ 79935 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 1249) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 2497 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 4995 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 9991 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 12489 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 19983 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 39967 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 49959 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 62449 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx1279 {p : ℕ} (hp : p.Prime) (hd : 1279 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 1279 ≤ f) :
-    p = 2557 ∨ p = 25579 ∨ p = 40927 ∨ p = 63949 ∨ 81855 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 1279) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · omega
-  · have h : p = 5115 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 10231 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 12789 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 20463 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · omega
-  · have h : p = 51159 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-
-theorem nx1459 {p : ℕ} (hp : p.Prime) (hd : 1459 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 1459 ≤ f) :
-    p = 2917 ∨ p = 29179 ∨ p = 46687 ∨ p = 72949 ∨ 93375 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 1459) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · omega
-  · have h : p = 5835 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 11671 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 14589 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 23343 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · omega
-  · have h : p = 58359 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-
-theorem nx1951 {p : ℕ} (hp : p.Prime) (hd : 1951 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 1951 ≤ f) :
-    p = 15607 ∨ p = 39019 ∨ p = 97549 ∨ 124863 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 1951) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 3901 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 7803 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 19509 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 31215 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 62431 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 78039 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-
-theorem nx1993 {p : ℕ} (hp : p.Prime) (hd : 1993 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 1993 ≤ f) :
-    127551 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 1993) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 3985 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 7971 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 15943 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 19929 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 31887 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 39859 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 63775 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 79719 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 99649 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx1999 {p : ℕ} (hp : p.Prime) (hd : 1999 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 1999 ≤ f) :
-    p = 15991 ∨ p = 39979 ∨ 127935 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 1999) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 3997 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 7995 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 19989 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 31983 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 63967 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 79959 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 99949 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx2539 {p : ℕ} (hp : p.Prime) (hd : 2539 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 2539 ≤ f) :
-    p = 5077 ∨ p = 126949 ∨ 162495 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 2539) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · omega
-  · have h : p = 10155 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 20311 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 25389 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 40623 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 50779 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 81247 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 101559 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-
-theorem nx2557 {p : ℕ} (hp : p.Prime) (hd : 2557 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 2557 ≤ f) :
-    p = 5113 ∨ p = 127849 ∨ 163647 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 2557) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · omega
-  · have h : p = 10227 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 20455 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 25569 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 40911 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 51139 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 81823 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 102279 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-
-theorem nx2917 {p : ℕ} (hp : p.Prime) (hd : 2917 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 2917 ≤ f) :
-    186687 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 2917) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 5833 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 11667 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 23335 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 29169 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 46671 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 58339 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 93343 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 116679 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 145849 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx3049 {p : ℕ} (hp : p.Prime) (hd : 3049 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 3049 ≤ f) :
-    p = 24391 ∨ 195135 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 3049) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 6097 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 12195 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 30489 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 48783 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 60979 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 97567 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 121959 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 152449 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx4999 {p : ℕ} (hp : p.Prime) (hd : 4999 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 4999 ≤ f) :
-    319935 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 4999) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 9997 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 19995 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 39991 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 49989 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 79983 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 99979 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 159967 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 199959 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 249949 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx5077 {p : ℕ} (hp : p.Prime) (hd : 5077 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 5077 ≤ f) :
-    324927 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 5077) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 10153 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 20307 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 40615 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 50769 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 81231 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 101539 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 162463 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 203079 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 253849 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx5113 {p : ℕ} (hp : p.Prime) (hd : 5113 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 5113 ≤ f) :
-    p = 40903 ∨ p = 102259 ∨ p = 255649 ∨ 327231 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 5113) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 10225 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 20451 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 51129 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 81807 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 163615 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 204519 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-
-theorem nx5119 {p : ℕ} (hp : p.Prime) (hd : 5119 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 5119 ≤ f) :
-    327615 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 5119) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 10237 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 20475 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 40951 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 51189 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 81903 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 102379 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 163807 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 204759 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 255949 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx6367 {p : ℕ} (hp : p.Prime) (hd : 6367 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 6367 ≤ f) :
-    p = 318349 ∨ 407487 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 6367) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 12733 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 25467 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 50935 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 63669 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 101871 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 127339 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 203743 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 254679 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-
-theorem nx9949 {p : ℕ} (hp : p.Prime) (hd : 9949 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 9949 ≤ f) :
-    p = 497449 ∨ 636735 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 9949) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 19897 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 39795 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 79591 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 99489 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 159183 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 198979 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 318367 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 397959 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-
-theorem nx12703 {p : ℕ} (hp : p.Prime) (hd : 12703 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 12703 ≤ f) :
-    p = 635149 ∨ 812991 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 12703) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 25405 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 50811 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 101623 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 127029 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 203247 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 254059 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 406495 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 508119 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-
-theorem nx12799 {p : ℕ} (hp : p.Prime) (hd : 12799 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 12799 ≤ f) :
-    p = 639949 ∨ 819135 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 12799) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 25597 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 51195 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 102391 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 127989 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 204783 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 255979 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 409567 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 511959 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-
-theorem nx15583 {p : ℕ} (hp : p.Prime) (hd : 15583 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 15583 ≤ f) :
-    p = 311659 ∨ 997311 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 15583) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 31165 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 62331 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 124663 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 155829 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 249327 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 498655 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 623319 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 779149 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx15607 {p : ℕ} (hp : p.Prime) (hd : 15607 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 15607 ≤ f) :
-    p = 499423 ∨ 998847 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 15607) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 31213 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 62427 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 124855 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 156069 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 249711 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 312139 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 624279 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 780349 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx15991 {p : ℕ} (hp : p.Prime) (hd : 15991 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 15991 ≤ f) :
-    p = 31981 ∨ p = 319819 ∨ p = 511711 ∨ 1023423 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 15991) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · omega
-  · have h : p = 63963 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 127927 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 159909 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 255855 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · omega
-  · have h : p = 639639 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 799549 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx24979 {p : ℕ} (hp : p.Prime) (hd : 24979 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 24979 ≤ f) :
-    p = 49957 ∨ p = 199831 ∨ 1598655 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 24979) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · omega
-  · have h : p = 99915 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 249789 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 399663 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 499579 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 799327 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 999159 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1248949 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx25579 {p : ℕ} (hp : p.Prime) (hd : 25579 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 25579 ≤ f) :
-    p = 51157 ∨ p = 511579 ∨ 1637055 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 25579) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · omega
-  · have h : p = 102315 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 204631 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 255789 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 409263 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 818527 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1023159 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1278949 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx29179 {p : ℕ} (hp : p.Prime) (hd : 29179 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 29179 ≤ f) :
-    1867455 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 29179) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 58357 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 116715 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 233431 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 291789 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 466863 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 583579 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 933727 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1167159 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1458949 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx31981 {p : ℕ} (hp : p.Prime) (hd : 31981 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 31981 ≤ f) :
-    p = 255847 ∨ p = 1023391 ∨ 2046783 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 31981) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 63961 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 127923 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 319809 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 511695 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 639619 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 1279239 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1599049 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx39019 {p : ℕ} (hp : p.Prime) (hd : 39019 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 39019 ≤ f) :
-    p = 780379 ∨ 2497215 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 39019) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 78037 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 156075 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 312151 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 390189 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 624303 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 1248607 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1560759 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1950949 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx39979 {p : ℕ} (hp : p.Prime) (hd : 39979 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 39979 ≤ f) :
-    p = 319831 ∨ p = 1998949 ∨ 2558655 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 39979) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 79957 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 159915 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 399789 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 639663 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 799579 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1279327 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1599159 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-
-theorem nx40927 {p : ℕ} (hp : p.Prime) (hd : 40927 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 40927 ≤ f) :
-    p = 81853 ∨ p = 2046349 ∨ 2619327 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 40927) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · omega
-  · have h : p = 163707 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 327415 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 409269 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 654831 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 818539 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1309663 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1637079 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-
-theorem nx46687 {p : ℕ} (hp : p.Prime) (hd : 46687 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 46687 ≤ f) :
-    p = 933739 ∨ 2987967 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 46687) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 93373 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 186747 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 373495 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 466869 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 746991 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 1493983 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1867479 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 2334349 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx49957 {p : ℕ} (hp : p.Prime) (hd : 49957 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 49957 ≤ f) :
-    p = 2497849 ∨ 3197247 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 49957) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 99913 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 199827 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 399655 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 499569 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 799311 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 999139 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1598623 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1998279 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-
-theorem nx51157 {p : ℕ} (hp : p.Prime) (hd : 51157 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 51157 ≤ f) :
-    3274047 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 51157) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 102313 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 204627 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 409255 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 511569 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 818511 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1023139 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1637023 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 2046279 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 2557849 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx51199 {p : ℕ} (hp : p.Prime) (hd : 51199 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 51199 ≤ f) :
-    p = 102397 ∨ 3276735 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 51199) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · omega
-  · have h : p = 204795 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 409591 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 511989 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 819183 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1023979 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1638367 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 2047959 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 2559949 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx63949 {p : ℕ} (hp : p.Prime) (hd : 63949 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 63949 ≤ f) :
-    p = 511591 ∨ p = 3197449 ∨ 4092735 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 63949) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 127897 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 255795 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 639489 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1023183 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1278979 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 2046367 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 2557959 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-
-theorem nx79999 {p : ℕ} (hp : p.Prime) (hd : 79999 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 79999 ≤ f) :
-    p = 3999949 ∨ 5119935 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 79999) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 159997 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 319995 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 639991 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 799989 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1279983 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1599979 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 2559967 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 3199959 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-
-theorem nx81853 {p : ℕ} (hp : p.Prime) (hd : 81853 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 81853 ≤ f) :
-    5238591 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 81853) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 163705 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 327411 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 654823 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 818529 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1309647 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1637059 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 2619295 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 3274119 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 4092649 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx97549 {p : ℕ} (hp : p.Prime) (hd : 97549 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 97549 ≤ f) :
-    p = 1950979 ∨ 6243135 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 97549) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 195097 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 390195 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 780391 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 975489 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1560783 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 3121567 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 3901959 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 4877449 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx102397 {p : ℕ} (hp : p.Prime) (hd : 102397 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 102397 ≤ f) :
-    p = 204793 ∨ 6553407 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 102397) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · omega
-  · have h : p = 409587 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 819175 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1023969 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1638351 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 2047939 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 3276703 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 4095879 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 5119849 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx126949 {p : ℕ} (hp : p.Prime) (hd : 126949 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 126949 ≤ f) :
-    8124735 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 126949) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 253897 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 507795 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1015591 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1269489 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 2031183 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 2538979 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 4062367 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 5077959 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 6347449 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx127849 {p : ℕ} (hp : p.Prime) (hd : 127849 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 127849 ≤ f) :
-    8182335 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 127849) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 255697 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 511395 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1022791 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1278489 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 2045583 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 2556979 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 4091167 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 5113959 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 6392449 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx199831 {p : ℕ} (hp : p.Prime) (hd : 199831 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 199831 ≤ f) :
-    12789183 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 199831) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 399661 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 799323 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1598647 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1998309 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 3197295 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 3996619 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 6394591 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 7993239 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 9991549 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx204793 {p : ℕ} (hp : p.Prime) (hd : 204793 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 204793 ≤ f) :
-    13106751 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 204793) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 409585 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 819171 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1638343 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 2047929 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 3276687 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 4095859 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 6553375 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 8191719 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 10239649 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx319831 {p : ℕ} (hp : p.Prime) (hd : 319831 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 319831 ≤ f) :
-    p = 6396619 ∨ 20469183 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 319831) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 639661 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1279323 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 2558647 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 3198309 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 5117295 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 10234591 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 12793239 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 15991549 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx497449 {p : ℕ} (hp : p.Prime) (hd : 497449 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 497449 ≤ f) :
-    p = 9948979 ∨ 31836735 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 497449) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 994897 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 1989795 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 3979591 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 4974489 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 7959183 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 15918367 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 19897959 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 24872449 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx511579 {p : ℕ} (hp : p.Prime) (hd : 511579 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 511579 ≤ f) :
-    p = 16370527 ∨ 32741055 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 511579) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 1023157 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 2046315 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 4092631 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 5115789 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 8185263 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 10231579 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 20463159 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 25578949 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx511591 {p : ℕ} (hp : p.Prime) (hd : 511591 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 511591 ≤ f) :
-    p = 4092727 ∨ 32741823 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 511591) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 1023181 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 2046363 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 5115909 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 8185455 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 10231819 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 16370911 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 20463639 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 25579549 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx511711 {p : ℕ} (hp : p.Prime) (hd : 511711 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 511711 ≤ f) :
-    32749503 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 511711) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 1023421 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 2046843 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 4093687 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 5117109 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 8187375 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 10234219 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 16374751 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 20468439 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 25585549 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx639949 {p : ℕ} (hp : p.Prime) (hd : 639949 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 639949 ≤ f) :
-    p = 12798979 ∨ 40956735 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 639949) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 1279897 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 2559795 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 5119591 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 6399489 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 10239183 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 20478367 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 25597959 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 31997449 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx2046349 {p : ℕ} (hp : p.Prime) (hd : 2046349 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 2046349 ≤ f) :
-    p = 16370791 ∨ 130966335 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 2046349) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 4092697 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 8185395 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 20463489 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 32741583 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 40926979 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 65483167 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 81853959 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 102317449 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx3197449 {p : ℕ} (hp : p.Prime) (hd : 3197449 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 3197449 ≤ f) :
-    p = 25579591 ∨ 204636735 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 3197449) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 6394897 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 12789795 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-  · have h : p = 31974489 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 51159183 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 63948979 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 102318367 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 127897959 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 159872449 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx3999949 {p : ℕ} (hp : p.Prime) (hd : 3999949 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 3999949 ≤ f) :
-    255996735 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 3999949) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 7999897 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 15999795 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 31999591 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 39999489 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 63999183 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 79998979 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 127998367 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 159997959 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 199997449 := by omega
-    rw [h] at hp; norm_num at hp
-
-theorem nx12798979 {p : ℕ} (hp : p.Prime) (hd : 12798979 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 12798979 ≤ f) :
-    p = 639948949 ∨ 819134655 ≤ p := by
-  by_contra hcon; push Not at hcon
-  obtain ⟨k, hk, hpk⟩ := kform (c := 12798979) (by norm_num) (by norm_num) hp hd least (by omega)
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h : p = 25597957 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 51195915 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 102391831 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 127989789 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 204783663 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 255979579 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 409567327 := by omega
-    rw [h] at hp; norm_num at hp
-  · have h : p = 511959159 := by omega
-    rw [h] at hp; norm_num at hp
-  · omega
-
 def weight (p : ℕ) : ℚ :=
   if p = 3 then 4/3 else
   if p = 7 then 1242937853109/1000000000000 else
@@ -1701,493 +240,893 @@ theorem special_of_ne {c : ℕ} (different : weight c ≠ ((c:ℚ)+1)/((c:ℚ)-1
   exact different (by simp only [weight, if_neg h3, if_neg h7, if_neg h13, if_neg h19, if_neg h31, if_neg h37, if_neg h61, if_neg h73, if_neg h79, if_neg h103, if_neg h127, if_neg h157, if_neg h199, if_neg h397, if_neg h487, if_neg h499, if_neg h997, if_neg h1249, if_neg h1279, if_neg h1459, if_neg h1951, if_neg h1993, if_neg h1999, if_neg h2539, if_neg h2557, if_neg h2917, if_neg h3049, if_neg h4999, if_neg h5077, if_neg h5113, if_neg h5119, if_neg h6367, if_neg h9949, if_neg h12703, if_neg h12799, if_neg h15583, if_neg h15607, if_neg h15991, if_neg h24979, if_neg h25579, if_neg h29179, if_neg h31981, if_neg h39019, if_neg h39979, if_neg h40927, if_neg h46687, if_neg h49957, if_neg h51157, if_neg h51199, if_neg h63949, if_neg h79999, if_neg h81853, if_neg h97549, if_neg h102397, if_neg h126949, if_neg h127849, if_neg h199831, if_neg h204793, if_neg h319831, if_neg h497449, if_neg h511579, if_neg h511591, if_neg h511711, if_neg h639949, if_neg h2046349, if_neg h3197449, if_neg h3999949, if_neg h12798979])
 
 theorem adv61 {p : ℕ} (hp : p.Prime) (hd : 61 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 61 ≤ f) :
+    (least : Least 61 p) :
     (1 + 1/((61 : ℕ) : ℚ)) * weight p ≤ weight 61 := by
-  have upper := (shape hp).2
-  rcases nx61 hp hd least with eq | eq | eq | far
-  · subst p; norm_num [weight]
-  · subst p; norm_num [weight]
-  · subst p; norm_num [weight]
-  · exact far_step (c:=61) (N:=3903) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 3903 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 61) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 61 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 61) (N := 3903) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv73 {p : ℕ} (hp : p.Prime) (hd : 73 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 73 ≤ f) :
+    (least : Least 73 p) :
     (1 + 1/((73 : ℕ) : ℚ)) * weight p ≤ weight 73 := by
-  have upper := (shape hp).2
-  rcases nx73 hp hd least with eq | far
-  · subst p; norm_num [weight]
-  · exact far_step (c:=73) (N:=4671) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 4671 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 73) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 73 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 73) (N := 4671) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv127 {p : ℕ} (hp : p.Prime) (hd : 127 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 127 ≤ f) :
+    (least : Least 127 p) :
     (1 + 1/((127 : ℕ) : ℚ)) * weight p ≤ weight 127 := by
-  have upper := (shape hp).2
-  rcases nx127 hp hd least with eq | far
-  · subst p; norm_num [weight]
-  · exact far_step (c:=127) (N:=8127) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 8127 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 127) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 127 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 127) (N := 8127) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv199 {p : ℕ} (hp : p.Prime) (hd : 199 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 199 ≤ f) :
+    (least : Least 199 p) :
     (1 + 1/((199 : ℕ) : ℚ)) * weight p ≤ weight 199 := by
-  have upper := (shape hp).2
-  rcases nx199 hp hd least with eq | eq | eq | far
-  · subst p; norm_num [weight]
-  · subst p; norm_num [weight]
-  · subst p; norm_num [weight]
-  · exact far_step (c:=199) (N:=12735) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 12735 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 199) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 199 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 199) (N := 12735) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv397 {p : ℕ} (hp : p.Prime) (hd : 397 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 397 ≤ f) :
+    (least : Least 397 p) :
     (1 + 1/((397 : ℕ) : ℚ)) * weight p ≤ weight 397 := by
-  have upper := (shape hp).2
-  rcases nx397 hp hd least with eq | far
-  · subst p; norm_num [weight]
-  · exact far_step (c:=397) (N:=25407) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 25407 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 397) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 397 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 397) (N := 25407) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv487 {p : ℕ} (hp : p.Prime) (hd : 487 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 487 ≤ f) :
+    (least : Least 487 p) :
     (1 + 1/((487 : ℕ) : ℚ)) * weight p ≤ weight 487 := by
-  have upper := (shape hp).2
-  rcases nx487 hp hd least with eq | eq | far
-  · subst p; norm_num [weight]
-  · subst p; norm_num [weight]
-  · exact far_step (c:=487) (N:=31167) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 31167 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 487) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 487 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 487) (N := 31167) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv499 {p : ℕ} (hp : p.Prime) (hd : 499 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 499 ≤ f) :
+    (least : Least 499 p) :
     (1 + 1/((499 : ℕ) : ℚ)) * weight p ≤ weight 499 := by
-  have upper := (shape hp).2
-  rcases nx499 hp hd least with eq | far
-  · subst p; norm_num [weight]
-  · exact far_step (c:=499) (N:=31935) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 31935 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 499) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 499 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 499) (N := 31935) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv997 {p : ℕ} (hp : p.Prime) (hd : 997 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 997 ≤ f) :
+    (least : Least 997 p) :
     (1 + 1/((997 : ℕ) : ℚ)) * weight p ≤ weight 997 := by
-  have upper := (shape hp).2
-  rcases nx997 hp hd least with eq | far
-  · subst p; norm_num [weight]
-  · exact far_step (c:=997) (N:=63807) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 63807 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 997) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 997 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 997) (N := 63807) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv1249 {p : ℕ} (hp : p.Prime) (hd : 1249 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 1249 ≤ f) :
+    (least : Least 1249 p) :
     (1 + 1/((1249 : ℕ) : ℚ)) * weight p ≤ weight 1249 := by
-  have upper := (shape hp).2
-  rcases nx1249 hp hd least with eq | far
-  · subst p; norm_num [weight]
-  · exact far_step (c:=1249) (N:=79935) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 79935 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 1249) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 1249 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 1249) (N := 79935) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv1279 {p : ℕ} (hp : p.Prime) (hd : 1279 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 1279 ≤ f) :
+    (least : Least 1279 p) :
     (1 + 1/((1279 : ℕ) : ℚ)) * weight p ≤ weight 1279 := by
-  have upper := (shape hp).2
-  rcases nx1279 hp hd least with eq | eq | eq | eq | far
-  · subst p; norm_num [weight]
-  · subst p; norm_num [weight]
-  · subst p; norm_num [weight]
-  · subst p; norm_num [weight]
-  · exact far_step (c:=1279) (N:=81855) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 81855 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 1279) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 1279 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 1279) (N := 81855) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv1459 {p : ℕ} (hp : p.Prime) (hd : 1459 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 1459 ≤ f) :
+    (least : Least 1459 p) :
     (1 + 1/((1459 : ℕ) : ℚ)) * weight p ≤ weight 1459 := by
-  have upper := (shape hp).2
-  rcases nx1459 hp hd least with eq | eq | eq | eq | far
-  · subst p; norm_num [weight]
-  · subst p; norm_num [weight]
-  · subst p; norm_num [weight]
-  · subst p; norm_num [weight]
-  · exact far_step (c:=1459) (N:=93375) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 93375 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 1459) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 1459 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 1459) (N := 93375) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv1951 {p : ℕ} (hp : p.Prime) (hd : 1951 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 1951 ≤ f) :
+    (least : Least 1951 p) :
     (1 + 1/((1951 : ℕ) : ℚ)) * weight p ≤ weight 1951 := by
-  have upper := (shape hp).2
-  rcases nx1951 hp hd least with eq | eq | eq | far
-  · subst p; norm_num [weight]
-  · subst p; norm_num [weight]
-  · subst p; norm_num [weight]
-  · exact far_step (c:=1951) (N:=124863) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 124863 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 1951) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 1951 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 1951) (N := 124863) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv1993 {p : ℕ} (hp : p.Prime) (hd : 1993 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 1993 ≤ f) :
+    (least : Least 1993 p) :
     (1 + 1/((1993 : ℕ) : ℚ)) * weight p ≤ weight 1993 := by
-  have upper := (shape hp).2
-  rcases nx1993 hp hd least with far
-  · exact far_step (c:=1993) (N:=127551) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 127551 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 1993) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 1993 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 1993) (N := 127551) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv1999 {p : ℕ} (hp : p.Prime) (hd : 1999 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 1999 ≤ f) :
+    (least : Least 1999 p) :
     (1 + 1/((1999 : ℕ) : ℚ)) * weight p ≤ weight 1999 := by
-  have upper := (shape hp).2
-  rcases nx1999 hp hd least with eq | eq | far
-  · subst p; norm_num [weight]
-  · subst p; norm_num [weight]
-  · exact far_step (c:=1999) (N:=127935) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 127935 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 1999) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 1999 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 1999) (N := 127935) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv2539 {p : ℕ} (hp : p.Prime) (hd : 2539 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 2539 ≤ f) :
+    (least : Least 2539 p) :
     (1 + 1/((2539 : ℕ) : ℚ)) * weight p ≤ weight 2539 := by
-  have upper := (shape hp).2
-  rcases nx2539 hp hd least with eq | eq | far
-  · subst p; norm_num [weight]
-  · subst p; norm_num [weight]
-  · exact far_step (c:=2539) (N:=162495) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 162495 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 2539) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 2539 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 2539) (N := 162495) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv2557 {p : ℕ} (hp : p.Prime) (hd : 2557 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 2557 ≤ f) :
+    (least : Least 2557 p) :
     (1 + 1/((2557 : ℕ) : ℚ)) * weight p ≤ weight 2557 := by
-  have upper := (shape hp).2
-  rcases nx2557 hp hd least with eq | eq | far
-  · subst p; norm_num [weight]
-  · subst p; norm_num [weight]
-  · exact far_step (c:=2557) (N:=163647) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 163647 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 2557) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 2557 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 2557) (N := 163647) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv2917 {p : ℕ} (hp : p.Prime) (hd : 2917 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 2917 ≤ f) :
+    (least : Least 2917 p) :
     (1 + 1/((2917 : ℕ) : ℚ)) * weight p ≤ weight 2917 := by
-  have upper := (shape hp).2
-  rcases nx2917 hp hd least with far
-  · exact far_step (c:=2917) (N:=186687) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 186687 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 2917) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 2917 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 2917) (N := 186687) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv3049 {p : ℕ} (hp : p.Prime) (hd : 3049 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 3049 ≤ f) :
+    (least : Least 3049 p) :
     (1 + 1/((3049 : ℕ) : ℚ)) * weight p ≤ weight 3049 := by
-  have upper := (shape hp).2
-  rcases nx3049 hp hd least with eq | far
-  · subst p; norm_num [weight]
-  · exact far_step (c:=3049) (N:=195135) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 195135 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 3049) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 3049 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 3049) (N := 195135) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv4999 {p : ℕ} (hp : p.Prime) (hd : 4999 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 4999 ≤ f) :
+    (least : Least 4999 p) :
     (1 + 1/((4999 : ℕ) : ℚ)) * weight p ≤ weight 4999 := by
-  have upper := (shape hp).2
-  rcases nx4999 hp hd least with far
-  · exact far_step (c:=4999) (N:=319935) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 319935 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 4999) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 4999 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 4999) (N := 319935) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv5077 {p : ℕ} (hp : p.Prime) (hd : 5077 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 5077 ≤ f) :
+    (least : Least 5077 p) :
     (1 + 1/((5077 : ℕ) : ℚ)) * weight p ≤ weight 5077 := by
-  have upper := (shape hp).2
-  rcases nx5077 hp hd least with far
-  · exact far_step (c:=5077) (N:=324927) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 324927 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 5077) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 5077 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 5077) (N := 324927) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv5113 {p : ℕ} (hp : p.Prime) (hd : 5113 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 5113 ≤ f) :
+    (least : Least 5113 p) :
     (1 + 1/((5113 : ℕ) : ℚ)) * weight p ≤ weight 5113 := by
-  have upper := (shape hp).2
-  rcases nx5113 hp hd least with eq | eq | eq | far
-  · subst p; norm_num [weight]
-  · subst p; norm_num [weight]
-  · subst p; norm_num [weight]
-  · exact far_step (c:=5113) (N:=327231) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 327231 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 5113) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 5113 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 5113) (N := 327231) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv5119 {p : ℕ} (hp : p.Prime) (hd : 5119 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 5119 ≤ f) :
+    (least : Least 5119 p) :
     (1 + 1/((5119 : ℕ) : ℚ)) * weight p ≤ weight 5119 := by
-  have upper := (shape hp).2
-  rcases nx5119 hp hd least with far
-  · exact far_step (c:=5119) (N:=327615) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 327615 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 5119) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 5119 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 5119) (N := 327615) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv6367 {p : ℕ} (hp : p.Prime) (hd : 6367 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 6367 ≤ f) :
+    (least : Least 6367 p) :
     (1 + 1/((6367 : ℕ) : ℚ)) * weight p ≤ weight 6367 := by
-  have upper := (shape hp).2
-  rcases nx6367 hp hd least with eq | far
-  · subst p; norm_num [weight]
-  · exact far_step (c:=6367) (N:=407487) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 407487 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 6367) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 6367 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 6367) (N := 407487) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv9949 {p : ℕ} (hp : p.Prime) (hd : 9949 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 9949 ≤ f) :
+    (least : Least 9949 p) :
     (1 + 1/((9949 : ℕ) : ℚ)) * weight p ≤ weight 9949 := by
-  have upper := (shape hp).2
-  rcases nx9949 hp hd least with eq | far
-  · subst p; norm_num [weight]
-  · exact far_step (c:=9949) (N:=636735) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 636735 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 9949) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 9949 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 9949) (N := 636735) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv12703 {p : ℕ} (hp : p.Prime) (hd : 12703 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 12703 ≤ f) :
+    (least : Least 12703 p) :
     (1 + 1/((12703 : ℕ) : ℚ)) * weight p ≤ weight 12703 := by
-  have upper := (shape hp).2
-  rcases nx12703 hp hd least with eq | far
-  · subst p; norm_num [weight]
-  · exact far_step (c:=12703) (N:=812991) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 812991 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 12703) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 12703 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 12703) (N := 812991) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv12799 {p : ℕ} (hp : p.Prime) (hd : 12799 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 12799 ≤ f) :
+    (least : Least 12799 p) :
     (1 + 1/((12799 : ℕ) : ℚ)) * weight p ≤ weight 12799 := by
-  have upper := (shape hp).2
-  rcases nx12799 hp hd least with eq | far
-  · subst p; norm_num [weight]
-  · exact far_step (c:=12799) (N:=819135) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 819135 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 12799) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 12799 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 12799) (N := 819135) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv15583 {p : ℕ} (hp : p.Prime) (hd : 15583 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 15583 ≤ f) :
+    (least : Least 15583 p) :
     (1 + 1/((15583 : ℕ) : ℚ)) * weight p ≤ weight 15583 := by
-  have upper := (shape hp).2
-  rcases nx15583 hp hd least with eq | far
-  · subst p; norm_num [weight]
-  · exact far_step (c:=15583) (N:=997311) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 997311 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 15583) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 15583 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 15583) (N := 997311) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv15607 {p : ℕ} (hp : p.Prime) (hd : 15607 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 15607 ≤ f) :
+    (least : Least 15607 p) :
     (1 + 1/((15607 : ℕ) : ℚ)) * weight p ≤ weight 15607 := by
-  have upper := (shape hp).2
-  rcases nx15607 hp hd least with eq | far
-  · subst p; norm_num [weight]
-  · exact far_step (c:=15607) (N:=998847) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 998847 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 15607) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 15607 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 15607) (N := 998847) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv15991 {p : ℕ} (hp : p.Prime) (hd : 15991 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 15991 ≤ f) :
+    (least : Least 15991 p) :
     (1 + 1/((15991 : ℕ) : ℚ)) * weight p ≤ weight 15991 := by
-  have upper := (shape hp).2
-  rcases nx15991 hp hd least with eq | eq | eq | far
-  · subst p; norm_num [weight]
-  · subst p; norm_num [weight]
-  · subst p; norm_num [weight]
-  · exact far_step (c:=15991) (N:=1023423) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 1023423 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 15991) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 15991 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 15991) (N := 1023423) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv24979 {p : ℕ} (hp : p.Prime) (hd : 24979 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 24979 ≤ f) :
+    (least : Least 24979 p) :
     (1 + 1/((24979 : ℕ) : ℚ)) * weight p ≤ weight 24979 := by
-  have upper := (shape hp).2
-  rcases nx24979 hp hd least with eq | eq | far
-  · subst p; norm_num [weight]
-  · subst p; norm_num [weight]
-  · exact far_step (c:=24979) (N:=1598655) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 1598655 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 24979) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 24979 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 24979) (N := 1598655) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv25579 {p : ℕ} (hp : p.Prime) (hd : 25579 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 25579 ≤ f) :
+    (least : Least 25579 p) :
     (1 + 1/((25579 : ℕ) : ℚ)) * weight p ≤ weight 25579 := by
-  have upper := (shape hp).2
-  rcases nx25579 hp hd least with eq | eq | far
-  · subst p; norm_num [weight]
-  · subst p; norm_num [weight]
-  · exact far_step (c:=25579) (N:=1637055) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 1637055 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 25579) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 25579 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 25579) (N := 1637055) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv29179 {p : ℕ} (hp : p.Prime) (hd : 29179 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 29179 ≤ f) :
+    (least : Least 29179 p) :
     (1 + 1/((29179 : ℕ) : ℚ)) * weight p ≤ weight 29179 := by
-  have upper := (shape hp).2
-  rcases nx29179 hp hd least with far
-  · exact far_step (c:=29179) (N:=1867455) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 1867455 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 29179) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 29179 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 29179) (N := 1867455) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv31981 {p : ℕ} (hp : p.Prime) (hd : 31981 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 31981 ≤ f) :
+    (least : Least 31981 p) :
     (1 + 1/((31981 : ℕ) : ℚ)) * weight p ≤ weight 31981 := by
-  have upper := (shape hp).2
-  rcases nx31981 hp hd least with eq | eq | far
-  · subst p; norm_num [weight]
-  · subst p; norm_num [weight]
-  · exact far_step (c:=31981) (N:=2046783) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 2046783 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 31981) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 31981 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 31981) (N := 2046783) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv39019 {p : ℕ} (hp : p.Prime) (hd : 39019 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 39019 ≤ f) :
+    (least : Least 39019 p) :
     (1 + 1/((39019 : ℕ) : ℚ)) * weight p ≤ weight 39019 := by
-  have upper := (shape hp).2
-  rcases nx39019 hp hd least with eq | far
-  · subst p; norm_num [weight]
-  · exact far_step (c:=39019) (N:=2497215) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 2497215 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 39019) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 39019 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 39019) (N := 2497215) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv39979 {p : ℕ} (hp : p.Prime) (hd : 39979 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 39979 ≤ f) :
+    (least : Least 39979 p) :
     (1 + 1/((39979 : ℕ) : ℚ)) * weight p ≤ weight 39979 := by
-  have upper := (shape hp).2
-  rcases nx39979 hp hd least with eq | eq | far
-  · subst p; norm_num [weight]
-  · subst p; norm_num [weight]
-  · exact far_step (c:=39979) (N:=2558655) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 2558655 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 39979) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 39979 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 39979) (N := 2558655) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv40927 {p : ℕ} (hp : p.Prime) (hd : 40927 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 40927 ≤ f) :
+    (least : Least 40927 p) :
     (1 + 1/((40927 : ℕ) : ℚ)) * weight p ≤ weight 40927 := by
-  have upper := (shape hp).2
-  rcases nx40927 hp hd least with eq | eq | far
-  · subst p; norm_num [weight]
-  · subst p; norm_num [weight]
-  · exact far_step (c:=40927) (N:=2619327) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 2619327 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 40927) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 40927 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 40927) (N := 2619327) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv46687 {p : ℕ} (hp : p.Prime) (hd : 46687 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 46687 ≤ f) :
+    (least : Least 46687 p) :
     (1 + 1/((46687 : ℕ) : ℚ)) * weight p ≤ weight 46687 := by
-  have upper := (shape hp).2
-  rcases nx46687 hp hd least with eq | far
-  · subst p; norm_num [weight]
-  · exact far_step (c:=46687) (N:=2987967) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 2987967 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 46687) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 46687 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 46687) (N := 2987967) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv49957 {p : ℕ} (hp : p.Prime) (hd : 49957 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 49957 ≤ f) :
+    (least : Least 49957 p) :
     (1 + 1/((49957 : ℕ) : ℚ)) * weight p ≤ weight 49957 := by
-  have upper := (shape hp).2
-  rcases nx49957 hp hd least with eq | far
-  · subst p; norm_num [weight]
-  · exact far_step (c:=49957) (N:=3197247) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 3197247 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 49957) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 49957 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 49957) (N := 3197247) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv51157 {p : ℕ} (hp : p.Prime) (hd : 51157 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 51157 ≤ f) :
+    (least : Least 51157 p) :
     (1 + 1/((51157 : ℕ) : ℚ)) * weight p ≤ weight 51157 := by
-  have upper := (shape hp).2
-  rcases nx51157 hp hd least with far
-  · exact far_step (c:=51157) (N:=3274047) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 3274047 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 51157) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 51157 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 51157) (N := 3274047) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv51199 {p : ℕ} (hp : p.Prime) (hd : 51199 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 51199 ≤ f) :
+    (least : Least 51199 p) :
     (1 + 1/((51199 : ℕ) : ℚ)) * weight p ≤ weight 51199 := by
-  have upper := (shape hp).2
-  rcases nx51199 hp hd least with eq | far
-  · subst p; norm_num [weight]
-  · exact far_step (c:=51199) (N:=3276735) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 3276735 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 51199) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 51199 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 51199) (N := 3276735) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv63949 {p : ℕ} (hp : p.Prime) (hd : 63949 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 63949 ≤ f) :
+    (least : Least 63949 p) :
     (1 + 1/((63949 : ℕ) : ℚ)) * weight p ≤ weight 63949 := by
-  have upper := (shape hp).2
-  rcases nx63949 hp hd least with eq | eq | far
-  · subst p; norm_num [weight]
-  · subst p; norm_num [weight]
-  · exact far_step (c:=63949) (N:=4092735) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 4092735 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 63949) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 63949 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 63949) (N := 4092735) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv79999 {p : ℕ} (hp : p.Prime) (hd : 79999 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 79999 ≤ f) :
+    (least : Least 79999 p) :
     (1 + 1/((79999 : ℕ) : ℚ)) * weight p ≤ weight 79999 := by
-  have upper := (shape hp).2
-  rcases nx79999 hp hd least with eq | far
-  · subst p; norm_num [weight]
-  · exact far_step (c:=79999) (N:=5119935) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 5119935 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 79999) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 79999 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 79999) (N := 5119935) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv81853 {p : ℕ} (hp : p.Prime) (hd : 81853 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 81853 ≤ f) :
+    (least : Least 81853 p) :
     (1 + 1/((81853 : ℕ) : ℚ)) * weight p ≤ weight 81853 := by
-  have upper := (shape hp).2
-  rcases nx81853 hp hd least with far
-  · exact far_step (c:=81853) (N:=5238591) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 5238591 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 81853) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 81853 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 81853) (N := 5238591) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv97549 {p : ℕ} (hp : p.Prime) (hd : 97549 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 97549 ≤ f) :
+    (least : Least 97549 p) :
     (1 + 1/((97549 : ℕ) : ℚ)) * weight p ≤ weight 97549 := by
-  have upper := (shape hp).2
-  rcases nx97549 hp hd least with eq | far
-  · subst p; norm_num [weight]
-  · exact far_step (c:=97549) (N:=6243135) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 6243135 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 97549) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 97549 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 97549) (N := 6243135) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv102397 {p : ℕ} (hp : p.Prime) (hd : 102397 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 102397 ≤ f) :
+    (least : Least 102397 p) :
     (1 + 1/((102397 : ℕ) : ℚ)) * weight p ≤ weight 102397 := by
-  have upper := (shape hp).2
-  rcases nx102397 hp hd least with eq | far
-  · subst p; norm_num [weight]
-  · exact far_step (c:=102397) (N:=6553407) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 6553407 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 102397) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 102397 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 102397) (N := 6553407) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv126949 {p : ℕ} (hp : p.Prime) (hd : 126949 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 126949 ≤ f) :
+    (least : Least 126949 p) :
     (1 + 1/((126949 : ℕ) : ℚ)) * weight p ≤ weight 126949 := by
-  have upper := (shape hp).2
-  rcases nx126949 hp hd least with far
-  · exact far_step (c:=126949) (N:=8124735) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 8124735 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 126949) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 126949 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 126949) (N := 8124735) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv127849 {p : ℕ} (hp : p.Prime) (hd : 127849 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 127849 ≤ f) :
+    (least : Least 127849 p) :
     (1 + 1/((127849 : ℕ) : ℚ)) * weight p ≤ weight 127849 := by
-  have upper := (shape hp).2
-  rcases nx127849 hp hd least with far
-  · exact far_step (c:=127849) (N:=8182335) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 8182335 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 127849) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 127849 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 127849) (N := 8182335) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv199831 {p : ℕ} (hp : p.Prime) (hd : 199831 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 199831 ≤ f) :
+    (least : Least 199831 p) :
     (1 + 1/((199831 : ℕ) : ℚ)) * weight p ≤ weight 199831 := by
-  have upper := (shape hp).2
-  rcases nx199831 hp hd least with far
-  · exact far_step (c:=199831) (N:=12789183) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 12789183 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 199831) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 199831 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 199831) (N := 12789183) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv204793 {p : ℕ} (hp : p.Prime) (hd : 204793 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 204793 ≤ f) :
+    (least : Least 204793 p) :
     (1 + 1/((204793 : ℕ) : ℚ)) * weight p ≤ weight 204793 := by
-  have upper := (shape hp).2
-  rcases nx204793 hp hd least with far
-  · exact far_step (c:=204793) (N:=13106751) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 13106751 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 204793) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 204793 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 204793) (N := 13106751) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv319831 {p : ℕ} (hp : p.Prime) (hd : 319831 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 319831 ≤ f) :
+    (least : Least 319831 p) :
     (1 + 1/((319831 : ℕ) : ℚ)) * weight p ≤ weight 319831 := by
-  have upper := (shape hp).2
-  rcases nx319831 hp hd least with eq | far
-  · subst p; norm_num [weight]
-  · exact far_step (c:=319831) (N:=20469183) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 20469183 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 319831) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 319831 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 319831) (N := 20469183) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv497449 {p : ℕ} (hp : p.Prime) (hd : 497449 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 497449 ≤ f) :
+    (least : Least 497449 p) :
     (1 + 1/((497449 : ℕ) : ℚ)) * weight p ≤ weight 497449 := by
-  have upper := (shape hp).2
-  rcases nx497449 hp hd least with eq | far
-  · subst p; norm_num [weight]
-  · exact far_step (c:=497449) (N:=31836735) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 31836735 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 497449) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 497449 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 497449) (N := 31836735) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv511579 {p : ℕ} (hp : p.Prime) (hd : 511579 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 511579 ≤ f) :
+    (least : Least 511579 p) :
     (1 + 1/((511579 : ℕ) : ℚ)) * weight p ≤ weight 511579 := by
-  have upper := (shape hp).2
-  rcases nx511579 hp hd least with eq | far
-  · subst p; norm_num [weight]
-  · exact far_step (c:=511579) (N:=32741055) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 32741055 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 511579) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 511579 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 511579) (N := 32741055) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv511591 {p : ℕ} (hp : p.Prime) (hd : 511591 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 511591 ≤ f) :
+    (least : Least 511591 p) :
     (1 + 1/((511591 : ℕ) : ℚ)) * weight p ≤ weight 511591 := by
-  have upper := (shape hp).2
-  rcases nx511591 hp hd least with eq | far
-  · subst p; norm_num [weight]
-  · exact far_step (c:=511591) (N:=32741823) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 32741823 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 511591) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 511591 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 511591) (N := 32741823) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv511711 {p : ℕ} (hp : p.Prime) (hd : 511711 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 511711 ≤ f) :
+    (least : Least 511711 p) :
     (1 + 1/((511711 : ℕ) : ℚ)) * weight p ≤ weight 511711 := by
-  have upper := (shape hp).2
-  rcases nx511711 hp hd least with far
-  · exact far_step (c:=511711) (N:=32749503) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 32749503 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 511711) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 511711 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 511711) (N := 32749503) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv639949 {p : ℕ} (hp : p.Prime) (hd : 639949 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 639949 ≤ f) :
+    (least : Least 639949 p) :
     (1 + 1/((639949 : ℕ) : ℚ)) * weight p ≤ weight 639949 := by
-  have upper := (shape hp).2
-  rcases nx639949 hp hd least with eq | far
-  · subst p; norm_num [weight]
-  · exact far_step (c:=639949) (N:=40956735) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 40956735 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 639949) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 639949 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 639949) (N := 40956735) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv2046349 {p : ℕ} (hp : p.Prime) (hd : 2046349 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 2046349 ≤ f) :
+    (least : Least 2046349 p) :
     (1 + 1/((2046349 : ℕ) : ℚ)) * weight p ≤ weight 2046349 := by
-  have upper := (shape hp).2
-  rcases nx2046349 hp hd least with eq | far
-  · subst p; norm_num [weight]
-  · exact far_step (c:=2046349) (N:=130966335) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 130966335 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 2046349) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 2046349 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 2046349) (N := 130966335) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv3197449 {p : ℕ} (hp : p.Prime) (hd : 3197449 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 3197449 ≤ f) :
+    (least : Least 3197449 p) :
     (1 + 1/((3197449 : ℕ) : ℚ)) * weight p ≤ weight 3197449 := by
-  have upper := (shape hp).2
-  rcases nx3197449 hp hd least with eq | far
-  · subst p; norm_num [weight]
-  · exact far_step (c:=3197449) (N:=204636735) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 204636735 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 3197449) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 3197449 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 3197449) (N := 204636735) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv3999949 {p : ℕ} (hp : p.Prime) (hd : 3999949 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 3999949 ≤ f) :
+    (least : Least 3999949 p) :
     (1 + 1/((3999949 : ℕ) : ℚ)) * weight p ≤ weight 3999949 := by
-  have upper := (shape hp).2
-  rcases nx3999949 hp hd least with far
-  · exact far_step (c:=3999949) (N:=255996735) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 255996735 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 3999949) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 3999949 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 3999949) (N := 255996735) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
 theorem adv12798979 {p : ℕ} (hp : p.Prime) (hd : 12798979 ∣ p + 1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5} : Finset ℕ) → f ∣ p + 1 → 12798979 ≤ f) :
+    (least : Least 12798979 p) :
     (1 + 1/((12798979 : ℕ) : ℚ)) * weight p ≤ weight 12798979 := by
-  have upper := (shape hp).2
-  rcases nx12798979 hp hd least with eq | far
-  · subst p; norm_num [weight]
-  · exact far_step (c:=12798979) (N:=819134655) (by norm_num) far upper (by norm_num [weight])
+  rcases Nat.lt_or_ge p 819134655 with hlt | far
+  · obtain ⟨k, hk, hpk⟩ := kform (c := 12798979) (by norm_num) (by norm_num) hp hd least (by omega)
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hk
+    rcases hk with hk | hk | hk | hk | hk | hk | hk | hk | hk
+    all_goals
+      have e : p = 12798979 * k - 1 := by omega
+      rw [hk] at e
+      norm_num at e
+      rw [e] at hp ⊢
+      (try norm_num at hp) <;> norm_num [weight]
+  · exact far_step (c := 12798979) (N := 819134655) (by norm_num) far (shape hp).2 (by norm_num [weight])
 
-set_option maxHeartbeats 2000000 in
 theorem advance {P : Finset ℕ} {p c : ℕ}
     (hp : p.Prime) (hd : c ∣ p+1) (h3 : ¬3 ∣ p+1)
-    (least : ∀ f : ℕ, f.Prime → f ≠ 2 → f ∉ ({5}:Finset ℕ) → f ∣ p+1 → c ≤ f)
+    (least : Least c p)
     (different : weight c ≠ ((c:ℚ)+1)/((c:ℚ)-1))
     (present : p ∈ P) (h103 : ∀ v ∈ P, 103 ∣ v+1 → 11329 ≤ v)
     (h157 : ∀ v ∈ P, 157 ∣ v+1 → 5023 ≤ v) :

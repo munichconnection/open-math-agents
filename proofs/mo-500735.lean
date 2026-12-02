@@ -1,12 +1,9 @@
 import OMAStatements.S_mo_500735
 import Mathlib
 
-namespace OMA.P500735
-
 open OMA.S_mo_500735
 
-theorem main : ∀ (G : Type) [Group G] [Fintype G] (k : ℕ), 0 < k →
-    (k ≤ chowlaSize G ↔ k ≤ (Finset.univ.filter (fun x : G => k < orderOf x)).card) := by
+theorem OMA.solution : type_of% @OMA.S_mo_500735.main := by
   classical
   intro G _ _ k hk
   unfold chowlaSize
@@ -26,6 +23,3 @@ theorem main : ∀ (G : Type) [Group G] [Fintype G] (k : ℕ), 0 < k →
       exact (Finset.mem_filter.mp (hs hx)).2⟩
     exact ⟨s, Finset.mem_univ _, by simp [hgood, hc]⟩
 
-end OMA.P500735
-
-theorem OMA.solution : type_of% @OMA.S_mo_500735.main := OMA.P500735.main

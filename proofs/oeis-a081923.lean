@@ -7,27 +7,7 @@ open OMA.S_oeis_a081923
 
 private lemma add_one_mul_choose (n k : ℕ) :
     (k + 1) * (n + 1).choose (k + 1) = (n + 1) * n.choose k := by
-  by_cases hk : k ≤ n
-  · have hpos : 0 < k.factorial * (n - k).factorial :=
-      Nat.mul_pos (Nat.factorial_pos k) (Nat.factorial_pos (n - k))
-    refine Nat.eq_of_mul_eq_mul_right hpos ?_
-    have hL : (n + 1).choose (k + 1) * (k + 1).factorial * (n - k).factorial = (n + 1).factorial := by
-      rw [show n - k = (n + 1) - (k + 1) by omega]
-      exact Nat.choose_mul_factorial_mul_factorial (by omega)
-    have hR : n.choose k * k.factorial * (n - k).factorial = n.factorial :=
-      Nat.choose_mul_factorial_mul_factorial hk
-    calc
-      (k + 1) * (n + 1).choose (k + 1) * (k.factorial * (n - k).factorial)
-        = (n + 1).choose (k + 1) * ((k + 1) * k.factorial) * (n - k).factorial := by ring
-      _ = (n + 1).choose (k + 1) * (k + 1).factorial * (n - k).factorial := by
-          rw [Nat.factorial_succ k]
-      _ = (n + 1).factorial := hL
-      _ = (n + 1) * n.factorial := Nat.factorial_succ n
-      _ = (n + 1) * (n.choose k * k.factorial * (n - k).factorial) := by rw [hR]
-      _ = (n + 1) * n.choose k * (k.factorial * (n - k).factorial) := by ring
-  · rw [Nat.choose_eq_zero_of_lt (by omega : n + 1 < k + 1),
-        Nat.choose_eq_zero_of_lt (by omega : n < k)]
-    simp
+  simpa [mul_comm] using (Nat.add_one_mul_choose_eq n k).symm
 
 private lemma choose_mul_sub_eq (m j : ℕ) (hj : j ≤ m) :
     (m + 1).choose j * (m + 1 - j) = (m + 1) * m.choose j := by

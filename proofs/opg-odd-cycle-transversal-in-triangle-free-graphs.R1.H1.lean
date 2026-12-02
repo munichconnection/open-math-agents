@@ -24,16 +24,6 @@ private theorem monochrome_sum {V : Type} [Fintype V] [DecidableEq V] (a b : V) 
     2 * (∑ c, w c) = (∑ c, w c) + ∑ c, w (flip c) := by rw [hp, two_mul]
     _ = _ := by rw [← sum_add_distrib]; simp [hflip]
 
-private theorem even_walk {V : Type} {G : SimpleGraph V} {c : V → Bool}
-    (hc : ∀ ⦃v w⦄, G.Adj v w → c v ≠ c w) {v w : V} (p : G.Walk v w) :
-    Even p.length ↔ c v = c w := by
-  induction p with
-  | nil => simp
-  | @cons a b d h p ih =>
-    have hab := hc h
-    rw [Walk.length_cons, Nat.even_add_one, ih]
-    cases ha : c a <;> cases hb : c b <;> cases hd : c d <;> simp_all
-
 theorem OMA.solution : OMA.R_opg_odd_cycle_transversal_in_triangle_free_graphs_R1.H1 := by
   intro V _ G _ hG
   classical
@@ -67,8 +57,8 @@ theorem OMA.solution : OMA.R_opg_odd_cycle_transversal_in_triangle_free_graphs_R
     have hr : (2 : ℝ) * (bad c).card ≤ (G.edgeSet.ncard : ℝ) := by exact_mod_cast hn
     linarith
   · intro v p _
-    apply (even_walk (c := c) ?_ p).mpr rfl
-    intro a b hab heq
-    obtain ⟨hadj, hnot⟩ := SimpleGraph.deleteEdges_adj.mp hab
-    apply hnot
-    simp [bad, SimpleGraph.mem_edgeFinset, hadj, heq, Sym2.mk_isDiag_iff]
+    have coloring : (G.deleteEdges (bad c : Set (Sym2 V))).Coloring Bool := Coloring.mk c (by
+      intro a b hab heq
+      obtain ⟨hadj, hnot⟩ := SimpleGraph.deleteEdges_adj.mp hab
+      exact hnot (by simp [bad, SimpleGraph.mem_edgeFinset, hadj, heq, Sym2.mk_isDiag_iff]))
+    exact (coloring.even_length_iff_congr p).mpr Iff.rfl

@@ -1,225 +1,121 @@
 import OMAStatements.S_mo_441068
-import Mathlib
 
-namespace MO441068
 open Filter Topology
 
-def M (j : ℕ) : ℕ := 2 ^ (j ^ 2)
+namespace AbelTracking
 
-lemma Mmono {i j : ℕ} (h : i ≤ j) : M i ≤ M j :=
-  Nat.pow_le_pow_right (by norm_num) (Nat.pow_le_pow_left h 2)
+noncomputable def mean (a : ℕ → ℝ) (s : ℝ) := (1 - s) * ∑' n, a n * s ^ n
 
-open Classical in
-noncomputable def a (n : ℕ) : ℝ := if ∃ k, M (2 * k) ≤ n ∧ n < M (2 * k + 1) then 1 else 1 / 2
+private theorem summable_weights {a : ℕ → ℝ} (ha : ∀ n, a n ∈ Set.Icc 0 1)
+    {s : ℝ} (hs : s ∈ Set.Ico 0 1) : Summable (fun n => a n * s ^ n) :=
+  Summable.of_nonneg_of_le (fun n => mul_nonneg (ha n).1 (pow_nonneg hs.1 _))
+    (fun n => mul_le_of_le_one_left (pow_nonneg hs.1 _) (ha n).2)
+    (summable_geometric_of_lt_one hs.1 hs.2)
 
-lemma ha (n : ℕ) : 0 < a n ∧ a n ≤ 1 := by
-  unfold a; split_ifs <;> norm_num
-
-lemma ha2 (n : ℕ) : 1 / 2 ≤ a n := by
-  unfold a; split_ifs <;> norm_num
-
-lemma a_even (k n : ℕ) (hn : n ∈ Finset.Ico (M (2 * k)) (M (2 * k + 1))) : a n = 1 := by
-  rw [Finset.mem_Ico] at hn
-  unfold a; rw [if_pos ⟨k, hn⟩]
-
-lemma a_odd (k n : ℕ) (hn : n ∈ Finset.Ico (M (2 * k + 1)) (M (2 * k + 1 + 1))) : a n = 1 / 2 := by
-  rw [Finset.mem_Ico] at hn
-  unfold a; rw [if_neg]
-  rintro ⟨k', h1, h2⟩
-  rcases Nat.lt_or_ge k k' with h | h
-  · have := Mmono (show 2 * k + 1 + 1 ≤ 2 * k' by omega); omega
-  · have := Mmono (show 2 * k' + 1 ≤ 2 * k + 1 by omega); omega
-
-lemma block (s : ℝ) (hs1 : s < 1) (A C : ℕ) (hAC : A ≤ C) :
-    (1 - s) * ∑ n ∈ Finset.Ico A C, s ^ n = s ^ A - s ^ C := by
-  rw [geom_sum_Ico (ne_of_lt hs1) hAC]
-  have : s - 1 ≠ 0 := by intro h; linarith
-  field_simp
-  ring
-
-lemma summ (s : ℝ) (hs0 : 0 ≤ s) (hs1 : s < 1) : Summable (fun n => a n * s ^ n) :=
-  Summable.of_nonneg_of_le (fun n => mul_nonneg (ha n).1.le (pow_nonneg hs0 n))
-    (fun n => by
-      have := (ha n).2
-      have := pow_nonneg hs0 n
-      nlinarith)
-    (summable_geometric_of_lt_one hs0 hs1)
-
-lemma lower (s : ℝ) (hs0 : 0 ≤ s) (hs1 : s < 1) (A C : ℕ) (hAC : A ≤ C)
-    (hB : ∀ n ∈ Finset.Ico A C, a n = 1) :
-    1 / 2 + 1 / 2 * (s ^ A - s ^ C) ≤ (1 - s) * ∑' n, a n * s ^ n := by
-  have sg := summable_geometric_of_lt_one hs0 hs1
-  have sa := summ s hs0 hs1
-  set h : ℕ → ℝ := fun n => a n * s ^ n - 1 / 2 * s ^ n with hh
-  have hnn : ∀ n, 0 ≤ h n := fun n => by
-    have := ha2 n; have := pow_nonneg hs0 n; simp only [hh]; nlinarith
-  have hs : Summable h := sa.sub (sg.mul_left (1 / 2))
-  have e : ∑' n, a n * s ^ n = 1 / 2 * ∑' n, s ^ n + ∑' n, h n := by
-    rw [← tsum_mul_left, ← Summable.tsum_add (sg.mul_left _) hs]
-    congr 1; funext n; simp only [hh]; ring
-  have le : ∑ n ∈ Finset.Ico A C, h n ≤ ∑' n, h n :=
-    Summable.sum_le_tsum _ (fun n _ => hnn n) hs
-  have eq : ∑ n ∈ Finset.Ico A C, h n = 1 / 2 * ∑ n ∈ Finset.Ico A C, s ^ n := by
+private theorem block_lower {a : ℕ → ℝ} (ha : ∀ n, a n ∈ Set.Icc 0 1)
+    {s : ℝ} (hs : s ∈ Set.Ico 0 1) {l u : ℕ} (hlu : l ≤ u) {c : ℝ}
+    (hc : ∀ n ∈ Finset.Ico l u, a n = c) : c * (s ^ l - s ^ u) ≤ mean a s := by
+  have h := (summable_weights ha hs).sum_le_tsum (Finset.Ico l u)
+    (fun n _ => mul_nonneg (ha n).1 (pow_nonneg hs.1 n))
+  have he : ∑ n ∈ Finset.Ico l u, a n * s ^ n = c * ∑ n ∈ Finset.Ico l u, s ^ n := by
     rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro n hn
-    simp only [hh, hB n hn]
-    ring
-  rw [tsum_geometric_of_lt_one hs0 hs1] at e
-  have hb := block s hs1 A C hAC
-  have h1s : 0 < 1 - s := by linarith
-  have k1 : (1 - s) * (1 / 2 * (1 - s)⁻¹) = 1 / 2 := by field_simp
-  have k2 : 1 / 2 * (s ^ A - s ^ C) ≤ (1 - s) * ∑' n, h n := by
-    rw [← hb]
-    calc 1 / 2 * ((1 - s) * ∑ n ∈ Finset.Ico A C, s ^ n)
-        = (1 - s) * (1 / 2 * ∑ n ∈ Finset.Ico A C, s ^ n) := by ring
-      _ = (1 - s) * ∑ n ∈ Finset.Ico A C, h n := by rw [eq]
-      _ ≤ (1 - s) * ∑' n, h n := mul_le_mul_of_nonneg_left le h1s.le
-  rw [e, mul_add, k1]
-  linarith
+    exact Finset.sum_congr rfl (fun n hn => by rw [hc n hn])
+  rw [he] at h
+  rw [← geom_sum_Ico_mul_neg s hlu, ← mul_assoc, mul_comm _ (1-s)]
+  exact mul_le_mul_of_nonneg_left h (sub_nonneg.mpr hs.2.le)
 
-lemma upper (s : ℝ) (hs0 : 0 ≤ s) (hs1 : s < 1) (A C : ℕ) (hAC : A ≤ C)
-    (hB : ∀ n ∈ Finset.Ico A C, a n = 1 / 2) :
-    (1 - s) * ∑' n, a n * s ^ n ≤ 1 - 1 / 2 * (s ^ A - s ^ C) := by
-  have sg := summable_geometric_of_lt_one hs0 hs1
-  have sa := summ s hs0 hs1
-  set h : ℕ → ℝ := fun n => s ^ n - a n * s ^ n with hh
-  have hnn : ∀ n, 0 ≤ h n := fun n => by
-    have := (ha n).2; have := pow_nonneg hs0 n; simp only [hh]; nlinarith
-  have hs : Summable h := sg.sub sa
-  have e : ∑' n, a n * s ^ n = ∑' n, s ^ n - ∑' n, h n := by
-    rw [← Summable.tsum_sub sg hs]
-    congr 1; funext n; simp only [hh]; ring
-  have le : ∑ n ∈ Finset.Ico A C, h n ≤ ∑' n, h n :=
-    Summable.sum_le_tsum _ (fun n _ => hnn n) hs
-  have eq : ∑ n ∈ Finset.Ico A C, h n = 1 / 2 * ∑ n ∈ Finset.Ico A C, s ^ n := by
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro n hn
-    simp only [hh, hB n hn]
-    ring
-  rw [tsum_geometric_of_lt_one hs0 hs1] at e
-  have hb := block s hs1 A C hAC
-  have h1s : 0 < 1 - s := by linarith
-  have k1 : (1 - s) * (1 - s)⁻¹ = 1 := by field_simp
-  have k2 : 1 / 2 * (s ^ A - s ^ C) ≤ (1 - s) * ∑' n, h n := by
-    rw [← hb]
-    calc 1 / 2 * ((1 - s) * ∑ n ∈ Finset.Ico A C, s ^ n)
-        = (1 - s) * (1 / 2 * ∑ n ∈ Finset.Ico A C, s ^ n) := by ring
-      _ = (1 - s) * ∑ n ∈ Finset.Ico A C, h n := by rw [eq]
-      _ ≤ (1 - s) * ∑' n, h n := mul_le_mul_of_nonneg_left le h1s.le
-  rw [e, mul_sub, k1]
-  linarith
+/-- A block of constant coefficients controls its Abel mean by its missing geometric mass. -/
+theorem block_error {a : ℕ → ℝ} (ha : ∀ n, a n ∈ Set.Icc 0 1)
+    {s : ℝ} (hs : s ∈ Set.Ico 0 1) {l u : ℕ} (hlu : l ≤ u) {c : ℝ}
+    (hc : c ∈ Set.Icc 0 1) (hb : ∀ n ∈ Finset.Ico l u, a n = c) :
+    |mean a s - c| ≤ 1 - s ^ l + s ^ u := by
+  have hlo := block_lower ha hs hlu hb
+  have hhi := block_lower (a := fun n => 1-a n) (fun n => ⟨by linarith [(ha n).2], by linarith [(ha n).1]⟩)
+    hs hlu (c := 1-c) (fun n hn => by rw [hb n hn])
+  have hcomp : mean (fun n => 1-a n) s = 1 - mean a s := by
+    unfold mean
+    simp_rw [show ∀ n, (1-a n) * s^n = s^n - a n * s^n by intro n; ring]
+    rw [(summable_geometric_of_lt_one hs.1 hs.2).tsum_sub (summable_weights ha hs),
+      tsum_geometric_of_lt_one hs.1 hs.2, mul_sub, mul_inv_cancel₀ (sub_ne_zero.mpr hs.2.ne')]
+  rw [hcomp] at hhi
+  have hn : 0 ≤ 1 - s^l + s^u := by linarith [(pow_le_one₀ hs.1 hs.2.le : s^l ≤ 1), pow_nonneg hs.1 u]
+  exact abs_le.mpr ⟨by nlinarith [mul_nonneg (sub_nonneg.mpr hc.2) hn],
+    by nlinarith [mul_nonneg hc.1 hn]⟩
 
-noncomputable def sq (j : ℕ) : ℝ := 1 - 1 / (2 : ℝ) ^ (j ^ 2 + j)
+private theorem choose_block (l : ℕ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ (s : ℝ) (u : ℕ), s ∈ Set.Ioo 0 1 ∧ 1-ε < s ∧ l < u ∧ 1-s^l < ε ∧ s^u < ε := by
+  have hp : Tendsto (fun x : ℝ => x ^ l) (𝓝[<] 1) (𝓝 1) := by
+    simpa using ((continuous_pow l).continuousAt (x := (1 : ℝ))).tendsto.mono_left nhdsWithin_le_nhds
+  have hi : Tendsto id (𝓝[<] (1:ℝ)) (𝓝 1) := tendsto_id.mono_left nhdsWithin_le_nhds
+  have hleft : ∀ᶠ x in 𝓝[<] (1:ℝ), x < 1 := self_mem_nhdsWithin
+  obtain ⟨s, h0, h1, hclose, hpow⟩ := ((hi.eventually_const_lt (by norm_num : (0:ℝ) < 1)).and
+    (hleft.and ((hi.eventually_const_lt (by linarith : 1-ε < 1)).and
+    (hp.eventually_const_lt (by linarith : 1-ε < 1))))).exists
+  obtain ⟨u, hu, htail⟩ := ((eventually_gt_atTop l).and
+    ((tendsto_pow_atTop_nhds_zero_of_lt_one h0.le h1).eventually_lt_const hε)).exists
+  exact ⟨s, u, ⟨h0,h1⟩, hclose, hu, by linarith, htail⟩
 
-lemma sq_lt (j : ℕ) : sq j < 1 := by
-  unfold sq; have : (0 : ℝ) < 1 / 2 ^ (j ^ 2 + j) := by positivity
-  linarith
+/-- The same radii can track any prescribed sequence in `(0,1]` with vanishing error. -/
+theorem tracking : ∃ s : ℕ → ℝ, Tendsto s atTop (𝓝[<] 1) ∧
+    ∀ b : ℕ → ℝ, (∀ j, b j ∈ Set.Ioc 0 1) →
+    ∃ a : ℕ → ℝ, (∀ n, a n ∈ Set.Ioc 0 1) ∧
+      (∀ n, ∃ j, a n = b j) ∧
+      ∀ j, |mean a (s j) - b j| ≤ 2 / ((j : ℝ) + 1) := by
+  classical
+  let ε (j : ℕ) : ℝ := 1 / (j + 1 : ℝ)
+  have step (j l : ℕ) := choose_block l (show 0 < ε j by dsimp [ε]; positivity)
+  choose r next good using step
+  let L : ℕ → ℕ := Nat.rec 0 (fun j l => next j l)
+  let s (j : ℕ) := r j (L j)
+  have hstep (j : ℕ) : s j ∈ Set.Ioo 0 1 ∧ 1 - ε j < s j ∧ L j < L (j+1) ∧
+      1 - s j ^ L j < ε j ∧ s j ^ L (j+1) < ε j := good j (L j)
+  have hL : StrictMono L := strictMono_nat_of_lt_succ fun j => (hstep j).2.2.1
+  refine ⟨s, tendsto_nhdsWithin_iff.mpr ⟨?_, .of_forall (fun j => (hstep j).1.2)⟩, ?_⟩
+  · have he : Tendsto ε atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
+    have hlo : Tendsto (fun j => 1 - ε j) atTop (𝓝 1) := by
+      simpa using (tendsto_const_nhds (x := (1:ℝ))).sub he
+    exact tendsto_of_tendsto_of_tendsto_of_le_of_le hlo tendsto_const_nhds
+      (fun j => (hstep j).2.1.le) (fun j => (hstep j).1.2.le)
+  · intro b hb
+    let index (n : ℕ) : ℕ := @Nat.findGreatest (fun j : ℕ => L j ≤ n) (fun j => Nat.decLe (L j) n) n
+    let a (n : ℕ) := b (index n)
+    refine ⟨a, fun n => hb _, fun n => ⟨index n, rfl⟩, ?_⟩
+    intro j
+    have hblock (n : ℕ) (hn : n ∈ Finset.Ico (L j) (L (j+1))) : a n = b j := by
+      obtain ⟨hlo, hup⟩ := Finset.mem_Ico.mp hn
+      apply congrArg b
+      apply (@Nat.findGreatest_eq_iff j n (fun k : ℕ => L k ≤ n) (fun k => Nat.decLe (L k) n)).mpr
+      exact ⟨(hL.id_le j).trans hlo, fun _ => hlo,
+        fun k h _ => (hup.trans_le (hL.monotone h)).not_ge⟩
+    have h := block_error (a := a) (fun n => ⟨(hb _).1.le, (hb _).2⟩)
+      ⟨(hstep j).1.1.le, (hstep j).1.2⟩ (hL.monotone (Nat.le_succ j))
+      ⟨(hb j).1.le, (hb j).2⟩ hblock
+    have heq : 2 / ((j:ℝ)+1) = ε j + ε j := by dsimp [ε]; ring
+    rw [heq]
+    linarith [(hstep j).2.2.2.1, (hstep j).2.2.2.2]
 
-lemma sq_nn (j : ℕ) : 0 ≤ sq j := by
-  unfold sq
-  have : (1 : ℝ) ≤ 2 ^ (j ^ 2 + j) := one_le_pow₀ (by norm_num)
-  have : 1 / (2 : ℝ) ^ (j ^ 2 + j) ≤ 1 := by rw [div_le_one (by positivity)]; exact this
-  linarith
+end AbelTracking
 
-lemma sA (j : ℕ) : 1 - 1 / (2 : ℝ) ^ j ≤ sq j ^ M j := by
-  have hb := one_add_mul_le_pow (a := -(1 / (2 : ℝ) ^ (j ^ 2 + j)))
-    (by have : 1 / (2 : ℝ) ^ (j ^ 2 + j) ≤ 1 := by
-          rw [div_le_one (by positivity)]; exact one_le_pow₀ (by norm_num)
-        linarith) (M j)
-  have e1 : (1 : ℝ) + -(1 / 2 ^ (j ^ 2 + j)) = sq j := by unfold sq; ring
-  have e2 : ((M j : ℕ) : ℝ) * -(1 / (2 : ℝ) ^ (j ^ 2 + j)) = -(1 / 2 ^ j) := by
-    unfold M; push_cast; rw [pow_add]; field_simp
-  rw [e1, e2] at hb
-  linarith
-
-lemma sC (j : ℕ) : sq j ^ M (j + 1) ≤ 1 / (2 : ℝ) ^ (j + 1) := by
-  set n : ℝ := (2 : ℝ) ^ (j ^ 2 + j) with hn
-  have hnpos : 0 < n := by positivity
-  have h1 : sq j ≤ Real.exp (-(1 / n)) := by
-    have := Real.add_one_le_exp (-(1 / n)); unfold sq; rw [← hn]; linarith
-  have h2 : sq j ^ M (j + 1) ≤ Real.exp (-(1 / n)) ^ M (j + 1) :=
-    pow_le_pow_left₀ (sq_nn j) h1 _
-  rw [← Real.exp_nat_mul] at h2
-  have e : ((M (j + 1) : ℕ) : ℝ) * -(1 / n) = -((2 : ℝ) ^ (j + 1)) := by
-    unfold M; push_cast
-    rw [hn, show (j + 1) ^ 2 = (j ^ 2 + j) + (j + 1) by ring, pow_add]
-    field_simp
-  rw [e] at h2
-  have h3 : Real.exp (-((2 : ℝ) ^ (j + 1))) ≤ 1 / (2 : ℝ) ^ (j + 1) := by
-    rw [Real.exp_neg, ← one_div]
-    apply one_div_le_one_div_of_le (by positivity)
-    have := Real.add_one_le_exp ((2 : ℝ) ^ (j + 1))
-    linarith
-  linarith
-
-lemma pow_bd (j : ℕ) (hj : 2 ≤ j) : 1 / (2 : ℝ) ^ j ≤ 1 / 4 := by
-  apply one_div_le_one_div_of_le (by norm_num)
-  calc (4 : ℝ) = 2 ^ 2 := by norm_num
-    _ ≤ 2 ^ j := pow_le_pow_right₀ (by norm_num) hj
-
-noncomputable def F (s : ℝ) : ℝ := (1 - s) * ∑' n, a n * s ^ n
-
-lemma F_even (k : ℕ) (hk : 1 ≤ k) : 13 / 16 ≤ F (sq (2 * k)) := by
-  have hl := lower (sq (2 * k)) (sq_nn _) (sq_lt _) (M (2 * k)) (M (2 * k + 1))
-    (Mmono (by omega)) (fun n hn => a_even k n hn)
-  have hA := sA (2 * k)
-  have hC := sC (2 * k)
-  have b1 := pow_bd (2 * k) (by omega)
-  have b2 := pow_bd (2 * k + 1) (by omega)
-  have b3 : 1 / (2 : ℝ) ^ (2 * k + 1) ≤ 1 / 8 := by
-    apply one_div_le_one_div_of_le (by norm_num)
-    calc (8 : ℝ) = 2 ^ 3 := by norm_num
-      _ ≤ 2 ^ (2 * k + 1) := pow_le_pow_right₀ (by norm_num) (by omega)
-  unfold F
-  linarith
-
-lemma F_odd (k : ℕ) (hk : 1 ≤ k) : F (sq (2 * k + 1)) ≤ 19 / 32 := by
-  have hu := upper (sq (2 * k + 1)) (sq_nn _) (sq_lt _) (M (2 * k + 1)) (M (2 * k + 1 + 1))
-    (Mmono (by omega)) (fun n hn => a_odd k n hn)
-  have hA := sA (2 * k + 1)
-  have hC := sC (2 * k + 1)
-  have b1 : 1 / (2 : ℝ) ^ (2 * k + 1) ≤ 1 / 8 := by
-    apply one_div_le_one_div_of_le (by norm_num)
-    calc (8 : ℝ) = 2 ^ 3 := by norm_num
-      _ ≤ 2 ^ (2 * k + 1) := pow_le_pow_right₀ (by norm_num) (by omega)
-  have b2 : 1 / (2 : ℝ) ^ (2 * k + 1 + 1) ≤ 1 / 16 := by
-    apply one_div_le_one_div_of_le (by norm_num)
-    calc (16 : ℝ) = 2 ^ 4 := by norm_num
-      _ ≤ 2 ^ (2 * k + 1 + 1) := pow_le_pow_right₀ (by norm_num) (by omega)
-  unfold F
-  linarith
-
-lemma sq_tend : Tendsto sq atTop (𝓝[<] 1) := by
-  apply tendsto_nhdsWithin_iff.2
-  refine ⟨?_, Eventually.of_forall sq_lt⟩
-  have h : Tendsto (fun j : ℕ => (1 / 2 : ℝ) ^ (j ^ 2 + j)) atTop (𝓝 0) := by
-    apply (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)).comp
-    apply tendsto_atTop_mono (fun j => Nat.le_add_left j (j ^ 2)) tendsto_id
-  have := (tendsto_const_nhds (x := (1 : ℝ))).sub h
-  rw [sub_zero] at this
-  refine this.congr (fun j => ?_)
-  unfold sq; rw [one_div_pow]
-
-theorem disproof : ¬ (type_of% @OMA.S_mo_441068.main) := by
+open AbelTracking in
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_441068.main) := by
   intro h
-  obtain ⟨L, hL⟩ := h a ha
-  have h2 : Tendsto (fun j => F (sq j)) atTop (𝓝 L) := hL.comp sq_tend
-  have tev : Tendsto (fun k : ℕ => 2 * k) atTop atTop :=
-    tendsto_atTop_atTop.2 fun b => ⟨b, fun k hk => by omega⟩
-  have tod : Tendsto (fun k : ℕ => 2 * k + 1) atTop atTop :=
-    tendsto_atTop_atTop.2 fun b => ⟨b, fun k hk => by omega⟩
-  have he := h2.comp tev
-  have ho := h2.comp tod
-  have l1 : 13 / 16 ≤ L := ge_of_tendsto he (by
-    filter_upwards [eventually_ge_atTop 1] with k hk
-    exact F_even k hk)
-  have l2 : L ≤ 19 / 32 := le_of_tendsto ho (by
-    filter_upwards [eventually_ge_atTop 1] with k hk
-    exact F_odd k hk)
-  linarith
-
-end MO441068
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_441068.main) := MO441068.disproof
+  obtain ⟨s, hs, track⟩ := tracking
+  let b (j : ℕ) : ℝ := if j % 2 = 0 then 1 else 1/2
+  have hb (j : ℕ) : b j ∈ Set.Ioc 0 1 := by unfold b; split <;> constructor <;> norm_num
+  obtain ⟨a, ha, _, herr⟩ := track b hb
+  obtain ⟨v, hv⟩ := h a ha
+  have hlim : Tendsto (fun j => mean a (s j)) atTop (𝓝 v) := hv.comp hs
+  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp hlim (1/16) (by norm_num)
+  let k := N + 32
+  have near (j : ℕ) (hj : N ≤ j) (hj' : 32 ≤ j) : |v - b j| < 1/4 := by
+    have hsmall : 2 / ((j:ℝ)+1) ≤ 1/16 := by
+      apply (div_le_iff₀ (by positivity)).mpr
+      have : (32:ℝ) ≤ j := by exact_mod_cast hj'
+      linarith
+    have hclose := abs_lt.mp (show |mean a (s j) - v| < 1/16 from hN j hj)
+    have he := abs_le.mp ((herr j).trans hsmall)
+    exact abs_lt.mpr ⟨by linarith, by linarith⟩
+  have he := near (2*k) (by dsimp [k]; omega) (by dsimp [k]; omega)
+  have ho := near (2*k+1) (by dsimp [k]; omega) (by dsimp [k]; omega)
+  simp [b, Nat.add_mod] at he ho
+  linarith [(abs_lt.mp he).1, (abs_lt.mp ho).2]

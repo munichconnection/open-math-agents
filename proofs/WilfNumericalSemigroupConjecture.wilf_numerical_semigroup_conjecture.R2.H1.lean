@@ -1,10 +1,7 @@
 import OMAReductions.R_WilfNumericalSemigroupConjecture_wilf_numerical_semigroup_conjecture_R2
 
 /-!
-Recovery of https://github.com/lefttosolve2/open-math-agents/pull/75273 by @dogaozden.
-The unchanged prior head failed before compilation. The arithmetic proof below is
-retained with attribution; its imported reduction is now on main. No new
-mathematical result is claimed by this repair.
+The multiple-counting argument is due to @dogaozden (PR #75273).
 -/
 
 open AddSubmonoid WilfNumericalSemigroupConjecture in
@@ -36,18 +33,14 @@ theorem OMA.solution : OMA.R_WilfNumericalSemigroupConjecture_wilf_numerical_sem
         nlinarith
       omega
     · simpa using S.nsmul_mem hmS.2 k
-  have hinj : Set.InjOn (fun k => k * m) ((Finset.range q : Finset ℕ) : Set ℕ) := by
-    intro a _ b _ hab
-    exact Nat.eq_of_mul_eq_mul_right hmS.1 hab
   have hcard : q ≤ sporadicCount S := by
-    unfold sporadicCount
-    calc q = ((Finset.range q).image (fun k => k * m)).card := by
-            rw [Finset.card_image_of_injOn hinj, Finset.card_range]
-      _ ≤ _ := Finset.card_le_card hsub
-  have hcq : c ≤ m * q := by
-    have := Nat.lt_div_mul_add (a := c + m - 1) hmS.1
-    have h3 : c + m - 1 < q * m + m := this
-    have : c ≤ q * m := by omega
-    linarith
+    have bound := Finset.card_le_card hsub
+    rw [Finset.card_image_of_injOn (fun a _ b _ eq => Nat.eq_of_mul_eq_mul_right hmS.1 eq),
+      Finset.card_range] at bound
+    exact bound
+  have hcq : c ≤ m*q := by
+    have h : c+m-1 < q*m+m := Nat.lt_div_mul_add hmS.1
+    rw [Nat.mul_comm]
+    omega
   calc c ≤ m * q := hcq
     _ ≤ S.embeddingDim * sporadicCount S := Nat.mul_le_mul hme hcard

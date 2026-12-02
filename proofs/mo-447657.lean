@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_447657
-import Mathlib
 
 -- Problem: mo-447657, does the going down property imply that Spec B -> Spec A is open,
 -- without finiteness hypotheses?
@@ -30,11 +29,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_447657.main) := by
     exact fun hmem => hmem ⟨_, rfl⟩
   rw [PrimeSpectrum.mem_zeroLocus, Set.not_subset] at hx0
   obtain ⟨f, hfs, hf⟩ := hx0
-  have hf0 : f ≠ 0 := by
-    rintro rfl
-    exact hf (Ideal.zero_mem _)
+  have hf0 : f ≠ 0 := by tauto
   obtain ⟨p, hp, hpprime⟩ := Nat.exists_infinite_primes (f.natAbs + 1)
-  have hp0 : (p : ℤ) ≠ 0 := by exact_mod_cast hpprime.ne_zero
+  have hp0 : (p : ℤ) ≠ 0 := by omega
   have hprime : (Ideal.span ({(p : ℤ)} : Set ℤ)).IsPrime :=
     (Ideal.span_singleton_prime hp0).mpr (Nat.prime_iff_prime_int.mp hpprime)
   have hP : (⟨Ideal.span ({(p : ℤ)} : Set ℤ), hprime⟩ : PrimeSpectrum ℤ) ∈

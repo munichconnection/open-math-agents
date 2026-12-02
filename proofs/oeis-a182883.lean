@@ -73,9 +73,7 @@ theorem wf (j l : ℕ) : w j l * (j ! * j ! * l !) = (2 * j + l)! := by
   rw [show 2 * j + l - j = j + l by omega] at h1
   rw [show j + l - j = l by omega] at h2
   unfold w
-  calc (2 * j + l).choose j * (j + l).choose j * (j ! * j ! * l !)
-      = (2 * j + l).choose j * j ! * ((j + l).choose j * j ! * l !) := by ring
-    _ = (2 * j + l)! := by rw [h2, h1]
+  linear_combination h1 + ((2 * j + l).choose j * j !) * h2
 
 theorem fpos (j l : ℕ) : 0 < j ! * j ! * l ! :=
   Nat.mul_pos (Nat.mul_pos (Nat.factorial_pos j) (Nat.factorial_pos j)) (Nat.factorial_pos l)
@@ -86,10 +84,7 @@ theorem r1 (j L : ℕ) : (L + 1) * w j (L + 1) = (2 * j + L + 1) * w j L := by
   have h2 := wf j L
   rw [Nat.factorial_succ L, show 2 * j + (L + 1) = 2 * j + L + 1 by ring,
     Nat.factorial_succ (2 * j + L)] at h1
-  calc (L + 1) * w j (L + 1) * (j ! * j ! * L !)
-      = w j (L + 1) * (j ! * j ! * ((L + 1) * L !)) := by ring
-    _ = (2 * j + L + 1) * (2 * j + L)! := by rw [h1]
-    _ = (2 * j + L + 1) * w j L * (j ! * j ! * L !) := by rw [← h2]; ring
+  linear_combination h1 - (2 * j + L + 1) * h2
 
 theorem r2 (J l : ℕ) :
     (J + 1) ^ 2 * w (J + 1) l = (2 * J + l + 2) * (2 * J + l + 1) * w J l := by
@@ -98,10 +93,7 @@ theorem r2 (J l : ℕ) :
   have h2 := wf J l
   rw [Nat.factorial_succ J, show 2 * (J + 1) + l = 2 * J + l + 1 + 1 by ring,
     Nat.factorial_succ (2 * J + l + 1), Nat.factorial_succ (2 * J + l)] at h1
-  calc (J + 1) ^ 2 * w (J + 1) l * (J ! * J ! * l !)
-      = w (J + 1) l * ((J + 1) * J ! * ((J + 1) * J !) * l !) := by ring
-    _ = (2 * J + l + 1 + 1) * ((2 * J + l + 1) * (2 * J + l)!) := by rw [h1]
-    _ = (2 * J + l + 2) * (2 * J + l + 1) * w J l * (J ! * J ! * l !) := by rw [← h2]; ring
+  linear_combination h1 - ((2 * J + l + 2) * (2 * J + l + 1)) * h2
 
 theorem point (j l : ℕ) (hn : 4 ≤ 3 * j + 2 * l) :
     ((3 * j + 2 * l : ℕ) : ℤ) * (w j l : ℤ) =

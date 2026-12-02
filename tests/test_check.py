@@ -2,6 +2,7 @@
 """Exercise tools/check.sh with real lint and deterministic compiler output."""
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -26,6 +27,8 @@ if [[ -n "$OMA_TEST_AUDIT_LINE" ]]; then
   grep -Fxq "$OMA_TEST_AUDIT_LINE" "$src" || exit 98
 fi
 : > "$OMA_TEST_COMPILED"
+# The checker trusts only what follows its secret marker, so print the marker first, as Lean does for #print.
+grep -ao 'OMA_AUDIT_[0-9a-f]*' "$src" | tail -1
 cat "$OMA_TEST_LOG"
 exit "$OMA_TEST_COMPILER_EXIT"
 """
@@ -152,7 +155,7 @@ class CheckTest(unittest.TestCase):
             self.assertEqual(result.returncode, status, context)
             self.assertEqual(data["verdict"], verdict, context)
             self.assertEqual(data["reason"], reason)
-            self.assertEqual(data["log"], log.rstrip("\n")[-6000:])
+            self.assertEqual(re.sub(r"OMA_AUDIT_[0-9a-f]+\n", "", data["log"]), log.rstrip("\n")[-6000:])
             if not stdout:
                 self.assertEqual(result.stdout, "")
             data["_flags"] = (work / "compiled.flags").read_text(encoding="utf-8").strip()

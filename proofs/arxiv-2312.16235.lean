@@ -109,18 +109,18 @@ private lemma diffFin_eq (x y : Fin 6) :
   unfold diffFin
   split_ifs with h <;> omega
 
-private def validTuple (a b c d e : Fin 6) : Bool :=
-  a != b && a != 0 && a != c && a != d && a != e &&
-  b != 0 && b != c && b != d && b != e &&
-  0 != c && 0 != d && 0 != e &&
+private def validTuple (a b z c d e : Fin 6) : Bool :=
+  a != b && a != z && a != c && a != d && a != e &&
+  b != z && b != c && b != d && b != e &&
+  z != c && z != d && z != e &&
   c != d && c != e && d != e &&
-  diffFin a b != diffFin b 0 && diffFin a b != diffFin 0 c &&
+  diffFin a b != diffFin b z && diffFin a b != diffFin z c &&
   diffFin a b != diffFin c d && diffFin a b != diffFin c e &&
-  diffFin b 0 != diffFin 0 c && diffFin b 0 != diffFin c d &&
-  diffFin b 0 != diffFin c e && diffFin 0 c != diffFin c d &&
-  diffFin 0 c != diffFin c e && diffFin c d != diffFin c e
+  diffFin b z != diffFin z c && diffFin b z != diffFin c d &&
+  diffFin b z != diffFin c e && diffFin z c != diffFin c d &&
+  diffFin z c != diffFin c e && diffFin c d != diffFin c e
 
-private lemma no_valid_tuple : ∀ a b c d e : Fin 6, validTuple a b c d e = false := by
+private lemma no_valid_tuple : ∀ a b c d e : Fin 6, validTuple a b 0 c d e = false := by
   decide
 
 private lemma not_zero_rotatable : ¬ IsZeroRotatable T := by
@@ -138,41 +138,12 @@ private lemma not_zero_rotatable : ¬ IsZeroRotatable T := by
     rw [diffFin_eq, diffFin_eq, hg_val, hg_val, hg_val, hg_val]
     intro heq
     exact hnot (hdist u v x y huv hxy heq)
-  have h01 : T.Adj 0 1 := by decide
-  have h12 : T.Adj 1 2 := by decide
-  have h23 : T.Adj 2 3 := by decide
-  have h34 : T.Adj 3 4 := by decide
-  have h35 : T.Adj 3 5 := by decide
-  have hne01 : g 0 ≠ g 1 := hne (by decide)
-  have hne02 : g 0 ≠ 0 := by simpa [hg2] using hne (by decide : (0 : Fin 6) ≠ 2)
-  have hne03 : g 0 ≠ g 3 := hne (by decide)
-  have hne04 : g 0 ≠ g 4 := hne (by decide)
-  have hne05 : g 0 ≠ g 5 := hne (by decide)
-  have hne12 : g 1 ≠ 0 := by simpa [hg2] using hne (by decide : (1 : Fin 6) ≠ 2)
-  have hne13 : g 1 ≠ g 3 := hne (by decide)
-  have hne14 : g 1 ≠ g 4 := hne (by decide)
-  have hne15 : g 1 ≠ g 5 := hne (by decide)
-  have hne23 : (0 : Fin 6) ≠ g 3 := by simpa [hg2] using hne (by decide : (2 : Fin 6) ≠ 3)
-  have hne24 : (0 : Fin 6) ≠ g 4 := by simpa [hg2] using hne (by decide : (2 : Fin 6) ≠ 4)
-  have hne25 : (0 : Fin 6) ≠ g 5 := by simpa [hg2] using hne (by decide : (2 : Fin 6) ≠ 5)
-  have hne34 : g 3 ≠ g 4 := hne (by decide)
-  have hne35 : g 3 ≠ g 5 := hne (by decide)
-  have hne45 : g 4 ≠ g 5 := hne (by decide)
-  have hd01_12 : diffFin (g 0) (g 1) ≠ diffFin (g 1) 0 := by simpa [hg2] using hedge h01 h12 (by decide)
-  have hd01_23 : diffFin (g 0) (g 1) ≠ diffFin 0 (g 3) := by simpa [hg2] using hedge h01 h23 (by decide)
-  have hd01_34 : diffFin (g 0) (g 1) ≠ diffFin (g 3) (g 4) := hedge h01 h34 (by decide)
-  have hd01_35 : diffFin (g 0) (g 1) ≠ diffFin (g 3) (g 5) := hedge h01 h35 (by decide)
-  have hd12_23 : diffFin (g 1) 0 ≠ diffFin 0 (g 3) := by simpa [hg2] using hedge h12 h23 (by decide)
-  have hd12_34 : diffFin (g 1) 0 ≠ diffFin (g 3) (g 4) := by simpa [hg2] using hedge h12 h34 (by decide)
-  have hd12_35 : diffFin (g 1) 0 ≠ diffFin (g 3) (g 5) := by simpa [hg2] using hedge h12 h35 (by decide)
-  have hd23_34 : diffFin 0 (g 3) ≠ diffFin (g 3) (g 4) := by simpa [hg2] using hedge h23 h34 (by decide)
-  have hd23_35 : diffFin 0 (g 3) ≠ diffFin (g 3) (g 5) := by simpa [hg2] using hedge h23 h35 (by decide)
-  have hd34_35 : diffFin (g 3) (g 4) ≠ diffFin (g 3) (g 5) := hedge h34 h35 (by decide)
-  have htrue : validTuple (g 0) (g 1) (g 3) (g 4) (g 5) = true := by
+  have htrue : validTuple (g 0) (g 1) (g 2) (g 3) (g 4) (g 5) = true := by
     simp only [validTuple, Bool.and_eq_true, bne_iff_ne, ne_eq]
-    refine ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hne01, hne02⟩, hne03⟩, hne04⟩, hne05⟩,
-      hne12⟩, hne13⟩, hne14⟩, hne15⟩, hne23⟩, hne24⟩, hne25⟩, hne34⟩, hne35⟩, hne45⟩,
-      hd01_12⟩, hd01_23⟩, hd01_34⟩, hd01_35⟩, hd12_23⟩, hd12_34⟩, hd12_35⟩, hd23_34⟩, hd23_35⟩, hd34_35⟩
+    and_intros <;> first
+      | exact hne (by decide)
+      | exact hedge (by decide) (by decide) (by decide)
+  rw [hg2] at htrue
   have hfalse := no_valid_tuple (g 0) (g 1) (g 3) (g 4) (g 5)
   rw [htrue] at hfalse
   exact Bool.noConfusion hfalse
@@ -183,3 +154,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2312_16235.main) := by
   intro h
   exact OMA.P_arxiv_2312_16235.not_zero_rotatable
     (h (Fin 6) OMA.P_arxiv_2312_16235.T 0 OMA.P_arxiv_2312_16235.T_rooted_symm)
+

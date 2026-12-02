@@ -57,21 +57,9 @@ private lemma choose_odd_identity {n k : ℕ} (hk : k ≤ n) :
     ring
   have hf_nk : (2 * (n - k)).factorial = 2 ^ (n - k) * (n - k).factorial * oddProduct (n - k) :=
     factorial_two_mul (n - k)
-  calc
-    Nat.choose (2 * n + 1) (2 * k + 1) * oddProduct (n - k) * oddProduct k * (2 * k + 1) *
-        (k.factorial * (n - k).factorial * 2 ^ n)
-      = Nat.choose (2 * n + 1) (2 * k + 1) * oddProduct (n - k) * oddProduct k * (2 * k + 1) *
-          (k.factorial * (n - k).factorial * (2 ^ k * 2 ^ (n - k))) := by rw [hpow]
-    _ = Nat.choose (2 * n + 1) (2 * k + 1) * ((2 * k + 1) * 2 ^ k * k.factorial * oddProduct k) *
-          (2 ^ (n - k) * (n - k).factorial * oddProduct (n - k)) := by ring
-    _ = Nat.choose (2 * n + 1) (2 * k + 1) * (2 * k + 1).factorial * (2 * (n - k)).factorial := by
-          rw [hf_k, hf_nk]
-    _ = (2 * n + 1).factorial := hC1
-    _ = oddProduct (n + 1) * n.factorial * 2 ^ n := hf_n
-    _ = oddProduct (n + 1) * (Nat.choose n k * k.factorial * (n - k).factorial) * 2 ^ n := by
-          rw [hC2]
-    _ = oddProduct (n + 1) * Nat.choose n k * (k.factorial * (n - k).factorial * 2 ^ n) := by
-          ring
+  rw [hf_k, hf_nk, hf_n, ← hpow] at hC1
+  rw [← hpow]
+  linear_combination hC1 - (oddProduct (n + 1) * (2 ^ k * 2 ^ (n - k))) * hC2
 
 private lemma entry_eq {n k : ℕ} (hk : k ≤ n) :
     entry n k = (oddProduct (n + 1) : ℝ) * ((Nat.choose n k : ℝ) / ((2 * k + 1 : ℕ) : ℝ)) := by

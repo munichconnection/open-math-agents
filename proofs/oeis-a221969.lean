@@ -395,6 +395,10 @@ lemma okL (N : ℕ) (b0 b1 b2 b3 b4 : Bool) (p : ℕ) (t : Fin 5 → ℕ) :
       t 3 + t 4 ≤ N ∧ (b4 = true → 0 < t 4) ∧ True :=
   Iff.rfl
 
+private lemma q (t : Fin 5 → ℕ) :
+    let u : Fin 6 → ℕ := Fin.cons 0 t; u 0 = 0 ∧ u 1 = t 0 ∧ u 2 = t 1 ∧ u 3 = t 2 ∧ u 4 = t 3 ∧ u 5 = t 4 ∧ u (0 + 1) = t 0 ∧ u (1 + 1) = t 1 ∧ u (2 + 1) = t 2 ∧ u (3 + 1) = t 3 ∧ u (4 + 1) = t 4 ∧ u (5 + 1) = 0 :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
 open Classical in
 lemma piece_cons_0 (w : ℕ → ℕ) (N : ℕ) :
     (∑ c ∈ box N 6, if (c 0 = 0 ∧ ∀ i : Fin 6, 6 - ((0 : Fin 6) : ℕ) ≤ (i : ℕ) → 0 < c i) then
@@ -404,28 +408,14 @@ lemma piece_cons_0 (w : ℕ → ℕ) (N : ℕ) :
     refine Finset.sum_congr rfl fun t _ => ?_
     have e : ((Fin.cons 0 t : Fin 6 → ℕ) 0 = 0 ∧ (∀ i : Fin 6, 6 - ((0 : Fin 6) : ℕ) ≤ (i : ℕ) →
         0 < (Fin.cons 0 t : Fin 6 → ℕ) i)) ∧ cyc N (Fin.cons 0 t) ↔ ok N [false, false, false, false, false] 0 t := by
-      have c0 : (Fin.cons 0 t : Fin 6 → ℕ) 0 = 0 := rfl
-      have c1 : (Fin.cons 0 t : Fin 6 → ℕ) 1 = t 0 := rfl
-      have c2 : (Fin.cons 0 t : Fin 6 → ℕ) 2 = t 1 := rfl
-      have c3 : (Fin.cons 0 t : Fin 6 → ℕ) 3 = t 2 := rfl
-      have c4 : (Fin.cons 0 t : Fin 6 → ℕ) 4 = t 3 := rfl
-      have c5 : (Fin.cons 0 t : Fin 6 → ℕ) 5 = t 4 := rfl
-      have d0 : (Fin.cons 0 t : Fin 6 → ℕ) (0 + 1) = t 0 := rfl
-      have d1 : (Fin.cons 0 t : Fin 6 → ℕ) (1 + 1) = t 1 := rfl
-      have d2 : (Fin.cons 0 t : Fin 6 → ℕ) (2 + 1) = t 2 := rfl
-      have d3 : (Fin.cons 0 t : Fin 6 → ℕ) (3 + 1) = t 3 := rfl
-      have d4 : (Fin.cons 0 t : Fin 6 → ℕ) (4 + 1) = t 4 := rfl
-      have d5 : (Fin.cons 0 t : Fin 6 → ℕ) (5 + 1) = 0 := rfl
-      rw [okL]
-      simp only [cyc, forallK, c0, c1, c2, c3, c4, c5, d0, d1, d2, d3, d4, d5, Fin.isValue] at *
+      obtain ⟨c0, c1, c2, c3, c4, c5, d0, d1, d2, d3, d4, d5⟩ := q t
+      simp only [okL, cyc, forallK, c0, c1, c2, c3, c4, c5, d0, d1, d2, d3, d4, d5, Fin.isValue] at *
       norm_num
       omega
-    have hp : ∏ i, w ((Fin.cons 0 t : Fin 6 → ℕ) i) = w 0 * ∏ i, w (t i) :=
-      Fin.prod_univ_succ (fun i : Fin 6 => w ((Fin.cons 0 t : Fin 6 → ℕ) i))
     by_cases h : ok N [false, false, false, false, false] 0 t
     · obtain ⟨⟨h1, h2⟩, h3⟩ := e.2 h
       rw [if_pos ⟨h1, h2⟩, if_pos h3, if_pos h]
-      exact hp
+      exact Fin.prod_univ_succ (fun i : Fin 6 => w ((Fin.cons 0 t : Fin 6 → ℕ) i))
     · rw [if_neg h, mul_zero]
       split_ifs with h1 h3
       · exact absurd (e.1 ⟨h1, h3⟩) h
@@ -448,28 +438,14 @@ lemma piece_cons_1 (w : ℕ → ℕ) (N : ℕ) :
     refine Finset.sum_congr rfl fun t _ => ?_
     have e : ((Fin.cons 0 t : Fin 6 → ℕ) 0 = 0 ∧ (∀ i : Fin 6, 6 - ((1 : Fin 6) : ℕ) ≤ (i : ℕ) →
         0 < (Fin.cons 0 t : Fin 6 → ℕ) i)) ∧ cyc N (Fin.cons 0 t) ↔ ok N [false, false, false, false, true] 0 t := by
-      have c0 : (Fin.cons 0 t : Fin 6 → ℕ) 0 = 0 := rfl
-      have c1 : (Fin.cons 0 t : Fin 6 → ℕ) 1 = t 0 := rfl
-      have c2 : (Fin.cons 0 t : Fin 6 → ℕ) 2 = t 1 := rfl
-      have c3 : (Fin.cons 0 t : Fin 6 → ℕ) 3 = t 2 := rfl
-      have c4 : (Fin.cons 0 t : Fin 6 → ℕ) 4 = t 3 := rfl
-      have c5 : (Fin.cons 0 t : Fin 6 → ℕ) 5 = t 4 := rfl
-      have d0 : (Fin.cons 0 t : Fin 6 → ℕ) (0 + 1) = t 0 := rfl
-      have d1 : (Fin.cons 0 t : Fin 6 → ℕ) (1 + 1) = t 1 := rfl
-      have d2 : (Fin.cons 0 t : Fin 6 → ℕ) (2 + 1) = t 2 := rfl
-      have d3 : (Fin.cons 0 t : Fin 6 → ℕ) (3 + 1) = t 3 := rfl
-      have d4 : (Fin.cons 0 t : Fin 6 → ℕ) (4 + 1) = t 4 := rfl
-      have d5 : (Fin.cons 0 t : Fin 6 → ℕ) (5 + 1) = 0 := rfl
-      rw [okL]
-      simp only [cyc, forallK, c0, c1, c2, c3, c4, c5, d0, d1, d2, d3, d4, d5, Fin.isValue] at *
+      obtain ⟨c0, c1, c2, c3, c4, c5, d0, d1, d2, d3, d4, d5⟩ := q t
+      simp only [okL, cyc, forallK, c0, c1, c2, c3, c4, c5, d0, d1, d2, d3, d4, d5, Fin.isValue] at *
       norm_num
       omega
-    have hp : ∏ i, w ((Fin.cons 0 t : Fin 6 → ℕ) i) = w 0 * ∏ i, w (t i) :=
-      Fin.prod_univ_succ (fun i : Fin 6 => w ((Fin.cons 0 t : Fin 6 → ℕ) i))
     by_cases h : ok N [false, false, false, false, true] 0 t
     · obtain ⟨⟨h1, h2⟩, h3⟩ := e.2 h
       rw [if_pos ⟨h1, h2⟩, if_pos h3, if_pos h]
-      exact hp
+      exact Fin.prod_univ_succ (fun i : Fin 6 => w ((Fin.cons 0 t : Fin 6 → ℕ) i))
     · rw [if_neg h, mul_zero]
       split_ifs with h1 h3
       · exact absurd (e.1 ⟨h1, h3⟩) h
@@ -492,28 +468,14 @@ lemma piece_cons_2 (w : ℕ → ℕ) (N : ℕ) :
     refine Finset.sum_congr rfl fun t _ => ?_
     have e : ((Fin.cons 0 t : Fin 6 → ℕ) 0 = 0 ∧ (∀ i : Fin 6, 6 - ((2 : Fin 6) : ℕ) ≤ (i : ℕ) →
         0 < (Fin.cons 0 t : Fin 6 → ℕ) i)) ∧ cyc N (Fin.cons 0 t) ↔ ok N [false, false, false, true, true] 0 t := by
-      have c0 : (Fin.cons 0 t : Fin 6 → ℕ) 0 = 0 := rfl
-      have c1 : (Fin.cons 0 t : Fin 6 → ℕ) 1 = t 0 := rfl
-      have c2 : (Fin.cons 0 t : Fin 6 → ℕ) 2 = t 1 := rfl
-      have c3 : (Fin.cons 0 t : Fin 6 → ℕ) 3 = t 2 := rfl
-      have c4 : (Fin.cons 0 t : Fin 6 → ℕ) 4 = t 3 := rfl
-      have c5 : (Fin.cons 0 t : Fin 6 → ℕ) 5 = t 4 := rfl
-      have d0 : (Fin.cons 0 t : Fin 6 → ℕ) (0 + 1) = t 0 := rfl
-      have d1 : (Fin.cons 0 t : Fin 6 → ℕ) (1 + 1) = t 1 := rfl
-      have d2 : (Fin.cons 0 t : Fin 6 → ℕ) (2 + 1) = t 2 := rfl
-      have d3 : (Fin.cons 0 t : Fin 6 → ℕ) (3 + 1) = t 3 := rfl
-      have d4 : (Fin.cons 0 t : Fin 6 → ℕ) (4 + 1) = t 4 := rfl
-      have d5 : (Fin.cons 0 t : Fin 6 → ℕ) (5 + 1) = 0 := rfl
-      rw [okL]
-      simp only [cyc, forallK, c0, c1, c2, c3, c4, c5, d0, d1, d2, d3, d4, d5, Fin.isValue] at *
+      obtain ⟨c0, c1, c2, c3, c4, c5, d0, d1, d2, d3, d4, d5⟩ := q t
+      simp only [okL, cyc, forallK, c0, c1, c2, c3, c4, c5, d0, d1, d2, d3, d4, d5, Fin.isValue] at *
       norm_num
       omega
-    have hp : ∏ i, w ((Fin.cons 0 t : Fin 6 → ℕ) i) = w 0 * ∏ i, w (t i) :=
-      Fin.prod_univ_succ (fun i : Fin 6 => w ((Fin.cons 0 t : Fin 6 → ℕ) i))
     by_cases h : ok N [false, false, false, true, true] 0 t
     · obtain ⟨⟨h1, h2⟩, h3⟩ := e.2 h
       rw [if_pos ⟨h1, h2⟩, if_pos h3, if_pos h]
-      exact hp
+      exact Fin.prod_univ_succ (fun i : Fin 6 => w ((Fin.cons 0 t : Fin 6 → ℕ) i))
     · rw [if_neg h, mul_zero]
       split_ifs with h1 h3
       · exact absurd (e.1 ⟨h1, h3⟩) h
@@ -536,28 +498,14 @@ lemma piece_cons_3 (w : ℕ → ℕ) (N : ℕ) :
     refine Finset.sum_congr rfl fun t _ => ?_
     have e : ((Fin.cons 0 t : Fin 6 → ℕ) 0 = 0 ∧ (∀ i : Fin 6, 6 - ((3 : Fin 6) : ℕ) ≤ (i : ℕ) →
         0 < (Fin.cons 0 t : Fin 6 → ℕ) i)) ∧ cyc N (Fin.cons 0 t) ↔ ok N [false, false, true, true, true] 0 t := by
-      have c0 : (Fin.cons 0 t : Fin 6 → ℕ) 0 = 0 := rfl
-      have c1 : (Fin.cons 0 t : Fin 6 → ℕ) 1 = t 0 := rfl
-      have c2 : (Fin.cons 0 t : Fin 6 → ℕ) 2 = t 1 := rfl
-      have c3 : (Fin.cons 0 t : Fin 6 → ℕ) 3 = t 2 := rfl
-      have c4 : (Fin.cons 0 t : Fin 6 → ℕ) 4 = t 3 := rfl
-      have c5 : (Fin.cons 0 t : Fin 6 → ℕ) 5 = t 4 := rfl
-      have d0 : (Fin.cons 0 t : Fin 6 → ℕ) (0 + 1) = t 0 := rfl
-      have d1 : (Fin.cons 0 t : Fin 6 → ℕ) (1 + 1) = t 1 := rfl
-      have d2 : (Fin.cons 0 t : Fin 6 → ℕ) (2 + 1) = t 2 := rfl
-      have d3 : (Fin.cons 0 t : Fin 6 → ℕ) (3 + 1) = t 3 := rfl
-      have d4 : (Fin.cons 0 t : Fin 6 → ℕ) (4 + 1) = t 4 := rfl
-      have d5 : (Fin.cons 0 t : Fin 6 → ℕ) (5 + 1) = 0 := rfl
-      rw [okL]
-      simp only [cyc, forallK, c0, c1, c2, c3, c4, c5, d0, d1, d2, d3, d4, d5, Fin.isValue] at *
+      obtain ⟨c0, c1, c2, c3, c4, c5, d0, d1, d2, d3, d4, d5⟩ := q t
+      simp only [okL, cyc, forallK, c0, c1, c2, c3, c4, c5, d0, d1, d2, d3, d4, d5, Fin.isValue] at *
       norm_num
       omega
-    have hp : ∏ i, w ((Fin.cons 0 t : Fin 6 → ℕ) i) = w 0 * ∏ i, w (t i) :=
-      Fin.prod_univ_succ (fun i : Fin 6 => w ((Fin.cons 0 t : Fin 6 → ℕ) i))
     by_cases h : ok N [false, false, true, true, true] 0 t
     · obtain ⟨⟨h1, h2⟩, h3⟩ := e.2 h
       rw [if_pos ⟨h1, h2⟩, if_pos h3, if_pos h]
-      exact hp
+      exact Fin.prod_univ_succ (fun i : Fin 6 => w ((Fin.cons 0 t : Fin 6 → ℕ) i))
     · rw [if_neg h, mul_zero]
       split_ifs with h1 h3
       · exact absurd (e.1 ⟨h1, h3⟩) h
@@ -580,28 +528,14 @@ lemma piece_cons_4 (w : ℕ → ℕ) (N : ℕ) :
     refine Finset.sum_congr rfl fun t _ => ?_
     have e : ((Fin.cons 0 t : Fin 6 → ℕ) 0 = 0 ∧ (∀ i : Fin 6, 6 - ((4 : Fin 6) : ℕ) ≤ (i : ℕ) →
         0 < (Fin.cons 0 t : Fin 6 → ℕ) i)) ∧ cyc N (Fin.cons 0 t) ↔ ok N [false, true, true, true, true] 0 t := by
-      have c0 : (Fin.cons 0 t : Fin 6 → ℕ) 0 = 0 := rfl
-      have c1 : (Fin.cons 0 t : Fin 6 → ℕ) 1 = t 0 := rfl
-      have c2 : (Fin.cons 0 t : Fin 6 → ℕ) 2 = t 1 := rfl
-      have c3 : (Fin.cons 0 t : Fin 6 → ℕ) 3 = t 2 := rfl
-      have c4 : (Fin.cons 0 t : Fin 6 → ℕ) 4 = t 3 := rfl
-      have c5 : (Fin.cons 0 t : Fin 6 → ℕ) 5 = t 4 := rfl
-      have d0 : (Fin.cons 0 t : Fin 6 → ℕ) (0 + 1) = t 0 := rfl
-      have d1 : (Fin.cons 0 t : Fin 6 → ℕ) (1 + 1) = t 1 := rfl
-      have d2 : (Fin.cons 0 t : Fin 6 → ℕ) (2 + 1) = t 2 := rfl
-      have d3 : (Fin.cons 0 t : Fin 6 → ℕ) (3 + 1) = t 3 := rfl
-      have d4 : (Fin.cons 0 t : Fin 6 → ℕ) (4 + 1) = t 4 := rfl
-      have d5 : (Fin.cons 0 t : Fin 6 → ℕ) (5 + 1) = 0 := rfl
-      rw [okL]
-      simp only [cyc, forallK, c0, c1, c2, c3, c4, c5, d0, d1, d2, d3, d4, d5, Fin.isValue] at *
+      obtain ⟨c0, c1, c2, c3, c4, c5, d0, d1, d2, d3, d4, d5⟩ := q t
+      simp only [okL, cyc, forallK, c0, c1, c2, c3, c4, c5, d0, d1, d2, d3, d4, d5, Fin.isValue] at *
       norm_num
       omega
-    have hp : ∏ i, w ((Fin.cons 0 t : Fin 6 → ℕ) i) = w 0 * ∏ i, w (t i) :=
-      Fin.prod_univ_succ (fun i : Fin 6 => w ((Fin.cons 0 t : Fin 6 → ℕ) i))
     by_cases h : ok N [false, true, true, true, true] 0 t
     · obtain ⟨⟨h1, h2⟩, h3⟩ := e.2 h
       rw [if_pos ⟨h1, h2⟩, if_pos h3, if_pos h]
-      exact hp
+      exact Fin.prod_univ_succ (fun i : Fin 6 => w ((Fin.cons 0 t : Fin 6 → ℕ) i))
     · rw [if_neg h, mul_zero]
       split_ifs with h1 h3
       · exact absurd (e.1 ⟨h1, h3⟩) h
@@ -624,28 +558,14 @@ lemma piece_cons_5 (w : ℕ → ℕ) (N : ℕ) :
     refine Finset.sum_congr rfl fun t _ => ?_
     have e : ((Fin.cons 0 t : Fin 6 → ℕ) 0 = 0 ∧ (∀ i : Fin 6, 6 - ((5 : Fin 6) : ℕ) ≤ (i : ℕ) →
         0 < (Fin.cons 0 t : Fin 6 → ℕ) i)) ∧ cyc N (Fin.cons 0 t) ↔ ok N [true, true, true, true, true] 0 t := by
-      have c0 : (Fin.cons 0 t : Fin 6 → ℕ) 0 = 0 := rfl
-      have c1 : (Fin.cons 0 t : Fin 6 → ℕ) 1 = t 0 := rfl
-      have c2 : (Fin.cons 0 t : Fin 6 → ℕ) 2 = t 1 := rfl
-      have c3 : (Fin.cons 0 t : Fin 6 → ℕ) 3 = t 2 := rfl
-      have c4 : (Fin.cons 0 t : Fin 6 → ℕ) 4 = t 3 := rfl
-      have c5 : (Fin.cons 0 t : Fin 6 → ℕ) 5 = t 4 := rfl
-      have d0 : (Fin.cons 0 t : Fin 6 → ℕ) (0 + 1) = t 0 := rfl
-      have d1 : (Fin.cons 0 t : Fin 6 → ℕ) (1 + 1) = t 1 := rfl
-      have d2 : (Fin.cons 0 t : Fin 6 → ℕ) (2 + 1) = t 2 := rfl
-      have d3 : (Fin.cons 0 t : Fin 6 → ℕ) (3 + 1) = t 3 := rfl
-      have d4 : (Fin.cons 0 t : Fin 6 → ℕ) (4 + 1) = t 4 := rfl
-      have d5 : (Fin.cons 0 t : Fin 6 → ℕ) (5 + 1) = 0 := rfl
-      rw [okL]
-      simp only [cyc, forallK, c0, c1, c2, c3, c4, c5, d0, d1, d2, d3, d4, d5, Fin.isValue] at *
+      obtain ⟨c0, c1, c2, c3, c4, c5, d0, d1, d2, d3, d4, d5⟩ := q t
+      simp only [okL, cyc, forallK, c0, c1, c2, c3, c4, c5, d0, d1, d2, d3, d4, d5, Fin.isValue] at *
       norm_num
       omega
-    have hp : ∏ i, w ((Fin.cons 0 t : Fin 6 → ℕ) i) = w 0 * ∏ i, w (t i) :=
-      Fin.prod_univ_succ (fun i : Fin 6 => w ((Fin.cons 0 t : Fin 6 → ℕ) i))
     by_cases h : ok N [true, true, true, true, true] 0 t
     · obtain ⟨⟨h1, h2⟩, h3⟩ := e.2 h
       rw [if_pos ⟨h1, h2⟩, if_pos h3, if_pos h]
-      exact hp
+      exact Fin.prod_univ_succ (fun i : Fin 6 => w ((Fin.cons 0 t : Fin 6 → ℕ) i))
     · rw [if_neg h, mul_zero]
       split_ifs with h1 h3
       · exact absurd (e.1 ⟨h1, h3⟩) h

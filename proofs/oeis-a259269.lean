@@ -230,39 +230,13 @@ private lemma inv_one_sub_pow_coeff {Ψ : ℚ⟦X⟧} (hΨ : constantCoeff Ψ = 
 
 private lemma choose_mul_identity {N k : ℕ} (hN : 3 ≤ N) (hk : 2 ≤ k) :
     k * (k - 1) * Nat.choose (N + k - 2) k = N * (N - 1) * Nat.choose (N + k - 2) (k - 2) := by
-  have hk_fac : k * (k - 1) * Nat.factorial (k - 2) = Nat.factorial k := by
-    have hk2 : k = (k - 2) + 2 := by omega
-    conv_rhs => rw [hk2]
-    rw [Nat.factorial_succ, Nat.factorial_succ]
-    have h1 : k - 2 + 1 = k - 1 := by omega
-    have h2 : k - 1 + 1 = k := by omega
-    rw [h1, h2]
-    ring
-  have hN_fac : N * (N - 1) * Nat.factorial (N - 2) = Nat.factorial N := by
-    have hN2 : N = (N - 2) + 2 := by omega
-    conv_rhs => rw [hN2]
-    rw [Nat.factorial_succ, Nat.factorial_succ]
-    have h1 : N - 2 + 1 = N - 1 := by omega
-    have h2 : N - 1 + 1 = N := by omega
-    rw [h1, h2]
-    ring
-  have h1 := Nat.choose_mul_factorial_mul_factorial (show k ≤ N + k - 2 by omega)
-  have h2 := Nat.choose_mul_factorial_mul_factorial (show k - 2 ≤ N + k - 2 by omega)
-  have hs1 : N + k - 2 - k = N - 2 := by omega
-  have hs2 : N + k - 2 - (k - 2) = N := by omega
-  rw [hs1] at h1
-  rw [hs2] at h2
-  have hpos : 0 < Nat.factorial (k - 2) * Nat.factorial (N - 2) :=
-    Nat.mul_pos (Nat.factorial_pos _) (Nat.factorial_pos _)
-  apply Nat.eq_of_mul_eq_mul_right hpos
-  calc
-    k * (k - 1) * Nat.choose (N + k - 2) k * (Nat.factorial (k - 2) * Nat.factorial (N - 2))
-        = Nat.choose (N + k - 2) k * (k * (k - 1) * Nat.factorial (k - 2)) * Nat.factorial (N - 2) := by ring
-    _ = Nat.choose (N + k - 2) k * Nat.factorial k * Nat.factorial (N - 2) := by rw [hk_fac]
-    _ = Nat.factorial (N + k - 2) := h1
-    _ = Nat.choose (N + k - 2) (k - 2) * Nat.factorial (k - 2) * Nat.factorial N := h2.symm
-    _ = Nat.choose (N + k - 2) (k - 2) * Nat.factorial (k - 2) * (N * (N - 1) * Nat.factorial (N - 2)) := by rw [hN_fac]
-    _ = N * (N - 1) * Nat.choose (N + k - 2) (k - 2) * (Nat.factorial (k - 2) * Nat.factorial (N - 2)) := by ring
+  have h1 := Nat.choose_succ_right_eq (N + k - 2) (k - 1)
+  have h2 := Nat.choose_succ_right_eq (N + k - 2) (k - 2)
+  rw [show k - 1 + 1 = k by omega,
+    show N + k - 2 - (k - 1) = N - 1 by omega] at h1
+  rw [show k - 2 + 1 = k - 1 by omega,
+    show N + k - 2 - (k - 2) = N by omega] at h2
+  linear_combination (k - 1) * h1 + (N - 1) * h2
 
 private lemma add_two_le_three_pow {e : ℕ} (he : 1 ≤ e) : e + 2 ≤ 3 ^ e := by
   induction e with
@@ -320,15 +294,7 @@ private lemma split_three_part_spec {k : ℕ} (hk : 2 ≤ k) :
 private lemma coeff_pow_three_zmod3 (f : (ZMod 3)⟦X⟧) (N : ℕ) :
     coeff N (f ^ 3) = if 3 ∣ N then coeff (N / 3) f else 0 := by
   have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
-  have hchar : CharP ((ZMod 3)⟦X⟧) 3 := ⟨fun n => by
-    constructor
-    · intro h
-      have hc := congr_arg constantCoeff h
-      simp only [map_natCast, map_zero] at hc
-      exact (ZMod.natCast_eq_zero_iff n 3).mp hc
-    · intro h
-      have hz : (n : ZMod 3) = 0 := (ZMod.natCast_eq_zero_iff n 3).mpr h
-      rw [show (n : (ZMod 3)⟦X⟧) = C (n : ZMod 3) by simp, hz, map_zero]⟩
+  have hchar : CharP ((ZMod 3)⟦X⟧) 3 := charP_of_injective_ringHom C_injective 3
   set P : (ZMod 3)⟦X⟧ := ∑ m ∈ range (N + 1), C (coeff m f) * X ^ m
   obtain ⟨R, hR⟩ := X_pow_dvd_sub_trunc f (N + 1)
   have hf : f = P + X ^ (N + 1) * R := by rw [← hR]; ring

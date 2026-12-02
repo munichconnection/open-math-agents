@@ -3,16 +3,6 @@ import Mathlib
 
 open MeasureTheory ProbabilityTheory OMA.S_mo_247220
 
-/- Every inscribed square is itself an admissible rectangle. -/
-theorem OMA.mo247220_square_bound (μ ν : Measure ℝ) :
-    levy μ ν ≤ area μ ν ^ (2 : ℝ)⁻¹ := by
-  apply sSup_le
-  rintro _ ⟨w, hw, rfl⟩
-  apply (ENNReal.le_rpow_inv_iff (by norm_num : (0 : ℝ) < 2)).mpr
-  have h : ENNReal.ofReal w * ENNReal.ofReal w ≤ area μ ν :=
-    le_sSup ⟨w,w,hw,rfl⟩
-  simpa [← pow_two] using h
-
 private lemma levy_le_one (μ ν : Measure ℝ) : levy μ ν ≤ 1 := by
   apply sSup_le
   rintro _ ⟨w, ⟨hw, _, x, y, h⟩, rfl⟩

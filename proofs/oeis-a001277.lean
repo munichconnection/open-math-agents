@@ -2,148 +2,155 @@ import OMAStatements.S_oeis_a001277
 import Mathlib
 
 /-!
-Proof for OEIS A001277. The recursion `avoid` has the inclusion-exclusion closed form
-sum_i (-1)^i C(b,i) (r-i)!, so `avoid r r` is the derangement number D(r) and
-`avoid (r+1) r` is D(r+1) + D(r). Hence a(n+1) - a(n) = n (D(n) + D(n-1)) = D(n+1) for n >= 1,
-and fixedBlock grows by (n+1) D(n). Both claims follow from the derangement recurrences.
+OEIS A001277. Write `D r = avoid r r` and `E r = avoid (r + 1) r`. By induction on the second
+argument,
+  `avoid (c + d + 2) (c + 1) = (d + 1) avoid (c + d + 1) (c + 1) + (c + 1) avoid (c + d + 1) c`,
+which for `d = 0` gives `E (c + 1) = D (c + 1) + (c + 1) E c`; with `D (c + 1) = E c - D c` this is
+the derangement recurrence `D (c + 2) = (c + 1) (D (c + 1) + D c)`, hence
+`D (r + 1) - (r + 1) D r = (-1) ^ (r + 1)`. Reflecting the sum, `a n` is the sum of `j E (j - 1)`
+over `1 ≤ j < n`, so `a (c + 2) = a (c + 1) + D (c + 2)`. Both claims follow: the first by
+induction with `fixedBlock (n + 1) = fixedBlock n + (n + 1) D n`, the second directly from the
+derangement recurrence.
 -/
 
-namespace OMA.Helpers
+namespace OMA.A001277
 
 open OMA.S_oeis_a001277
 
-/-- Inclusion-exclusion closed form of `avoid`. -/
-def a001277F (r b : ℕ) : ℤ :=
-  ∑ i ∈ Finset.range (b + 1), (-1 : ℤ) ^ i * (b.choose i : ℤ) * ((r - i).factorial : ℤ)
+lemma avoid_zero (r : ℕ) : avoid r 0 = r.factorial := by rw [avoid]
 
-theorem a001277F_succ (r b : ℕ) :
-    a001277F r (b + 1) = a001277F r b - a001277F (r - 1) b := by
-  unfold a001277F
-  rw [Finset.sum_range_succ' _ (b + 1)]
-  have h1 : ∀ i ∈ Finset.range (b + 1),
-      (-1 : ℤ) ^ (i + 1) * ((b + 1).choose (i + 1) : ℤ) * ((r - (i + 1)).factorial : ℤ)
-      = -((-1 : ℤ) ^ i * (b.choose i : ℤ) * ((r - 1 - i).factorial : ℤ)) +
-        (-1 : ℤ) ^ (i + 1) * (b.choose (i + 1) : ℤ) * ((r - (i + 1)).factorial : ℤ) := by
-    intro i _
-    rw [Nat.choose_succ_succ, show r - (i + 1) = r - 1 - i by omega]
-    push_cast
-    ring
-  rw [Finset.sum_congr rfl h1, Finset.sum_add_distrib, Finset.sum_neg_distrib]
-  have h2 : ∑ i ∈ Finset.range (b + 1),
-      (-1 : ℤ) ^ (i + 1) * (b.choose (i + 1) : ℤ) * ((r - (i + 1)).factorial : ℤ) +
-        (-1 : ℤ) ^ 0 * (b.choose 0 : ℤ) * ((r - 0).factorial : ℤ)
-      = ∑ i ∈ Finset.range (b + 1), (-1 : ℤ) ^ i * (b.choose i : ℤ) * ((r - i).factorial : ℤ) := by
-    rw [← Finset.sum_range_succ' (fun i => (-1 : ℤ) ^ i * (b.choose i : ℤ) *
-      ((r - i).factorial : ℤ)) (b + 1)]
-    rw [Finset.sum_range_succ, Nat.choose_succ_self]
-    simp
-  simp only [Nat.choose_zero_right] at h2 ⊢
-  linarith
+lemma avoid_succ (r b : ℕ) : avoid r (b + 1) = avoid r b - avoid (r - 1) b := by rw [avoid]
 
-theorem a001277_avoid_eq (b : ℕ) : ∀ r, avoid r b = a001277F r b := by
-  induction b with
-  | zero => intro r; simp [avoid, a001277F]
-  | succ b ih =>
-    intro r
-    rw [a001277F_succ, ← ih, ← ih]
-    rfl
-
-theorem a001277_diag (r : ℕ) : avoid r r = (numDerangements r : ℤ) := by
-  rw [a001277_avoid_eq, numDerangements_sum, a001277F]
-  apply Finset.sum_congr rfl
-  intro k hk
-  have hk' : k ≤ r := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-  have e : r.choose k * (r - k).factorial = (k + 1).ascFactorial (r - k) := by
-    have h1 := Nat.choose_mul_factorial_mul_factorial hk'
-    have h2 := Nat.factorial_mul_ascFactorial k (r - k)
-    rw [Nat.add_sub_cancel' hk'] at h2
-    apply Nat.eq_of_mul_eq_mul_left (Nat.factorial_pos k)
-    rw [h2, ← h1]
-    ring
-  rw [mul_assoc, ← Nat.cast_mul, e]
-
-theorem a001277_offdiag (r : ℕ) :
-    avoid (r + 1) r = (numDerangements (r + 1) : ℤ) + numDerangements r := by
-  have h : avoid (r + 1) (r + 1) = avoid (r + 1) r - avoid r r := rfl
-  rw [a001277_diag, a001277_diag] at h
-  linarith
-
-/-- The inner block of `a`. -/
-def a001277G (m : ℕ) : ℤ := ∑ _start ∈ Finset.range m, avoid m (m - 1)
-
-theorem a001277G_zero : a001277G 0 = 0 := rfl
-
-theorem a001277G_succ (r : ℕ) : a001277G (r + 1) = (numDerangements (r + 2) : ℤ) := by
-  unfold a001277G
-  rw [Finset.sum_const, Finset.card_range, show r + 1 - 1 = r by omega, a001277_offdiag,
-    numDerangements_add_two]
-  push_cast
+lemma Q0 (d : ℕ) :
+    avoid (d + 2) 1 = ((d : ℤ) + 1) * avoid (d + 1) 1 + avoid (d + 1) 0 := by
+  have h1 : avoid (d + 2) 1 = avoid (d + 2) 0 - avoid (d + 1) 0 := avoid_succ (d + 2) 0
+  have h2 : avoid (d + 1) 1 = avoid (d + 1) 0 - avoid d 0 := avoid_succ (d + 1) 0
+  rw [h1, h2, avoid_zero, avoid_zero, avoid_zero]
+  push_cast [Nat.factorial_succ]
   ring
 
-theorem a001277_a_eq (n : ℕ) : a n = ∑ j ∈ Finset.Ico 1 n, a001277G j := by
+lemma Q (c : ℕ) : ∀ d : ℕ, avoid (c + d + 2) (c + 1) =
+    ((d : ℤ) + 1) * avoid (c + d + 1) (c + 1) + ((c : ℤ) + 1) * avoid (c + d + 1) c := by
+  induction c with
+  | zero =>
+    intro d
+    rw [show 0 + d + 2 = d + 2 by omega, show 0 + d + 1 = d + 1 by omega]
+    simp only [Nat.cast_zero, zero_add, one_mul]
+    exact Q0 d
+  | succ c ih =>
+    intro d
+    have h1 := ih (d + 1)
+    have h2 := ih d
+    have u3 := avoid_succ (c + 1 + d + 2) (c + 1)
+    have u2 := avoid_succ (c + 1 + d + 1) (c + 1)
+    have hs := avoid_succ (c + 1 + d + 1) c
+    obtain ⟨X, hX⟩ : ∃ X, X = c + d := ⟨_, rfl⟩
+    have i1 : c + (d + 1) + 2 = X + 3 := by omega
+    have i2 : c + (d + 1) + 1 = X + 2 := by omega
+    have i3 : c + d + 2 = X + 2 := by omega
+    have i4 : c + d + 1 = X + 1 := by omega
+    have i5 : c + 1 + d + 2 = X + 3 := by omega
+    have i6 : c + 1 + d + 2 - 1 = X + 2 := by omega
+    have i7 : c + 1 + d + 1 = X + 2 := by omega
+    have i8 : c + 1 + d + 1 - 1 = X + 1 := by omega
+    rw [i1, i2] at h1
+    rw [i3, i4] at h2
+    rw [i6, i5] at u3
+    rw [i8, i7] at u2
+    rw [i8, i7] at hs
+    rw [i5, i7, u3, u2]
+    push_cast at h1 ⊢
+    linear_combination h1 - h2 - ((c : ℤ) + 1) * hs
+
+lemma hE (c : ℕ) :
+    avoid (c + 1 + 1) (c + 1) = avoid (c + 1) (c + 1) + ((c : ℤ) + 1) * avoid (c + 1) c := by
+  have h := Q c 0
+  simp only [Nat.add_zero, Nat.cast_zero, zero_add, one_mul] at h
+  exact h
+
+lemma hD (c : ℕ) : avoid (c + 1) (c + 1) = avoid (c + 1) c - avoid c c := avoid_succ (c + 1) c
+
+lemma hDD (c : ℕ) : avoid (c + 1 + 1) (c + 1 + 1) =
+    ((c : ℤ) + 1) * (avoid (c + 1) (c + 1) + avoid c c) := by
+  have f1 : avoid (c + 1 + 1) (c + 1 + 1) = avoid (c + 1 + 1) (c + 1) - avoid (c + 1) (c + 1) :=
+    avoid_succ (c + 1 + 1) (c + 1)
+  have f2 := hE c
+  have f3 := hD c
+  linear_combination f1 + f2 - ((c : ℤ) + 1) * f3
+
+lemma hK (r : ℕ) : avoid (r + 1) (r + 1) - ((r : ℤ) + 1) * avoid r r = (-1) ^ (r + 1) := by
+  induction r with
+  | zero => simp [avoid]
+  | succ r ih =>
+    have f := hDD r
+    push_cast
+    linear_combination f - ih
+
+lemma a_eq (n : ℕ) : a n = ∑ j ∈ Finset.Ico 1 n, (j : ℤ) * avoid j (j - 1) := by
   unfold a
-  have := Finset.sum_Ico_reflect a001277G 1 (m := n) (n := n) (by omega)
-  rw [show n + 1 - n = 1 by omega, show n + 1 - 1 = n by omega] at this
-  rw [← this]
-  rfl
+  have h1 : ∀ k ∈ Finset.Ico 1 n,
+      (∑ _start ∈ Finset.range (n - k), avoid (n - k) (n - k - 1)) =
+        ((n - k : ℕ) : ℤ) * avoid (n - k) (n - k - 1) := by
+    intro k _
+    rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  rw [Finset.sum_congr rfl h1]
+  have hr := Finset.sum_Ico_reflect (fun j => ((j : ℕ) : ℤ) * avoid j (j - 1)) 1
+    (show n ≤ n + 1 by omega)
+  have e1 : n + 1 - n = 1 := by omega
+  have e2 : n + 1 - 1 = n := by omega
+  rw [e1, e2] at hr
+  exact hr
 
-theorem a001277_a_succ (n : ℕ) : a (n + 1) = a n + a001277G n := by
-  rw [a001277_a_eq, a001277_a_eq]
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp [a001277G_zero]
-  · exact Finset.sum_Ico_succ_top hn _
-
-theorem a001277_fb_succ (n : ℕ) :
-    fixedBlock (n + 1) = fixedBlock n + ((n : ℤ) + 1) * numDerangements n := by
-  unfold fixedBlock
-  rw [Finset.sum_range_succ, Finset.sum_const, Finset.card_range, a001277_diag]
+lemma a_succ (c : ℕ) : a (c + 1 + 1) = a (c + 1) + avoid (c + 1 + 1) (c + 1 + 1) := by
+  rw [a_eq, a_eq, Finset.sum_Ico_succ_top (by omega : 1 ≤ c + 1)]
+  congr 1
+  have f1 : avoid (c + 1 + 1) (c + 1 + 1) = avoid (c + 1 + 1) (c + 1) - avoid (c + 1) (c + 1) :=
+    avoid_succ (c + 1 + 1) (c + 1)
+  have f2 := hE c
+  have e : c + 1 - 1 = c := by omega
+  rw [e]
   push_cast
-  ring
+  linear_combination -f1 - f2
 
-theorem a001277_diff (n : ℕ) : a n - fixedBlock n = if Even n then 0 else -1 := by
-  induction n with
-  | zero => simp [a, fixedBlock]
-  | succ n ih =>
-    rw [a001277_a_succ, a001277_fb_succ]
-    rcases n with _ | r
-    · simp [a, fixedBlock, a001277G_zero]
-    · rw [a001277G_succ]
-      have hD := numDerangements_succ (r + 1)
-      push_cast at hD ⊢
-      rcases Nat.even_or_odd (r + 1) with he | ho
-      · have h2 : ¬ Even (r + 1 + 1) := by rw [Nat.even_add_one]; exact not_not.mpr he
-        rw [if_pos he] at ih
-        rw [if_neg h2]
-        rw [Even.neg_one_pow he] at hD
-        linarith
-      · have h2 : Even (r + 1 + 1) := by rw [Nat.even_add_one]; exact Nat.not_even_iff_odd.mpr ho
-        rw [if_neg (Nat.not_even_iff_odd.mpr ho)] at ih
-        rw [if_pos h2]
-        rw [Odd.neg_one_pow ho] at hD
-        linarith
+lemma fixedBlock_succ (n : ℕ) :
+    fixedBlock (n + 1) = fixedBlock n + ((n : ℤ) + 1) * avoid n n := by
+  unfold fixedBlock
+  rw [Finset.sum_range_succ, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  simp only [Nat.cast_add, Nat.cast_one]
 
-end OMA.Helpers
+end OMA.A001277
 
-open OMA.S_oeis_a001277 OMA.Helpers in
+open OMA.S_oeis_a001277 OMA.A001277 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a001277.main := by
-  refine ⟨fun n _ => ?_, fun n hn => ?_⟩
-  · have h := a001277_diff n
-    split_ifs with he
-    · rw [if_pos he] at h; linarith
-    · rw [if_neg he] at h; linarith
-  · obtain ⟨k, rfl⟩ : ∃ k, n = k + 5 := ⟨n - 5, by omega⟩
-    rw [show k + 5 - 1 = k + 4 by omega, show k + 5 - 3 = k + 2 by omega]
-    have e5 := a001277_a_succ (k + 4)
-    have e4 := a001277_a_succ (k + 3)
-    have e3 := a001277_a_succ (k + 2)
-    rw [show k + 4 = (k + 3) + 1 by rfl, a001277G_succ] at e5
-    rw [show k + 3 = (k + 2) + 1 by rfl, a001277G_succ] at e4
-    rw [show k + 2 = (k + 1) + 1 by rfl, a001277G_succ] at e3
-    have hD := numDerangements_add_two (k + 3)
-    have hD' : (numDerangements (k + 3 + 2) : ℤ) =
-        ((k : ℤ) + 4) * (numDerangements (k + 3) + numDerangements (k + 3 + 1)) := by
-      rw [hD]; push_cast; ring
-    push_cast
-    simp only [show k + 3 + 1 + 1 = k + 3 + 2 by rfl] at e5
-    linear_combination e5 - ((k : ℤ) + 4) * e4 - ((k : ℤ) + 4) * e3 + hD'
--- Re-run after the statement or reduction merged upstream.
+  constructor
+  · intro n hn
+    induction n, hn using Nat.le_induction with
+    | base =>
+      rw [if_pos (by decide)]
+      decide
+    | succ n hn ih =>
+      obtain ⟨c, rfl⟩ : ∃ c, n = c + 1 := ⟨n - 1, by omega⟩
+      have hs := a_succ c
+      have hf := fixedBlock_succ (c + 1)
+      have hk := hK (c + 1)
+      push_cast at hf hk
+      rcases Nat.even_or_odd (c + 1) with he | ho
+      · rw [if_pos he] at ih
+        rw [if_neg (Nat.not_even_iff_odd.mpr he.add_one)]
+        have hpow : (-1 : ℤ) ^ (c + 1 + 1) = -1 := Odd.neg_one_pow he.add_one
+        linear_combination hs + ih - hf + hk + hpow
+      · rw [if_neg (Nat.not_even_iff_odd.mpr ho)] at ih
+        rw [if_pos ho.add_one]
+        have hpow : (-1 : ℤ) ^ (c + 1 + 1) = 1 := Even.neg_one_pow ho.add_one
+        linear_combination hs + ih - hf + hk + hpow
+  · intro n hn
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 + 1 + 1 + 1 + 1 := ⟨n - 5, by omega⟩
+    have e1 : m + 1 + 1 + 1 + 1 + 1 - 1 = m + 1 + 1 + 1 + 1 := by omega
+    have e3 : m + 1 + 1 + 1 + 1 + 1 - 3 = m + 1 + 1 := by omega
+    rw [e1, e3]
+    have s5 := a_succ (m + 1 + 1 + 1)
+    have s4 := a_succ (m + 1 + 1)
+    have s3 := a_succ (m + 1)
+    have hd := hDD (m + 1 + 1 + 1)
+    push_cast at hd ⊢
+    linear_combination s5 - ((m : ℤ) + 4) * s4 - ((m : ℤ) + 4) * s3 + hd

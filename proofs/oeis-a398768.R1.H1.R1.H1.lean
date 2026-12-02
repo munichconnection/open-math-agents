@@ -1,5 +1,4 @@
 import OMAReductions.R_oeis_a398768_R1_H1_R1
-import Mathlib
 
 /-! A list of odd numbers has sum of the same parity as its length. -/
 
@@ -16,8 +15,7 @@ lemma OMA.A398768.sum_mod_two : ∀ l : List ℕ, (∀ d ∈ l, d % 2 = 1) → l
 
 theorem OMA.solution : OMA.R_oeis_a398768_R1_H1_R1.H1 := by
   intro k hk hd _ he hdvd
-  have hodd : ∀ d ∈ Nat.digits 10 k, d % 2 = 1 := fun d hd' => by
-    rcases hd d hd' with h | h | h | h <;> omega
+  have hodd : ∀ d ∈ Nat.digits 10 k, d % 2 = 1 := fun d hd' => by grind
   have hs := OMA.A398768.sum_mod_two _ hodd
   have hl : (Nat.digits 10 k).length % 2 = 0 := Nat.even_iff.mp he
   have h2 : 2 ∣ (Nat.digits 10 k).sum := Nat.dvd_of_mod_eq_zero (by omega)

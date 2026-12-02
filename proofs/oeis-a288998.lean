@@ -1,16 +1,10 @@
 import OMAStatements.S_oeis_a288998
 import Mathlib
 
-namespace OMA.S_oeis_a288998
-
-lemma aval : a 1 = 1 := by
-  simpa [a] using Nat.nth_zero_of_zero (p := fun i => W i = 0) (by decide +kernel)
-
-end OMA.S_oeis_a288998
-
+open OMA.S_oeis_a288998 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a288998.main) := by
   intro h
-  have h2 := (h.2 1 (by norm_num)).2.1
-  rw [OMA.S_oeis_a288998.aval] at h2
-  push_cast at h2
-  linarith
+  have e : Nat.nth (fun i => W i = 0) 1 = 1 :=
+    Nat.nth_count (p := fun i => W i = 0) (n := 1) (by decide)
+  have t := (h.2 2 (by decide)).2.1
+  norm_num [a,e] at t

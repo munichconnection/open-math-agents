@@ -23,42 +23,13 @@ private lemma T_zero_right (n : ℕ) : T n 0 = ((2 * n).choose n * n.factorial :
 
 private lemma T_succ_zero (n : ℕ) : T (n + 1) 0 = (2 * (n : ℚ) + 1) * T n 0 := by
   rw [T_zero_right, T_zero_right]
-  have h1 : (2 * (n + 1)).choose (n + 1) * (n + 1).factorial ^ 2 =
-      (2 * (n + 1)) * (2 * n + 1) * ((2 * n).choose n * n.factorial ^ 2) := by
-    have ha := Nat.choose_mul_factorial_mul_factorial (by omega : n + 1 ≤ 2 * (n + 1))
-    have hb := Nat.choose_mul_factorial_mul_factorial (by omega : n ≤ 2 * n)
-    simp only [show 2 * (n + 1) - (n + 1) = n + 1 by omega] at ha
-    simp only [show 2 * n - n = n by omega] at hb
-    calc (2 * (n + 1)).choose (n + 1) * (n + 1).factorial ^ 2
-        = (2 * (n + 1)).choose (n + 1) * (n + 1).factorial * (n + 1).factorial := by ring
-      _ = (2 * (n + 1)).factorial := ha
-      _ = (2 * (n + 1)) * (2 * n + 1) * (2 * n).factorial := by
-          rw [show 2 * (n + 1) = 2 * n + 2 by omega, Nat.factorial_succ, Nat.factorial_succ]
-          ring
-      _ = (2 * (n + 1)) * (2 * n + 1) * ((2 * n).choose n * n.factorial * n.factorial) := by
-          rw [hb]
-      _ = (2 * (n + 1)) * (2 * n + 1) * ((2 * n).choose n * n.factorial ^ 2) := by ring
-  have h1q : ((2 * (n + 1)).choose (n + 1) : ℚ) * ((n + 1).factorial : ℚ) ^ 2 =
-      2 * ((n : ℚ) + 1) * (2 * (n : ℚ) + 1) * (((2 * n).choose n : ℚ) * (n.factorial : ℚ) ^ 2) := by
-    exact_mod_cast h1
-  have hfn : ((n + 1).factorial : ℚ) ≠ 0 := by positivity
-  have h2n : (2 : ℚ) ^ (n + 1) ≠ 0 := by positivity
-  have h2n0 : (2 : ℚ) ^ n ≠ 0 := by positivity
-  rw [mul_div_assoc', div_eq_div_iff h2n h2n0]
-  have hfac : ((n + 1).factorial : ℚ) = ((n : ℚ) + 1) * (n.factorial : ℚ) := by
-    rw [Nat.factorial_succ]; push_cast; ring
-  have hpow : (2 : ℚ) ^ (n + 1) = 2 * (2 : ℚ) ^ n := by ring
-  apply mul_right_cancel₀ hfn
-  calc ((2 * (n + 1)).choose (n + 1) : ℚ) * ((n + 1).factorial : ℚ) * (2 : ℚ) ^ n *
-          ((n + 1).factorial : ℚ)
-      = (((2 * (n + 1)).choose (n + 1) : ℚ) * ((n + 1).factorial : ℚ) ^ 2) * (2 : ℚ) ^ n := by
-          ring
-    _ = 2 * ((n : ℚ) + 1) * (2 * (n : ℚ) + 1) *
-          (((2 * n).choose n : ℚ) * (n.factorial : ℚ) ^ 2) * (2 : ℚ) ^ n := by rw [h1q]
-    _ = (2 * (n : ℚ) + 1) * (((2 * n).choose n : ℚ) * (n.factorial : ℚ)) * (2 * (2 : ℚ) ^ n) *
-          (((n : ℚ) + 1) * (n.factorial : ℚ)) := by ring
-    _ = (2 * (n : ℚ) + 1) * (((2 * n).choose n : ℚ) * (n.factorial : ℚ)) * (2 : ℚ) ^ (n + 1) *
-          ((n + 1).factorial : ℚ) := by rw [← hpow, ← hfac]
+  have h : ((n : ℚ) + 1) * ((2 * (n + 1)).choose (n + 1) : ℚ) =
+      2 * (2 * (n : ℚ) + 1) * ((2 * n).choose n : ℚ) := by
+    exact_mod_cast Nat.succ_mul_centralBinom_succ n
+  rw [Nat.factorial_succ, pow_succ]
+  push_cast
+  field_simp
+  linear_combination h
 
 private lemma T_eq_zero_of_lt {n k : ℕ} (hk : n < k) : T n k = 0 := by
   simp [T, Nat.choose_eq_zero_of_lt hk]

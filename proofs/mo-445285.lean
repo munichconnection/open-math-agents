@@ -33,47 +33,18 @@ theorem coeff_bcP (n i : ℕ) : coeff i (bcP n) = (T n i : ℚ) := coeff_mk i _
 
 theorem u_rec (j : ℕ) : ((j : ℚ) + 1 + 1) * bcu (j + 1 + 1) = bcu (j + 1) + bcu j := by
   have hI0 : involutions (j + 1 + 1) = involutions (j + 1) + (j + 1) * involutions j := rfl
-  have hI : (involutions (j + 1 + 1) : ℚ) =
-      (involutions (j + 1) : ℚ) + ((j : ℚ) + 1) * (involutions j : ℚ) := by
-    rw [hI0]
-    push_cast <;> ring
-  have hF1 : (Nat.factorial (j + 1) : ℚ) = ((j : ℚ) + 1) * (Nat.factorial j : ℚ) := by
-    rw [Nat.factorial_succ]
-    push_cast <;> ring
-  have hF2 : (Nat.factorial (j + 1 + 1) : ℚ) =
-      ((j : ℚ) + 1 + 1) * (((j : ℚ) + 1) * (Nat.factorial j : ℚ)) := by
-    rw [Nat.factorial_succ, Nat.factorial_succ]
-    push_cast <;> ring
-  have hf : (Nat.factorial j : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero j
-  have hj1 : (j : ℚ) + 1 ≠ 0 := by positivity
-  have hj2 : (j : ℚ) + 1 + 1 ≠ 0 := by positivity
   unfold bcu
-  rw [hI, hF2, hF1]
+  rw [hI0]
+  simp only [Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
   field_simp <;> ring
 
 theorem v_rec (m : ℕ) :
     ((m : ℚ) + 1 + 1 + 1) * bcv (m + 1 + 1 + 1) = ((m : ℚ) + 1 + 1) * bcv (m + 1 + 1) + bcv m := by
   have hL0 : longCycles (m + 1 + 1 + 1) =
       (m + 2) * longCycles (m + 1 + 1) + (m + 2) * (m + 1) * longCycles m := rfl
-  have hL : (longCycles (m + 1 + 1 + 1) : ℚ) =
-      ((m : ℚ) + 2) * (longCycles (m + 1 + 1) : ℚ) +
-        ((m : ℚ) + 2) * ((m : ℚ) + 1) * (longCycles m : ℚ) := by
-    rw [hL0]
-    push_cast <;> ring
-  have hF3 : (Nat.factorial (m + 1 + 1 + 1) : ℚ) =
-      ((m : ℚ) + 1 + 1 + 1) * (((m : ℚ) + 1 + 1) * (((m : ℚ) + 1) * (Nat.factorial m : ℚ))) := by
-    rw [Nat.factorial_succ, Nat.factorial_succ, Nat.factorial_succ]
-    push_cast <;> ring
-  have hF2 : (Nat.factorial (m + 1 + 1) : ℚ) =
-      ((m : ℚ) + 1 + 1) * (((m : ℚ) + 1) * (Nat.factorial m : ℚ)) := by
-    rw [Nat.factorial_succ, Nat.factorial_succ]
-    push_cast <;> ring
-  have hf : (Nat.factorial m : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero m
-  have h1 : (m : ℚ) + 1 ≠ 0 := by positivity
-  have h2 : (m : ℚ) + 1 + 1 ≠ 0 := by positivity
-  have h3 : (m : ℚ) + 1 + 1 + 1 ≠ 0 := by positivity
   unfold bcv
-  rw [hL, hF3, hF2]
+  rw [hL0]
+  simp only [Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
   field_simp <;> ring
 
 theorem U_deriv : derivative ℚ bcU = (1 + X) * bcU := by

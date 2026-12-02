@@ -54,68 +54,52 @@ private lemma recurrence (s : ℚ) (n : ℕ) :
   linarith only [h]
 
 /- Each recurrence below is a polynomial linear combination of shifts of `recurrence`. -/
-private lemma orderSix_plus (n : ℕ) : orderSix (transform 1) (n+6) := by
-  have h0 := recurrence 1 n
-  have h1 := recurrence 1 (n+1)
-  have h2 := recurrence 1 (n+2)
-  have h3 := recurrence 1 (n+3)
-  have h4 := recurrence 1 (n+4)
+private lemma orderSix_sign (s : ℚ) (hs : s = 1 ∨ s = -1) (n : ℕ) :
+    orderSix (transform s) (n+6) := by
+  have h0 := recurrence s n
+  have h1 := recurrence s (n+1)
+  have h2 := recurrence s (n+2)
+  have h3 := recurrence s (n+3)
+  have h4 := recurrence s (n+4)
   unfold orderSix
   simp only [Nat.reduceSubDiff]
-  norm_num [Nat.add_assoc] at *
-  linear_combination (-21*((n : ℚ) + 2)) * h0 +
-    (27 - 2*(n : ℚ)) * h1 +
-    (12*(n : ℚ) + 17) * h2 +
-    (-6*(n : ℚ) - 23) * h3 +
-    ((n : ℚ) + 5) * h4
+  rcases hs with rfl | rfl <;> norm_num [Nat.add_assoc] at *
+  · linear_combination (-21*((n : ℚ) + 2)) * h0 +
+      (27 - 2*(n : ℚ)) * h1 +
+      (12*(n : ℚ) + 17) * h2 +
+      (-6*(n : ℚ) - 23) * h3 +
+      ((n : ℚ) + 5) * h4
+  · linear_combination (35*((n : ℚ) + 2)) * h0 +
+      (-62*(n : ℚ) - 143) * h1 +
+      (36*(n : ℚ) + 121) * h2 +
+      (-5*(2*(n : ℚ) + 9)) * h3 +
+      ((n : ℚ) + 5) * h4
 
-private lemma orderSix_minus (n : ℕ) : orderSix (transform (-1)) (n+6) := by
-  have h0 := recurrence (-1) n
-  have h1 := recurrence (-1) (n+1)
-  have h2 := recurrence (-1) (n+2)
-  have h3 := recurrence (-1) (n+3)
-  have h4 := recurrence (-1) (n+4)
-  unfold orderSix
-  simp only [Nat.reduceSubDiff]
-  norm_num [Nat.add_assoc] at *
-  linear_combination (35*((n : ℚ) + 2)) * h0 +
-    (-62*(n : ℚ) - 143) * h1 +
-    (36*(n : ℚ) + 121) * h2 +
-    (-5*(2*(n : ℚ) + 9)) * h3 +
-    ((n : ℚ) + 5) * h4
-
-private lemma orderFour_plus (n : ℕ) : orderFour (transform 1) (n+4) := by
-  have h0 := recurrence 1 n
-  have h1 := recurrence 1 (n+1)
-  have h2 := recurrence 1 (n+2)
+private lemma orderFour_sign (s : ℚ) (hs : s = 1 ∨ s = -1) (n : ℕ) :
+    orderFour (transform s) (n+4) := by
+  have h0 := recurrence s n
+  have h1 := recurrence s (n+1)
+  have h2 := recurrence s (n+2)
   unfold orderFour
   simp only [Nat.reduceSubDiff]
-  norm_num [Nat.add_assoc] at *
-  linear_combination (-3*((n : ℚ) + 2)*(12*(n : ℚ)^2 + 72*(n : ℚ) + 101)) * h0 +
-    (-24*(n : ℚ)^3 - 180*(n : ℚ)^2 - 418*(n : ℚ) - 315) * h1 +
-    (((n : ℚ) + 3)*(12*(n : ℚ)^2 + 48*(n : ℚ) + 41)) * h2
-
-private lemma orderFour_minus (n : ℕ) : orderFour (transform (-1)) (n+4) := by
-  have h0 := recurrence (-1) n
-  have h1 := recurrence (-1) (n+1)
-  have h2 := recurrence (-1) (n+2)
-  unfold orderFour
-  simp only [Nat.reduceSubDiff]
-  norm_num [Nat.add_assoc] at *
-  linear_combination (5*((n : ℚ) + 2)*(12*(n : ℚ)^2 + 72*(n : ℚ) + 101)) * h0 +
-    (-72*(n : ℚ)^3 - 540*(n : ℚ)^2 - 1254*(n : ℚ) - 889) * h1 +
-    (((n : ℚ) + 3)*(12*(n : ℚ)^2 + 48*(n : ℚ) + 41)) * h2
+  rcases hs with rfl | rfl <;> norm_num [Nat.add_assoc] at *
+  · linear_combination (-3*((n : ℚ) + 2)*(12*(n : ℚ)^2 + 72*(n : ℚ) + 101)) * h0 +
+      (-24*(n : ℚ)^3 - 180*(n : ℚ)^2 - 418*(n : ℚ) - 315) * h1 +
+      (((n : ℚ) + 3)*(12*(n : ℚ)^2 + 48*(n : ℚ) + 41)) * h2
+  · linear_combination (5*((n : ℚ) + 2)*(12*(n : ℚ)^2 + 72*(n : ℚ) + 101)) * h0 +
+      (-72*(n : ℚ)^3 - 540*(n : ℚ)^2 - 1254*(n : ℚ) - 889) * h1 +
+      (((n : ℚ) + 3)*(12*(n : ℚ)^2 + 48*(n : ℚ) + 41)) * h2
 
 private lemma meanSix (n : ℕ) : orderSix a (n+6) := by
-  have hp := orderSix_plus n
-  have hm := orderSix_minus n
+  have hp := orderSix_sign 1 (Or.inl rfl) n
+  have hm := orderSix_sign (-1) (Or.inr rfl) n
   unfold orderSix at *
   simp only [a]
   linear_combination hp / 2 + hm / 2
 
 private lemma meanFour (n : ℕ) : orderFour a (n+4) := by
-  have hp := orderFour_plus n
-  have hm := orderFour_minus n
+  have hp := orderFour_sign 1 (Or.inl rfl) n
+  have hm := orderFour_sign (-1) (Or.inr rfl) n
   unfold orderFour at *
   simp only [a]
   linear_combination hp / 2 + hm / 2

@@ -1,8779 +1,2024 @@
 import OMAReductions.R_OeisA38098_conjecture2_R2
-import Mathlib.Algebra.Ring.GeomSum
-import Mathlib.Data.Nat.Bitwise
-import Mathlib.Data.Nat.Log
-import Mathlib.Data.Nat.Count
-import Mathlib.Data.Nat.Prime.Basic
-import Mathlib.Tactic.NormNum.Prime
-import Mathlib.Tactic.IntervalCases
-import Mathlib.Tactic.Zify
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Linarith.Frontend
-import Mathlib.Tactic.Positivity.Basic
-import Mathlib.Tactic.SplitIfs
-import Mathlib.NumberTheory.PrimeCounting
-import Mathlib.Order.Fin.Basic
-import Mathlib.Data.Rat.Cast.Order
-import Mathlib.Tactic.NormNum
+import Mathlib
 
 /-!
-A verified finite separation of prime-density ratios at squares.
-The packed counts are certified by the sieve below. Type-valued PLift
-containers keep the closed checks sequential while their projection
-theorems expose the resulting proofs without proposition-definition warnings. A checked ordering
-of all indices from 2 through 15647 has strictly increasing ratios.
-Its checked inverse covers every index, so every distinct pair separates.
-This proves the noncoprime prefix requested by H1.
+Step OeisA38098.conjecture2.R2.H1: hypothesis H1 of reduction OeisA38098.conjecture2.R2.
+Credit: @RGerhardt-Pressmind
+
+Claim: the numbers `pi (m ^ 2) / m ^ 2` for the non-coprime pairs `m < n < 15648` are distinct (`pi` counts the primes up to its argument).
+
+The proof computes `pi (m ^ 2)` for every `m ≤ 15648` inside the kernel, with a sieve up to
+`15648 ^ 2 = 244859904`. For a range `lo ≤ m < hi` the numbers above `lo ^ 2` up to `hi ^ 2` are one
+packed bit vector. For each `d` of a list `PL` containing all primes up to `15648`, the positions of
+the multiples of `d` form a bit mask `1 + 2 ^ d + 2 ^ (2 * d) + ...`, built by doubling (`repk`) and
+shifted to the first multiple (`mask`); the masks are combined with `|||` (`sieve`). A bit is set iff
+the number is not prime: a composite number `n ≤ hi ^ 2` has a prime factor at most `hi`, and the
+ranges are chosen with `2 * hi ≤ lo ^ 2 + 1`, so no prime is a proper multiple. The set bits of the
+slice belonging to `(m ^ 2, (m + 1) ^ 2]` are counted by adding neighbouring fields of 1, 2, 4, ...
+bits (`pop`, with the verified field lemma `up1_spec`) and compared with a table (`ROWS`, 11 bits
+per `m`). The ranges are small enough for the kernel to keep the intermediate values of one range.
+The table then gives `pi (m ^ 2)` as a sum (`pi_sq`), and the claim is a last computation on the table.
 -/
 
-
-/-!
-Prime counts at every square from 0 through 15648 squared.
-
-The endpoint counts are certified by a windowed bitmask sieve and population
-count, evaluated by the ordinary Lean kernel using decide +kernel. Each window
-has at most 524288 bits, and only primes below the square root of its endpoint
-are needed. The complete range ends at 244859904. Ordinary proof definitions
-keep closed numerical checks sequential and bound the normalization cache.
-
-Credit: @Dolcruz
-
-Attribution. The sieve (`multMask`, `stepW`, `sieveW`, ...), the SWAR population count
-(`dsum`, `swar`, `pc`, ...) and the certified-table checker (`Good`, `chk`, ...) are adapted
-from Neal Patel's refutation of A262995,
-https://github.com/thatnealpatel/proofs, file
-Proofs/Sorry/NumberComplexity/A262995Refutation.lean at commit
-e0c9810910fd2faa896326257d0a7b95216756cc, used under the MIT License:
-
-  MIT License
-
-  Copyright (c) 2026 Neal Patel
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the 'Software'), to deal
-  in the Software without restriction, including without limitation the rights
-  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-  copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in all
-  copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-  SOFTWARE.
-
-(Double quotes in the notice are written as single quotes, since this repository forbids the
-double-quote character.) Changes here: square endpoints, a sieving-prime bound of 16000, adaptive
-window prime lists, bounded sequential certificates, and direct packed-count lookups. The implementation is adapted from the accepted
-proof proofs/oeis-a262999.lean in lefttosolve2/open-math-agents.
--/
-
-namespace OMA.A38098SquareRatioH1
+namespace OMA.A38098
 
 
-/-! ## Bitmask of the multiples of `d` -/
+/-- `ones w m = 1 + 2^w + ... + 2^(w(m-1))`. -/
+def ones (w m : ℕ) : ℕ := (2 ^ (w * m) - 1) / (2 ^ w - 1)
 
-/-- `m ||| (m <<< s)`. -/
-def dbl (s m : ℕ) : ℕ := m ||| (m <<< s)
+/-- Trusted: combine neighbouring fields of `h` bits into fields of `2 * h` bits, `lo + D * hi`. -/
+def up1 (h m D P : ℕ) : ℕ :=
+  let E := P &&& ((2 ^ h - 1) * ones (2 * h) m)
+  E + D * ((P - E) >>> h)
 
-/-- The bitmask of the multiples of `d` below `d * 2 ^ t`, built by doubling. -/
-def multMask (d : ℕ) : ℕ → ℕ
-  | 0 => 1
-  | t + 1 => dbl (d * 2 ^ t) (multMask d t)
+/-- The `m` least significant base-`B` digits of `X`. -/
+def chunks (B : ℕ) : ℕ → ℕ → List ℕ
+  | 0, _ => []
+  | m + 1, X => (X % B) :: chunks B m (X / B)
 
-theorem testBit_multMask {d : ℕ} (hd : 0 < d) (t i : ℕ) :
-    (multMask d t).testBit i = true ↔ d ∣ i ∧ i < d * 2 ^ t := by
-  induction t generalizing i with
+@[simp] theorem chunks_length (B m X : ℕ) : (chunks B m X).length = m := by
+  induction m generalizing X with
+  | zero => rfl
+  | succ m ih => simp [chunks, ih]
+
+theorem chunks_lt {B : ℕ} (hB : 0 < B) : ∀ (m X x : ℕ), x ∈ chunks B m X → x < B := by
+  intro m
+  induction m with
+  | zero => intro X x hx; simp [chunks] at hx
+  | succ m ih =>
+    intro X x hx
+    simp only [chunks, List.mem_cons] at hx
+    rcases hx with rfl | hx
+    · exact Nat.mod_lt _ hB
+    · exact ih _ _ hx
+
+theorem ofDigits_chunks (B : ℕ) : ∀ (m X : ℕ), Nat.ofDigits B (chunks B m X) = X % B ^ m := by
+  intro m
+  induction m with
+  | zero => intro X; simp [chunks, Nat.mod_one]
+  | succ m ih =>
+    intro X
+    rw [chunks, Nat.ofDigits_cons, ih, pow_succ', Nat.mod_mul]
+
+theorem ofDigits_chunks_of_lt {B m X : ℕ} (h : X < B ^ m) :
+    Nat.ofDigits B (chunks B m X) = X := by
+  rw [ofDigits_chunks, Nat.mod_eq_of_lt h]
+
+theorem chunks_ofDigits {B : ℕ} : ∀ (l : List ℕ), (∀ x ∈ l, x < B) →
+    chunks B l.length (Nat.ofDigits B l) = l := by
+  intro l
+  induction l with
+  | nil => intro _; rfl
+  | cons a l ih =>
+    intro h
+    have ha : a < B := h a (by simp)
+    have hl : ∀ x ∈ l, x < B := fun x hx => h x (by simp [hx])
+    have hB : 0 < B := lt_of_le_of_lt (Nat.zero_le _) ha
+    simp only [List.length_cons, chunks, Nat.ofDigits_cons]
+    rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt ha, Nat.add_mul_div_left _ _ hB,
+      Nat.div_eq_of_lt ha, zero_add, ih hl]
+
+theorem chunks_ofDigits' {B m : ℕ} (l : List ℕ) (hm : l.length = m) (h : ∀ x ∈ l, x < B) :
+    chunks B m (Nat.ofDigits B l) = l := by
+  subst hm; exact chunks_ofDigits l h
+
+theorem ofDigits_map_add (B : ℕ) (f g : ℕ → ℕ) (l : List ℕ) :
+    Nat.ofDigits B (l.map fun u => f u + g u) =
+      Nat.ofDigits B (l.map f) + Nat.ofDigits B (l.map g) := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    simp only [List.map_cons, Nat.ofDigits_cons, ih]
+    ring
+
+theorem ofDigits_map_mul (B c : ℕ) (f : ℕ → ℕ) (l : List ℕ) :
+    Nat.ofDigits B (l.map fun u => c * f u) = c * Nat.ofDigits B (l.map f) := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    simp only [List.map_cons, Nat.ofDigits_cons, ih]
+    ring
+
+theorem ofDigits_replicate_one (B m : ℕ) :
+    Nat.ofDigits B (List.replicate m 1) = ∑ k ∈ Finset.range m, B ^ k := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [List.replicate_succ, Nat.ofDigits_cons, ih, Finset.sum_range_succ', Finset.mul_sum]
+    simp [pow_succ, mul_comm, add_comm]
+
+theorem ones_eq (w m : ℕ) (hw : 0 < w) : ones w m = Nat.ofDigits (2 ^ w) (List.replicate m 1) := by
+  have h2 : 2 ≤ 2 ^ w := by
+    calc 2 = 2 ^ 1 := by norm_num
+      _ ≤ 2 ^ w := Nat.pow_le_pow_right (by norm_num) hw
+  rw [ofDigits_replicate_one, Nat.geomSum_eq h2, ones, pow_mul]
+
+theorem mul_ones_eq (w m c : ℕ) (hw : 0 < w) :
+    c * ones w m = Nat.ofDigits (2 ^ w) (List.replicate m c) := by
+  rw [ones_eq w m hw]
+  have := ofDigits_map_mul (2 ^ w) c (fun u => u) (List.replicate m 1)
+  simpa [List.map_replicate] using this.symm
+
+theorem chunks_mul_ones (w m c : ℕ) (hw : 0 < w) (hc : c < 2 ^ w) :
+    chunks (2 ^ w) m (c * ones w m) = List.replicate m c := by
+  rw [mul_ones_eq w m c hw]
+  exact chunks_ofDigits' _ (by simp) (by intro x hx; rw [List.eq_of_mem_replicate hx]; exact hc)
+
+theorem chunks_and (w : ℕ) : ∀ (m X Y : ℕ), chunks (2 ^ w) m (X &&& Y) =
+    List.zipWith (· &&& ·) (chunks (2 ^ w) m X) (chunks (2 ^ w) m Y) := by
+  intro m
+  induction m with
+  | zero => intro X Y; rfl
+  | succ m ih =>
+    intro X Y
+    simp only [chunks, List.zipWith_cons_cons, Nat.and_mod_two_pow, Nat.and_div_two_pow, ih]
+
+theorem zipWith_replicate (f : ℕ → ℕ → ℕ) (c : ℕ) : ∀ (l : List ℕ),
+    List.zipWith f l (List.replicate l.length c) = l.map (fun x => f x c) := by
+  intro l
+  induction l with
+  | nil => rfl
+  | cons a l ih => simp [List.replicate_succ, ih]
+
+theorem chunks_and_const (w m c X : ℕ) (hw : 0 < w) (hc : c < 2 ^ w) :
+    chunks (2 ^ w) m (X &&& (c * ones w m)) = (chunks (2 ^ w) m X).map (fun x => x &&& c) := by
+  rw [chunks_and, chunks_mul_ones w m c hw hc]
+  have := zipWith_replicate (· &&& ·) c (chunks (2 ^ w) m X)
+  simpa using this
+
+theorem chunks_sq (b : ℕ) : ∀ (m X : ℕ), chunks b (2 * m) X =
+    (chunks (b * b) m X).flatMap (fun v => [v % b, v / b]) := by
+  intro m
+  induction m with
+  | zero => intro X; rfl
+  | succ m ih =>
+    intro X
+    rw [show 2 * (m + 1) = (2 * m + 1) + 1 by ring]
+    simp only [chunks, List.flatMap_cons, List.cons_append, List.nil_append]
+    rw [ih, Nat.mod_mul_right_mod, Nat.mod_mul_right_div_self, Nat.div_div_eq_div_mul]
+
+theorem ofDigits_flatMap_pair (D : ℕ) (f g : ℕ → ℕ) (l : List ℕ) :
+    Nat.ofDigits D (l.flatMap fun v => [f v, g v]) =
+      Nat.ofDigits (D * D) (l.map fun v => f v + D * g v) := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    simp only [List.flatMap_cons, List.cons_append, List.nil_append, List.map_cons,
+      Nat.ofDigits_cons, ih]
+    ring
+
+/-- The combination step as a digit list. -/
+theorem up1_eq (h m D P : ℕ) (hh : 0 < h) (hP : P < (2 ^ (2 * h)) ^ m) :
+    up1 h m D P = Nat.ofDigits (2 ^ (2 * h))
+      ((chunks (2 ^ (2 * h)) m P).map fun u => u % 2 ^ h + D * (u / 2 ^ h)) := by
+  have h2 : 0 < 2 * h := by omega
+  have hb : 0 < 2 ^ h := by positivity
+  have hc : 2 ^ h - 1 < 2 ^ (2 * h) := by
+    have : 2 ^ h ≤ 2 ^ (2 * h) := Nat.pow_le_pow_right (by norm_num) (by omega)
+    omega
+  set l := chunks (2 ^ (2 * h)) m P with hl
+  have hEl : chunks (2 ^ (2 * h)) m (P &&& ((2 ^ h - 1) * ones (2 * h) m)) =
+      l.map (fun x => x % 2 ^ h) := by
+    rw [chunks_and_const (2 * h) m (2 ^ h - 1) P h2 hc]
+    simp [hl, Nat.and_two_pow_sub_one_eq_mod]
+  have hElt : P &&& ((2 ^ h - 1) * ones (2 * h) m) < (2 ^ (2 * h)) ^ m :=
+    lt_of_le_of_lt Nat.and_le_left hP
+  have hE : P &&& ((2 ^ h - 1) * ones (2 * h) m) =
+      Nat.ofDigits (2 ^ (2 * h)) (l.map (fun x => x % 2 ^ h)) := by
+    rw [← hEl, ofDigits_chunks_of_lt hElt]
+  have hPl : P = Nat.ofDigits (2 ^ (2 * h)) (l.map fun u => u % 2 ^ h + 2 ^ h * (u / 2 ^ h)) := by
+    have : (l.map fun u => u % 2 ^ h + 2 ^ h * (u / 2 ^ h)) = l := by
+      simp [Nat.mod_add_div]
+    rw [this, hl, ofDigits_chunks_of_lt hP]
+  have hPE : P - (P &&& ((2 ^ h - 1) * ones (2 * h) m)) =
+      2 ^ h * Nat.ofDigits (2 ^ (2 * h)) (l.map fun u => u / 2 ^ h) := by
+    rw [hE]
+    conv_lhs => rw [hPl]
+    rw [ofDigits_map_add, ofDigits_map_mul]
+    omega
+  unfold up1
+  simp only []
+  rw [hPE, Nat.shiftRight_eq_div_pow, Nat.mul_div_cancel_left _ hb, hE, ofDigits_map_add,
+    ofDigits_map_mul]
+
+theorem up1_spec (h m D P : ℕ) (hh : 0 < h) (hD : D < 2 ^ h) (hP : P < (2 ^ (2 * h)) ^ m) :
+    up1 h m D P < (2 ^ (2 * h)) ^ m ∧
+    Nat.ofDigits (D * D) (chunks (2 ^ (2 * h)) m (up1 h m D P)) =
+      Nat.ofDigits D (chunks (2 ^ h) (2 * m) P) := by
+  have hb : 0 < 2 ^ h := by positivity
+  have hBB : (2 : ℕ) ^ (2 * h) = 2 ^ h * 2 ^ h := by rw [two_mul, pow_add]
+  have hB1 : 1 < 2 ^ (2 * h) := Nat.one_lt_two_pow (by omega)
+  set l := chunks (2 ^ (2 * h)) m P with hl
+  have hlt : ∀ x ∈ l.map (fun u => u % 2 ^ h + D * (u / 2 ^ h)), x < 2 ^ (2 * h) := by
+    intro x hx
+    obtain ⟨u, hu, rfl⟩ := List.mem_map.mp hx
+    have hu' : u < 2 ^ h * 2 ^ h := by
+      rw [← hBB]; exact chunks_lt (by positivity) m P u hu
+    have h1 : u % 2 ^ h < 2 ^ h := Nat.mod_lt _ hb
+    have h2 : u / 2 ^ h < 2 ^ h := Nat.div_lt_of_lt_mul hu'
+    rw [hBB]
+    nlinarith [Nat.mul_le_mul (Nat.le_of_lt_succ (Nat.lt_succ_of_le (Nat.le_sub_one_of_lt hD)))
+      (Nat.le_sub_one_of_lt h2), Nat.sub_add_cancel hb]
+  have hlen : (l.map (fun u => u % 2 ^ h + D * (u / 2 ^ h))).length = m := by simp [hl]
+  rw [up1_eq h m D P hh hP]
+  refine ⟨?_, ?_⟩
+  · have := Nat.ofDigits_lt_base_pow_length hB1 hlt
+    rwa [hlen] at this
+  · rw [chunks_ofDigits' _ hlen hlt, ← ofDigits_flatMap_pair, hl, hBB, ← chunks_sq]
+
+
+/-- Sum of the base `2 ^ h` digits of `x`, by combining neighbouring fields `j` times. -/
+def popL : ℕ → ℕ → ℕ → ℕ
+  | 0, _, x => x
+  | j + 1, h, x => popL j (2 * h) (up1 h (2 ^ j) 1 x)
+
+theorem popL_spec : ∀ (j h x : ℕ), 0 < h → x < (2 ^ h) ^ 2 ^ j →
+    popL j h x = Nat.ofDigits 1 (chunks (2 ^ h) (2 ^ j) x) := by
+  intro j
+  induction j with
   | zero =>
-    rw [multMask, Nat.testBit_one_eq_true_iff_self_eq_zero, pow_zero, mul_one]
-    constructor
-    · rintro rfl
-      exact ⟨dvd_zero d, hd⟩
-    · rintro ⟨hdvd, hlt⟩
-      exact Nat.eq_zero_of_dvd_of_lt hdvd hlt
-  | succ t ih =>
-    rw [multMask, dbl, Nat.testBit_lor, Nat.testBit_shiftLeft, Bool.or_eq_true,
-      Bool.and_eq_true, decide_eq_true_iff, ih, ih]
-    have hs : d ∣ d * 2 ^ t := dvd_mul_right d _
-    have hpow : d * 2 ^ (t + 1) = d * 2 ^ t + d * 2 ^ t := by ring
-    rw [hpow]
-    constructor
-    · rintro (⟨hdvd, hlt⟩ | ⟨hle, hdvd, hlt⟩)
-      · exact ⟨hdvd, by omega⟩
-      · refine ⟨?_, by omega⟩
-        have h := Nat.dvd_add hdvd hs
-        rwa [Nat.sub_add_cancel hle] at h
-    · rintro ⟨hdvd, hlt⟩
-      by_cases hle : d * 2 ^ t ≤ i
-      · right
-        exact ⟨hle, Nat.dvd_sub hdvd hs, by omega⟩
-      · left
-        exact ⟨hdvd, by omega⟩
+    intro h x _ hx
+    simp only [pow_zero, pow_one] at hx
+    simp [popL, chunks, Nat.mod_eq_of_lt hx]
+  | succ j ih =>
+    intro h x hh hx
+    have hx' : x < (2 ^ (2 * h)) ^ 2 ^ j := by
+      rw [← pow_mul] at hx ⊢
+      rw [show 2 * h * 2 ^ j = h * 2 ^ (j + 1) by ring]
+      exact hx
+    have hD : 1 < 2 ^ h := Nat.one_lt_two_pow (by omega)
+    obtain ⟨h1, h2⟩ := up1_spec h (2 ^ j) 1 x hh hD hx'
+    rw [popL, ih (2 * h) _ (by omega) h1]
+    rw [Nat.mul_one] at h2
+    rw [h2, show 2 * 2 ^ j = 2 ^ (j + 1) by ring]
 
-/-- The bits of `B` not in `M`. -/
-def clear (B M : ℕ) : ℕ := B ^^^ (B &&& M)
-
-theorem testBit_clear (B M i : ℕ) :
-    (clear B M).testBit i = (B.testBit i && !M.testBit i) := by
-  rw [clear, Nat.testBit_xor, Nat.testBit_land]
-  cases B.testBit i <;> cases M.testBit i <;> rfl
-
-/-! ## A windowed sieve of Eratosthenes on bitmasks -/
-
-/-- The number of doublings after which `d * 2 ^ t` exceeds `S`. -/
-def tB (S d : ℕ) : ℕ := Nat.log2 (S / d) + 1
-
-theorem lt_mul_two_pow_tB {S d : ℕ} (hd : 0 < d) : S < d * 2 ^ tB S d := by
-  have h1 : S / d < 2 ^ tB S d := Nat.lt_log2_self
-  have h2 : S < d * (S / d + 1) := Nat.lt_mul_div_succ S hd
-  calc S < d * (S / d + 1) := h2
-    _ ≤ d * 2 ^ tB S d := Nat.mul_le_mul_left d h1
-
-/-- The least multiple of `d` that is at least `max lo (2 * d)`. -/
-def firstMult (lo d : ℕ) : ℕ := (max lo (2 * d) + d - 1) / d * d
-
-theorem dvd_firstMult (lo d : ℕ) : d ∣ firstMult lo d := Dvd.intro_left _ rfl
-
-theorem le_firstMult {lo d : ℕ} (hd : 0 < d) : max lo (2 * d) ≤ firstMult lo d := by
-  set m := max lo (2 * d)
-  have hdm := Nat.div_add_mod (m + d - 1) d
-  have hmod := Nat.mod_lt (m + d - 1) hd
-  rw [firstMult, Nat.mul_comm]
-  set q := (m + d - 1) / d
-  set r := (m + d - 1) % d
-  omega
-
-theorem firstMult_le {lo d x : ℕ} (hd : 0 < d) (hdx : d ∣ x) (hx : max lo (2 * d) ≤ x) :
-    firstMult lo d ≤ x := by
-  obtain ⟨y, rfl⟩ := hdx
-  rw [firstMult, Nat.mul_comm d y]
-  apply Nat.mul_le_mul_right
-  · rw [Nat.div_le_iff_le_mul_add_pred hd]
-    set m := max lo (2 * d)
-    set z := d * y
+theorem chunks_two_sum : ∀ (n x : ℕ), Nat.ofDigits 1 (chunks 2 n x) =
+    ((Finset.range n).filter (fun i => x.testBit i = true)).card := by
+  intro n
+  induction n with
+  | zero => intro x; simp [chunks]
+  | succ n ih =>
+    intro x
+    rw [chunks, Nat.ofDigits_cons, ih, Finset.card_filter, Finset.card_filter,
+      Finset.sum_range_succ']
+    have h0 : (if x.testBit 0 = true then 1 else 0) = x % 2 := by
+      rw [Nat.testBit_zero]
+      rcases Nat.mod_two_eq_zero_or_one x with h | h <;> simp [h]
+    rw [h0]
+    simp only [Nat.testBit_succ, Nat.cast_one, one_mul]
     omega
 
-/-- One sieve step on the window `[lo, lo + S)`: clear the multiples `x` of `d` with
-`2 * d ≤ x`. -/
-def stepW (lo S d B : ℕ) : ℕ := clear B (multMask d (tB S d) <<< (firstMult lo d - lo))
+/-- The number of set bits among the lowest `2 ^ k` bits. -/
+def pop (k x : ℕ) : ℕ := popL k 1 x
 
-theorem testBit_stepW {lo S d B i : ℕ} (hd : 0 < d) (hi : i < S) :
-    (stepW lo S d B).testBit i = true ↔
-      B.testBit i = true ∧ ¬ (2 * d ≤ lo + i ∧ d ∣ lo + i) := by
-  rw [stepW, testBit_clear, Bool.and_eq_true, Bool.not_eq_true', Nat.testBit_shiftLeft,
-    Bool.and_eq_false_iff, decide_eq_false_iff_not, Bool.eq_false_iff, ne_eq,
-    testBit_multMask hd]
-  have hc := le_firstMult (lo := lo) hd
-  have hcd := dvd_firstMult lo d
-  have hS := lt_mul_two_pow_tB (S := S) hd
-  rw [max_le_iff] at hc
-  apply and_congr_right
-  intro _
-  constructor
-  · rintro (hlt | hnot) ⟨h2d, hdvd⟩
-    · have hle := firstMult_le (lo := lo) hd hdvd (max_le_iff.mpr ⟨by omega, h2d⟩)
-      omega
-    · apply hnot
-      have hle := firstMult_le (lo := lo) hd hdvd (max_le_iff.mpr ⟨by omega, h2d⟩)
-      refine ⟨?_, by omega⟩
-      have h := Nat.dvd_sub hdvd hcd
-      rwa [show lo + i - firstMult lo d = i - (firstMult lo d - lo) by omega] at h
-  · intro hnot
-    by_cases hlt : i < firstMult lo d - lo
-    · left; omega
-    · right
-      rintro ⟨hdvd, _⟩
-      apply hnot
-      refine ⟨by omega, ?_⟩
-      have h := Nat.dvd_add hdvd hcd
-      rwa [show i - (firstMult lo d - lo) + firstMult lo d = lo + i by omega] at h
+theorem pop_spec (k x : ℕ) (hx : x < 2 ^ 2 ^ k) :
+    pop k x = ((Finset.range (2 ^ k)).filter (fun i => x.testBit i = true)).card := by
+  have h := popL_spec k 1 x (by norm_num) (by simpa using hx)
+  rw [pop, h, pow_one]
+  exact chunks_two_sum _ _
 
-/-- The window `[lo, lo + S)` with the integers below `2` removed. -/
-def initW (lo S : ℕ) : ℕ := (2 ^ S - 1) ^^^ (2 ^ (2 - lo) - 1)
+/-- `repk d k = 1 + 2 ^ d + ... + 2 ^ (d * (2 ^ k - 1))`, by doubling. -/
+def repk (d : ℕ) : ℕ → ℕ
+  | 0 => 1
+  | k + 1 => repk d k + repk d k <<< (2 ^ k * d)
 
-theorem testBit_initW {lo S i : ℕ} (hi : i < S) :
-    (initW lo S).testBit i = true ↔ 2 ≤ lo + i := by
-  rw [initW, Nat.testBit_xor, Nat.testBit_two_pow_sub_one, Nat.testBit_two_pow_sub_one,
-    decide_eq_true hi, Bool.true_xor, Bool.not_eq_true', decide_eq_false_iff_not]
-  omega
-
-/-- The sieve of the window `[lo, lo + S)` by the list `ds`: bit `i` stands for `lo + i`. -/
-def sieveW (lo S : ℕ) (ds : List ℕ) : ℕ := ds.foldl (fun B d => stepW lo S d B) (initW lo S)
-
-theorem testBit_foldl_stepW {lo S i : ℕ} (hi : i < S) (ds : List ℕ) (hds : ∀ d ∈ ds, 0 < d) :
-    ∀ B : ℕ, (ds.foldl (fun B d => stepW lo S d B) B).testBit i = true ↔
-      B.testBit i = true ∧ ∀ d ∈ ds, ¬ (2 * d ≤ lo + i ∧ d ∣ lo + i) := by
-  induction ds with
-  | nil => intro B; simp
-  | cons d ds ih =>
-    intro B
-    rw [List.foldl_cons, ih (fun e he => hds e (List.mem_cons_of_mem d he)),
-      testBit_stepW (hds d List.mem_cons_self) hi, List.forall_mem_cons, and_assoc]
-
-theorem testBit_sieveW {lo S i : ℕ} (hi : i < S) (ds : List ℕ) (hds : ∀ d ∈ ds, 0 < d) :
-    (sieveW lo S ds).testBit i = true ↔
-      2 ≤ lo + i ∧ ∀ d ∈ ds, ¬ (2 * d ≤ lo + i ∧ d ∣ lo + i) := by
-  rw [sieveW, testBit_foldl_stepW hi ds hds, testBit_initW hi]
-
-theorem sieve_cond_iff_prime {N x : ℕ} (hx : x < N) (ds : List ℕ)
-    (hall : ∀ p : ℕ, p.Prime → p * p < N → p ∈ ds) (hds : ∀ d ∈ ds, 2 ≤ d) :
-    (2 ≤ x ∧ ∀ d ∈ ds, ¬ (2 * d ≤ x ∧ d ∣ x)) ↔ x.Prime := by
-  constructor
-  · rintro ⟨h2, hnone⟩
-    by_contra hnp
-    have hx1 : x ≠ 1 := by omega
-    have hq := Nat.minFac_prime hx1
-    have hsq : x.minFac ^ 2 ≤ x := Nat.minFac_sq_le_self (by omega) hnp
-    have hmem : x.minFac ∈ ds := hall _ hq (by nlinarith)
-    apply hnone _ hmem
-    refine ⟨?_, Nat.minFac_dvd x⟩
-    obtain ⟨y, hy⟩ := Nat.minFac_dvd x
-    have hy2 : 2 ≤ y := by
-      by_contra hy2
-      interval_cases y
-      · omega
-      · rw [mul_one] at hy
-        exact hnp (hy ▸ hq)
-    nlinarith
-  · intro hp
-    refine ⟨hp.two_le, ?_⟩
-    rintro d hd ⟨h2d, hdvd⟩
-    rcases hp.eq_one_or_self_of_dvd d hdvd with h1 | hself
-    · have := hds d hd
-      omega
-    · have := hp.two_le
-      omega
-
-/-! ## Population count by SWAR -/
-
-/-- The sum of the first `L` base-`2 ^ w` digits of `x`. -/
-def dsum (w : ℕ) : ℕ → ℕ → ℕ
-  | 0, _ => 0
-  | L + 1, x => x % 2 ^ w + dsum w L (x / 2 ^ w)
-
-/-- `(q ^ L - 1) / (q - 1) = 1 + q + ... + q ^ (L - 1)`. -/
-theorem geo_succ {q : ℕ} (hq : 2 ≤ q) (L : ℕ) :
-    (q ^ (L + 1) - 1) / (q - 1) = q * ((q ^ L - 1) / (q - 1)) + 1 := by
-  obtain ⟨s, hs⟩ : q - 1 ∣ q ^ L - 1 := by simpa only [one_pow] using Nat.sub_dvd_pow_sub_pow q 1 L
-  have h1 : 1 ≤ q ^ L := Nat.one_le_pow _ _ (by omega)
-  have h2 : 1 ≤ q ^ (L + 1) := Nat.one_le_pow _ _ (by omega)
-  have hpos : 0 < q - 1 := by omega
-  have key : q ^ (L + 1) - 1 = (q - 1) * (q * s + 1) := by
-    zify [h1, h2, (by omega : 1 ≤ q)] at hs ⊢
-    rw [pow_succ]
-    have hsm := congrArg (fun z : ℤ => (q : ℤ) * z) hs
-    nlinarith only [hsm]
-  rw [key, hs, Nat.mul_div_cancel_left _ hpos, Nat.mul_div_cancel_left _ hpos]
-
-/-- The mask selecting the low `w` bits of each of `L` consecutive `2 * w`-bit fields,
-in closed form. -/
-def evenMask (w L : ℕ) : ℕ := (2 ^ w - 1) * (((2 ^ (2 * w)) ^ L - 1) / (2 ^ (2 * w) - 1))
-
-theorem evenMask_succ (w L : ℕ) :
-    evenMask w (L + 1) = 2 ^ (2 * w) * evenMask w L + (2 ^ w - 1) := by
-  have hq : 2 ≤ 2 ^ (2 * w) ∨ w = 0 := by
-    rcases Nat.eq_zero_or_pos w with h | h
-    · exact Or.inr h
-    · left
-      calc 2 = 2 ^ 1 := by norm_num
-        _ ≤ 2 ^ (2 * w) := Nat.pow_le_pow_right (by norm_num) (by omega)
-  rcases hq with hq | rfl
-  · rw [evenMask, evenMask, geo_succ hq]
-    ring
-  · simp [evenMask]
-
-/-- One SWAR step: add adjacent `w`-bit fields into `2 * w`-bit fields. -/
-def swar (w L x : ℕ) : ℕ := (x &&& evenMask w L) + ((x >>> w) &&& evenMask w L)
-
-theorem land_evenMask_succ (w L x : ℕ) :
-    x &&& evenMask w (L + 1) = 2 ^ (2 * w) * ((x / 2 ^ (2 * w)) &&& evenMask w L) + x % 2 ^ w := by
-  have hpow : 2 ^ w ≤ 2 ^ (2 * w) := Nat.pow_le_pow_right (by norm_num) (by omega)
-  have h1 : 2 ^ w - 1 < 2 ^ (2 * w) := by have := Nat.one_le_two_pow (n := w); omega
-  have h2 : x % 2 ^ w < 2 ^ (2 * w) := lt_of_lt_of_le (Nat.mod_lt _ (by positivity)) hpow
-  apply Nat.eq_of_testBit_eq
-  intro j
-  rw [Nat.testBit_land, evenMask_succ, Nat.testBit_two_pow_mul_add _ h1,
-    Nat.testBit_two_pow_mul_add _ h2]
-  split_ifs with hj
-  · rw [Nat.testBit_two_pow_sub_one, Nat.testBit_mod_two_pow, Bool.and_comm]
-  · rw [Nat.testBit_land, Nat.testBit_div_two_pow, Nat.sub_add_cancel (by omega)]
-
-theorem swar_succ (w L x : ℕ) :
-    swar w (L + 1) x =
-      2 ^ (2 * w) * swar w L (x / 2 ^ (2 * w)) + (x % 2 ^ w + x / 2 ^ w % 2 ^ w) := by
-  have hshift : x >>> w / 2 ^ (2 * w) = (x / 2 ^ (2 * w)) >>> w := by
-    rw [Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow, Nat.div_div_eq_div_mul,
-      Nat.div_div_eq_div_mul, Nat.mul_comm]
-  rw [swar, swar, land_evenMask_succ, land_evenMask_succ, hshift, Nat.shiftRight_eq_div_pow x w]
+theorem gsum_dbl (d h : ℕ) : (∑ j ∈ Finset.range h, 2 ^ (d * j)) +
+    (∑ j ∈ Finset.range h, 2 ^ (d * j)) <<< (h * d) = ∑ j ∈ Finset.range (h + h), 2 ^ (d * j) := by
+  rw [Nat.shiftLeft_eq, Finset.sum_range_add, Finset.sum_mul]
+  congr 1
+  refine Finset.sum_congr rfl (fun j _ => ?_)
+  rw [← pow_add]
+  congr 1
   ring
 
-theorem dsum_swar {w : ℕ} (hw : 0 < w) (L : ℕ) :
-    ∀ x : ℕ, dsum (2 * w) L (swar w L x) = dsum w (2 * L) x := by
-  induction L with
-  | zero => intro x; rfl
-  | succ L ih =>
-    intro x
-    have hd0 : x % 2 ^ w < 2 ^ w := Nat.mod_lt _ (by positivity)
-    have hd1 : x / 2 ^ w % 2 ^ w < 2 ^ w := Nat.mod_lt _ (by positivity)
-    have hpow : 2 ^ w + 2 ^ w ≤ 2 ^ (2 * w) := by
-      rw [← two_mul, ← pow_succ']
-      exact Nat.pow_le_pow_right (by norm_num) (by omega)
-    have hr : x % 2 ^ w + x / 2 ^ w % 2 ^ w < 2 ^ (2 * w) := by omega
-    have hdiv : x / 2 ^ w / 2 ^ w = x / 2 ^ (2 * w) := by
-      rw [Nat.div_div_eq_div_mul, ← pow_add, two_mul]
-    rw [swar_succ, show 2 * (L + 1) = 2 * L + 1 + 1 by ring, dsum, dsum, dsum,
-      Nat.add_comm (2 ^ (2 * w) * _), Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hr,
-      Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt hr, zero_add, ih, hdiv, add_assoc]
+theorem repk_spec (d : ℕ) : ∀ k, repk d k = ∑ j ∈ Finset.range (2 ^ k), 2 ^ (d * j) := by
+  intro k
+  induction k with
+  | zero => simp [repk]
+  | succ k ih => rw [repk, ih, gsum_dbl, pow_succ, mul_two]
 
-theorem dsum_swar' {w w2 L L2 : ℕ} (hw : 0 < w) (hw2 : w2 = 2 * w) (hL2 : L2 = 2 * L)
-    (x : ℕ) : dsum w2 L (swar w L x) = dsum w L2 x := by
-  rw [hw2, hL2, dsum_swar hw]
+theorem gs_lt (d : ℕ) (hd : 0 < d) : ∀ c, ∑ j ∈ Finset.range c, 2 ^ (d * j) < 2 ^ (d * c) := by
+  intro c
+  induction c with
+  | zero => simp
+  | succ c ih =>
+    rw [Finset.sum_range_succ]
+    calc ∑ j ∈ Finset.range c, 2 ^ (d * j) + 2 ^ (d * c) < 2 ^ (d * c) + 2 ^ (d * c) := by omega
+      _ = 2 ^ (d * c + 1) := by ring
+      _ ≤ 2 ^ (d * (c + 1)) := Nat.pow_le_pow_right (by norm_num) (by nlinarith)
 
-/-- Population count of the low `32768` bits, by fifteen SWAR steps. -/
-def pc (x : ℕ) : ℕ :=
-  swar 16384 1 (swar 8192 2 (swar 4096 4 (swar 2048 8 (swar 1024 16 (swar 512 32
-    (swar 256 64 (swar 128 128 (swar 64 256 (swar 32 512 (swar 16 1024 (swar 8 2048
-      (swar 4 4096 (swar 2 8192 (swar 1 16384 x)))))))))))))) % 2 ^ 32768
-
-theorem pc_eq_dsum (x : ℕ) : pc x = dsum 1 32768 x := by
-  have h : pc x = dsum 32768 1 (swar 16384 1 (swar 8192 2 (swar 4096 4 (swar 2048 8
-      (swar 1024 16 (swar 512 32 (swar 256 64 (swar 128 128 (swar 64 256 (swar 32 512
-        (swar 16 1024 (swar 8 2048 (swar 4 4096 (swar 2 8192 (swar 1 16384 x))))))))))))))) := by
-    rw [pc, dsum, dsum, add_zero]
-  rw [h, dsum_swar' (w := 16384) (w2 := 32768) (L := 1) (L2 := 2) (by norm_num) rfl rfl,
-    dsum_swar' (w := 8192) (w2 := 16384) (L := 2) (L2 := 4) (by norm_num) rfl rfl,
-    dsum_swar' (w := 4096) (w2 := 8192) (L := 4) (L2 := 8) (by norm_num) rfl rfl,
-    dsum_swar' (w := 2048) (w2 := 4096) (L := 8) (L2 := 16) (by norm_num) rfl rfl,
-    dsum_swar' (w := 1024) (w2 := 2048) (L := 16) (L2 := 32) (by norm_num) rfl rfl,
-    dsum_swar' (w := 512) (w2 := 1024) (L := 32) (L2 := 64) (by norm_num) rfl rfl,
-    dsum_swar' (w := 256) (w2 := 512) (L := 64) (L2 := 128) (by norm_num) rfl rfl,
-    dsum_swar' (w := 128) (w2 := 256) (L := 128) (L2 := 256) (by norm_num) rfl rfl,
-    dsum_swar' (w := 64) (w2 := 128) (L := 256) (L2 := 512) (by norm_num) rfl rfl,
-    dsum_swar' (w := 32) (w2 := 64) (L := 512) (L2 := 1024) (by norm_num) rfl rfl,
-    dsum_swar' (w := 16) (w2 := 32) (L := 1024) (L2 := 2048) (by norm_num) rfl rfl,
-    dsum_swar' (w := 8) (w2 := 16) (L := 2048) (L2 := 4096) (by norm_num) rfl rfl,
-    dsum_swar' (w := 4) (w2 := 8) (L := 4096) (L2 := 8192) (by norm_num) rfl rfl,
-    dsum_swar' (w := 2) (w2 := 4) (L := 8192) (L2 := 16384) (by norm_num) rfl rfl,
-    dsum_swar' (w := 1) (w2 := 2) (L := 16384) (L2 := 32768) (by norm_num) rfl rfl]
-
-theorem dsum_one_eq_count (L : ℕ) :
-    ∀ x : ℕ, dsum 1 L x = Nat.count (fun i => x.testBit i = true) L := by
-  induction L with
-  | zero => intro x; rfl
-  | succ L ih =>
-    intro x
-    rw [dsum, Nat.count_succ', ih, pow_one]
-    simp only [Nat.testBit_div_two]
-    rw [Nat.testBit_zero]
-    rcases Nat.mod_two_eq_zero_or_one x with h | h <;> simp [h, add_comm]
-
-theorem count_lt_and {len M : ℕ} (q : ℕ → Prop) [DecidablePred q] (h : len ≤ M) :
-    Nat.count (fun i => i < len ∧ q i) M = Nat.count q len := by
-  induction M, h using Nat.le_induction with
-  | base =>
-    rw [Nat.count_eq_card_filter_range, Nat.count_eq_card_filter_range]
-    congr 1
-    apply Finset.filter_congr
-    intro i hi
-    rw [Finset.mem_range] at hi
-    simp [hi]
-  | succ M hM ih =>
-    rw [Nat.count_succ, ih]
-    simp only [show ¬ M < len by omega, false_and, if_false, add_zero]
-
-/-- The number of set bits of `B` at positions `a, ..., a + len - 1`, for `len ≤ 32768`. -/
-def segCount (B a len : ℕ) : ℕ := pc ((B >>> a) % 2 ^ len)
-
-theorem segCount_eq {len : ℕ} (B a : ℕ) (hlen : len ≤ 32768) :
-    segCount B a len = Nat.count (fun i => B.testBit (a + i) = true) len := by
-  rw [segCount, pc_eq_dsum, dsum_one_eq_count, ← count_lt_and _ hlen]
-  congr 1
-  funext i
-  rw [Nat.testBit_mod_two_pow, Nat.testBit_shiftRight, Bool.and_eq_true, decide_eq_true_iff]
-
-/-! ## Certified tables of prime counts -/
-
-theorem count_congr_lt {p q : ℕ → Prop} [DecidablePred p] [DecidablePred q] {n : ℕ}
-    (h : ∀ i < n, p i ↔ q i) : Nat.count p n = Nat.count q n := by
-  rw [Nat.count_eq_card_filter_range, Nat.count_eq_card_filter_range]
-  congr 1
-  apply Finset.filter_congr
-  intro i hi
-  exact h i (Finset.mem_range.mp hi)
-
-/-- The list `L` records the number of primes below `f (j + i)` at its index `i`. -/
-def Good (f : ℕ → ℕ) (j : ℕ) (L : List ℕ) : Prop :=
-  ∀ i < L.length, Nat.count Nat.Prime (f (j + i)) = L.getD i 0
-
-theorem Good.append {f : ℕ → ℕ} {j j' : ℕ} {L1 L2 : List ℕ} (h1 : Good f j L1)
-    (h2 : Good f j' L2) (hj : j + L1.length = j') : Good f j (L1 ++ L2) := by
-  intro i hi
-  rw [List.length_append] at hi
-  by_cases hlt : i < L1.length
-  · rw [List.getD_append _ _ _ _ hlt]
-    exact h1 i hlt
-  · rw [List.getD_append_right _ _ _ _ (by omega)]
-    have h := h2 (i - L1.length) (by omega)
-    rwa [show j' + (i - L1.length) = j + i by omega] at h
-
-theorem Good.count_eq {f : ℕ → ℕ} {j : ℕ} {L : List ℕ} (h : Good f j L) {i c : ℕ}
-    (hi : i < L.length) (hc : L.getD i 0 = c) : Nat.count Nat.Prime (f (j + i)) = c :=
-  (h i hi).trans hc
-
-/-- Checker for claimed prime counts along `f j, f (j + 1), ...`, starting from the count `c`
-below `f j`, using the bitmask `B` of the primes in the window `[lo, lo + S)`. -/
-def chk (f : ℕ → ℕ) (B lo S : ℕ) : ℕ → ℕ → List ℕ → Bool
-  | _, _, [] => true
-  | j, c, v :: l =>
-      (lo ≤ f j && f j ≤ f (j + 1) && f (j + 1) - f j ≤ 32768 && f (j + 1) ≤ lo + S &&
-        v == c + segCount B (f j - lo) (f (j + 1) - f j)) && chk f B lo S (j + 1) v l
-
-theorem chk_sound (f : ℕ → ℕ) (B lo S : ℕ)
-    (hB : ∀ i < S, B.testBit i = true ↔ (lo + i).Prime) (l : List ℕ) :
-    ∀ j c : ℕ, chk f B lo S j c l = true → Nat.count Nat.Prime (f j) = c →
-      Good f (j + 1) l := by
-  induction l with
-  | nil => intro j c _ _ i hi; simp at hi
-  | cons v l ih =>
-    intro j c hchk hc
-    simp only [chk, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hchk
-    obtain ⟨⟨⟨⟨⟨hlo, hmono⟩, hgap⟩, hS⟩, hv⟩, hrest⟩ := hchk
-    have hcount : Nat.count Nat.Prime (f (j + 1)) = v := by
-      have hsplit : f (j + 1) = f j + (f (j + 1) - f j) := by omega
-      rw [hsplit, Nat.count_add, hc, hv, segCount_eq _ _ hgap]
-      congr 1
-      apply count_congr_lt
-      intro i hi
-      rw [hB _ (by omega), show lo + (f j - lo + i) = f j + i by omega]
-    have hgood := ih (j + 1) v hrest hcount
-    intro i hi
-    rcases i with _ | i
-    · simpa using hcount
-    · have h := hgood i (by simpa using hi)
-      rw [List.getD_cons_succ, ← h, show j + 1 + (i + 1) = j + 1 + 1 + i by omega]
-
-/-! ## The sieving primes: the primes below `16000` -/
-
-/-- The prime bitmask of `[0, 16000)`, sieved by `2, ..., 47`. -/
-def smallSieve : ℕ := sieveW 0 16000 (List.range' 2 126)
-
-theorem testBit_smallSieve {i : ℕ} (hi : i < 16000) : smallSieve.testBit i = true ↔ i.Prime := by
-  have hpos : ∀ d ∈ List.range' 2 126, 0 < d := by
-    intro d hd
-    rw [List.mem_range'_1] at hd
-    omega
-  have hall : ∀ p : ℕ, p.Prime → p * p < 16000 → p ∈ List.range' 2 126 := by
-    intro p hp hpp
-    have h2 := hp.two_le
-    rw [List.mem_range'_1]
-    constructor
-    · exact h2
-    · nlinarith
-  have h2 : ∀ d ∈ List.range' 2 126, 2 ≤ d := by
-    intro d hd
-    rw [List.mem_range'_1] at hd
-    omega
-  rw [smallSieve, testBit_sieveW hi _ hpos,
-    sieve_cond_iff_prime (by omega : 0 + i < 16000) _ hall h2, zero_add]
-
-
-/-- The primes below `16000`. -/
-def ds : List ℕ := (List.range 16000).filter (fun p => smallSieve.testBit p)
-
-theorem ds_eq : ds = (List.range 16000).filter (fun p => smallSieve.testBit p) := rfl
-
-theorem mem_ds {p : ℕ} : p ∈ ds ↔ p < 16000 ∧ p.Prime := by
-  rw [ds_eq, List.mem_filter, List.mem_range]
-  constructor
-  · rintro ⟨hp, hbit⟩
-    exact ⟨hp, (testBit_smallSieve hp).mp hbit⟩
-  · rintro ⟨hp, hprime⟩
-    exact ⟨hp, (testBit_smallSieve hp).mpr hprime⟩
-
-/-- Sieving by `ds` is exact below `16000 ^ 2`. -/
-def NMax : ℕ := 16000 * 16000
-
-theorem testBit_sieveW_ds {lo S : ℕ} (hN : lo + S ≤ NMax) :
-    ∀ i < S, (sieveW lo S ds).testBit i = true ↔ (lo + i).Prime := by
-  intro i hi
-  have hpos : ∀ d ∈ ds, 0 < d := fun d hd => (mem_ds.mp hd).2.pos
-  have h2 : ∀ d ∈ ds, 2 ≤ d := fun d hd => (mem_ds.mp hd).2.two_le
-  have hall : ∀ p : ℕ, p.Prime → p * p < NMax → p ∈ ds := by
-    intro p hp hpp
-    refine mem_ds.mpr ⟨?_, hp⟩
-    by_contra hbig
-    unfold NMax at hpp
-    nlinarith
-  rw [testBit_sieveW hi _ hpos, sieve_cond_iff_prime (by omega : lo + i < NMax) _ hall h2]
-
-
-def dsFast : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409, 419, 421, 431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509, 521, 523, 541, 547, 557, 563, 569, 571, 577, 587, 593, 599, 601, 607, 613, 617, 619, 631, 641, 643, 647, 653, 659, 661, 673, 677, 683, 691, 701, 709, 719, 727, 733, 739, 743, 751, 757, 761, 769, 773, 787, 797, 809, 811, 821, 823, 827, 829, 839, 853, 857, 859, 863, 877, 881, 883, 887, 907, 911, 919, 929, 937, 941, 947, 953, 967, 971, 977, 983, 991, 997, 1009, 1013, 1019, 1021, 1031, 1033, 1039, 1049, 1051, 1061, 1063, 1069, 1087, 1091, 1093, 1097, 1103, 1109, 1117, 1123, 1129, 1151, 1153, 1163, 1171, 1181, 1187, 1193, 1201, 1213, 1217, 1223, 1229, 1231, 1237, 1249, 1259, 1277, 1279, 1283, 1289, 1291, 1297, 1301, 1303, 1307, 1319, 1321, 1327, 1361, 1367, 1373, 1381, 1399, 1409, 1423, 1427, 1429, 1433, 1439, 1447, 1451, 1453, 1459, 1471, 1481, 1483, 1487, 1489, 1493, 1499, 1511, 1523, 1531, 1543, 1549, 1553, 1559, 1567, 1571, 1579, 1583, 1597, 1601, 1607, 1609, 1613, 1619, 1621, 1627, 1637, 1657, 1663, 1667, 1669, 1693, 1697, 1699, 1709, 1721, 1723, 1733, 1741, 1747, 1753, 1759, 1777, 1783, 1787, 1789, 1801, 1811, 1823, 1831, 1847, 1861, 1867, 1871, 1873, 1877, 1879, 1889, 1901, 1907, 1913, 1931, 1933, 1949, 1951, 1973, 1979, 1987, 1993, 1997, 1999, 2003, 2011, 2017, 2027, 2029, 2039, 2053, 2063, 2069, 2081, 2083, 2087, 2089, 2099, 2111, 2113, 2129, 2131, 2137, 2141, 2143, 2153, 2161, 2179, 2203, 2207, 2213, 2221, 2237, 2239, 2243, 2251, 2267, 2269, 2273, 2281, 2287, 2293, 2297, 2309, 2311, 2333, 2339, 2341, 2347, 2351, 2357, 2371, 2377, 2381, 2383, 2389, 2393, 2399, 2411, 2417, 2423, 2437, 2441, 2447, 2459, 2467, 2473, 2477, 2503, 2521, 2531, 2539, 2543, 2549, 2551, 2557, 2579, 2591, 2593, 2609, 2617, 2621, 2633, 2647, 2657, 2659, 2663, 2671, 2677, 2683, 2687, 2689, 2693, 2699, 2707, 2711, 2713, 2719, 2729, 2731, 2741, 2749, 2753, 2767, 2777, 2789, 2791, 2797, 2801, 2803, 2819, 2833, 2837, 2843, 2851, 2857, 2861, 2879, 2887, 2897, 2903, 2909, 2917, 2927, 2939, 2953, 2957, 2963, 2969, 2971, 2999, 3001, 3011, 3019, 3023, 3037, 3041, 3049, 3061, 3067, 3079, 3083, 3089, 3109, 3119, 3121, 3137, 3163, 3167, 3169, 3181, 3187, 3191, 3203, 3209, 3217, 3221, 3229, 3251, 3253, 3257, 3259, 3271, 3299, 3301, 3307, 3313, 3319, 3323, 3329, 3331, 3343, 3347, 3359, 3361, 3371, 3373, 3389, 3391, 3407, 3413, 3433, 3449, 3457, 3461, 3463, 3467, 3469, 3491, 3499, 3511, 3517, 3527, 3529, 3533, 3539, 3541, 3547, 3557, 3559, 3571, 3581, 3583, 3593, 3607, 3613, 3617, 3623, 3631, 3637, 3643, 3659, 3671, 3673, 3677, 3691, 3697, 3701, 3709, 3719, 3727, 3733, 3739, 3761, 3767, 3769, 3779, 3793, 3797, 3803, 3821, 3823, 3833, 3847, 3851, 3853, 3863, 3877, 3881, 3889, 3907, 3911, 3917, 3919, 3923, 3929, 3931, 3943, 3947, 3967, 3989, 4001, 4003, 4007, 4013, 4019, 4021, 4027, 4049, 4051, 4057, 4073, 4079, 4091, 4093, 4099, 4111, 4127, 4129, 4133, 4139, 4153, 4157, 4159, 4177, 4201, 4211, 4217, 4219, 4229, 4231, 4241, 4243, 4253, 4259, 4261, 4271, 4273, 4283, 4289, 4297, 4327, 4337, 4339, 4349, 4357, 4363, 4373, 4391, 4397, 4409, 4421, 4423, 4441, 4447, 4451, 4457, 4463, 4481, 4483, 4493, 4507, 4513, 4517, 4519, 4523, 4547, 4549, 4561, 4567, 4583, 4591, 4597, 4603, 4621, 4637, 4639, 4643, 4649, 4651, 4657, 4663, 4673, 4679, 4691, 4703, 4721, 4723, 4729, 4733, 4751, 4759, 4783, 4787, 4789, 4793, 4799, 4801, 4813, 4817, 4831, 4861, 4871, 4877, 4889, 4903, 4909, 4919, 4931, 4933, 4937, 4943, 4951, 4957, 4967, 4969, 4973, 4987, 4993, 4999, 5003, 5009, 5011, 5021, 5023, 5039, 5051, 5059, 5077, 5081, 5087, 5099, 5101, 5107, 5113, 5119, 5147, 5153, 5167, 5171, 5179, 5189, 5197, 5209, 5227, 5231, 5233, 5237, 5261, 5273, 5279, 5281, 5297, 5303, 5309, 5323, 5333, 5347, 5351, 5381, 5387, 5393, 5399, 5407, 5413, 5417, 5419, 5431, 5437, 5441, 5443, 5449, 5471, 5477, 5479, 5483, 5501, 5503, 5507, 5519, 5521, 5527, 5531, 5557, 5563, 5569, 5573, 5581, 5591, 5623, 5639, 5641, 5647, 5651, 5653, 5657, 5659, 5669, 5683, 5689, 5693, 5701, 5711, 5717, 5737, 5741, 5743, 5749, 5779, 5783, 5791, 5801, 5807, 5813, 5821, 5827, 5839, 5843, 5849, 5851, 5857, 5861, 5867, 5869, 5879, 5881, 5897, 5903, 5923, 5927, 5939, 5953, 5981, 5987, 6007, 6011, 6029, 6037, 6043, 6047, 6053, 6067, 6073, 6079, 6089, 6091, 6101, 6113, 6121, 6131, 6133, 6143, 6151, 6163, 6173, 6197, 6199, 6203, 6211, 6217, 6221, 6229, 6247, 6257, 6263, 6269, 6271, 6277, 6287, 6299, 6301, 6311, 6317, 6323, 6329, 6337, 6343, 6353, 6359, 6361, 6367, 6373, 6379, 6389, 6397, 6421, 6427, 6449, 6451, 6469, 6473, 6481, 6491, 6521, 6529, 6547, 6551, 6553, 6563, 6569, 6571, 6577, 6581, 6599, 6607, 6619, 6637, 6653, 6659, 6661, 6673, 6679, 6689, 6691, 6701, 6703, 6709, 6719, 6733, 6737, 6761, 6763, 6779, 6781, 6791, 6793, 6803, 6823, 6827, 6829, 6833, 6841, 6857, 6863, 6869, 6871, 6883, 6899, 6907, 6911, 6917, 6947, 6949, 6959, 6961, 6967, 6971, 6977, 6983, 6991, 6997, 7001, 7013, 7019, 7027, 7039, 7043, 7057, 7069, 7079, 7103, 7109, 7121, 7127, 7129, 7151, 7159, 7177, 7187, 7193, 7207, 7211, 7213, 7219, 7229, 7237, 7243, 7247, 7253, 7283, 7297, 7307, 7309, 7321, 7331, 7333, 7349, 7351, 7369, 7393, 7411, 7417, 7433, 7451, 7457, 7459, 7477, 7481, 7487, 7489, 7499, 7507, 7517, 7523, 7529, 7537, 7541, 7547, 7549, 7559, 7561, 7573, 7577, 7583, 7589, 7591, 7603, 7607, 7621, 7639, 7643, 7649, 7669, 7673, 7681, 7687, 7691, 7699, 7703, 7717, 7723, 7727, 7741, 7753, 7757, 7759, 7789, 7793, 7817, 7823, 7829, 7841, 7853, 7867, 7873, 7877, 7879, 7883, 7901, 7907, 7919, 7927, 7933, 7937, 7949, 7951, 7963, 7993, 8009, 8011, 8017, 8039, 8053, 8059, 8069, 8081, 8087, 8089, 8093, 8101, 8111, 8117, 8123, 8147, 8161, 8167, 8171, 8179, 8191, 8209, 8219, 8221, 8231, 8233, 8237, 8243, 8263, 8269, 8273, 8287, 8291, 8293, 8297, 8311, 8317, 8329, 8353, 8363, 8369, 8377, 8387, 8389, 8419, 8423, 8429, 8431, 8443, 8447, 8461, 8467, 8501, 8513, 8521, 8527, 8537, 8539, 8543, 8563, 8573, 8581, 8597, 8599, 8609, 8623, 8627, 8629, 8641, 8647, 8663, 8669, 8677, 8681, 8689, 8693, 8699, 8707, 8713, 8719, 8731, 8737, 8741, 8747, 8753, 8761, 8779, 8783, 8803, 8807, 8819, 8821, 8831, 8837, 8839, 8849, 8861, 8863, 8867, 8887, 8893, 8923, 8929, 8933, 8941, 8951, 8963, 8969, 8971, 8999, 9001, 9007, 9011, 9013, 9029, 9041, 9043, 9049, 9059, 9067, 9091, 9103, 9109, 9127, 9133, 9137, 9151, 9157, 9161, 9173, 9181, 9187, 9199, 9203, 9209, 9221, 9227, 9239, 9241, 9257, 9277, 9281, 9283, 9293, 9311, 9319, 9323, 9337, 9341, 9343, 9349, 9371, 9377, 9391, 9397, 9403, 9413, 9419, 9421, 9431, 9433, 9437, 9439, 9461, 9463, 9467, 9473, 9479, 9491, 9497, 9511, 9521, 9533, 9539, 9547, 9551, 9587, 9601, 9613, 9619, 9623, 9629, 9631, 9643, 9649, 9661, 9677, 9679, 9689, 9697, 9719, 9721, 9733, 9739, 9743, 9749, 9767, 9769, 9781, 9787, 9791, 9803, 9811, 9817, 9829, 9833, 9839, 9851, 9857, 9859, 9871, 9883, 9887, 9901, 9907, 9923, 9929, 9931, 9941, 9949, 9967, 9973, 10007, 10009, 10037, 10039, 10061, 10067, 10069, 10079, 10091, 10093, 10099, 10103, 10111, 10133, 10139, 10141, 10151, 10159, 10163, 10169, 10177, 10181, 10193, 10211, 10223, 10243, 10247, 10253, 10259, 10267, 10271, 10273, 10289, 10301, 10303, 10313, 10321, 10331, 10333, 10337, 10343, 10357, 10369, 10391, 10399, 10427, 10429, 10433, 10453, 10457, 10459, 10463, 10477, 10487, 10499, 10501, 10513, 10529, 10531, 10559, 10567, 10589, 10597, 10601, 10607, 10613, 10627, 10631, 10639, 10651, 10657, 10663, 10667, 10687, 10691, 10709, 10711, 10723, 10729, 10733, 10739, 10753, 10771, 10781, 10789, 10799, 10831, 10837, 10847, 10853, 10859, 10861, 10867, 10883, 10889, 10891, 10903, 10909, 10937, 10939, 10949, 10957, 10973, 10979, 10987, 10993, 11003, 11027, 11047, 11057, 11059, 11069, 11071, 11083, 11087, 11093, 11113, 11117, 11119, 11131, 11149, 11159, 11161, 11171, 11173, 11177, 11197, 11213, 11239, 11243, 11251, 11257, 11261, 11273, 11279, 11287, 11299, 11311, 11317, 11321, 11329, 11351, 11353, 11369, 11383, 11393, 11399, 11411, 11423, 11437, 11443, 11447, 11467, 11471, 11483, 11489, 11491, 11497, 11503, 11519, 11527, 11549, 11551, 11579, 11587, 11593, 11597, 11617, 11621, 11633, 11657, 11677, 11681, 11689, 11699, 11701, 11717, 11719, 11731, 11743, 11777, 11779, 11783, 11789, 11801, 11807, 11813, 11821, 11827, 11831, 11833, 11839, 11863, 11867, 11887, 11897, 11903, 11909, 11923, 11927, 11933, 11939, 11941, 11953, 11959, 11969, 11971, 11981, 11987, 12007, 12011, 12037, 12041, 12043, 12049, 12071, 12073, 12097, 12101, 12107, 12109, 12113, 12119, 12143, 12149, 12157, 12161, 12163, 12197, 12203, 12211, 12227, 12239, 12241, 12251, 12253, 12263, 12269, 12277, 12281, 12289, 12301, 12323, 12329, 12343, 12347, 12373, 12377, 12379, 12391, 12401, 12409, 12413, 12421, 12433, 12437, 12451, 12457, 12473, 12479, 12487, 12491, 12497, 12503, 12511, 12517, 12527, 12539, 12541, 12547, 12553, 12569, 12577, 12583, 12589, 12601, 12611, 12613, 12619, 12637, 12641, 12647, 12653, 12659, 12671, 12689, 12697, 12703, 12713, 12721, 12739, 12743, 12757, 12763, 12781, 12791, 12799, 12809, 12821, 12823, 12829, 12841, 12853, 12889, 12893, 12899, 12907, 12911, 12917, 12919, 12923, 12941, 12953, 12959, 12967, 12973, 12979, 12983, 13001, 13003, 13007, 13009, 13033, 13037, 13043, 13049, 13063, 13093, 13099, 13103, 13109, 13121, 13127, 13147, 13151, 13159, 13163, 13171, 13177, 13183, 13187, 13217, 13219, 13229, 13241, 13249, 13259, 13267, 13291, 13297, 13309, 13313, 13327, 13331, 13337, 13339, 13367, 13381, 13397, 13399, 13411, 13417, 13421, 13441, 13451, 13457, 13463, 13469, 13477, 13487, 13499, 13513, 13523, 13537, 13553, 13567, 13577, 13591, 13597, 13613, 13619, 13627, 13633, 13649, 13669, 13679, 13681, 13687, 13691, 13693, 13697, 13709, 13711, 13721, 13723, 13729, 13751, 13757, 13759, 13763, 13781, 13789, 13799, 13807, 13829, 13831, 13841, 13859, 13873, 13877, 13879, 13883, 13901, 13903, 13907, 13913, 13921, 13931, 13933, 13963, 13967, 13997, 13999, 14009, 14011, 14029, 14033, 14051, 14057, 14071, 14081, 14083, 14087, 14107, 14143, 14149, 14153, 14159, 14173, 14177, 14197, 14207, 14221, 14243, 14249, 14251, 14281, 14293, 14303, 14321, 14323, 14327, 14341, 14347, 14369, 14387, 14389, 14401, 14407, 14411, 14419, 14423, 14431, 14437, 14447, 14449, 14461, 14479, 14489, 14503, 14519, 14533, 14537, 14543, 14549, 14551, 14557, 14561, 14563, 14591, 14593, 14621, 14627, 14629, 14633, 14639, 14653, 14657, 14669, 14683, 14699, 14713, 14717, 14723, 14731, 14737, 14741, 14747, 14753, 14759, 14767, 14771, 14779, 14783, 14797, 14813, 14821, 14827, 14831, 14843, 14851, 14867, 14869, 14879, 14887, 14891, 14897, 14923, 14929, 14939, 14947, 14951, 14957, 14969, 14983, 15013, 15017, 15031, 15053, 15061, 15073, 15077, 15083, 15091, 15101, 15107, 15121, 15131, 15137, 15139, 15149, 15161, 15173, 15187, 15193, 15199, 15217, 15227, 15233, 15241, 15259, 15263, 15269, 15271, 15277, 15287, 15289, 15299, 15307, 15313, 15319, 15329, 15331, 15349, 15359, 15361, 15373, 15377, 15383, 15391, 15401, 15413, 15427, 15439, 15443, 15451, 15461, 15467, 15473, 15493, 15497, 15511, 15527, 15541, 15551, 15559, 15569, 15581, 15583, 15601, 15607, 15619, 15629, 15641, 15643, 15647, 15649, 15661, 15667, 15671, 15679, 15683, 15727, 15731, 15733, 15737, 15739, 15749, 15761, 15767, 15773, 15787, 15791, 15797, 15803, 15809, 15817, 15823, 15859, 15877, 15881, 15887, 15889, 15901, 15907, 15913, 15919, 15923, 15937, 15959, 15971, 15973, 15991]
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def dsFast_eq_lifted : PLift (dsFast = ds) := by
-  refine ⟨?_⟩
-  decide +kernel
-
-theorem dsFast_eq : dsFast = ds := dsFast_eq_lifted.down
-
-/-- Only primes with a square below the window endpoint can be needed for sieving. -/
-def windowPrimes (stop : ℕ) : List ℕ :=
-  dsFast.filter (fun p => p * p < stop)
-
-theorem mem_windowPrimes {stop p : ℕ} :
-    p ∈ windowPrimes stop ↔ p < 16000 ∧ p.Prime ∧ p * p < stop := by
-  simp only [windowPrimes, List.mem_filter, dsFast_eq, mem_ds, decide_eq_true_eq]
-  exact and_assoc
-
-/-- Restricting the sieving primes to the window endpoint preserves every prime bit. -/
-theorem testBit_sieveW_windowPrimes {lo S : ℕ} (hN : lo + S ≤ NMax) :
-    ∀ i < S, (sieveW lo S (windowPrimes (lo + S))).testBit i = true ↔
-      (lo + i).Prime := by
-  intro i hi
-  have hpos : ∀ d ∈ windowPrimes (lo + S), 0 < d :=
-    fun d hd => (mem_windowPrimes.mp hd).2.1.pos
-  have h2 : ∀ d ∈ windowPrimes (lo + S), 2 ≤ d :=
-    fun d hd => (mem_windowPrimes.mp hd).2.1.two_le
-  have hall : ∀ p : ℕ, p.Prime → p * p < lo + S →
-      p ∈ windowPrimes (lo + S) := by
-    intro p hp hpp
-    refine mem_windowPrimes.mpr ⟨?_, hp, hpp⟩
-    have hppN : p * p < NMax := lt_of_lt_of_le hpp hN
-    unfold NMax at hppN
-    nlinarith
-  rw [testBit_sieveW hi _ hpos,
-    sieve_cond_iff_prime (by omega : lo + i < lo + S) _ hall h2]
-
-def countData : Nat := 35032326470040728051251563408088806043178262727455311151052155631179514686708003356871925108132381737418371028992805825242737870815962877801785207047554661790499120417631325814143490967778184328350648144850454287632990778042316522814230431763231914513558606741767168885149344611975707095941261199473382438262908319424632332392415405267336286264326645268123213171084652909368044883192639850290695135541510088657881372394156028120299962360483254729135432894629181400419863030424136384827933798566438708721943813372117939218748545230812885315688263985399542035597195811427612819081555979389437829194259653239399386978940579160470765451502214229118889362712265425923834587321920838366838558618355152669088339564084018865023433900797191538742966381415853892646435082058576900815187774108651482092005049980088048702205756049188433360768989610010246676462054074378638477519435131304800591892423907489125289877749139362098374708628835060377279586435639289529742909677171560792275403152443192606315839868889198136752845005532416843830525794003697121495995583150705427168805091536290276498583032185067581100288124456393971901250137037774130941547348042249216905788876417815642791335589412969632659211906796291073518172591518829884045846519139878735060294113076850603207152074479198471156145104170222374672872876852016581800325119147814846045204271614139008730628256151496772226491358336380533829022601306550092389145239508937380876622797304304110155731028172985424124949094988444133467768819806376435300765507567105302542805606734937615545837662998559527233127377658252542444840648934771787699548449826556822479238664132585388956788566046568480711319010430764028521748141503703506698142454004665137023883131312271364769950602432277273499628631910465401315644816736806726451774903000139261645784721188426447721573622984910979844727516717891327795775280168315548659904280434871668934601279846607903616273314211571399582698348637054413221463040091359107997216684693260719799642003830782448856712281161303867552912751131682600966135517725387791824932216383599623006010941190944232217492330019070277750141809079715656335168355700518215935418131541069626406185404408790092193051296562202311047645534528610752558799896727115894326953947327250539401146797590853107348790878148486216772465584010469576057494376811766381705107312421765047608319330609843937825453506462221825971146594179519269273399898120393024769449712061712900885315740348015829312862963049060022013155031384529673435417517717226036093698353206374210226638232316775882734176060503715846717346793616836739285748441383645122217673667719567247569798445554898449294579823265449313243170437104039088541153196523095252279735843691635809945232733660888734310978169212680017295309567768023313975744565540536899267572534858709333849884158372320352548275052261951533553425836646240589270466763927969554005528365237071508542155185480777916246892586372108951215182772177151989916237041533197533864870381295533778747158750397392365908000862938289924971719041452380462191974796091662489574468471359861060345425298280347537099166805449283344332011880861599909275304905501135014873934405030923815928550860137069755615098840997817809939436966046361096960412052150716132014783068327153789622692226068529881891027931574773837914423228007767347643299857706421088037857502023344828217491115171790331303792581771462416251927035413528291522051841528375966246865260617650814919974429524100570730958264541545885191868834136592794331372328199030719846492707049029168306027252150387295593714651884928764805228584622452084394111471363540902911922075920153165037511850968844625188325605260529124411002535841252880186623909166914925426018313871478272754750240525942410204896103867803011917504211444177170209786727953554888464056356792140238979362682392861674816511278689321076041837383268048589137470338826038675187814320745335912818783497755373372190070887721049908969159580706584949668578508930528818647163839561607960065813104245898249679421427767897048775868251587625634396884490664697058234281145138452148489708581949622836746863210897584002286125743789408501963150294460888714726189844201118638069401691513745420390808426909509928404210086785777025079122170866421464270991406476384838193555418169961434584748971917501475110018026216904537909924455785121559605782041893687698385272641999826578851277765625531471732722410621023917986082645714915030732273744612094058211184756285162125587342853909008950446040080692071268504448314416806954842491131038407197864508858551744757307141296373447529673744036691820025284776140878513710110264999599474018420187231337480351914392607936656845451314095966195744992143647128186097588315879857452951638960156354187243642458629313806783226723160793714471578027086815045958781694220836497025952149452909578524205616147179722732296600363534098080029410923472433286549095899218743114938425334814610918688226577149459824597027438401649904863950570802301334357626947815089789075324741756357142615406688755066416591776253527528048775334404032567300098322236683406093257234683227824060528276747489928727122256385063149205559668073165557599217486733988178180616628492329577679400398442058470526721599216293967384330242533841368596038045275861356760271310809187299549591942895891973934071315796501311748194454490575323681302563502126436551252312698469548591600357249244669352538510194429749591302797498702497713675997705814163312961617019377418332579918512940303144521321729581341371164678899555976465032681481536271258617944493290172468022585985123236093494940447718623454330400450124113119588450788181573577999386005499697455092879212379116258924616211588853946954208553407731033297396095228499895982627682984078537327002002795425232055422697706967857715215032268465573388239997020133452220870478720077442712318280808691429304141620993870827055248754714242110329688659462661313119215283905272419082281334948019626428072665001141574019209875539555067879316118304596100076160867126394876566429460566034496827468806950393046694746783599753832932662554750586391650976229995513724985470357844235419571449389761962676194915945754691881060545311492441040937116733355730060560559841323411327916998483968795838221384797528053852762572730638590840348592851152415351091130479729444208713152537475860956007213544585518233776593910312115148898224794157865179192808306404500275552055251488469252894164620706407562411943114906721622189411317979421389839852546852014323537635745009031352738888081021749665915861136094328833234908541174646232007202910880545471787354870987144423176715456950474309582236820407491676434965790755407072135601485508591376614197705163627094927654185570979424370453656510509225161776583573891255619054844603753886249752611246370498238914846343561700472304045723436732222824965997462445257755232412870034628126577955726748196521632301638655872118530048131730337679111389797070304907398726256019873756434666131113552365620496093248032781844111906161771485526765228640436925149116455458697421517633177571585212519567944432503744527805826567554843916468067234385188968499738696400769143075477095355878564919876227493757621474659795493170213421030340467584331715726428832601535613130090597893453698835055013506214494413363101154338873740145757366474275428359783630856249150039458133508113807596042086241026460346885627140460687674671276425522315379280544320786309538124004180702824248059086785307437319641018012324764180140857547687523324354333837181598484248533126168557626858912565365659537911839591755421978808777020377479288677606002838431115753289590079891477432581200797056782595459488878776948544833502477663878556361781659099664340597234021402341009692970974169037758199454678546062540151667168637993735685237381170375827315964367137129936948754430229939121266995729060124984661894794919294356843204112368244390815470782425826983614115191394787532875561075079287501189673281887017832765358831241621909392172184758031763281272842071921670638100315015554214290312333717832719004105498514787439827680847987422918816511164120240521263638064297146012750759000915924524317236700607303877340475057317514238467097401162768751963316043262720279966672721922690902783619957191579225889414676470915014432387144609255036365166907569972094118970977012523570620915545364965317227556028326005354332430544860584181055712245697509869947332633167150775278925579885357715947005279616001574676529899026570247834916275897851370846803559503707893261418072793986162264608488975737380572266967607903984168647936362545714818106688549547045486692904709346515917030633685515292053457062330166265080970149151704054531472730689197690631157702674558586671960821096458842520789955485262385502682065562088869569287315074625274638555219440907429976836524494474454800048704951508663710680858136570527309652714518261387323698304601209543557079119703851407324509867029737648243078490525842970616059941019588468295566385543908267149957304408555334243359012077904527872402925202877132605879582996520099498697658703175753866897478224408310262157958614950987565210924868478208833634477080662934534511827081376956503937584380613072481158953377026629526499398235841709806586417770446958389795815373574183230776655875509802155997136068516018666101371209999941995872438619409957472192086249156550065558327642866748360907286039619679729113807982453980650567452530056592052030816616264869950953709521833601670041796959040281832363311491923669133060256851852784298183168663728061262011663780307422231817991954877383891599426296808191166799788576459234865040204999478438364554920521200119496774481028408890915585755334858392399011902841380569932965736157628625270571782715424351908631291175880458687205770071033266727538242983597762218756823283813143689250111699217769047817271857045724638195865811901470928507021337900922603168328322884174284665237326711486623194930464932300534821706632672221838298487750144344512138649010936364439123631246889260549704452178839881951200660671899893300770618393704910402856890123422867961097522567848507056220153815642719235695418379874551081350742019436310881873038351244458455332054216058449024858846465861622922738651390400657430390276395293946708680341195416675689381902195017813221023582242563199719571350814195064850433696410754016346564152341699955349643406959147830288063029721207171425742631973523886335268383193950927995468425063850956776212278248585884395959457062442643866211913430646573258778126210844134833852027475749960792931674979224248355978165689203300076926717104246334024633904530827943150426582649736269852543826588367719172176457259433498806233946516759797015988842950255731848780509369401930947774401555962555984288391612694933774638228832484144501182021756025403037886501426099783144589921766002428197349322409672268776482057638444209007943889502878132640575394255546245925829603601525424973529624377068384069482597423578939044062592064606696249861721793338807287355735680561922528298015482321412301321094771538719311350483548591942661436563663039046558084802960590306901784953634809369354918426713366551744472800875463296420892839725771422878913384008421594199389731349820013945360557311271003926284453343271504205311728641062961378005144575868585777784989832449971942539490840314940636883156176206432133011133011338673813779785875459546127876552213960216795587787491465409264236436605041460217135611829607163194200115085133592693805132782809433080185619362417287378884726997167564212483137964853707569705989633679200603922536578669603908142765864666840019407682298355632512571542231945852990909736239308022856153591033263044125327199696155628621830773747770127939224286123525876562926471773883243113283398104278972427493728622850370240315129100822761621652639250884338449799910941248546836922134768891619680768194495935600456886831702579835207396656938875670736151865362178434216476844451519786737670060033632237891396157772969071479841991412608088804298211510044666748553626649854760267260579416508438203358215413627787402695740053322129928070117872171731932400279019772455942244073842864497813992704593876711269739971313085973187109794659367907009796588322054705312673875445391490399685577741920548921200351926287815461218285289683528252782670134574094315298190025173366876794369372327039231372933825170809465271861582032851973209987400459764512182136841171925114283787999840071018959357982506047928737282492719900415878739054735796926718189168786048244332278310571725185873502680799596972224387384360481324207384878291087792852912795178953986357151574815326677290251873424219457479565686456672933779155717312181181563711181253857380357344324908127778680126955397829922727424109926340108327947862004290693774034695129974637828848033260959651511184772035123820097829980111018162834738018780022345148899769448147661581566008411509057423761267866598996749771058202415067300925778160216749843152575334349163881963936383087102713249067745060118112434208318971945492378262106979396446505169247061239129575166226397565878336753148180764583113786054110592659366554875894155840286439926541303906888782412422056555309235217309673168699481310964743228309576496010278759780586567466940326712379795818730429612070788162148396015996413468970656533765139012989040073249777739936486829051345942256276946387554439416698981429432144787598549344326606685810799911472204383977479079629537976178005281289761613085333362087169559977978149918716914178890004264990571841350535883732538626036037572480286955655341969460524993448603653169911026396287458656451091228514333777499411696999221890189992805014171475837542196616113744621181769414071115019409566322448936690556903236242725043133232842240580266424936933027591106957349252574737166058958004008917034720815769912180042745478866592638220817832932009146465807095788970337231666713860984841536766916323674286561960776147738071985937604305040054520528172008496768970003535627959784543847260570468213421381180306442306156979135348873549609268357747979607797003840959600708495459230359131431930362989648009140619937185457546492848615412844159699996103382439639674106402908628248145774628375221597396015566329952429408429621014495090329761606332302764285544832881557903467912646092433179978615510384716904909320848525648284447774413249062127023926525634706872383969055273346158392662199933682326983943829130944583304533117458552356509818974814299504582051582294946108761005854973677439686391586416496596583596891610314393721449070784072023944803121921518948366632163820980374740590612690894529405844737993885601998639425751458005826677154492412525741171034243994557790938716674294093694431601939932157595040442468536970413982877331328722834540689592545153817468173327874231127966732369748717250013406675857876477643710315733485688765841191281170727758082608073168123656047105126500621297666193664931479937042933755430805471427021185609943937184175020199527322163172393027148202355563465969880612766217419869961073427050302997575232337316855558978677912628953816031297381956111867358870648226258836887341579910490784789297878260790330798285236634114595106195643299250193854357518118420077258816503813741776719601363046823127445662235071907125889879053610535151846978687578809459642595322863710639086908379729250240444862020912590691165960742775165901362726310138930038885831468871000374009580343911133659972111620132554332385610764314346486770003808580254565079223899222312600001680489739305635270347299849058242444803000699645557818941419923535754508388773759860597273720816714631940875175234175683681645480162669062771459139764900240993253052968615053847173308700093574950336563809769544181221149660729263609256790367892623483329743361147236527774654925448081365558467175477512001424680317042442488813489447903927374290012518047517699333507604729939345601648606311278594157590336768581988954698833431468317241246768943095956874161563210909642494878376847399057385335155539666563450110621580087495770636525106186754689894051490480780271143082004071729329235718394125691707963225679064715103005918901414057372131783247921370396354992241531664981049616855460808533020634083447241663793829958498859202983977220691925601577440158424420377152928254869269750499626983318863861952695671880389925061412291155502390964763999419835414735008297881287464089926300648863886451407370968601588912250535549762844028912155332422355006399527972641116551946856337647970962441180500452036052323844863656014100936061604652565714650768877983487951973798408160465254451754795667626398534200574236704929804181069487460216582229847789768774062743011465138710318707840276614766523285407359146261831739416796747803307522387454865176456518444415847583948428508004866224834629340867954168917789042174665712871191165798104618992502252899435471026912064479652684114441654072138170905221124699167053003715755040501761469230620995339376029994401678967653189014666852254444004947935506936368451775672046330033966517169416178187030722863429040405839790004986419690185592996039089376970116248327481370664696070360094323508678006548413485187036012199840555477531313988196228484894527028080939315170019900306785968186148945734214105735751917285617657224866215137265005214542138126585249235078001495756868993033095826929381807649317626906188063388951401899788365757646400980107199246234648784826653435662442137462602223317644897038436258968285709751169562773275769612245996119980677501771859793884437152782936645212413650149532111149049565874415184311961944119636724679186300874331466495702991893480442589927995047585236195670689199611608270783185602540210646968185298890493234552223977311071986764154165905766251331139843121300541798209845947022738911217449864927252699149459574132486247148144134027273793202620241821041720571620093981270707539388465333907136524354653412023365327854914758455333112889919771021373158277342846011185746359042675656236719919633694573449158100558298226824645395117372673556478012027192495501450275351409017177776247042800005560693978362806960540081637291781249310546969689422235699782311006436752160225612068686616479772165378854396997802964658312547638484942912053812370319353752813940770160097781989557272436706616256769621571183324277936106290896233664824597157648188138673548006101376874745967672498119115693990229683560552478265954722322777649815791561241441393720018403320569815304982820630143939439137526438277523854472600257095826432245882612440193352135555226718369225255628571605390116071416535150144377793724567380113557429623492589990315868553469400392598622073060186831313838812889134822772503840102750840926737423385465377211244838213556491359613017075102945283609281797310581924170191199862792579983520899174341265729447643837782894242067752845040549029737363280406725924949487315755379620637219169710504852871020494595494395417789994649262617195602255691042623782505660815686232326431628918072489273671769211441118164092901918330744017680756379595519961104230631340775609173386401160664991235925194292181453173253294459585625783163842436018965739570944129481802781122174636767852518074628716004965253190949974389538867174096728228435584846074217800606300726768510743639399377300068417207681313150562211418329336250664845748259904630921254080666388110225509637415791313324956565201004012837730640164273990064247431684595599619216250474487776148628566938299266791049324628229399480485483221732247131869450396909783209283256001741279958278295532998638907085853946441801082092650014904334553468340152616868495071785401014614478076377207431594614597259079743405216307358626801271009101176757333288469618897091417904209618828566873701377231196237884777396850769560152390305714736917470577809784064493001091606239827130201431029312091495306273749589549358711609977973339515545185660088966460377088244041365789603426674769209336902807745698847626347915775221920513202983513714988633516532024564287979548119044419502520182845616590817394108160793959629008997944977408166369275967634359886316021942721374140798941788353047755657347661120494791245836531170089092462175725767306577546892212422884896790410133150458120771220778648812326000157560796851554040558468840841450767163502104653537811017687193384459795398880431539346966409178762111980063505499780801344966585071296700339283982605041628709068257213068065789598297230767738430452758397384381873854771426484330402062879074112987436607054439563810354341444600107273211623391507801602874967296264071001162877636785440932115591670025131991115238677190064797950100504615043231487206225548123832156303278417272708335268822805347024693158279559211583024673802177736880009368355777925275052618739143011058714644032174146444704073201880128959397392859271112352662055917426059411637586286920991264520997101654741810266451599519621710412630419580042034367116394201758715813019818141908471424720753876231312319627301805137987142960089265386297542029071955211702086562159580360087409983912744371976116626830186331971211327205418963452203175327665086632381264572224353912657824397565472572082698072570400050607340107373434472815218963244985265908029629307180644619982132032997873375315220543749308948144438512101651414366713779720966309271439708168884064079216926274805803744542615995508799448503245224331205045408140548464780887271170981569773929010630783287332753097685997773530227513258042905482485285369545698911160474252709231181091681825418904291485006848574817562766274004464409883497605945277564112090209243132295510608703038222911840207923195114113350671436657035928844641157801533352863107547650700774266881282301799523860951628159802700688558208898084271707648712982272007699326511202023665121469317569510465273708003040282423837990102414895420253148150491495685698693002363342183867265559220119407328685637661281048486850442894417524574024832446098961427549531667534171933787574240556738351547040466767501437696381932552594346382151189851014173542465073555089163783185439866617090206821175517634775856857906096847599138711784342675972942543574933983262499321444136714320181625371911644306677875164552255334542892426438502996039253490218119902543884932394211142217987794768670533558759182294176003880242204846167292467031647764155631500255928049911776533769091291832042178680652762817304681256736883151870538899212096974232568035434424660648149741914151127906323187685263162403137972943422381447569340580766218479471526690598285919412952318158481814114084404589567011820356055113098990423566393678169246626654051112538820322487297743261628629442437366612607860259110194384281471833642370992898188457396243262758194036981235157470480230573959317643788220054499364819323412124916306346245727855301888917783909754028642158925347102376928564127042820093907990505938195890625419014870246684464805761358825911925430754839216556886310774075309769939278062543159628494055074219454857715701644476112146723665551625761870120205969398900693491756555565093624710860960700771968671306481631697175688808142266322830623142204901756199645117239894325081543499341176111117004220921743996436720531607468566069210692933137438221596099741980459740996099392805058664325645346443745430664519034227644437044047823317964560451107337719924811018635722728456302083694041854945546424356998398569213766452525888495966088733586718206306005376761935687225587543853470822591550247073640481287826041581521473532418110962600016088313106986276534130989508371237866351577385039907741231967476780707466294956202882058752778685399580816182210858802309416865907823539214094718909235625377867483154589287139413727816028256515681867097598797387374241816110245198427778740313995523316018849673798757960090653037298380525443527263836154142903545654093106079850487622520515008639843571477636312504141250429232216350718157342533877635725220618590517976621665378623264035313304045213841356234312502915205985856283816846397727316392532031935248424729244390712387578065034016395074094207152373518325987283447080529501280339340966268348829798435263437839462941800416500286020664320012080310648102403778311250403666763866232036273229700726059079524624593251604435722597040936271873333252619161819378750492356425262307266938626988231241101751560974694732042186701706325450010573900638359064883469014650498966425462211285645311277824607364065614951448374117516583864260143606459029327723859111857967458739406418995155046724060860568989980600433650158866397501703712074768244576698999121291839005447757087250533704865180162451714779859865479115374598112356733597255891135841886745483923539733342836719170970659163305269216498949033166135013239170228626431298078842178812620453100758416945348652662844140448637585661685629098596590297454671056765137060794293096071941910921677919367012517406583421250219667846169937742226898098790709419242612784987176143133626252007326067819350855942697207807954604074493752438709372459279539614421914069985496414862413378466076383224015083133099079980684525562977999803665466744529199950220299533548180260055352672084419843536433362323262043150330029636294132299656616149223338539987116531222819865929565931131142339511000182711010934693774609970991651986665513850017391500614319821080470625613556430308629393890178899506347365751209392914581274202256446282903828250360702461186112848046648545751179052526787577378361911109723959189695220070913006868429710774678957491313931468865670570704547811004384093071964277358872880984605908099750705845710081358973847893601419086808374112971177227268327380976703826600981544410192160799539480747564919247621256987877710306887912337690037861180933340706429581962019151465342824964997837861022543903748507682358200670076802869829588452044083075476020161860365895323925365697715981254268795362928724197205565048640727987076832735469125079251013689122985902847214868383060840058901547369190044501741314678854705827054341092615574822359526698169186427627134634071961962743996563172620478456765292901992160333824502573279504507238255380190978918456689201809782851912672574883581805535890712616254180655055976417064548722993582899129967337952412118257751928030565148775491562198834512765400983697542272615548306767029814902373190292797173730559324840903649294893110074220113011340503620093682312046911538978408579487445751400260872905158659550743551816055721415114767070005966334457975759726618280964688076688025999739265963289353168404883409859972949868835066516844954745085598558664261564900429854029266618093201475244048925792848726062905950941633364934276862981796056394453094187959313920165481504809042903868511915798080633422840868903128140684078573095895644581297578318625214781514817645857365104377901339893556936601255029954826964670566245399841225087401664125817274448895930298174658450099316451798057444184748006859864441686614222446806860515764823063631307553970399472200321089213436712298362534013369840266407273756014447635595989936263407868967636754333047220007699335218661704055513783092635610898726395953742815399287808395725471336873153873890194622330069703653475116302359323053276928440272004393826326138729495373658270178664575453105762305121202127974728697850482650425439228247699076454733633989390400386596396984042080549988721856226441689133901288885234949788222124292303748412632198654761791875869587610742576667079120598787080905968151501197028566309890016985565677988359085669982189944852927370896200689796671239319624735028498064122103585766765513164227483040111554050540428043582433777294829322076238852078994626366484860596398674173160813713362436560491344964740937862059269842475780474152307251441020473265192669598921765133080578564898692038760829234503797097581407155830932424542536540694840174159891538576734176241554023857422740916808570654481106466824209360586701020587196580007832244788249653092892556285164160758796958740685820184806201207445011397297512391277378189441070115339687886737234597377422924218461291303706513007497198818505867621705052387403340631709301659017358892846560714799923925940778583174658755113076749469740451514399070245259040405297591118121580894050636977964222409346610057852284075248724947236460253312568992418512190970785000152413521509315939684120534631981813338752196173031447204411108471241209404591107762264883290669315472179705833148825669777187925467095084719780633097659547017109587627912227445197885066597572978125465348284004821790295554909617504823304333731940708085912408867535135205708963885280535359884384847506514164901688069874047597097337492139276109083826462904088362447095698733998639960743199525623305371552040931056498904900231725812305929079769852389128874575072103568140920039237712930563711126997384603293810712590812704454770254051216282449707118241006499602635641332639568766631580835752328966079998440370085314446084569137406233155087003213577541421608777633332997161817195616404136560711909338626912487720890548235336185733501834095979533782633220869310508710201501658529853253708446445115184409805040461397597456690237507215953363472450079639185957748025458092724032550860455529231684066615473789041119877581773075269035224953981739554792600288083438608325885352883594906281277181157978400213232595553525657830126845221124101986552862359865507170141318464460689677183466621363794375527923282402417920451418742560593862653636691017170142734891782774927804016576425303844286635530165659759789206761725715863875561863089348591290764975793356432759487904059175399110237742519870811801960035058213062204690654356109685475417594826479883480531919477360861716881161866126907285767963796573923367170011994259953524084458048331034622902289935571762364998317245892592997271776464627903771745814653371065209618898350678844796007700060020060791930313402219384757115069739087256379322790874293607853144499232577478453271216729736798994058859461257649785769798172829557990437135171021654433271972391992627279271106564919228938973308704166702761200563977150345324125634775472651991828470372542009889596295588575565141231517790336091062673296409606535431692407810518350985237686208743037705165933333439882560057425184441746740254670362583864072413166007089309270963008960773867462448718268267494975571790134404892475820181108680529238651459442153743395608068712930599024033045217436124316889123650671206302520209947986129325106568277035755069034748957203734304216368226643065516347065849599409585268428307881536176325503036650854813686742002555827701155064624463683598448703260666404072584551421044928064792604264148244578346582979780734511764052230786975003903872232053992011722690883667097660926371743394270277562152768217002182699700051802992149534278919767153745179311553609599994230101406892812215857007372318152314094772960877224701105312293095060655151254170549229780719734162110048397122080511350010828648722217649740817783695405031463638281952243916398957217866262232300933450342003221008552708192635784776225709600378813881557807351972024606494011348096015001243513772260681780482625232615990748824595365551610374417699462867979456167959133166944680446568436614661789435842774258601248891756260668029268982654193364930408003311585183223629423281068353514430223696710492886794164816706292436859777284282579436077371358527001552944523068050091204762994185621772355801481334004454566602088673140311898859303722435544363626046068671647385810353339738166841422795967909408586688895310364118995945011026180808616230950379734866084588953049446975587893795453796458312726638896924198947327370170659258594250250537096349199474708498443642509556293640126746213472003492358398949968308828763252570954140040457657241027916931550784428536839246022132344004199125447727995995236756512519858578797805883023892525054803651305076791820405087351607817361458312216844163706553036936126840295825372885946101227070031320682524746716701252495524492744150965655384786053365354404178627850889258756869875963044824026040826295336863390019151022148828214760746694547452311569688900353356559668084814488669606413549839768719627736700358610140457128960575217167338242236387379447004903810341555056018097207456868729556038367053095046937491169344589318816371147954124058635944448691390870676839697701064569235304142479875175749350932154345453092560533552140903697563140937009264059423143947895465784795136743687801252216569587351750702077689882100065175795609062655981667567182408042924564749159382714129412825898559715139508976243362835794611205180480907987948255872248133592059225213183809780544189087049484001861251167588970193587028425068710632919388688608965403492053673391100519221662856471268162401667309363069880014895375229480296366300681001865660224625436921003684706556503433992459969668592147668957412763140971334995796977471383958245363139510973115121717886099876975741772342019469912705036421926494613095412549324710512087311879316713560915640304100013639708353802369579052653698683817168606000004858344995110678625455097872976070063507289463291808188983989975027818546685549776630957770044732851516487697019846506409809088491658422058761060649294833428802766945921684784852219148441280046217261971056214697640735567931277849090244899039301885927796076245859307611769519451114434763052456583812448162696600908851364587088797019443321809980408328305357804282398240095730286739878249638042306610750305450319809122126633823154558797088576221480162186896687419209975336484368253207644916677818757171317228134354466587633493771319981952349100498053094257503462988136332965004517432392197347206048556650078883877603532180732981937744674520052991325400461110519617778752902120889463975053652305371225285376269208207438308916870137871707017112216631430711253060651525205064575545422552865725567122862220060923746096721804774767759284321094332799040565487116558037905837158366201181534034531742297951229341643501286418269113092468626640839347725713962370227530947200707216786191780149898350677867211697372778640333805589323138823329166456329532225370103426700765082888996863277732203561410751211367318518353100666591643530491372540270493461263791763342431789906784139023190339968122572133621739248929334408161084797511556274533867369349745570935483681102812471506110021262578208376994608045091954653874948243497502032892610940793421571400266974344243761186919463990513796182080990459869786279632155432588027448395338493368668569281148295344760242197311630536147872894676204426157814859245077527535249020967767357667686137240125887099482076988607275869514144919102226668140614604320778193189658733787019929740615525477002738131077628858985555933802690750288956648790676876427212851894024216220398243427234125829608704689268274503470736277406307190932105757471765436559570217079046648485032758738900090013911131783418371091025101497293570359286463489996806181577172567355106732916699533152904072839143333916690612617305926345469653788604263515534800315159657263806233674753872129542973900067874249571626712652783537245086965475103931059234031256086608736515531631626340308507984949643333662931545015054682416556494330491547704823113851347840350897630613783514685333165251130411393185978632363115593730991854430575449114460834945221952338018601563017001061447290773481027480004349427150434977369764274092349286533583262864688266214373707940442409929220070883485247067147673185597877234087321815307522998661547944632443875888708849570731005856011655275028360362071407787594229425264901342373521204752037430731636110409659853302747960677127673837555104362773503094009585609397615322554113702469470419854300989376133130165100200604057666122859835303635007038582680569148348298632150996204989540694653978129001419706589602769373788861111632924653257904312155837523152834863601140617910773423435746018359067295521047077070853523395442640517224561965374223578725016195645952449714476805439079293453609377842785393015119780497970877004656785050622654233533837818431165720598801342911593425851075133326242928321961353561842958984264170186966146673469515596785471298457969710209501778388816667696711280415812209088839714257515054576605175404102880519345429796398183583394079411685537046837536350148360324253115139622937355821183048503500858969750027942996621845409180007746941357747206506923631290209679062462400322081939455944889185850117425897877082438330766762607729454883864648027882566048777826551412214447083747710191783532941000635486400303865440053191770947843664724298033696656694802596678558186497845056169318895759520892047790985653488382471630836675663974153937425859290581342772319711531497916368169418916856371891865188437230482319979361137704127969742301958610637218304207820999877006944646937608491830570357591191909615846461988024079213050737202006753563276052222064588688372548728408816677738987084051967221519667735360550964672194984325415530385263986693023374606584037037055249497245692565915640099207981702964069819300807608685203933397010311988021457274632474265184805096760379212330341396149642803020494961376559027540712885620670092116704523351799330235486246518732485565002776756038561927721984579176746355442613770250669114357072148262075922273517041917794629291496712375399357954944291179262234371618751936560331461685862509314096501262657248551567645027951599946527028925287632884923956840406417414713547917860601399810198359803674600442073396448265721327649598420806223270724491727438969769175973062824203997911085990988804954238260442137091370312668912255043004796252431352235385422509638231005010179725598676917661231654678365021003111588202337239798534415178200082079223048660355210092425174413453635377428478172867461359585028039891162509234991320885939850129179965474220747855239093045989979941243365592783665047366759038505525207540130117000662282896597896434453249917697701905747333948796583323031305649997184874459552324844596097821450049164143546737301228920053697077818110733118431881824683835678730258427648694113501145739995206338342842776125731852135705223535223793875965016770004467416830850007702870343581415437821925013335221955008466175763112158357872847225446705782977649031923611408153619392119478481388443018057612900011598234251982352914443780829587143093321054978059544003784985204118466727132681918171738368339691706331640610824569100822772841917306581983419716615313848259684460409323776807914592102402450698233882997412795658788527493505535721755816418814958551077509979962622057683466840456638628010146425816853692231639037220461092678939705091148226949171803547093922528002973598784652295455455045409429760102210646143641987095492881940198063810284864320876585915629865939963849823564267081807877815252678378471443929648451284165146900678640923463508644476617040493383021440585620911413576573134325275230269499149663842069860935474570765711240883259519757159685606705873220975653940321591727315073514073667178584641525303272833244159896572058239797569729588841382008853031944081171224331093655554578737678403718194035553845819114282668614338575034245746377307644088479367531415027914033296898035141331805224239471572130811435148862106899278313600741426755323021637610800664622643610032363700639184246244889150978511865321350742140220778162791775498992980881046669432467044472516235250080721634924840587721549613631392479594837324794403992064771310586466436600806075312607256221090658704661593591208583385160953455421053649894957548541218807093164357461683879691396789900693640990930884885759165031509907443951340773587598413813382241332671393833821672843647349274676035539745119451987515529455664647182032946966178076163672418037719837546966869697011586557307256762385202787839811182963855393878348389346398798846399740848496362561290489388098744323855189221184109886434477811044149622781369950458986137998270072166275765466121200439378227985882695981577957832760643211178051172137457477079347211085847367444958157372567122482682875676321005081955365342571161913192343799669533078556293622301406012208651095692041101374956517876979774249728144389616013546733135687598041795893378829004104209169635825994883857778084394345883851365604463408135394362862036766119986871529641915699155097630841809545119689681109305311923543833472565305441471024317418483407330598157478945079317756756327488952354317083569528413443571626459110151225239768160986193795417877332719513882154046781854991117838103030352063498715658213085887097792190032995776919688820736906769270499369223032019947947230990563008408525106506180589242122931037046248441254076472555103538174143191492061496839254742387134533224115492878616846688720655687772365445503425661126042914494599142011840846420214365274098175830588393191083181901753597889874560849100454868871887071630576461243169420350540378080163320328451681752909236140384824082623198383618241490344554058663007166217358916590347722054057007212513576749171419233627252193079474772103432957453707103843199274048470173542829809699852109250599637999203431638838277525412192816867309999075799957234764011811826652540074616200504374551419744939327213544937576094618731141216185082603977394789613977030349471635756205839906364187309748887027373789050076765639270836075693398788836256545443128546265923668981726997438535257909094059154595576876364722786304916192848679570995135121867510987709035372503671619590727146661553862849820958990532320688830981129383337461263002908859301459967519799649733997060633204246439059772509072970724443699573559426269078057642857497736387851015246293279024297268511038954798096077474169736709372949031728826238182795978442965803756804410418647391374179393833911207414177166815425411947205062604594816986100071255633652421456196936148999429488717385501517235427234282461436824244713887700001154412079454721082397025199663696030819915072554203894235398839606103911683272159584469073750867109279094204263742704896370054055324844036422057529177316270671510409834683053699473718756487515356411322750541140173321704663440148929632986463098095211488155209309792733527395719224150286054882551594683242614819248227590187772847826286651153141041563836467294515539764612870232447078574433312247342089103348718224780094453537038659306475196069692261523829250002195704439397083308809435242759604613934173227522198612269878407291010074151523348069847396483235853314403623764280213707902444442023570120950705298729246517338464640516814506281491096012894531811986518242815441258286482659985473305743160573352804492543983980369772497733245670653037202493618685206575817933332899426968575057520467980059096085063102385031673484808052813917268156836780504621476339484598701087475838729486951519414043910243418464648284052210358496696821205402431655252681901364064578462481940362157502075569224977869010017631917386842977420562309268683766707012628123495547645334148878148162677138055112625957521400323142036498076467565376784413002870821883905931708380270924616247058580756910708015143036659887912495484869148758846001202856248231034141490173802894139632052226704687992277520666726210738334398465952234896517750785822087447639287792560421631100134585508909490448105140137127642119965968188082962758841003919431124877683735765422777454527446825461347594989309293746518738329512726021790892170365339200042365816783950336065823603875952624858492517431170426380449611053197204041106964982332287116675133469513652995985819268933902173221717954456125006232959707640035606537545402122644920706298878859281884525042126725252365276127920312963171006186832220876247745682213355379054024732036447445836414768673454651900847978797121225567291241955329336490250485911193278178980497826847482896342059655832408613221235582077020619092921205252813652917173793933845645663116913836131253888716063702536127203544410099938074212940121472654633956429764461502065757249079687421971619711933395177905561684544897285258162080965964430689372416424518751695816453839988448334875363386164314747545788462252199309440130802835334854529108547622529280400523457160317477317330243938835283557276883665620411970549902579229615969082210206568389830126874474056960364092707655914476201251588999361494548130359985664329863122163185860542693302972471129712968759796644477542564118834287161929119806110310578233589436622128352101856034825568524297259024537485588345057806493773023738294340289680955489989567058998213972994708213648855217006040319433402959426795789607569242154028677176516863930725537283297535865775734258106514191579791383080520714404506847583631574319440291717504043966727437749020491659903086224925793564870752626870173620958344455211859101510003905668332781959697825453840418954888126122918908503457168825853104820080281523952421912376363152230824337429508500996153608292045037094720664531896964764861449083977010057234444414617588900334445733254893765089559142951510954678730701995344270876605054250165484930784654031394381959083822255055192105275761620977390322990920142708058240602351566873654036376037944227417063151515594366757751534756011573575364164064076100575445543990832638350725522301842521673083152186551804987805026023131088066776429114497979259265797886296733434035870206237525951381160984573894016701515479344222744775827622086022173480405818650380474580878202372920858807471088621931406177241885464358914618391092202097565062121476307191631804088442177020015954063994340400005749184733230130513487732282946335235008464158291760187761275461238857452399960584497193012312479778415459355549490324476293977719390790461557855376809765616193674048909778855712173488652404061830021890280014521545051322180310469458957686466595419393385173975925063473632541409658904344434593697783943205168556818757162599093985785280651418843888023065899282375044178010111320861922493394175380834753351460635496009604227619136413384425446476117453291047490608649839514932132273334933426469162910148260133147989716356169447519657719376409612051258863406653826747009334673871604928660280576502157796051721407045315145140052622703364862815087904938602163330488593414223414744441379576540768167229327991377492705214782505316238895365148476207865624477699075422847935559966249918928980409593041072658575152780194262313892049926934746441242366640721722623369833771549081601541190009430793265537117017942603128791036669704110373672359330038383577746247546347341650125097055314633638312886309828073183166369516636041962251829627740871830077306587693548294445699060314112590269237363836305683454816259829998607915802202580960773552997806708464699561347037015300272252492203529503938332887137864780562685466090245826383064852018084247195585087529898932910660361147510916622975040313114818248892801728449838648531717742055797418165110879006419307834717311899054000236902579327184916919262195250476010305845698885031768365440181193646074661136906687520532375378715876839201344008438609726113128437752129668929379746506355646344783745582366655583874632277906945466654063730308205649869246907958910593281639746163195151744800774634382391899664144821855177731363218526389438338355337531688980144360925392941100555268077933022332029814253358449655495349622220327360461378855094997830322342777542397005617153284406690271523349219208731428478747906818898917487172347942911948802979028295386557516765407463780939693979457201883888902314995033080643711588458763734370485182015415653684852488306903416464060294046105642691263796032487546624519437194933700269119060201902005307816654058898646261120081938877378959864577418136961644470432252906756669083140422447640923734417026865895329484124508278851691639955034192213134206902188341208617129972707623517053313960244327289441103095658009576274073299314421277233552595039136675126047156945172459274543978797480300076310855308668110388342916392103262220010828269505125653861915107696370548765680232818731670707755784550000875781127037039092264312629524318382765895984959747706011208739417585466036505053476362928742628842545359463481549529334788294307327177904588392621933969001825216114194075916719159032189937794853591190575039194863742421082638155895040489661128799369982276011880961984777222146352740716676080604039595822802906546273922004717672878559230914902169548274173351331551941288576836991536337490314162075307708321632656496822452092543539750858842742627721435504831902720348150120504089675661671404795153623483044990078921804918186912142910037568781378388433073811705127460653190748533589965165595665603020048182534891587913291757390071861135403072389006450475480107385990502076603792548036760174228320533418498415490830866136841983726673001508294637348603673323028336885789943032777103060732423840855456891898664576306378641685593714020025012945261082962751077606489707927927023726569571531600235300278425496121857889692275562773447609050241067608124256193811635499506938602615800270326622534556268580673954124492089280641631618505365303206596036598556222878566935195863396661158238244113350790174324530407654742079225833825338809534156093264726016619695358189163994877151581890781852689772768206899974202950926139597464644358205963778883193623785705429496864762088620244860322653184988818458584253906810657758245123708829396342150224385209603182779504885552327656189194748871346903439939265111805087742390439390160358323720358595921981781235334784390911835956071486374831243798443757189150767469122229462933453384008359731365184079698848139423219637599647574221425712390696114948946496027579822976427689936311620786532455286873866326664517927616458947624583313414478600949829599746836999753612705845892997305459957229221582826897602890624709945861403355953971349742706429457461829868952876727049717794025869651234968338797179127102469244925792133201164590667596406599248407260034643617567509663557155940680108713210743621249311874200151063085430793307570177614460794710174960387842516301999157306306642311391981223186509007608619303945279895784336400440591541137906450332224249515605637368960068105496467171209103714952643673252639415406669250687365910306453278205442363844525048640902073099762377135764835442982284410771445396820989367264856121144701948996307276209390830025611725395653402152649795189865484007542840453081563094467486802194024407032353180481792159015863614776993077519852910158464127238475062988546608852342120930866178133255061584282941602362660293452811458372662074001983646506234479010141771086156824032945769528593078897259436276896666794300198797292708577528034174976553246488075557682095235180288851191917800388548539415831055497790385963857495631972543965532765729338594097820122235159451346053521657849645021969238707872154648717393190990084386786403818802197915492744972981165787628570124128450978051359965277203070394347259800600197115612738225355135533882353097257988856915808374897243045229909875739887595992934088365645582117319951120619185483295751663292542688718151543602729807854347938882984332976264622722473704476850086504049097227691634437566091010221474087860412203215172936834325902038301802817463760886447501873590732503743342450239336345756214414209478596667828994215827815993237406214621567245973157698127343464490486911905434471899939070871107254168258879297994384687730226058649105094131685223204377852036261268517659251448413448070487025936308343075066716996269273120866869478758148719876231598652599253041305450574485943956702807760222806498533693161313767869529116526355937017105735070621891082526133179130605114896653235656496708325096880812546925625692869905189673545139183008626123644778482660120280514712583142327080857281908580456278141020628945810469951927263629459012431276633817094149113476550528903460020726348410049293417264238949845352305775764439446980047575099365955391049891067012327782194424017865839863138476999217786869743042351634604374692573190740333673693106185109585761378379784049038652735580548005795886956634113000973575322026251984449690974041221701486992714241733681498325424865520026842380566953552224251861863470540776402266742754958893458017135914929066537523211634075312960971627605170183801201178711132848757848988397396327526337482268665369170813006123126240863689853542143929192805995805582162328478831991397166477499384157250841272926681586579339964241528348593361354415576078496904547249611754175945215359088537124014713865597594376431288724436202506636566638139375534176007842008398149773395529438901036110373426340677156374569547240306111172023628531433525177756316752142209757521401503426527359652370877012138418827763893530835380832588549063887109587865613267171174615807213045007029936808006937703841904065453745778359560532351870364454176488927365839493066220686115635369095954347336169924806850552530558261059940319855299082657270352222085703280710457386127851323132340100500202730690881227841469907711057498623637187761156223354391699801120064008492622684821284571186924745814038788858282974338808107212013444460124569029045573979843980683877486409570060125601995045231783507294966096429074938393531214298770087228253616537113417281307997770238912152938627293480195781604755096501477410863454066517921786810418679279443013011725433603002151381911838999652606364573408202621255580098103737980040710643080311435820537692364530367300975697002858668820949700420064751241043631123677177197019936896019622333965222443942425069516860548695365206131812735675014629606912227001277328572899580742615782809088016266513272276445256683946129531946943650778079331038215289031006249651545108564650024343714896846359338374205085251933001756953489881786271102113425067859209326603914471344569317006259797458428847959327007603947256766257354891199338924796472770612788200091223065086531633668767213375244049366427149504063237134642205070143164167556199331552828930668495453713519426124798118716021161118613458053332420158457789745571335184066263296124339156443938162423266119226392404997648540013221817775724115334884720325603179657185227978481572296629161184419681397336547029467858144642564388950057634230247009643317646664102307734192139912356244956697745745253266607913576666972094292031164354908132475719509061861769609061908533579103493091555112980573086786487953083649905741966315696310416817813333976056170978118652799327023393310553040081068555593476479149108953852138576380537621053107568148371998218010801440984624609548419697069808293308889718147841635768979188196786843534291341778854451791053162719184322767500904824122904386673278841069504296451230345820071460332765165843844007627392100721761618219561145781076074719658892279735390529534181922791519293627185600541375098700302622401643037735964125138506355186547543059901582453031702896163492420361658840509419227370639440071441117676696263472812497256848356324823217171156980072330071722908178616009390266319070859240869897437342746108932235415866848946630749000389705951148999976502098411238450844459406230471945956652707553372882441395040607915290329600020824683971858676468349141896994702993024903281231103599318761617797552485233506317156974512593025332034069121076497509711710929892864172668555816444527626151090381004028774189386184288502800939943643932918193839683332028551154188938315797864569126651043659262898759176158812026723924979166557441977715959861888294080772957872811995416749611166627989299684055302861282416427272509292015273951070358429299782943758488633706020331071101922703719376744017788596058276139857301615814441295376633089187499679467137967348134358362992104580702709657365382066381223123573832939014278780266939048158027818826877868927636105093116454998763855531976837133291482391441642170299481605170087336944370298945664600754895071982138380667176610994531334239755630317897196093231913912701325037482047830707615133560664750311648488120850277689448020836113054099623713882286023252314983872026980553227523051408900605313360281105699557921911952849211325005047668335443048878591619046353326422663213575249789865922457275384607757381611624364235858084658837628166276974651277666415447463461641613148698607853025572444192527215014860709403217209066625605830277480389339449821144297868587804243634787549520670534885903574528105107262922507734243016213813191062559656853936950094035287243527721396626030242533471070101955183080101172607178288372560825528657831842868627253125856123345466775725427966074834836441946200996191371180795627325471656023641113396078951242907281841009727431649060511267522751560229552460608198588919725768990151562097568672754108993189103044549378822089081025281493233726773207391690887514398170162273079223634573521678118589039693109033666449053799946233317062321491987397272355105886568536337444963550046430637314686616422520515393346785125282819163920767250930080776972762529056085703309426046526077795608942759877017959984283748408285884425733823268420804647691377406941844330049393578330125646980941763795460925196793764839072807566933808781078756490937023781855741730305800567954178569069008579016939724816943333353449379021080005799892181561224001723606857709195185921756016704744866348909688626855350052310773232930171889378049711386781278592114072120745719479504967681408272046179376640466674153957045789859176901787964739408202362107231740047672967009246689899578336904203780517647784886511321928577496734268311760799929187983264858141792425278810321185150118123139142350109076631829472722611779277030569737931332325710414679501758870315753147052324542481671384655474444983121992996820420966855236219965942146175118503463454893690292129975232804287157306988230634264415969717154722977088105125819475055668568232760860680666061337835883632174237039959242966078981404130769405579024077423656061065153045326465400212746820709700458948817520656196547847108122327805595500373018463844092283898462294682498494597380530333533715769484765383713824399364504777648380169798010434323220597385740783042259564931334066704008973787136672622931820966896149010285999036145756953395655176476339442914804866813157594984408620341042740762698132470575550379902031483117241876783555973668588532915816585999252960283330572189055863383807313376848860038043348736552291596819640705210837211387074451891480833239698185633834609151836520736278438031652212139376265678103980852105080563473200465572037340274357900199234382846166658266490018316713870447328302714057358536778690728341538785778363022551665232789242183583748689422723515207077715896701292975406702098355167042423953838737945614475984225237619960469741421991616708569170299488134563414764811100746879447205315673391204646435797476163829845248028648964501143960363186113692963472376277900764180698134629803114855070476477844363235664506942943117859242578318214285241819908748439723876408895912563177484345926579373267427236022148766072116040370650943069923057467040390763897889555589323124390313732425749176621083750055930960562942339470956898660492524953047737640313661161665259334510255230856799382550681627374275392022853261008001949520358256865133464263405351602515908218470048410618334662448193192470629344038549727501196774889440555096361383232772887925277343454793107501047562456043228127407314601481670027381101630333619046487225570465606542198274409900041507016740455276568342271010295106478697635871649841074204479191365874994579292503072278514795560219166770254456997498374821562069686934863400680180195770608666392905879629584153154721799207518160658537582995635294685825922445530464869008434301826357919401012159479046794126048841670762301568563720418915991998276706835448972978727436662428017634460633335024232465665753941752521798311991859048142507132846558277360157802938358281432759065693515266991215751248201206270985353246846252722763338780308340683789891762368710245875431748382369480172860557787145035263384117698013301421380257585367191012746297713225199209561757311909810882922284293522391021889195863194932071628137521307583500318500320413431285310825617064315991795779419736728968340517848816634425485717269460733142197672880247381732263603913570728659781354569661256892023147348729721739783606710852453239622696995637585230333461478079238677182298081254682381435183453023128812534503055117304848559343524829438991449778064015784926923918317511872460706554706028490686328301580414005734835867038404815361262336901206333393093559400219557922891764588798999852618391603302761134694804989951078920544102563271647783770057044560016796780570906784573454104230279792220571945323756823663457341349960869364098284388107471584047284960580306758456960672587020928871512950092675061776268297486670294950941136007945915097010236619780763888176337008916672892721072067391483480777173595518995553116984232995212748073064156695487078473303356086515783289416381261601903341748697092283580947214549748555555082313174265679276859669856353750301636898449654600403257479713770622965182317000273639305432748668801899841966417949540742496683718854944019738916234153083442228103706399827944625489806137506105372954887343054458054548152607827961526546652272460361306202746680908415799555462228914645160883792337994928552716034045868015557706579423498513919937665757921147668407741627229500623488770796778233479824017332305873288996187844328114257135991908459270919532224950142913145839486758022091709911859640645995821323504377094129640468820486643205363460847821907154107850010859753403855677948443853583738273148290858250002576500493729634334458679991212978705762462158438061456507156828753052321243763468489856986423678258426925995600184579906423457625339884356430364034364006708509657544986551356717594630535307097535276224122426831210780090036560429956444176767953671017688390222067378122553072454253540924294798349022799264590703399711288362228308495807198154541477098989729896244633167351786277515582451924346544988453231929951190858882269336051307555446322574525376594697085063457425953082783257863708424637913982314919160148616588396217743723303141495938629470743924063276116109619313983874655071140330073151757092765447114720873455964086214515685591153402412131615022698707918411765809765965967315706645652096193769523524622310860110161655836661188161925133273736403933744015173008017709998085218046868645237185633767174141698469528069932951671353885495874665522099708111621951363614459737005411110219298829004922275549944292056820661242012130247886722356732760544854776880861113313046333099153686755568798415177921774831127584373292372645653279089511263773511018953848777191947914514686497054291314397270510166206752690725515427304592557772694203341771572112425898609702381391459987878262698848009447769533514672514349772295604141063668332306439583833713826774624588634797613856558324968370749077770217693972269958663661061268825208197079125017523958900025457674726192210586127351752504723070126535999671975612975035123173608179790913140718630377477077734630448773065113934080243897606841891885182169400886146115783241220872732576740554724770038330101315878132377909716907431600466409680720168188567440277238359726607092285857710801508794137943450684837058177455682199600921383517747784098187551765944840332645225933886734328467458958419748692845502427747019924533900913103704107554392180685148142877423269917290101669952375346822193322891875084151276398533644376561003630600390782147703729943706358768814187945430683304331380114312731132164261737883117032756805670743923838801193622173273023414453241787426464271288380974284126847000794986691039080443279932927433030602604560263081135849933565690555416163458070359692639486818836780112385392195676489884141824996736700732848011110288226740725832477898947672335292611782695126275058574974761674305844305444011248257726684422273334019415318292978552666734941988393165972815903604015198767267057056103981537184390481956973847822263211766779219441193714100600343712523467049104549194390890340952890852828356352971034908996464835233952911111483088441681995666416589332270604245286665502529187323449265288982684790580064624882574417395927509182520852044516708039549395631600773638685995817070692238066587004213917636963115435242793879907894132154883734622379030339148655254352706791015860694314461971157795860991795586178800847194322840149197862032999419972842863218652636767869789521540468826356976516577939666693562179302632047368935159299272049782669332124997926226628549611051002332559183688525616850125427770478832771140171340767707007374313638900887426608535510317956328963089997222554192191904544130744765585930723599817237818051161015587369829200536617268399813808522686334886377927344660271053723783797890053277229605600044842189937311167354448443954686667453357599891916288441014688044409765101329225521021486036221604496592224573332841812820331903056477863504413811258680130920947241268741995906900464880681521949431413373248410612303985321539359609722063317202244536122510707249712689192838078075770900866467213699154773943243934970306680550736765924252467148480235681167910837265938842969476111626321382136581724959974854319574699946615059049369388493866279821943323638090239198878038214204181258484969534969221068696268357755841366070637734082326785206034823870642017215263590854944997943723954115082982949112300087470558909368149668897546726345850903633074771580371815929341595523213669870582720495559763241754539475290016668085276997824587363556513901615032735571605801250199256885842311015617610723603279486370630013051992789960662264546937514193874548791614999214064207536546208207578113634632684087059416389738328023553459809077850247802965850780969714548799375096347349931492972123076967535175316493846549698095686049088884866638975885404187813373481187713165747301614354065853116197224655497828575258121869824405596791158207386712007814975688674923813861228150592365042512015708938159009620254908140115303992870092294176003245632836205690690447306839637367824048081438267970396163593110839433244125685080095105298150652132575097721778561957504389028818563611120460897825461125778612675674326017313450574656413875562958281670275719797504086628297721765492567223206868035988196202892556864231414212209711082774820203065319903822528057870225946036596916231531927545991451587375092453662800587758069804561925773857594751875079128233853307705699331517310655025504764103285254693272939079513623102135061217841640138596204052949542993661425856038927263127750410351301509278088823856048972381126988312478036866209329089657246762443275468575323933203100045604724478265318211146827644096095256875866104597753163719698424610598525861529099739786266542501499970858786326860775022016700509738358602723668350313573541248698931203120893134730998511490321825645369051058462342853632632297770294319643731333363842579987573347626838899120793960145313945107428780296938118248451058355785417211104141473355653212574899710590379666797912552382137056570344426753625917432094061141297383041509938087029736188230019253830175129906940328044030275172545076840514725549907715569403685758380311685447389491325582862988852950879115202512559174920305473252387518925029162399546031911130116265829624511827131494158589473998483621567302628734694892471647772179018425584617642095751649624332123116864137796550689531950721257342270165818295406470370783600065965152701098290832468636595824179645390884995096709985878810192838554940366653025853637339969545108171131887337775395553842300318620674030256492829865321466199713803555233823679568255730863952657360762847682292391432102012055096294806220021563499399212948123930819220101393165113607009968407254284612687675515048963803844400762023709894228203466957086913706155747424722807932609282522931393471158349665178595336376721793621102140012696093838143008871558897268676243918233684467779379234497044538866667040209828702936109417337165094329235532083907751870722347437055139414664671657417833443314107908626129228689486667464966500014981063526646414672784989230331861108476319003070440539710164742409787474678852291205651952575836095381184838617504231766362874676479583180885376389453433509572480180921920608652737286067835097503780002600613085301737130047045859931147180478215117659330678771044160375255218833583438565918255896881829369034380844161328573735036510247352123877543250122128035705248105447460834860802427899823589850806345319553958396752264314540921078046714932438736748156931687487114663518155663925307845362091046519399740793004982907142872402843619279801475251464783429870452838969507499349750254310962298848569483176145438865622995975249329921399674356313980247458717028191551011846266394718886597806995245240366289352398857129384492973435089593080435347911892447200148364078323763112851796216568218990606842032049247593256880576645463026139058491975581457128693328688732304685816476106360300324368094266425170048531214940352087268529348948841579323162879343188343787457727902574794216046459835446003815717348902409545043372036868662560299102326929586159983697613643885021570150960372614635538807395363734000275847250468350789848500829036510250771197838290106184817453865664470368458118221028046931041864144608646043286123883690584774165560929441552293703448031081885707816056986031987537664756504299512609112442918231483606955325436283336517992465653628013436448112200080417981874826693918322377253299257529509471754515246731283975681568561090963757070074371148830137755956782957079194540348749512187818631067287388952996431722347527968257803050889895580189914467553340355698905557609659013327343008557084256237628961815824916239405907688870881488425109595472198318691702403698485893245493801334092749193730032137178736258948576453092426723252850233291320265716576224408316871320075064256623947292974881674656606218350963144214592851478105597599556218685657000738757825032407415881871780944375944031625421268052714739607569746378503085068568411166809794715884557907482498157373992847122567035509824303040319756269481562384904265113921974706351455341708555842817119325862914903977762953458082510222072834804744498898276305455291390861745280640268460165747557286449081148224906697300966886558919364857716044151883676885580204738989339086416846895052729759452482833066599530425516759834655413087414714321359207117271859139289359822440135376876194686373719602054823390847575947000376071965270101049161752543464181226539367429173358915257737016454311540634958060053357821865929522538980363973959514910862325855269616071384785072056304192542640542656443376797883943437775149749880237059718387321935843958859136818145473409836838149139160310092526646605630299747629421134408731929172850286405335737875668899156737429282224381743364047113966382566275026707344087406307409776576771165461501315877293236171317398468376784165076674100817143970362592900371499045771822006401492973863309158418082918553992476537331782936269185656555278486737667179704708546552449820090058259597994476203580447461258230241722227494509157227996501351473971959191463712319940453609935375948459392434614047721327030629474117156288965437731325724585100076375675528616602699310057519335272600417891216851971176542663828511554880757865693003021854232081186112903839082540230845767983597397433166934804167011496465171025132348140324659186492397301667606499411760655556140468058941691092093143530472046241807392363883281545366714043861750314160381574208677344066034264184679764778412480493389981539850395785228570379010443147038411126456382086751400250788963000655218087452266083229984462762657704646377606897799993761486069061346069344137559400425433507879456384333996949839557994863968750754949552952686138160354564417180527209991613143089967429425790985701163870200990494615696243516403962318369549060182615486062087342323838769130113616843032354181313000410397828217607995012322597894103260189248317008339485417880059335666072634258961505752023977767731525433721084205647959702807285898037657856586290080632134080833083862892288325502614730458005584126154947415484016954675006188558528519818508405469361798853377902261336448264849852825634683890282895563871708236391694137873836416116993320814754664430306817394398410379820975338110337986539432804299559403483466836143378067362868097717998397185417901136788323699237295946796036134467577822721205608780411675069961572888739030144398988090559184089145575432775715735797902253803677165192194798597008938544625416884574528970354511473045607347695178046286547820508151129087676089040224936135072154387509212292900546460785589854341910364161850765402127782703709227060740984768744988015824932423336617084685567317339109608652743767570938934181550205554565176964048832329180814202577114438363686948587052732927202789176080263146181240419439361378599932106812901755426788397932364876845075469485122099318196312959487782973682363730988694296713393129614287018146045890995245049706515512820853439674616715107993892080795251578618130826550335653175921228304790645127140156147592762035551557378267281192836097685905646731544434800698058261917791242857298422885314772416115126515916017183342569751556282016422727068401833925184845171924208189489948400235980964112437043135777355555113387279316344659871752876597947801253691902217047491570926248202719451348574563046961177718478231951476097792973327776328023729100498222655532768542586584233811440189480980333873637217444956059601540246505953671181439741777277631672718754633523585271487738365227538897380262033188903871571349920090569945565696113653695689211642719279590867890718811003767271757935776425129039819817132187511141435393181868181476894842439935567311880748614214772765025930756059871024425896357001935468998932315833017602559905688086883628140335508064972514329561000237589535807335098491203041464597716987764114044628010353716583415875372545725981870312225261024918140870714773782626154901791182682333895944951294626312893010795503902427171565816385641576547402860847775427487574198561651901092641102355644812555614281976384774766493531861376071293571811304696409421022207584250832996470486569593320482566660102842559657826845123416297658695835430223967466701069400064778556974495553234190340980630528704284931532775582724752851562915763175270656227868658693826018737769225899942577566676511164662582648146403968586983951835817663516878298994614284472033678657714378283921256023081054922633654996697031256088001120590289391062949887349511366558267583840684819205701746155630224935768236412795922902422469589335893268550124503435157969552627714161886269521340290310492110232862409456631510057386316410200714589593296274887572950508327556426366007817637310124146506796686273921062358521175523825489673295615848763886902541589924616715369662483534778642515320773115261055669307357798708415821615663934065752878038130660530441399810409767639821216991685922646569909176845230141505635912803341982988882350925037140754277284519253362049464566624610606069779428894271877875095435096002916229071037401617267824636780379163666604531622670997059565518598358285350060520711386483798680515603575291164413842965194496128195881738335633311199324689270732142294718727860182672412515382811187904236952600677844468381431782163315879222048242217792596590506665674274524189639988038760353544631247226601544955925387517340354543779045765719304870633740990078446864720393291392222798821001195001516260667792212071291627856197456342582070108883030731128286495381440143295269274913403132353510754888046470301468216530808606256139727275745467136878028293722528347313278354869207256402660432545535921641577839782152881917207334483735449129207356977720560741647669921716341189374982380037220216106527945979243964552495808712959014688559566217963104518719008905903010066780495698406893206255850579350924280941101796145472137818078461315581199298597182819305522732573520235529042479067978826184648879291868781290286200091680813168663427860486284445979146122036599097566286273112162875532803046444276671993103383842386147722937664051864025554149779980157474123209195023183980260909292481356405034330739987806175597910273759102991105246133152398198695581611731241704669265668027754734474130515055426705612142399375460155857016214589205446939899338693244323056806769043532085948048722181580575506279890855220738398335909210544289593133710557098760986379262868887009710898398011077094995473468272363984639645490041218068939240327283744493859991474050378103450750991610319039688418905809919212484154914693451291414809395320156351647705110041940255263560461266507292842109670462220872340126697706978423435496121792914154164547562741857482367461614751714490580607777655293761928733294252239854494433521176250217331480685672719835382248615098874939930199323863456536744881490058636105425285969138970343222239131412465391931890973573661414882007454376547398036046893805197170216493812430063864483029170196768300586512823515153593944323606601134879858396079819020780628434141542162797586852581944760786994082779900446110017860799019711410503134623836432826121980075652077997866737204956317282755858895823218505499874598834091134780665166659001045774746955533062234336069606317779069407066476574400809154067179303696768930427321300394032720185413454983709600248117683760107659441249224066380100314756339585146988101324372276150805967408857233010969771094720564864281100646525008561830790020859630758366573958756151144510446243070267091824308471479464667388381282644580754030408428521239371726625938174750377435841621227506662623212427236050979064127047542883892123152374839601453206984224356528590679340882798004961134852031209795720172318985681855019957594201975713881072989291277549143347350077717616591560695174766562078515086838731088723782262838084144498210766815410859253435434632931381043134550266521994898983014725217540433173375421109096175990935450695888028555343468110205355006403903156076973087858147590224264747194635726789913094720046166340370060117303894214392109536036124214242233766310386602966421301938584672579316777027753726499088341748373607820154042135863770207185754873536480476357128727437904396988504411137955961477428265049235375510895957937296922629598814726764353035012562968498482043512039800868863122788451712283021023215346434964284585280050780600541688013858478521585530219302630530877502792510279783185689351123905767575577732734101908106682598278404083762153068535725028491294293054957347538364259202155427894946132945615979404388788659117578448388556426081831913145549836668849898000627618891880163509660405998465347894469187962830037519164494411927874910981484349014151765446997336124192878341409185691653761078824312346391200311839164716734122149373401705613258410968475806252653195730209921716379352570261421911528047898452764877853974636311814713987822620497105855309101503957660098520800769895238656178431441861467389293881999477837455874708117519346507192687523015084004264470676382709805238662535499624529671543498333269845638192351813171224423203481291972121923002167846256905311389978608468588463070052083959821939491208495118783093413525236347964954135140989258859777030332130772680225695484596511201739368096005458578919008629488893249696423112811714404199336308831301740802155585242488448050033012435729612719609346822473339145149877873966417288797046612430905777966743059606721711496160666045873622138287538348051179132214109222725290576428490302282185833416606813568284212548495386024586429951890456763035418686762464589652864960304516246324259544396694005162110912761242466787531390962099693934212850517899565863379867744331741142689803956688034660436921172494725020596384092710521674519163972042548925532629736900908929700009111850556803610283395611211065313302987768216381296148345882163443828225522229819330906261567632559433908389727837364605199201363519244611871771860587244646021316535582774741749592919949187938065778137271220349719281882069873637204081150978595369180917886130697148105588731233104975090874482110615981601922478749438611565100675470108338777206458910312285915042073585031028524309513536062010019133335210384873539202007059657410100939741427908653914198670098718132609650786662187888714669394803316287345030787643188164594991120110611696461212034543482561491390796094829570186978471799450453245386374423244822708586512530044749747336162164996921141502657224849548970921525556182273233208408860938236805161894815305359695512492043525464520102334582670674019382269710035984600542457363678154234899254021019207550615786638869658071503065361389241185965205542383118169057166114197138161155277786221387548154931604249609229274484266820160309236380877628599455545444741811429575252132164046178945599719800713368907830151281593896600449659425491935771678779645061861877234204883497961080362130147163573194616253062717758465252437038531267724627600898711737465340982161857064279902136044833644546443289542241198727141333290561329925672624444986838426536539322378404516514339730732093128393582154675473995912127281659955348694500936187328003865411484579671240957649450169346052483519897303780974059253774298490312561200783652837111052489919790589524865972683239909075047206664380884783860271121631515579206001954484635817792914083917849230755096077628352973806378194289337745525649404585284402521268555224098841739638151352416903756548174540672325625794533393021923581470367993989190193465163715800698602843962405309777836356603333210284031165019520748830642141922044955819048073922576187579051065966194882388467165774352939780006140776199764055740475597493261722527646485367619004066093894492617432631292577833665904909354214655014245226755840419738079388685947488238996793063219241595038378177550624078683418375112068982965974939260906322012909396363788626899771269459857287109503760071393926360255348716443769084968955231604427420885344349575979825609438982207955808762441049683130103412025529611996202876348735294110742607506264707060070840448834230061473140763511742055921352062657019253838118281850473948909291533346874678462052821444455985512249726786296572255463253352771508711012232318122838317036327092534756648477074944542230901909650903448051867647028502074582632074317065804791009753655627784005031865246677204590525371144862447399544740429870210600561304444206103080070513017852131986848673656525718103501074731057672037972335186384303078508055619255172194227502460725511544757854216583930636047420377027127144274131789522301435096884177606170544608770629571304989874343660164423665622094587076838209343307889652508626170853730242538072203733639516318099705509031938580821309171281743999769664669224675175301956302755503162741343450371435236296851420832872835115905042868214547223408378527662422098809012195520445313029186542384314650400936551870209586666684237755355966742037714875592549620499084293208169745365709326325476598594600008843390997250873694356298145597116681346758689107144773807839247306860077257869556581236765558238894047957957336517647131240429868813902046195382436952411383366851705218613845314959460874962519359274298923632567251275993330127408878631758081779193826871035016793811111988166368413513281593178103522805645295837567926011126211199461225266655297808873452300931836122024941031191345256540298967339973975323002828694961720526353412702504826838586405225385381326552278315048182678858331451299767733596264103596461299742351301542894752804881867087475714644893894477853245278060626337394508212266632431012665006029174791418113432880456147971422258306088013974179759521657508029877174335103125559341416963613268899232101286308987427619024374688970796258792322166546159498659538475858461625527622026469605672907325223766570117315432415986702986594195851421520328638591422570335240643071626145958096346374955006892571862970892190509668140444584573859208065679834491814143412577412714125784569996129019057181562767855342397588202743264124323117128699359321719225648730096626378873816761708666209738631521477158549132928240468850755844109702504858504012520603781873885425900648716355053903701207898088549451983840609770927254919280169735344861362892841774730965622889131530408346687478141295586810949676921557266479442857398735744360343758684732159341711280533084821342552624627212808123005919003307796510189316814088845551353413059479285607509618932356789768783916644302733663006964447280634726653893815007994861902194646608236770196604033273634601052335671916624594432648225499451438214686685579487943415906602826479217317543985922661976573386256551673780246244432384552174324842295435036213847874076164647086228297386339542746709330272821004176283919097565381281874625327597429015202412201277047259335526354504528316421298422967790783028379871906196808285549693668484059916657329410253238997381917364020998502156276616203287705726676122143251749976611033223854344264922576229961922082693654752912826893489060427701599283040174794723815358732566934458835365215963783037797069008943685653746901097273713996419503355574912047906466072295035144222631613739144237598534458881647050924831998805945479310627758515898818915754636975559508518455522759871871383108149599070312791166793864289335849979996567257752638992054048534559372677209627752033364977714349981688630011123097177516614756267117025161571314729536250416060136625834486678202962444646544876780124799382341360602643450653206294698722234145863013233402155451995448337892357840293718463198789023126317106262630917023867952448462613267936458790922877500257994895406590340136360617492465488976166251294685266154032079914452016653982524085563285968896868067069664973639605254742510649127803340779463420066492401397486275464662401823546512408356731879417427966651593416498374251105641100874656200277551213577928611400533200212503509244194612236603638771280843604131328454343858972808312545325198032181065489214983371496368471942453309531073755301914348315610137971409269656464060913678472965516771803333285133228727518038828665230908405178724036513281472657824904347723316720775742713574086676519969933695781920863574839771543922349422876938530938809914497776032954786017673662772865433585630628081582122437151242913736727327296980241216578877636723637728278868766066315535550057251566588995449996699209520580469029705154352407315118559027754808421973507805492225966462365842265187944449134016617840931791568710330221877499705226055140020398434642125195709845054759968886158985501391425574134420534361385989395595745401061090792226155295917415328774333956423112550481770816597542468627926940101274916109950742618398602894634348330422181727063882229749317475408987246626004314676232295119561635058412390318752697989241949491917918724202703115315845346271718587425930365955944289149643033087039778514090188138505615043914593137698482572731999631210742488596276810072812785405321205074694220699614576146920827012633791372003596913642974517320579635903722048075772087338906175644157171488726330107406988852059653683463904246365310612606483035131055128116632009375845392456910357836474673859142678669481469294305710000352853496030130173640157331507979655455573531365267183403663532021850361343182385026905421080882261606693499912579041891018349221346367177646396379204641551333465217112114091169803497055790690772371348605596693162643671175831034096132864061511491633772713269242011844176014773135834163347938005900183348608730722597689053352639793355213597717919132008281111081355576960906648721790612691792850197562673840502567864708662786278891196384914833836318823033069462512699541743892569757653955605992538659933814321343911579304338915556797652884121739986161896458144374246871467974991130042806406244669377027923517470246454444026393577618252814296126042051066644323777092578846464840038879381715239496948101561301830461822724256588996161728939405423203136930711629045803822671074556941134080629735370837377960019153560252994164333093954562386387090360713733004475730389312649589149689678441583688603089608264272897275999278033672571572319065105627274483105980725414258359217167306753593977009359863705563634502030708846353600190349473394023944990979861419806035153815153211455740259056670800085983790794851890102482909089938578325420538521387735403320336717871891264770814291083197340917564689875838345423669023322449302531364873051403364253780136862170216583695586131506159730588043898429814675420716697233371895291131182977835116824478953744573006910160153783377003406268692698272159996601004848359949443924978770995451050662399014843504889576563553301066736728717340639896905186269742161381224494693483217551401428040343530045656340110503935713093043551030453298237397488602953802864650103488205727057939923106535924622428415127860611589963572593958199989523207748332302717900483794549260558282038070067817531664736545563597991075058673241516552943325090959550779051810732936572403588729036472250959998973755326717117499292309832438372723666805414531719242616196560324931775457552674984248621529096611918148854092441625219853686218454259667076470081603357846607784787911398253667150983475545865210583533509886392673114857452584016084271271087821089204106183960897464074388129420008407033731768514668964461947302080712165770604042200597114383417200442180545159915187929249933812083948768337193450762896036805344293857542000069382823024369239357367383928426145626530642947356152215058488547374808587502062152701587461710308896769709276116073433445952767383550589655693650124394033460750177968421425688664784352108540145047378771584096477477093315830429251985611526772813249754792840733085034657860181875344703467900509434796493490758598276107780594741802873338527416342930210209890078547859626486003347886309572318860836349573927627519032365447973972553319727558024854122878952093963448209981300268835621842119652325682034694436958860249135456827051638970284357029051616622088541085761112641634635052582905299682682649876381962914586425659612607804054635235782343479454559110884191711881666420300880669574826657257287417777285466152161008370405224899270680559789376956523600502763694941704336977544215059738167090772318402953338853132747368906149505957509504000326775264991165500264683467243407757088856427039071335761037415863710951299577255093560093572182838609745298824546768203633820783245830315231809422734609739783273620210239634110793898704328884757641639621072419534528623444178432959853344630977244465088403804876595901439725382545257207323821702120644851363518291393805912884288445287167034330251470423222949727021964393114637117862432120348972917478912175919153039355434764866971234077406361973244157476690239738187833390759072749727857049981052148681553536747529859487925534268741955505737421148935903189777746406481209026466067647378153459657554466216256807101829870510899988162534396270828945581235894346933505052776774491915935064292980030422105320916654769009335996099536177278530332625424466365159624953496051111259826260173137508714163067182306611784336873348465123720110661053399477096647343186688098964829370997404533939859971278166664681216132777357455876576629004835313401820591971879481957466517970234545834897033747408918170266203218207873372740415531854748573035567277485061468650879465226407184882640382871957987088104722229474019670456561203408533746992172467384707780456977188633177336769014917503071534132843003751805773534952185415014690078851228784743142301966008515426383273202919796590614142903631040154346704456607371036410398062428746051355673188971842334743075374242689002363328562559687178230577714726812483804887950004590722991999815098982558456998377145039342064673936548356813864593272762399265406067800252815330934454327981644703880770807225029008682535216113249967996834804375016166352202936328499451242060496252320351810789476555185631488053208814454000282695437199884661263673259871016335649294892607124815709317863247519176317447972910602546235375323357104583255420010961790131297091631257474609519687782000251553202276402104796905521169043876290689839441713973480133804762180025763549256035992108291221191032778164514060094998407745904786432815960054207521122548813041309542425139735367507396339329128136710446601849208488533023601137047149248210951330212848219331018201479847881862410474436010622351370023445959567146913256978079538409561382593218861504894167202877591324740174455233735544752652996862817340452512390035657190910671306877592409972351664489394598765326192281215188709821167527760349042856923704761324466306574446803809829560309553656472303990903706004513217504407357243835578721005214569102337761291885605925317006810328635690068920560726610009371934136795434107368638851677957856711717085183445325671599173872282740961970648301198537551282119500207284910431415199943417779226209222213924340084083083773371053743063158571200765280685419454267907082145435536269440326266711515304773928736783458895216555001862432956350942067616030149961807378679230943307400441761770660253642752461401292329872030846569278623939232505985325573866801172843662003494433586709604675060097323223586175543954899306575403142659845889433393667413975815339093435144842800691925705890093362731149257743166671163346179032084653405325879449400080419473498845265504510063485647830620565778644210171932890292101346839276348453613192489259390338709490443882978062992226570092647938300081221354532488516698997622727882678566251383725835065981027084324147637985866990064885150171238945840459873851429371390252133076491290495347046789210184545705832761814674037829781305582384951093516067710357770702856099042110380418535677001228208985678377197314594420680125662036283865086794286839473759159028207177044101158460993441325804799645980237355298582651925389734567238585033033600233775393654097977074720726530138771356379569544822320165248455634757060932206133827134355177845709744647813317815842045502020781856497111321525658462482455617501026635916113855041799351928425352921778020751878214897206201586934432857130875234246409438783541997980845260099673357912096042349059591707725717531186058943152467520268466936462171100118774199415948829384310573175954683931859200456847956615886914628706250793595332666951367754614639013533426741306403735705510442436412713196340716860859708189470322516376512666460817422195721986804340203340084597403376579104565887707387246815239058464010117469401267828422534620746317563005221893492394051991358378506650018111608917301629287074197162370599907832277447466321588021576825317338184171158971473482979545347834073207754268686855505158249145929851300058025730444674742796066279403246621417504495798453380042042725047631432342418327786151716570662353021912867434526739522625985066812497814833777636586360609432358691388699821678395532872905766792592158068016790172381256296021612493950625191878100656148230079601449883005958027956737328951481634381338527342405936611583073037748969584736181175926457782895304661936225728662878138841303449420168260246811893533309898584424363371272891108422086566855640261504300680474890142196605220958739184862753147691544481382917727234987209826016286277402380225561986633412829959158648358276313736098447774928670215272407681071519963603592284392695013776115533920687744467430171844275405689536572582722731223497862509544399351871533529515744039182483394871873221182595261305201124272416687968816356375480714147512337720591671947875511906686821118794575233829587883258334757402848611982017005420092763055068406834558059734386035444503326232737668662218801786423531160124088491287023794076633112357556428723808532834904107118778557581172957338032842769062020888940348569881955177328626678347284252234481837275049384536132512096058971298956739879273552795794208089151807734078786186380841895163123409890307984495108949363825172547227273231555183953708024898208820726865380460488719936907190631355018864233946296001152629728888470119066331492351818981569576047197139608743887048715498033952051067724026374400954628584793044956163697763013718417814940337017311449182848566135181792985968237692827931598798513268897625008251145018593505167529571841717791847830345492199988815169589599868924945533331776087635779436828457602648803118007469220982183075010582103149379484377077761562190305329329466100036672572986623433187059354857428115718359634704866653467278458710090203430901587277022171270870544640911266413917463774198518092712318847915437600201466492963516435426584906073611087041506651619291064114085241980736753684493174502628088280690121397719070962185367535331663180982443619003328557311397327698948694990633349761406683750848406881756996602091200697316677713607436134602937632569351318716950185785916742634820725774979742897019178577909716677175954160527507185676108794960807356196467995534604114454565141670779036795257453618811101142458008226417628002149055286266754521757236542334202365549907342296298886618547279768394497868399465748110707644243948446498351145173004422843388313594909591823450855733268740949082715098897363053740264755251092792591549848532310026561318507748082697399801285764429611822644779969503279495841350610242799636554530692596964401412373598144623566661579521401889024470462248280293283004688665213564784153491248704902611577449158964551663181207642718879720943783118147553872863054883808137500770740092380818209875500381044506958546379123856501479502272590933418792552573000977058033613112037676968271876977507108221577602954078669265711147426798980447237477547839855234602757614668179930897727667080708699580919964596154143617537409650260339679443444089611244335031326460851373320672696638629336540509748436924000782659743444639927967142516615359504873064105424855659552859550919085584059775640984974451662547472292157038963093972170343497451274636901991711527290723725765404245359451439349440293665336646452650171989768447647008985739325937768175036772090380781570568538465981120181618255749044803205775102638215047409714762996833481347340841517275336283283304067792155418500039742726944424808780915978622378152136084602696919950881507195209130384505812473963394449715346043465943193147702103057982058080185522844992574880717640325544983251320196862583955966866044028981406234594913965087545687272293498213111928977434132240338024425242865754408862153916696590840310605285091595529713650700888856342167297492314516474014504527313534565473986807739952156561877623276767296651067037373114282720897278392088528016339131842661055199106702841026450011659207764191505111863593831498042631857084539608678220334285792780898884672316708646855192109144342656015318953618130985870223724242586779201485157106428756435921226093172588387582306420882905040662152760311007388321089905174230405606196511963108118400992743935226456297918716581161036791598551358687904112686689889244847081642212840894633958056493508974135995695899452181513259616738867811165103151656869447211910846556987908623733655432017056520431038279701115219239589199657116481850318750497022437791282570134107442483046788963028887632530664680920661547657152397376510838733505710303498851466620751271110945648840377738461772719208248033714511421602868330423913276589061532906107850786376499458738204283466347632217484573236553162189063613432637157160478905784701803348470813361756833962729665537892309148881032880995988161376596958139681164219058395076281279641601955710334875600874786463388121505991140330334752225322587616864525487438766695679094248039950420895670562905234576771439852965303066194627201110589072940049874517600363226509080782441645387137631044775002658817754198916948806471606604760729851051844103020160132177857471132804952400287307568783504867966040558763841324405601970457683794028978078984233767407490243485451694296725613645603477029937065921515823279377174413552952905733559997532593107877114989097773328337780817463456599030239514402545003505919452572316034930537042141083063127821955641906754727335161190293883138281850709019271899558532930135237486425736380259907118148826500429170132955758414276900793633543082876351408910957603420028876545342458901834406694915126380041729752672533069962636857572857978172751558838950265881742294228226162102335642243077436712773457971825830799644118475337449841459693506606246360667542349859883491458090907722147883418608479955941437713156018660323479312385010047068271857547597558062610119903300590567652538483980604015516797327981186209137916265402537718632022533589500505524084979987149052217884049313827439721194852999999235917085327622389761699864918380668105434996999780075431362323078765911121570902965916345664872046883786977681044970109352750782891035752826005431966888004858361492228645574598046382456150631448042474381093877844299085758046296293862924619939376745061089194686816326448926776128269670882929452964762133917320168395569630407424283115094214030530419889469066015120335841181496754483686555188765090604531046295198239428742486538614329100249713180242897152870952115624554640679126748932509610699932864316093776106503988385653658364432584668030273320052481037219131745503996730384937205188638198488423580163366799042710520551282652683576186733029719732050334581486734190891303077946498396840461117588157141376079008788121413182201322741265519586662661420268064367322872212582556400735290777071710996183995517952738094924588044791797236288463768585603116632814357324191729538732793631495018107045724178059360668672572065204982062271858014362633710769254065473965737476452567954430252990302101088264258949338146536570786402671377226353135996664739740701304236139841065579766931882423315125228780099678484853711084087598571642574759366210030326809686576760688022545514111424504563721721250747673126701296067775854649363648972277367203131059938724088734525490915039202175858692006096552573394477513604327438870274006168409576371650514556016583821591929676507870546316284098090358142537075305878468633503014655627744770398628788476856821639380779746890678960350465221055821192574419449076550321749891161118249282883045382916242854772454107814741594221791127170578249921464864891380267309124953233249549202285542662574479840700484686919598119962970894997615386771228079219996711796488180853142689608809635653359904137465310897595402405689934597982737562411436166209861276846162237957086027834128031644097716566296798113204183356953643871260664737588722641077948832883838016509189798885025909481276888863593590010424319737963081232208966764998853868467394758933596561069160571898345963063838621712705515809672484650214530277578848046018095739972869718960567048307007756275832017647994022954575581454532136191988921630718519096087895656632811965461669175261946145636377004465305533581419014019254541371576459322671605364385855714838039216987369667706188174365541778549081046561741045877196711880308973486066692687013398401398825854161027065540817245649745307977227320099751927447326649421588360784208796050804040284824744301266669167494504133597274282133114278698796417350128496407879398820137368132496230733982964311872484811555017933228230319563429215733540978624213738871355211008249455090278415335899205526790469426196653295962987653707816675495384205249759780853996493745786622366823196538645815496319643112464521414305949327580954488657910976414885691378429231473276412854144775561112980319628891494540037522546102271974540858038503117060955671616796802042451424448960386540191665231928565161285211274365315441921105227196432273081827489945382888300040983238497656345569755907549319762660011323071080697277172435414961910121320525441839825898831585478856942366491452027541387122011186543870349788859096192912655103654207928162641332906502661255924059472994132580510586623394306212593848324441007810397430015935148901095291715036714832252706609634960772039169570855111305499847716848100427706834648211485093239005316254841052936027189406771895802602951339859647776524528830645506808420068612986197930374726613239266911097470828485781427327561544818370334528940063375411898304268359016515016074305359397839139135092710768289851487177896861482448231499736385599519834812992932859331496358846442018627248815029569097343765537398276279211147319253803782782011511625823619492153564955563010732084110459553894089910139897071909822803010251869025275896281524670079695139360915525202123333646169966366084014729233186404251231889400759508758907176635963641738103691170123074211216739425646283024345259397271901516665453562355510315193696537800183800641492826640954674169626290478490752665900426092391596093866630775065861442280182989214697162413542893604658268791346353705530144024403680822807031344786817807964080641197953438389623200080048980715661772595301582844350703964660395486319156863368551619122538289071655371161309631687687384105121555760741707462039789225095241487157287618066705112475238401427856580606357404333942732798824943072797368139084338919719139318445494294710017388241114736650104492537947132658208461121126709917757357395385410879614978726092930029911058340736782637571969396282247492123476453989989223321196650350358908613774067795729700269599860226299741650749666880955541392924585611292747821741681967703684535791309346336245747287750945512857472094310525240604410722098916592136018790894201661918324748793701373555165590528875536516050063909131850565078971577548434642296430118612979320693267958243815016018876029683662739184109090115377460371654439702782247733715262284840099391056703967146250856576445396522395189829655343268739703314032935911992963474959407917880282199858704045723838351706359072015520583129581463956491645709957945480841076766929218847249406504998198325620270632596311110379402364316943961054612716560140633348765608717022181170796719691045006767528940500893929200684735401062039016831357984299050345877442996881742377320803085247652419829202782470478167351610843282973936996636826295776258683427955473103132977660035666767057291080147509220146578349425915376134962381470710418666594392784604232300381526878925153242184725477785600874108857545079261288529647077509275829685575915716954706361052072818741883616557979388723501625505512644769195942155307905790905806196805406765067626352682935054021496113525686879394584709358544695439137571093910664972626353556292622951436863353161049921861414844916220537880905481203024273813060746035659041710644051130215364717341799956842347635077609997236386456129312061151130925426544453368936627111236410846665508645219860752748175084300403884356995756122420773093211972123431547468542073330522206650947210494383998247750237694977211295252261765934566476704050287625038258334929641070798988569816875454174962812678085833302746052787030888117684180088610929742449683653106047089696423216696726700699652650699436350550596644978314720764961101516363816228836046522361934227441628760382387184093410367044930050190910073176079389357731400708291563348132052608938045670648681413027718979449147800836650918072835920773984731078142189778781727886763293670244063892584766872180226439937842535425373283380806755013595896040510994372466388755828948273025429289310538671925098055707007475953587923668306738370836894330148760418508704954818174902823341794734584493779911800713793348163265230538144932457839435154044239880396636140952789404192269643276254919909926686927343176716236342737654930293682474389252950487596972590715922666690243605018929549052033808472973876678634986754223740833867170956778540774066238519050948151239069666726405890648550456113877103692910074344935275258199545558787201635773922852120748197236954539408333100516740285274790242256324452146537108578481775497298917515117013718087684432215020343626926245273104582983699333966468255163026816251887975912707661835704137092278100936454031836854229565798564010195500587785037548827540243560283112088471650383028409985936385107675413222922940724270787979554572154754460324392984038920435444963788462304605313122918882136617868349285470488685927651018419277559706479987276992395761742296306298205687355836927169780360622665691408623115615381418670607903643070281940563199894151567445699689140985858572380023546957195694271522012478788088444352170847827852672674009913619978582228965663744624892247793611470943464825289549794321142563370925761472923314239694682538718121216044224486603732783148949839182236537696506546239695139575980153053567262720892866508898084458439907044701889404429736319983720392657273725091371173952479031997665915436315180790289392573751147952116145759123451859166907100344974161858115730458515650109110967355551404294226632152245990913738717472604308476742683974017333521461531479839138437571094608854528427629095759495959984035240304530543367377727338036286597071381199916486148066583466077648842936769591441522535919356122920476807514019788957312026605438785067955868934849027276452047926801863257842458572728110511745048264297144412808260621339536489025851064354654336739268219054993556502476486193716957078899390546565166485221441663519668416486203925670755412521259919178431090584359143272294399239358788746019044243421990244596095089384758435336994279940227057582795852338530378062574552527083838553268642880581069133451644198321977581749273734155489027883988080112988564679552105081345011171498285690221511295685018068549589181424223516900909862461501193409447164237678377755245278960912629650367253947472572563316676065518916794279095798423827997325309383156397721096925403932438746684752675307257199445681348642027051479544342050684639649498453985373218791846439411589088199401887417662213810737634063499267286913579279922119791918815374867811702332008027326930285976003455087543997798105874315580639772061579610939270903787941536039755764017446239035525954445993857832407845568355026280718049001473800172814267320211805158335122833784642247929233456670627441710123948646498008528518678415716635628389269515250629248676642230126952078220847061692489051877665049375880523216145903476282062758535380127782175429121070618611667689162919805348296387077717108492402487747814332084241861329766694306712812838327288979774549884067296436241366646628701699067898646076968932918736283105086930093908081759218847314481791079162506904609061508242895848734760162622160579073604755435870660337115657335895765525483965099123154382899083761986390803126855706715500216743732411625458116310061340494353007653097212672966589948076982798900022864854884098297357655635088087616659441031959960357123359657561680296950626952123446216052755957324221760245378803781920363497986510842970074991110519363282212718461225139281958480782354397169493870192734125565098422789892698351399851760845517627902138035483596615688786272955444531911209569492465104525128377659337642751470371511193026991124128094508385572219716682609204611739057164919484027597078943193433343557624520882141127385064629981845720127211284511551217874347032812218676824442472124953264327145528637978101144574600436604733051670703059110785047843027581081416761048335596740010415227961355654065201317954131127790139687375647605852184619310437771238686969999692572025991266712974046560017713650430358748070899550014850459917234527840101427203453282911678282653251421249144401431423537960943412872611348668142408265829044348233596404971652714290872949133277451806025644628238573815431434547601214420753859419160082146783326341196055501843474253095097233570669512496357054060864568477474924336595599926908883788555840604083795134846833184807418973579878084543238826742562471470718704149303465954059528972386166688018924875976559242190109771884019155380913663281738011269505778607724021471943473820225583236795030901790934012522332244173715457005141797914666316746949586492074442778350311948815119700326678121256688023396565225137026733854052960746477752574353338075816768014051001394063942049532975467991897325466180246896621615264798613058166758306387665288497524122163448976193129075444303810982393187346334764860081596333492063454267040086495736474815489123413604015926315307390874574602261099457824665067303284552753682168485049380346488572566378851219251046463525525946010321008167628776130119168352046009615772070279074439516155261117627750385423531407859823148359417851968788383578791739931417474358071794024240668895782959935900407537106213226643574317872518705939340388652152655604217176121170181964599016446529337964586602869293550062757503702295724686383951492450673823792468173370062771030570224773500096995168260806569326717253525629966986089300312697606202380269527674976334822930224087512442085018919977139946916150586687886783079449739635860667467029110663505639840285325950245434504024117907179576848733731610597378199103849675259581703096437366375833973922022271035301512057441551896943819298975102131189705270359751276279270696923703427221280669991891259451894958030123394127882937756534123626579797208126849748063612079169153448051867382900358483414945677928050287897263765909430539972993765459383295738702699270757706718925968042813678136241450029692635320417210634556537154925661759365658940267890317703950570492819239881982249645134849631355508111775791924576935564176266120193098374045538760316366164688479828603475664356314246268281879374382759620855967248725730052081188878306109202166667996813080094459741845445914002465931505675334330080198763893448689344345745767924194152568833908590217316411472035886130438754057884012116628345608710576588872429182388462648344571498675344862364694738382548704001065371151621806546699013686533105186638914327043538534864977234261249342248327860063200530357517097537953729459729398887829787173595054238551219797547971175941873299343016827850237675784752411051799285257473587554759771653337247642236803736472689556666249319666822535191331944800524704532337070082706109098381941957931872653576439853648945103050587234508434488600971119405033609179285077134549825985011232015743010495834520596151297993621079138420621250472204957810873845040863837735618313915670250948954257726072815846585917183284585541181466832931175413743828611537017904017521538788420274148212844383514207330711521750540460912500392770736716978865566899386057757420445190254218260997425453260192129083701551326628734009588349498400941175389341442768176487940539267036650689224422739460765931685372683936406002913637000716024050234576205731331954548834130579418629229972801854045967727782715057360705434974654409268482583311300869005347168790277729232382795979045361334362796553502694639486912619519582995911474966962672009010652163314958718166724109889367058570835825647909007093485097559723940686556148269056
-
-def countValue (n : Nat) : Nat := (countData >>> (24*n)) % (1 <<< 24)
-
-/-- Extract consecutive entries directly from the packed count table. -/
-def values (start : ℕ) : ℕ → List ℕ
-  | 0 => []
-  | len + 1 => countValue start :: values (start + 1) len
-
-theorem values_length (start len : ℕ) : (values start len).length = len := by
-  induction len generalizing start with
-  | zero => rfl
-  | succ len ih => simp only [values, List.length_cons, ih]
-
-theorem values_getD (start len i : ℕ) (hi : i < len) :
-    (values start len).getD i 0 = countValue (start + i) := by
-  induction len generalizing start i with
-  | zero => omega
-  | succ len ih =>
-    cases i with
-    | zero => simp only [values, List.getD_cons_zero, Nat.add_zero]
-    | succ i =>
-      rw [values, List.getD_cons_succ, ih (start + 1) i (by omega)]
-      congr 1
+theorem gs_testBit (d : ℕ) (hd : 0 < d) : ∀ (c i : ℕ),
+    (∑ j ∈ Finset.range c, 2 ^ (d * j)).testBit i = decide (d ∣ i ∧ i / d < c) := by
+  intro c
+  induction c with
+  | zero => intro i; simp
+  | succ c ih =>
+    intro i
+    rw [Finset.sum_range_succ, add_comm]
+    have hlt := gs_lt d hd c
+    rcases lt_trichotomy i (d * c) with h | h | h
+    · rw [Nat.testBit_two_pow_add_gt h, ih]
+      have h1 : i / d < c := Nat.div_lt_of_lt_mul h
+      have h2 : i / d < c + 1 := by omega
+      simp [h1, h2]
+    · subst h
+      rw [Nat.testBit_two_pow_add_eq, Nat.testBit_lt_two_pow hlt]
+      simp [Nat.mul_div_cancel_left c hd]
+    · have h1 : 2 ^ (d * c) + ∑ j ∈ Finset.range c, 2 ^ (d * j) < 2 ^ i := by
+        calc 2 ^ (d * c) + ∑ j ∈ Finset.range c, 2 ^ (d * j) < 2 ^ (d * c) + 2 ^ (d * c) := by omega
+          _ = 2 ^ (d * c + 1) := by ring
+          _ ≤ 2 ^ i := Nat.pow_le_pow_right (by norm_num) h
+      rw [Nat.testBit_lt_two_pow h1]
+      symm
+      rw [decide_eq_false_iff_not]
+      rintro ⟨⟨t, rfl⟩, hq⟩
+      rw [Nat.mul_div_cancel_left t hd] at hq
+      have h2 : d * t ≤ d * c := Nat.mul_le_mul_left d (Nat.lt_succ_iff.mp hq)
       omega
 
-/-- Counts below this endpoint are counts of primes at most the square. -/
-def f (n : ℕ) : ℕ := n * n + 1
-
-def Prefix (k : ℕ) : Prop :=
-  ∀ n : ℕ, n ≤ k → Nat.count Nat.Prime (f n) = countValue n
-
-def checkWindow (j len : ℕ) : Bool :=
-  chk f (sieveW (f j) (f (j + len) - f j) (windowPrimes (f (j + len))))
-    (f j) (f (j + len) - f j) j (countValue j) (values (j + 1) len)
-
-theorem extendPrefix (j len : ℕ) (hp : Prefix j)
-    (hmax : f (j + len) ≤ NMax) (hc : checkWindow j len = true) :
-    Prefix (j + len) := by
-  have hle : f j ≤ f (j + len) := by
-    dsimp only [f]
-    nlinarith
-  have hend : f j + (f (j + len) - f j) = f (j + len) :=
-    Nat.add_sub_of_le hle
-  have hB : ∀ i < f (j + len) - f j,
-      (sieveW (f j) (f (j + len) - f j) (windowPrimes (f (j + len)))).testBit i = true ↔
-        (f j + i).Prime := by
-    simpa only [hend] using testBit_sieveW_windowPrimes
-      (lo := f j) (S := f (j + len) - f j) (by omega)
-  have hg := chk_sound f
-    (sieveW (f j) (f (j + len) - f j) (windowPrimes (f (j + len))))
-    (f j) (f (j + len) - f j) hB (values (j + 1) len)
-    j (countValue j) hc (hp j le_rfl)
-  intro n hn
-  by_cases hnj : n ≤ j
-  · exact hp n hnj
-  · have hi : n - (j + 1) < len := by omega
-    have hindex : j + 1 + (n - (j + 1)) = n := by omega
-    have ht := hg (n - (j + 1)) (by simpa only [values_length] using hi)
-    rw [values_getD _ _ _ hi, hindex] at ht
-    exact ht
-
-theorem basePrefix0 (hzero : countValue 0 = 0) : Prefix 0 := by
-  intro n hn
-  have hn0 : n = 0 := by omega
-  subst n
-  rw [hzero]
-  decide
-
-theorem primeCounting_sq_of_prefix (hp : Prefix 15648) (n : ℕ) (hn : n ≤ 15648) :
-    (n ^ 2).primeCounting = countValue n := by
-  simpa only [Nat.primeCounting, Nat.primeCounting', f, pow_two] using hp n hn
-
-theorem prefixStart : Prefix 0 := basePrefix0 (by decide +kernel)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_000_lifted : PLift (checkWindow 0 724 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_000 : checkWindow 0 724 = true := windowCheck_000_lifted.down
-
-theorem prefix_000 : Prefix 724 :=
-  extendPrefix 0 724 prefixStart (by decide) windowCheck_000
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_001_lifted : PLift (checkWindow 724 299 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_001 : checkWindow 724 299 = true := windowCheck_001_lifted.down
-
-theorem prefix_001 : Prefix 1023 :=
-  extendPrefix 724 299 prefix_000 (by decide) windowCheck_001
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_002_lifted : PLift (checkWindow 1023 230 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_002 : checkWindow 1023 230 = true := windowCheck_002_lifted.down
-
-theorem prefix_002 : Prefix 1253 :=
-  extendPrefix 1023 230 prefix_001 (by decide) windowCheck_002
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_003_lifted : PLift (checkWindow 1253 194 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_003 : checkWindow 1253 194 = true := windowCheck_003_lifted.down
-
-theorem prefix_003 : Prefix 1447 :=
-  extendPrefix 1253 194 prefix_002 (by decide) windowCheck_003
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_004_lifted : PLift (checkWindow 1447 171 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_004 : checkWindow 1447 171 = true := windowCheck_004_lifted.down
-
-theorem prefix_004 : Prefix 1618 :=
-  extendPrefix 1447 171 prefix_003 (by decide) windowCheck_004
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_005_lifted : PLift (checkWindow 1618 154 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_005 : checkWindow 1618 154 = true := windowCheck_005_lifted.down
-
-theorem prefix_005 : Prefix 1772 :=
-  extendPrefix 1618 154 prefix_004 (by decide) windowCheck_005
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_006_lifted : PLift (checkWindow 1772 142 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_006 : checkWindow 1772 142 = true := windowCheck_006_lifted.down
-
-theorem prefix_006 : Prefix 1914 :=
-  extendPrefix 1772 142 prefix_005 (by decide) windowCheck_006
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_007_lifted : PLift (checkWindow 1914 132 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_007 : checkWindow 1914 132 = true := windowCheck_007_lifted.down
-
-theorem prefix_007 : Prefix 2046 :=
-  extendPrefix 1914 132 prefix_006 (by decide) windowCheck_007
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_008_lifted : PLift (checkWindow 2046 124 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_008 : checkWindow 2046 124 = true := windowCheck_008_lifted.down
-
-theorem prefix_008 : Prefix 2170 :=
-  extendPrefix 2046 124 prefix_007 (by decide) windowCheck_008
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_009_lifted : PLift (checkWindow 2170 117 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_009 : checkWindow 2170 117 = true := windowCheck_009_lifted.down
-
-theorem prefix_009 : Prefix 2287 :=
-  extendPrefix 2170 117 prefix_008 (by decide) windowCheck_009
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_010_lifted : PLift (checkWindow 2287 111 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_010 : checkWindow 2287 111 = true := windowCheck_010_lifted.down
-
-theorem prefix_010 : Prefix 2398 :=
-  extendPrefix 2287 111 prefix_009 (by decide) windowCheck_010
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_011_lifted : PLift (checkWindow 2398 106 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_011 : checkWindow 2398 106 = true := windowCheck_011_lifted.down
-
-theorem prefix_011 : Prefix 2504 :=
-  extendPrefix 2398 106 prefix_010 (by decide) windowCheck_011
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_012_lifted : PLift (checkWindow 2504 102 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_012 : checkWindow 2504 102 = true := windowCheck_012_lifted.down
-
-theorem prefix_012 : Prefix 2606 :=
-  extendPrefix 2504 102 prefix_011 (by decide) windowCheck_012
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_013_lifted : PLift (checkWindow 2606 98 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_013 : checkWindow 2606 98 = true := windowCheck_013_lifted.down
-
-theorem prefix_013 : Prefix 2704 :=
-  extendPrefix 2606 98 prefix_012 (by decide) windowCheck_013
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_014_lifted : PLift (checkWindow 2704 95 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_014 : checkWindow 2704 95 = true := windowCheck_014_lifted.down
-
-theorem prefix_014 : Prefix 2799 :=
-  extendPrefix 2704 95 prefix_013 (by decide) windowCheck_014
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_015_lifted : PLift (checkWindow 2799 92 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_015 : checkWindow 2799 92 = true := windowCheck_015_lifted.down
-
-theorem prefix_015 : Prefix 2891 :=
-  extendPrefix 2799 92 prefix_014 (by decide) windowCheck_015
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_016_lifted : PLift (checkWindow 2891 89 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_016 : checkWindow 2891 89 = true := windowCheck_016_lifted.down
-
-theorem prefix_016 : Prefix 2980 :=
-  extendPrefix 2891 89 prefix_015 (by decide) windowCheck_016
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_017_lifted : PLift (checkWindow 2980 86 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_017 : checkWindow 2980 86 = true := windowCheck_017_lifted.down
-
-theorem prefix_017 : Prefix 3066 :=
-  extendPrefix 2980 86 prefix_016 (by decide) windowCheck_017
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_018_lifted : PLift (checkWindow 3066 84 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_018 : checkWindow 3066 84 = true := windowCheck_018_lifted.down
-
-theorem prefix_018 : Prefix 3150 :=
-  extendPrefix 3066 84 prefix_017 (by decide) windowCheck_018
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_019_lifted : PLift (checkWindow 3150 82 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_019 : checkWindow 3150 82 = true := windowCheck_019_lifted.down
-
-theorem prefix_019 : Prefix 3232 :=
-  extendPrefix 3150 82 prefix_018 (by decide) windowCheck_019
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_020_lifted : PLift (checkWindow 3232 80 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_020 : checkWindow 3232 80 = true := windowCheck_020_lifted.down
-
-theorem prefix_020 : Prefix 3312 :=
-  extendPrefix 3232 80 prefix_019 (by decide) windowCheck_020
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_021_lifted : PLift (checkWindow 3312 78 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_021 : checkWindow 3312 78 = true := windowCheck_021_lifted.down
-
-theorem prefix_021 : Prefix 3390 :=
-  extendPrefix 3312 78 prefix_020 (by decide) windowCheck_021
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_022_lifted : PLift (checkWindow 3390 76 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_022 : checkWindow 3390 76 = true := windowCheck_022_lifted.down
-
-theorem prefix_022 : Prefix 3466 :=
-  extendPrefix 3390 76 prefix_021 (by decide) windowCheck_022
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_023_lifted : PLift (checkWindow 3466 74 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_023 : checkWindow 3466 74 = true := windowCheck_023_lifted.down
-
-theorem prefix_023 : Prefix 3540 :=
-  extendPrefix 3466 74 prefix_022 (by decide) windowCheck_023
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_024_lifted : PLift (checkWindow 3540 73 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_024 : checkWindow 3540 73 = true := windowCheck_024_lifted.down
-
-theorem prefix_024 : Prefix 3613 :=
-  extendPrefix 3540 73 prefix_023 (by decide) windowCheck_024
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_025_lifted : PLift (checkWindow 3613 71 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_025 : checkWindow 3613 71 = true := windowCheck_025_lifted.down
-
-theorem prefix_025 : Prefix 3684 :=
-  extendPrefix 3613 71 prefix_024 (by decide) windowCheck_025
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_026_lifted : PLift (checkWindow 3684 70 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_026 : checkWindow 3684 70 = true := windowCheck_026_lifted.down
-
-theorem prefix_026 : Prefix 3754 :=
-  extendPrefix 3684 70 prefix_025 (by decide) windowCheck_026
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_027_lifted : PLift (checkWindow 3754 69 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_027 : checkWindow 3754 69 = true := windowCheck_027_lifted.down
-
-theorem prefix_027 : Prefix 3823 :=
-  extendPrefix 3754 69 prefix_026 (by decide) windowCheck_027
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_028_lifted : PLift (checkWindow 3823 67 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_028 : checkWindow 3823 67 = true := windowCheck_028_lifted.down
-
-theorem prefix_028 : Prefix 3890 :=
-  extendPrefix 3823 67 prefix_027 (by decide) windowCheck_028
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_029_lifted : PLift (checkWindow 3890 66 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_029 : checkWindow 3890 66 = true := windowCheck_029_lifted.down
-
-theorem prefix_029 : Prefix 3956 :=
-  extendPrefix 3890 66 prefix_028 (by decide) windowCheck_029
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_030_lifted : PLift (checkWindow 3956 65 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_030 : checkWindow 3956 65 = true := windowCheck_030_lifted.down
-
-theorem prefix_030 : Prefix 4021 :=
-  extendPrefix 3956 65 prefix_029 (by decide) windowCheck_030
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_031_lifted : PLift (checkWindow 4021 64 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_031 : checkWindow 4021 64 = true := windowCheck_031_lifted.down
-
-theorem prefix_031 : Prefix 4085 :=
-  extendPrefix 4021 64 prefix_030 (by decide) windowCheck_031
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_032_lifted : PLift (checkWindow 4085 63 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_032 : checkWindow 4085 63 = true := windowCheck_032_lifted.down
-
-theorem prefix_032 : Prefix 4148 :=
-  extendPrefix 4085 63 prefix_031 (by decide) windowCheck_032
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_033_lifted : PLift (checkWindow 4148 62 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_033 : checkWindow 4148 62 = true := windowCheck_033_lifted.down
-
-theorem prefix_033 : Prefix 4210 :=
-  extendPrefix 4148 62 prefix_032 (by decide) windowCheck_033
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_034_lifted : PLift (checkWindow 4210 61 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_034 : checkWindow 4210 61 = true := windowCheck_034_lifted.down
-
-theorem prefix_034 : Prefix 4271 :=
-  extendPrefix 4210 61 prefix_033 (by decide) windowCheck_034
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_035_lifted : PLift (checkWindow 4271 60 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_035 : checkWindow 4271 60 = true := windowCheck_035_lifted.down
-
-theorem prefix_035 : Prefix 4331 :=
-  extendPrefix 4271 60 prefix_034 (by decide) windowCheck_035
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_036_lifted : PLift (checkWindow 4331 60 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_036 : checkWindow 4331 60 = true := windowCheck_036_lifted.down
-
-theorem prefix_036 : Prefix 4391 :=
-  extendPrefix 4331 60 prefix_035 (by decide) windowCheck_036
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_037_lifted : PLift (checkWindow 4391 59 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_037 : checkWindow 4391 59 = true := windowCheck_037_lifted.down
-
-theorem prefix_037 : Prefix 4450 :=
-  extendPrefix 4391 59 prefix_036 (by decide) windowCheck_037
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_038_lifted : PLift (checkWindow 4450 58 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_038 : checkWindow 4450 58 = true := windowCheck_038_lifted.down
-
-theorem prefix_038 : Prefix 4508 :=
-  extendPrefix 4450 58 prefix_037 (by decide) windowCheck_038
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_039_lifted : PLift (checkWindow 4508 57 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_039 : checkWindow 4508 57 = true := windowCheck_039_lifted.down
-
-theorem prefix_039 : Prefix 4565 :=
-  extendPrefix 4508 57 prefix_038 (by decide) windowCheck_039
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_040_lifted : PLift (checkWindow 4565 57 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_040 : checkWindow 4565 57 = true := windowCheck_040_lifted.down
-
-theorem prefix_040 : Prefix 4622 :=
-  extendPrefix 4565 57 prefix_039 (by decide) windowCheck_040
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_041_lifted : PLift (checkWindow 4622 56 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_041 : checkWindow 4622 56 = true := windowCheck_041_lifted.down
-
-theorem prefix_041 : Prefix 4678 :=
-  extendPrefix 4622 56 prefix_040 (by decide) windowCheck_041
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_042_lifted : PLift (checkWindow 4678 55 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_042 : checkWindow 4678 55 = true := windowCheck_042_lifted.down
-
-theorem prefix_042 : Prefix 4733 :=
-  extendPrefix 4678 55 prefix_041 (by decide) windowCheck_042
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_043_lifted : PLift (checkWindow 4733 55 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_043 : checkWindow 4733 55 = true := windowCheck_043_lifted.down
-
-theorem prefix_043 : Prefix 4788 :=
-  extendPrefix 4733 55 prefix_042 (by decide) windowCheck_043
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_044_lifted : PLift (checkWindow 4788 54 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_044 : checkWindow 4788 54 = true := windowCheck_044_lifted.down
-
-theorem prefix_044 : Prefix 4842 :=
-  extendPrefix 4788 54 prefix_043 (by decide) windowCheck_044
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_045_lifted : PLift (checkWindow 4842 53 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_045 : checkWindow 4842 53 = true := windowCheck_045_lifted.down
-
-theorem prefix_045 : Prefix 4895 :=
-  extendPrefix 4842 53 prefix_044 (by decide) windowCheck_045
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_046_lifted : PLift (checkWindow 4895 53 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_046 : checkWindow 4895 53 = true := windowCheck_046_lifted.down
-
-theorem prefix_046 : Prefix 4948 :=
-  extendPrefix 4895 53 prefix_045 (by decide) windowCheck_046
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_047_lifted : PLift (checkWindow 4948 52 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_047 : checkWindow 4948 52 = true := windowCheck_047_lifted.down
-
-theorem prefix_047 : Prefix 5000 :=
-  extendPrefix 4948 52 prefix_046 (by decide) windowCheck_047
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_048_lifted : PLift (checkWindow 5000 52 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_048 : checkWindow 5000 52 = true := windowCheck_048_lifted.down
-
-theorem prefix_048 : Prefix 5052 :=
-  extendPrefix 5000 52 prefix_047 (by decide) windowCheck_048
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_049_lifted : PLift (checkWindow 5052 51 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_049 : checkWindow 5052 51 = true := windowCheck_049_lifted.down
-
-theorem prefix_049 : Prefix 5103 :=
-  extendPrefix 5052 51 prefix_048 (by decide) windowCheck_049
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_050_lifted : PLift (checkWindow 5103 51 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_050 : checkWindow 5103 51 = true := windowCheck_050_lifted.down
-
-theorem prefix_050 : Prefix 5154 :=
-  extendPrefix 5103 51 prefix_049 (by decide) windowCheck_050
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_051_lifted : PLift (checkWindow 5154 50 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_051 : checkWindow 5154 50 = true := windowCheck_051_lifted.down
-
-theorem prefix_051 : Prefix 5204 :=
-  extendPrefix 5154 50 prefix_050 (by decide) windowCheck_051
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_052_lifted : PLift (checkWindow 5204 50 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_052 : checkWindow 5204 50 = true := windowCheck_052_lifted.down
-
-theorem prefix_052 : Prefix 5254 :=
-  extendPrefix 5204 50 prefix_051 (by decide) windowCheck_052
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_053_lifted : PLift (checkWindow 5254 49 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_053 : checkWindow 5254 49 = true := windowCheck_053_lifted.down
-
-theorem prefix_053 : Prefix 5303 :=
-  extendPrefix 5254 49 prefix_052 (by decide) windowCheck_053
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_054_lifted : PLift (checkWindow 5303 49 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_054 : checkWindow 5303 49 = true := windowCheck_054_lifted.down
-
-theorem prefix_054 : Prefix 5352 :=
-  extendPrefix 5303 49 prefix_053 (by decide) windowCheck_054
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_055_lifted : PLift (checkWindow 5352 48 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_055 : checkWindow 5352 48 = true := windowCheck_055_lifted.down
-
-theorem prefix_055 : Prefix 5400 :=
-  extendPrefix 5352 48 prefix_054 (by decide) windowCheck_055
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_056_lifted : PLift (checkWindow 5400 48 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_056 : checkWindow 5400 48 = true := windowCheck_056_lifted.down
-
-theorem prefix_056 : Prefix 5448 :=
-  extendPrefix 5400 48 prefix_055 (by decide) windowCheck_056
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_057_lifted : PLift (checkWindow 5448 47 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_057 : checkWindow 5448 47 = true := windowCheck_057_lifted.down
-
-theorem prefix_057 : Prefix 5495 :=
-  extendPrefix 5448 47 prefix_056 (by decide) windowCheck_057
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_058_lifted : PLift (checkWindow 5495 47 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_058 : checkWindow 5495 47 = true := windowCheck_058_lifted.down
-
-theorem prefix_058 : Prefix 5542 :=
-  extendPrefix 5495 47 prefix_057 (by decide) windowCheck_058
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_059_lifted : PLift (checkWindow 5542 47 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_059 : checkWindow 5542 47 = true := windowCheck_059_lifted.down
-
-theorem prefix_059 : Prefix 5589 :=
-  extendPrefix 5542 47 prefix_058 (by decide) windowCheck_059
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_060_lifted : PLift (checkWindow 5589 46 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_060 : checkWindow 5589 46 = true := windowCheck_060_lifted.down
-
-theorem prefix_060 : Prefix 5635 :=
-  extendPrefix 5589 46 prefix_059 (by decide) windowCheck_060
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_061_lifted : PLift (checkWindow 5635 46 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_061 : checkWindow 5635 46 = true := windowCheck_061_lifted.down
-
-theorem prefix_061 : Prefix 5681 :=
-  extendPrefix 5635 46 prefix_060 (by decide) windowCheck_061
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_062_lifted : PLift (checkWindow 5681 45 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_062 : checkWindow 5681 45 = true := windowCheck_062_lifted.down
-
-theorem prefix_062 : Prefix 5726 :=
-  extendPrefix 5681 45 prefix_061 (by decide) windowCheck_062
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_063_lifted : PLift (checkWindow 5726 45 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_063 : checkWindow 5726 45 = true := windowCheck_063_lifted.down
-
-theorem prefix_063 : Prefix 5771 :=
-  extendPrefix 5726 45 prefix_062 (by decide) windowCheck_063
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_064_lifted : PLift (checkWindow 5771 45 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_064 : checkWindow 5771 45 = true := windowCheck_064_lifted.down
-
-theorem prefix_064 : Prefix 5816 :=
-  extendPrefix 5771 45 prefix_063 (by decide) windowCheck_064
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_065_lifted : PLift (checkWindow 5816 44 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_065 : checkWindow 5816 44 = true := windowCheck_065_lifted.down
-
-theorem prefix_065 : Prefix 5860 :=
-  extendPrefix 5816 44 prefix_064 (by decide) windowCheck_065
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_066_lifted : PLift (checkWindow 5860 44 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_066 : checkWindow 5860 44 = true := windowCheck_066_lifted.down
-
-theorem prefix_066 : Prefix 5904 :=
-  extendPrefix 5860 44 prefix_065 (by decide) windowCheck_066
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_067_lifted : PLift (checkWindow 5904 44 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_067 : checkWindow 5904 44 = true := windowCheck_067_lifted.down
-
-theorem prefix_067 : Prefix 5948 :=
-  extendPrefix 5904 44 prefix_066 (by decide) windowCheck_067
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_068_lifted : PLift (checkWindow 5948 43 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_068 : checkWindow 5948 43 = true := windowCheck_068_lifted.down
-
-theorem prefix_068 : Prefix 5991 :=
-  extendPrefix 5948 43 prefix_067 (by decide) windowCheck_068
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_069_lifted : PLift (checkWindow 5991 43 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_069 : checkWindow 5991 43 = true := windowCheck_069_lifted.down
-
-theorem prefix_069 : Prefix 6034 :=
-  extendPrefix 5991 43 prefix_068 (by decide) windowCheck_069
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_070_lifted : PLift (checkWindow 6034 43 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_070 : checkWindow 6034 43 = true := windowCheck_070_lifted.down
-
-theorem prefix_070 : Prefix 6077 :=
-  extendPrefix 6034 43 prefix_069 (by decide) windowCheck_070
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_071_lifted : PLift (checkWindow 6077 42 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_071 : checkWindow 6077 42 = true := windowCheck_071_lifted.down
-
-theorem prefix_071 : Prefix 6119 :=
-  extendPrefix 6077 42 prefix_070 (by decide) windowCheck_071
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_072_lifted : PLift (checkWindow 6119 42 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_072 : checkWindow 6119 42 = true := windowCheck_072_lifted.down
-
-theorem prefix_072 : Prefix 6161 :=
-  extendPrefix 6119 42 prefix_071 (by decide) windowCheck_072
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_073_lifted : PLift (checkWindow 6161 42 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_073 : checkWindow 6161 42 = true := windowCheck_073_lifted.down
-
-theorem prefix_073 : Prefix 6203 :=
-  extendPrefix 6161 42 prefix_072 (by decide) windowCheck_073
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_074_lifted : PLift (checkWindow 6203 42 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_074 : checkWindow 6203 42 = true := windowCheck_074_lifted.down
-
-theorem prefix_074 : Prefix 6245 :=
-  extendPrefix 6203 42 prefix_073 (by decide) windowCheck_074
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_075_lifted : PLift (checkWindow 6245 41 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_075 : checkWindow 6245 41 = true := windowCheck_075_lifted.down
-
-theorem prefix_075 : Prefix 6286 :=
-  extendPrefix 6245 41 prefix_074 (by decide) windowCheck_075
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_076_lifted : PLift (checkWindow 6286 41 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_076 : checkWindow 6286 41 = true := windowCheck_076_lifted.down
-
-theorem prefix_076 : Prefix 6327 :=
-  extendPrefix 6286 41 prefix_075 (by decide) windowCheck_076
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_077_lifted : PLift (checkWindow 6327 41 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_077 : checkWindow 6327 41 = true := windowCheck_077_lifted.down
-
-theorem prefix_077 : Prefix 6368 :=
-  extendPrefix 6327 41 prefix_076 (by decide) windowCheck_077
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_078_lifted : PLift (checkWindow 6368 41 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_078 : checkWindow 6368 41 = true := windowCheck_078_lifted.down
-
-theorem prefix_078 : Prefix 6409 :=
-  extendPrefix 6368 41 prefix_077 (by decide) windowCheck_078
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_079_lifted : PLift (checkWindow 6409 40 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_079 : checkWindow 6409 40 = true := windowCheck_079_lifted.down
-
-theorem prefix_079 : Prefix 6449 :=
-  extendPrefix 6409 40 prefix_078 (by decide) windowCheck_079
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_080_lifted : PLift (checkWindow 6449 40 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_080 : checkWindow 6449 40 = true := windowCheck_080_lifted.down
-
-theorem prefix_080 : Prefix 6489 :=
-  extendPrefix 6449 40 prefix_079 (by decide) windowCheck_080
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_081_lifted : PLift (checkWindow 6489 40 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_081 : checkWindow 6489 40 = true := windowCheck_081_lifted.down
-
-theorem prefix_081 : Prefix 6529 :=
-  extendPrefix 6489 40 prefix_080 (by decide) windowCheck_081
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_082_lifted : PLift (checkWindow 6529 40 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_082 : checkWindow 6529 40 = true := windowCheck_082_lifted.down
-
-theorem prefix_082 : Prefix 6569 :=
-  extendPrefix 6529 40 prefix_081 (by decide) windowCheck_082
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_083_lifted : PLift (checkWindow 6569 39 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_083 : checkWindow 6569 39 = true := windowCheck_083_lifted.down
-
-theorem prefix_083 : Prefix 6608 :=
-  extendPrefix 6569 39 prefix_082 (by decide) windowCheck_083
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_084_lifted : PLift (checkWindow 6608 39 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_084 : checkWindow 6608 39 = true := windowCheck_084_lifted.down
-
-theorem prefix_084 : Prefix 6647 :=
-  extendPrefix 6608 39 prefix_083 (by decide) windowCheck_084
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_085_lifted : PLift (checkWindow 6647 39 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_085 : checkWindow 6647 39 = true := windowCheck_085_lifted.down
-
-theorem prefix_085 : Prefix 6686 :=
-  extendPrefix 6647 39 prefix_084 (by decide) windowCheck_085
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_086_lifted : PLift (checkWindow 6686 39 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_086 : checkWindow 6686 39 = true := windowCheck_086_lifted.down
-
-theorem prefix_086 : Prefix 6725 :=
-  extendPrefix 6686 39 prefix_085 (by decide) windowCheck_086
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_087_lifted : PLift (checkWindow 6725 38 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_087 : checkWindow 6725 38 = true := windowCheck_087_lifted.down
-
-theorem prefix_087 : Prefix 6763 :=
-  extendPrefix 6725 38 prefix_086 (by decide) windowCheck_087
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_088_lifted : PLift (checkWindow 6763 38 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_088 : checkWindow 6763 38 = true := windowCheck_088_lifted.down
-
-theorem prefix_088 : Prefix 6801 :=
-  extendPrefix 6763 38 prefix_087 (by decide) windowCheck_088
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_089_lifted : PLift (checkWindow 6801 38 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_089 : checkWindow 6801 38 = true := windowCheck_089_lifted.down
-
-theorem prefix_089 : Prefix 6839 :=
-  extendPrefix 6801 38 prefix_088 (by decide) windowCheck_089
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_090_lifted : PLift (checkWindow 6839 38 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_090 : checkWindow 6839 38 = true := windowCheck_090_lifted.down
-
-theorem prefix_090 : Prefix 6877 :=
-  extendPrefix 6839 38 prefix_089 (by decide) windowCheck_090
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_091_lifted : PLift (checkWindow 6877 38 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_091 : checkWindow 6877 38 = true := windowCheck_091_lifted.down
-
-theorem prefix_091 : Prefix 6915 :=
-  extendPrefix 6877 38 prefix_090 (by decide) windowCheck_091
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_092_lifted : PLift (checkWindow 6915 37 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_092 : checkWindow 6915 37 = true := windowCheck_092_lifted.down
-
-theorem prefix_092 : Prefix 6952 :=
-  extendPrefix 6915 37 prefix_091 (by decide) windowCheck_092
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_093_lifted : PLift (checkWindow 6952 37 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_093 : checkWindow 6952 37 = true := windowCheck_093_lifted.down
-
-theorem prefix_093 : Prefix 6989 :=
-  extendPrefix 6952 37 prefix_092 (by decide) windowCheck_093
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_094_lifted : PLift (checkWindow 6989 37 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_094 : checkWindow 6989 37 = true := windowCheck_094_lifted.down
-
-theorem prefix_094 : Prefix 7026 :=
-  extendPrefix 6989 37 prefix_093 (by decide) windowCheck_094
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_095_lifted : PLift (checkWindow 7026 37 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_095 : checkWindow 7026 37 = true := windowCheck_095_lifted.down
-
-theorem prefix_095 : Prefix 7063 :=
-  extendPrefix 7026 37 prefix_094 (by decide) windowCheck_095
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_096_lifted : PLift (checkWindow 7063 37 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_096 : checkWindow 7063 37 = true := windowCheck_096_lifted.down
-
-theorem prefix_096 : Prefix 7100 :=
-  extendPrefix 7063 37 prefix_095 (by decide) windowCheck_096
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_097_lifted : PLift (checkWindow 7100 36 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_097 : checkWindow 7100 36 = true := windowCheck_097_lifted.down
-
-theorem prefix_097 : Prefix 7136 :=
-  extendPrefix 7100 36 prefix_096 (by decide) windowCheck_097
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_098_lifted : PLift (checkWindow 7136 36 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_098 : checkWindow 7136 36 = true := windowCheck_098_lifted.down
-
-theorem prefix_098 : Prefix 7172 :=
-  extendPrefix 7136 36 prefix_097 (by decide) windowCheck_098
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_099_lifted : PLift (checkWindow 7172 36 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_099 : checkWindow 7172 36 = true := windowCheck_099_lifted.down
-
-theorem prefix_099 : Prefix 7208 :=
-  extendPrefix 7172 36 prefix_098 (by decide) windowCheck_099
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_100_lifted : PLift (checkWindow 7208 36 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_100 : checkWindow 7208 36 = true := windowCheck_100_lifted.down
-
-theorem prefix_100 : Prefix 7244 :=
-  extendPrefix 7208 36 prefix_099 (by decide) windowCheck_100
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_101_lifted : PLift (checkWindow 7244 36 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_101 : checkWindow 7244 36 = true := windowCheck_101_lifted.down
-
-theorem prefix_101 : Prefix 7280 :=
-  extendPrefix 7244 36 prefix_100 (by decide) windowCheck_101
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_102_lifted : PLift (checkWindow 7280 35 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_102 : checkWindow 7280 35 = true := windowCheck_102_lifted.down
-
-theorem prefix_102 : Prefix 7315 :=
-  extendPrefix 7280 35 prefix_101 (by decide) windowCheck_102
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_103_lifted : PLift (checkWindow 7315 35 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_103 : checkWindow 7315 35 = true := windowCheck_103_lifted.down
-
-theorem prefix_103 : Prefix 7350 :=
-  extendPrefix 7315 35 prefix_102 (by decide) windowCheck_103
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_104_lifted : PLift (checkWindow 7350 35 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_104 : checkWindow 7350 35 = true := windowCheck_104_lifted.down
-
-theorem prefix_104 : Prefix 7385 :=
-  extendPrefix 7350 35 prefix_103 (by decide) windowCheck_104
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_105_lifted : PLift (checkWindow 7385 35 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_105 : checkWindow 7385 35 = true := windowCheck_105_lifted.down
-
-theorem prefix_105 : Prefix 7420 :=
-  extendPrefix 7385 35 prefix_104 (by decide) windowCheck_105
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_106_lifted : PLift (checkWindow 7420 35 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_106 : checkWindow 7420 35 = true := windowCheck_106_lifted.down
-
-theorem prefix_106 : Prefix 7455 :=
-  extendPrefix 7420 35 prefix_105 (by decide) windowCheck_106
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_107_lifted : PLift (checkWindow 7455 35 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_107 : checkWindow 7455 35 = true := windowCheck_107_lifted.down
-
-theorem prefix_107 : Prefix 7490 :=
-  extendPrefix 7455 35 prefix_106 (by decide) windowCheck_107
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_108_lifted : PLift (checkWindow 7490 34 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_108 : checkWindow 7490 34 = true := windowCheck_108_lifted.down
-
-theorem prefix_108 : Prefix 7524 :=
-  extendPrefix 7490 34 prefix_107 (by decide) windowCheck_108
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_109_lifted : PLift (checkWindow 7524 34 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_109 : checkWindow 7524 34 = true := windowCheck_109_lifted.down
-
-theorem prefix_109 : Prefix 7558 :=
-  extendPrefix 7524 34 prefix_108 (by decide) windowCheck_109
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_110_lifted : PLift (checkWindow 7558 34 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_110 : checkWindow 7558 34 = true := windowCheck_110_lifted.down
-
-theorem prefix_110 : Prefix 7592 :=
-  extendPrefix 7558 34 prefix_109 (by decide) windowCheck_110
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_111_lifted : PLift (checkWindow 7592 34 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_111 : checkWindow 7592 34 = true := windowCheck_111_lifted.down
-
-theorem prefix_111 : Prefix 7626 :=
-  extendPrefix 7592 34 prefix_110 (by decide) windowCheck_111
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_112_lifted : PLift (checkWindow 7626 34 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_112 : checkWindow 7626 34 = true := windowCheck_112_lifted.down
-
-theorem prefix_112 : Prefix 7660 :=
-  extendPrefix 7626 34 prefix_111 (by decide) windowCheck_112
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_113_lifted : PLift (checkWindow 7660 34 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_113 : checkWindow 7660 34 = true := windowCheck_113_lifted.down
-
-theorem prefix_113 : Prefix 7694 :=
-  extendPrefix 7660 34 prefix_112 (by decide) windowCheck_113
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_114_lifted : PLift (checkWindow 7694 33 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_114 : checkWindow 7694 33 = true := windowCheck_114_lifted.down
-
-theorem prefix_114 : Prefix 7727 :=
-  extendPrefix 7694 33 prefix_113 (by decide) windowCheck_114
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_115_lifted : PLift (checkWindow 7727 33 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_115 : checkWindow 7727 33 = true := windowCheck_115_lifted.down
-
-theorem prefix_115 : Prefix 7760 :=
-  extendPrefix 7727 33 prefix_114 (by decide) windowCheck_115
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_116_lifted : PLift (checkWindow 7760 33 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_116 : checkWindow 7760 33 = true := windowCheck_116_lifted.down
-
-theorem prefix_116 : Prefix 7793 :=
-  extendPrefix 7760 33 prefix_115 (by decide) windowCheck_116
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_117_lifted : PLift (checkWindow 7793 33 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_117 : checkWindow 7793 33 = true := windowCheck_117_lifted.down
-
-theorem prefix_117 : Prefix 7826 :=
-  extendPrefix 7793 33 prefix_116 (by decide) windowCheck_117
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_118_lifted : PLift (checkWindow 7826 33 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_118 : checkWindow 7826 33 = true := windowCheck_118_lifted.down
-
-theorem prefix_118 : Prefix 7859 :=
-  extendPrefix 7826 33 prefix_117 (by decide) windowCheck_118
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_119_lifted : PLift (checkWindow 7859 33 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_119 : checkWindow 7859 33 = true := windowCheck_119_lifted.down
-
-theorem prefix_119 : Prefix 7892 :=
-  extendPrefix 7859 33 prefix_118 (by decide) windowCheck_119
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_120_lifted : PLift (checkWindow 7892 33 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_120 : checkWindow 7892 33 = true := windowCheck_120_lifted.down
-
-theorem prefix_120 : Prefix 7925 :=
-  extendPrefix 7892 33 prefix_119 (by decide) windowCheck_120
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_121_lifted : PLift (checkWindow 7925 33 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_121 : checkWindow 7925 33 = true := windowCheck_121_lifted.down
-
-theorem prefix_121 : Prefix 7958 :=
-  extendPrefix 7925 33 prefix_120 (by decide) windowCheck_121
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_122_lifted : PLift (checkWindow 7958 32 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_122 : checkWindow 7958 32 = true := windowCheck_122_lifted.down
-
-theorem prefix_122 : Prefix 7990 :=
-  extendPrefix 7958 32 prefix_121 (by decide) windowCheck_122
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_123_lifted : PLift (checkWindow 7990 32 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_123 : checkWindow 7990 32 = true := windowCheck_123_lifted.down
-
-theorem prefix_123 : Prefix 8022 :=
-  extendPrefix 7990 32 prefix_122 (by decide) windowCheck_123
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_124_lifted : PLift (checkWindow 8022 32 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_124 : checkWindow 8022 32 = true := windowCheck_124_lifted.down
-
-theorem prefix_124 : Prefix 8054 :=
-  extendPrefix 8022 32 prefix_123 (by decide) windowCheck_124
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_125_lifted : PLift (checkWindow 8054 32 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_125 : checkWindow 8054 32 = true := windowCheck_125_lifted.down
-
-theorem prefix_125 : Prefix 8086 :=
-  extendPrefix 8054 32 prefix_124 (by decide) windowCheck_125
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_126_lifted : PLift (checkWindow 8086 32 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_126 : checkWindow 8086 32 = true := windowCheck_126_lifted.down
-
-theorem prefix_126 : Prefix 8118 :=
-  extendPrefix 8086 32 prefix_125 (by decide) windowCheck_126
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_127_lifted : PLift (checkWindow 8118 32 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_127 : checkWindow 8118 32 = true := windowCheck_127_lifted.down
-
-theorem prefix_127 : Prefix 8150 :=
-  extendPrefix 8118 32 prefix_126 (by decide) windowCheck_127
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_128_lifted : PLift (checkWindow 8150 32 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_128 : checkWindow 8150 32 = true := windowCheck_128_lifted.down
-
-theorem prefix_128 : Prefix 8182 :=
-  extendPrefix 8150 32 prefix_127 (by decide) windowCheck_128
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_129_lifted : PLift (checkWindow 8182 31 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_129 : checkWindow 8182 31 = true := windowCheck_129_lifted.down
-
-theorem prefix_129 : Prefix 8213 :=
-  extendPrefix 8182 31 prefix_128 (by decide) windowCheck_129
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_130_lifted : PLift (checkWindow 8213 31 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_130 : checkWindow 8213 31 = true := windowCheck_130_lifted.down
-
-theorem prefix_130 : Prefix 8244 :=
-  extendPrefix 8213 31 prefix_129 (by decide) windowCheck_130
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_131_lifted : PLift (checkWindow 8244 31 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_131 : checkWindow 8244 31 = true := windowCheck_131_lifted.down
-
-theorem prefix_131 : Prefix 8275 :=
-  extendPrefix 8244 31 prefix_130 (by decide) windowCheck_131
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_132_lifted : PLift (checkWindow 8275 31 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_132 : checkWindow 8275 31 = true := windowCheck_132_lifted.down
-
-theorem prefix_132 : Prefix 8306 :=
-  extendPrefix 8275 31 prefix_131 (by decide) windowCheck_132
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_133_lifted : PLift (checkWindow 8306 31 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_133 : checkWindow 8306 31 = true := windowCheck_133_lifted.down
-
-theorem prefix_133 : Prefix 8337 :=
-  extendPrefix 8306 31 prefix_132 (by decide) windowCheck_133
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_134_lifted : PLift (checkWindow 8337 31 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_134 : checkWindow 8337 31 = true := windowCheck_134_lifted.down
-
-theorem prefix_134 : Prefix 8368 :=
-  extendPrefix 8337 31 prefix_133 (by decide) windowCheck_134
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_135_lifted : PLift (checkWindow 8368 31 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_135 : checkWindow 8368 31 = true := windowCheck_135_lifted.down
-
-theorem prefix_135 : Prefix 8399 :=
-  extendPrefix 8368 31 prefix_134 (by decide) windowCheck_135
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_136_lifted : PLift (checkWindow 8399 31 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_136 : checkWindow 8399 31 = true := windowCheck_136_lifted.down
-
-theorem prefix_136 : Prefix 8430 :=
-  extendPrefix 8399 31 prefix_135 (by decide) windowCheck_136
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_137_lifted : PLift (checkWindow 8430 31 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_137 : checkWindow 8430 31 = true := windowCheck_137_lifted.down
-
-theorem prefix_137 : Prefix 8461 :=
-  extendPrefix 8430 31 prefix_136 (by decide) windowCheck_137
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_138_lifted : PLift (checkWindow 8461 30 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_138 : checkWindow 8461 30 = true := windowCheck_138_lifted.down
-
-theorem prefix_138 : Prefix 8491 :=
-  extendPrefix 8461 30 prefix_137 (by decide) windowCheck_138
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_139_lifted : PLift (checkWindow 8491 30 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_139 : checkWindow 8491 30 = true := windowCheck_139_lifted.down
-
-theorem prefix_139 : Prefix 8521 :=
-  extendPrefix 8491 30 prefix_138 (by decide) windowCheck_139
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_140_lifted : PLift (checkWindow 8521 30 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_140 : checkWindow 8521 30 = true := windowCheck_140_lifted.down
-
-theorem prefix_140 : Prefix 8551 :=
-  extendPrefix 8521 30 prefix_139 (by decide) windowCheck_140
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_141_lifted : PLift (checkWindow 8551 30 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_141 : checkWindow 8551 30 = true := windowCheck_141_lifted.down
-
-theorem prefix_141 : Prefix 8581 :=
-  extendPrefix 8551 30 prefix_140 (by decide) windowCheck_141
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_142_lifted : PLift (checkWindow 8581 30 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_142 : checkWindow 8581 30 = true := windowCheck_142_lifted.down
-
-theorem prefix_142 : Prefix 8611 :=
-  extendPrefix 8581 30 prefix_141 (by decide) windowCheck_142
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_143_lifted : PLift (checkWindow 8611 30 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_143 : checkWindow 8611 30 = true := windowCheck_143_lifted.down
-
-theorem prefix_143 : Prefix 8641 :=
-  extendPrefix 8611 30 prefix_142 (by decide) windowCheck_143
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_144_lifted : PLift (checkWindow 8641 30 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_144 : checkWindow 8641 30 = true := windowCheck_144_lifted.down
-
-theorem prefix_144 : Prefix 8671 :=
-  extendPrefix 8641 30 prefix_143 (by decide) windowCheck_144
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_145_lifted : PLift (checkWindow 8671 30 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_145 : checkWindow 8671 30 = true := windowCheck_145_lifted.down
-
-theorem prefix_145 : Prefix 8701 :=
-  extendPrefix 8671 30 prefix_144 (by decide) windowCheck_145
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_146_lifted : PLift (checkWindow 8701 30 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_146 : checkWindow 8701 30 = true := windowCheck_146_lifted.down
-
-theorem prefix_146 : Prefix 8731 :=
-  extendPrefix 8701 30 prefix_145 (by decide) windowCheck_146
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_147_lifted : PLift (checkWindow 8731 29 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_147 : checkWindow 8731 29 = true := windowCheck_147_lifted.down
-
-theorem prefix_147 : Prefix 8760 :=
-  extendPrefix 8731 29 prefix_146 (by decide) windowCheck_147
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_148_lifted : PLift (checkWindow 8760 29 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_148 : checkWindow 8760 29 = true := windowCheck_148_lifted.down
-
-theorem prefix_148 : Prefix 8789 :=
-  extendPrefix 8760 29 prefix_147 (by decide) windowCheck_148
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_149_lifted : PLift (checkWindow 8789 29 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_149 : checkWindow 8789 29 = true := windowCheck_149_lifted.down
-
-theorem prefix_149 : Prefix 8818 :=
-  extendPrefix 8789 29 prefix_148 (by decide) windowCheck_149
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_150_lifted : PLift (checkWindow 8818 29 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_150 : checkWindow 8818 29 = true := windowCheck_150_lifted.down
-
-theorem prefix_150 : Prefix 8847 :=
-  extendPrefix 8818 29 prefix_149 (by decide) windowCheck_150
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_151_lifted : PLift (checkWindow 8847 29 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_151 : checkWindow 8847 29 = true := windowCheck_151_lifted.down
-
-theorem prefix_151 : Prefix 8876 :=
-  extendPrefix 8847 29 prefix_150 (by decide) windowCheck_151
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_152_lifted : PLift (checkWindow 8876 29 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_152 : checkWindow 8876 29 = true := windowCheck_152_lifted.down
-
-theorem prefix_152 : Prefix 8905 :=
-  extendPrefix 8876 29 prefix_151 (by decide) windowCheck_152
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_153_lifted : PLift (checkWindow 8905 29 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_153 : checkWindow 8905 29 = true := windowCheck_153_lifted.down
-
-theorem prefix_153 : Prefix 8934 :=
-  extendPrefix 8905 29 prefix_152 (by decide) windowCheck_153
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_154_lifted : PLift (checkWindow 8934 29 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_154 : checkWindow 8934 29 = true := windowCheck_154_lifted.down
-
-theorem prefix_154 : Prefix 8963 :=
-  extendPrefix 8934 29 prefix_153 (by decide) windowCheck_154
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_155_lifted : PLift (checkWindow 8963 29 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_155 : checkWindow 8963 29 = true := windowCheck_155_lifted.down
-
-theorem prefix_155 : Prefix 8992 :=
-  extendPrefix 8963 29 prefix_154 (by decide) windowCheck_155
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_156_lifted : PLift (checkWindow 8992 29 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_156 : checkWindow 8992 29 = true := windowCheck_156_lifted.down
-
-theorem prefix_156 : Prefix 9021 :=
-  extendPrefix 8992 29 prefix_155 (by decide) windowCheck_156
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_157_lifted : PLift (checkWindow 9021 29 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_157 : checkWindow 9021 29 = true := windowCheck_157_lifted.down
-
-theorem prefix_157 : Prefix 9050 :=
-  extendPrefix 9021 29 prefix_156 (by decide) windowCheck_157
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_158_lifted : PLift (checkWindow 9050 28 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_158 : checkWindow 9050 28 = true := windowCheck_158_lifted.down
-
-theorem prefix_158 : Prefix 9078 :=
-  extendPrefix 9050 28 prefix_157 (by decide) windowCheck_158
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_159_lifted : PLift (checkWindow 9078 28 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_159 : checkWindow 9078 28 = true := windowCheck_159_lifted.down
-
-theorem prefix_159 : Prefix 9106 :=
-  extendPrefix 9078 28 prefix_158 (by decide) windowCheck_159
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_160_lifted : PLift (checkWindow 9106 28 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_160 : checkWindow 9106 28 = true := windowCheck_160_lifted.down
-
-theorem prefix_160 : Prefix 9134 :=
-  extendPrefix 9106 28 prefix_159 (by decide) windowCheck_160
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_161_lifted : PLift (checkWindow 9134 28 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_161 : checkWindow 9134 28 = true := windowCheck_161_lifted.down
-
-theorem prefix_161 : Prefix 9162 :=
-  extendPrefix 9134 28 prefix_160 (by decide) windowCheck_161
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_162_lifted : PLift (checkWindow 9162 28 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_162 : checkWindow 9162 28 = true := windowCheck_162_lifted.down
-
-theorem prefix_162 : Prefix 9190 :=
-  extendPrefix 9162 28 prefix_161 (by decide) windowCheck_162
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_163_lifted : PLift (checkWindow 9190 28 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_163 : checkWindow 9190 28 = true := windowCheck_163_lifted.down
-
-theorem prefix_163 : Prefix 9218 :=
-  extendPrefix 9190 28 prefix_162 (by decide) windowCheck_163
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_164_lifted : PLift (checkWindow 9218 28 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_164 : checkWindow 9218 28 = true := windowCheck_164_lifted.down
-
-theorem prefix_164 : Prefix 9246 :=
-  extendPrefix 9218 28 prefix_163 (by decide) windowCheck_164
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_165_lifted : PLift (checkWindow 9246 28 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_165 : checkWindow 9246 28 = true := windowCheck_165_lifted.down
-
-theorem prefix_165 : Prefix 9274 :=
-  extendPrefix 9246 28 prefix_164 (by decide) windowCheck_165
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_166_lifted : PLift (checkWindow 9274 28 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_166 : checkWindow 9274 28 = true := windowCheck_166_lifted.down
-
-theorem prefix_166 : Prefix 9302 :=
-  extendPrefix 9274 28 prefix_165 (by decide) windowCheck_166
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_167_lifted : PLift (checkWindow 9302 28 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_167 : checkWindow 9302 28 = true := windowCheck_167_lifted.down
-
-theorem prefix_167 : Prefix 9330 :=
-  extendPrefix 9302 28 prefix_166 (by decide) windowCheck_167
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_168_lifted : PLift (checkWindow 9330 28 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_168 : checkWindow 9330 28 = true := windowCheck_168_lifted.down
-
-theorem prefix_168 : Prefix 9358 :=
-  extendPrefix 9330 28 prefix_167 (by decide) windowCheck_168
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_169_lifted : PLift (checkWindow 9358 27 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_169 : checkWindow 9358 27 = true := windowCheck_169_lifted.down
-
-theorem prefix_169 : Prefix 9385 :=
-  extendPrefix 9358 27 prefix_168 (by decide) windowCheck_169
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_170_lifted : PLift (checkWindow 9385 27 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_170 : checkWindow 9385 27 = true := windowCheck_170_lifted.down
-
-theorem prefix_170 : Prefix 9412 :=
-  extendPrefix 9385 27 prefix_169 (by decide) windowCheck_170
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_171_lifted : PLift (checkWindow 9412 27 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_171 : checkWindow 9412 27 = true := windowCheck_171_lifted.down
-
-theorem prefix_171 : Prefix 9439 :=
-  extendPrefix 9412 27 prefix_170 (by decide) windowCheck_171
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_172_lifted : PLift (checkWindow 9439 27 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_172 : checkWindow 9439 27 = true := windowCheck_172_lifted.down
-
-theorem prefix_172 : Prefix 9466 :=
-  extendPrefix 9439 27 prefix_171 (by decide) windowCheck_172
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_173_lifted : PLift (checkWindow 9466 27 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_173 : checkWindow 9466 27 = true := windowCheck_173_lifted.down
-
-theorem prefix_173 : Prefix 9493 :=
-  extendPrefix 9466 27 prefix_172 (by decide) windowCheck_173
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_174_lifted : PLift (checkWindow 9493 27 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_174 : checkWindow 9493 27 = true := windowCheck_174_lifted.down
-
-theorem prefix_174 : Prefix 9520 :=
-  extendPrefix 9493 27 prefix_173 (by decide) windowCheck_174
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_175_lifted : PLift (checkWindow 9520 27 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_175 : checkWindow 9520 27 = true := windowCheck_175_lifted.down
-
-theorem prefix_175 : Prefix 9547 :=
-  extendPrefix 9520 27 prefix_174 (by decide) windowCheck_175
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_176_lifted : PLift (checkWindow 9547 27 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_176 : checkWindow 9547 27 = true := windowCheck_176_lifted.down
-
-theorem prefix_176 : Prefix 9574 :=
-  extendPrefix 9547 27 prefix_175 (by decide) windowCheck_176
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_177_lifted : PLift (checkWindow 9574 27 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_177 : checkWindow 9574 27 = true := windowCheck_177_lifted.down
-
-theorem prefix_177 : Prefix 9601 :=
-  extendPrefix 9574 27 prefix_176 (by decide) windowCheck_177
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_178_lifted : PLift (checkWindow 9601 27 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_178 : checkWindow 9601 27 = true := windowCheck_178_lifted.down
-
-theorem prefix_178 : Prefix 9628 :=
-  extendPrefix 9601 27 prefix_177 (by decide) windowCheck_178
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_179_lifted : PLift (checkWindow 9628 27 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_179 : checkWindow 9628 27 = true := windowCheck_179_lifted.down
-
-theorem prefix_179 : Prefix 9655 :=
-  extendPrefix 9628 27 prefix_178 (by decide) windowCheck_179
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_180_lifted : PLift (checkWindow 9655 27 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_180 : checkWindow 9655 27 = true := windowCheck_180_lifted.down
-
-theorem prefix_180 : Prefix 9682 :=
-  extendPrefix 9655 27 prefix_179 (by decide) windowCheck_180
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_181_lifted : PLift (checkWindow 9682 27 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_181 : checkWindow 9682 27 = true := windowCheck_181_lifted.down
-
-theorem prefix_181 : Prefix 9709 :=
-  extendPrefix 9682 27 prefix_180 (by decide) windowCheck_181
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_182_lifted : PLift (checkWindow 9709 26 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_182 : checkWindow 9709 26 = true := windowCheck_182_lifted.down
-
-theorem prefix_182 : Prefix 9735 :=
-  extendPrefix 9709 26 prefix_181 (by decide) windowCheck_182
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_183_lifted : PLift (checkWindow 9735 26 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_183 : checkWindow 9735 26 = true := windowCheck_183_lifted.down
-
-theorem prefix_183 : Prefix 9761 :=
-  extendPrefix 9735 26 prefix_182 (by decide) windowCheck_183
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_184_lifted : PLift (checkWindow 9761 26 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_184 : checkWindow 9761 26 = true := windowCheck_184_lifted.down
-
-theorem prefix_184 : Prefix 9787 :=
-  extendPrefix 9761 26 prefix_183 (by decide) windowCheck_184
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_185_lifted : PLift (checkWindow 9787 26 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_185 : checkWindow 9787 26 = true := windowCheck_185_lifted.down
-
-theorem prefix_185 : Prefix 9813 :=
-  extendPrefix 9787 26 prefix_184 (by decide) windowCheck_185
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_186_lifted : PLift (checkWindow 9813 26 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_186 : checkWindow 9813 26 = true := windowCheck_186_lifted.down
-
-theorem prefix_186 : Prefix 9839 :=
-  extendPrefix 9813 26 prefix_185 (by decide) windowCheck_186
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_187_lifted : PLift (checkWindow 9839 26 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_187 : checkWindow 9839 26 = true := windowCheck_187_lifted.down
-
-theorem prefix_187 : Prefix 9865 :=
-  extendPrefix 9839 26 prefix_186 (by decide) windowCheck_187
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_188_lifted : PLift (checkWindow 9865 26 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_188 : checkWindow 9865 26 = true := windowCheck_188_lifted.down
-
-theorem prefix_188 : Prefix 9891 :=
-  extendPrefix 9865 26 prefix_187 (by decide) windowCheck_188
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_189_lifted : PLift (checkWindow 9891 26 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_189 : checkWindow 9891 26 = true := windowCheck_189_lifted.down
-
-theorem prefix_189 : Prefix 9917 :=
-  extendPrefix 9891 26 prefix_188 (by decide) windowCheck_189
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_190_lifted : PLift (checkWindow 9917 26 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_190 : checkWindow 9917 26 = true := windowCheck_190_lifted.down
-
-theorem prefix_190 : Prefix 9943 :=
-  extendPrefix 9917 26 prefix_189 (by decide) windowCheck_190
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_191_lifted : PLift (checkWindow 9943 26 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_191 : checkWindow 9943 26 = true := windowCheck_191_lifted.down
-
-theorem prefix_191 : Prefix 9969 :=
-  extendPrefix 9943 26 prefix_190 (by decide) windowCheck_191
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_192_lifted : PLift (checkWindow 9969 26 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_192 : checkWindow 9969 26 = true := windowCheck_192_lifted.down
-
-theorem prefix_192 : Prefix 9995 :=
-  extendPrefix 9969 26 prefix_191 (by decide) windowCheck_192
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_193_lifted : PLift (checkWindow 9995 26 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_193 : checkWindow 9995 26 = true := windowCheck_193_lifted.down
-
-theorem prefix_193 : Prefix 10021 :=
-  extendPrefix 9995 26 prefix_192 (by decide) windowCheck_193
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_194_lifted : PLift (checkWindow 10021 26 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_194 : checkWindow 10021 26 = true := windowCheck_194_lifted.down
-
-theorem prefix_194 : Prefix 10047 :=
-  extendPrefix 10021 26 prefix_193 (by decide) windowCheck_194
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_195_lifted : PLift (checkWindow 10047 26 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_195 : checkWindow 10047 26 = true := windowCheck_195_lifted.down
-
-theorem prefix_195 : Prefix 10073 :=
-  extendPrefix 10047 26 prefix_194 (by decide) windowCheck_195
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_196_lifted : PLift (checkWindow 10073 25 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_196 : checkWindow 10073 25 = true := windowCheck_196_lifted.down
-
-theorem prefix_196 : Prefix 10098 :=
-  extendPrefix 10073 25 prefix_195 (by decide) windowCheck_196
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_197_lifted : PLift (checkWindow 10098 25 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_197 : checkWindow 10098 25 = true := windowCheck_197_lifted.down
-
-theorem prefix_197 : Prefix 10123 :=
-  extendPrefix 10098 25 prefix_196 (by decide) windowCheck_197
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_198_lifted : PLift (checkWindow 10123 25 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_198 : checkWindow 10123 25 = true := windowCheck_198_lifted.down
-
-theorem prefix_198 : Prefix 10148 :=
-  extendPrefix 10123 25 prefix_197 (by decide) windowCheck_198
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_199_lifted : PLift (checkWindow 10148 25 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_199 : checkWindow 10148 25 = true := windowCheck_199_lifted.down
-
-theorem prefix_199 : Prefix 10173 :=
-  extendPrefix 10148 25 prefix_198 (by decide) windowCheck_199
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_200_lifted : PLift (checkWindow 10173 25 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_200 : checkWindow 10173 25 = true := windowCheck_200_lifted.down
-
-theorem prefix_200 : Prefix 10198 :=
-  extendPrefix 10173 25 prefix_199 (by decide) windowCheck_200
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_201_lifted : PLift (checkWindow 10198 25 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_201 : checkWindow 10198 25 = true := windowCheck_201_lifted.down
-
-theorem prefix_201 : Prefix 10223 :=
-  extendPrefix 10198 25 prefix_200 (by decide) windowCheck_201
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_202_lifted : PLift (checkWindow 10223 25 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_202 : checkWindow 10223 25 = true := windowCheck_202_lifted.down
-
-theorem prefix_202 : Prefix 10248 :=
-  extendPrefix 10223 25 prefix_201 (by decide) windowCheck_202
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_203_lifted : PLift (checkWindow 10248 25 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_203 : checkWindow 10248 25 = true := windowCheck_203_lifted.down
-
-theorem prefix_203 : Prefix 10273 :=
-  extendPrefix 10248 25 prefix_202 (by decide) windowCheck_203
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_204_lifted : PLift (checkWindow 10273 25 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_204 : checkWindow 10273 25 = true := windowCheck_204_lifted.down
-
-theorem prefix_204 : Prefix 10298 :=
-  extendPrefix 10273 25 prefix_203 (by decide) windowCheck_204
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_205_lifted : PLift (checkWindow 10298 25 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_205 : checkWindow 10298 25 = true := windowCheck_205_lifted.down
-
-theorem prefix_205 : Prefix 10323 :=
-  extendPrefix 10298 25 prefix_204 (by decide) windowCheck_205
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_206_lifted : PLift (checkWindow 10323 25 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_206 : checkWindow 10323 25 = true := windowCheck_206_lifted.down
-
-theorem prefix_206 : Prefix 10348 :=
-  extendPrefix 10323 25 prefix_205 (by decide) windowCheck_206
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_207_lifted : PLift (checkWindow 10348 25 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_207 : checkWindow 10348 25 = true := windowCheck_207_lifted.down
-
-theorem prefix_207 : Prefix 10373 :=
-  extendPrefix 10348 25 prefix_206 (by decide) windowCheck_207
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_208_lifted : PLift (checkWindow 10373 25 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_208 : checkWindow 10373 25 = true := windowCheck_208_lifted.down
-
-theorem prefix_208 : Prefix 10398 :=
-  extendPrefix 10373 25 prefix_207 (by decide) windowCheck_208
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_209_lifted : PLift (checkWindow 10398 25 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_209 : checkWindow 10398 25 = true := windowCheck_209_lifted.down
-
-theorem prefix_209 : Prefix 10423 :=
-  extendPrefix 10398 25 prefix_208 (by decide) windowCheck_209
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_210_lifted : PLift (checkWindow 10423 25 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_210 : checkWindow 10423 25 = true := windowCheck_210_lifted.down
-
-theorem prefix_210 : Prefix 10448 :=
-  extendPrefix 10423 25 prefix_209 (by decide) windowCheck_210
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_211_lifted : PLift (checkWindow 10448 25 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_211 : checkWindow 10448 25 = true := windowCheck_211_lifted.down
-
-theorem prefix_211 : Prefix 10473 :=
-  extendPrefix 10448 25 prefix_210 (by decide) windowCheck_211
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_212_lifted : PLift (checkWindow 10473 25 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_212 : checkWindow 10473 25 = true := windowCheck_212_lifted.down
-
-theorem prefix_212 : Prefix 10498 :=
-  extendPrefix 10473 25 prefix_211 (by decide) windowCheck_212
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_213_lifted : PLift (checkWindow 10498 24 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_213 : checkWindow 10498 24 = true := windowCheck_213_lifted.down
-
-theorem prefix_213 : Prefix 10522 :=
-  extendPrefix 10498 24 prefix_212 (by decide) windowCheck_213
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_214_lifted : PLift (checkWindow 10522 24 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_214 : checkWindow 10522 24 = true := windowCheck_214_lifted.down
-
-theorem prefix_214 : Prefix 10546 :=
-  extendPrefix 10522 24 prefix_213 (by decide) windowCheck_214
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_215_lifted : PLift (checkWindow 10546 24 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_215 : checkWindow 10546 24 = true := windowCheck_215_lifted.down
-
-theorem prefix_215 : Prefix 10570 :=
-  extendPrefix 10546 24 prefix_214 (by decide) windowCheck_215
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_216_lifted : PLift (checkWindow 10570 24 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_216 : checkWindow 10570 24 = true := windowCheck_216_lifted.down
-
-theorem prefix_216 : Prefix 10594 :=
-  extendPrefix 10570 24 prefix_215 (by decide) windowCheck_216
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_217_lifted : PLift (checkWindow 10594 24 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_217 : checkWindow 10594 24 = true := windowCheck_217_lifted.down
-
-theorem prefix_217 : Prefix 10618 :=
-  extendPrefix 10594 24 prefix_216 (by decide) windowCheck_217
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_218_lifted : PLift (checkWindow 10618 24 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_218 : checkWindow 10618 24 = true := windowCheck_218_lifted.down
-
-theorem prefix_218 : Prefix 10642 :=
-  extendPrefix 10618 24 prefix_217 (by decide) windowCheck_218
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_219_lifted : PLift (checkWindow 10642 24 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_219 : checkWindow 10642 24 = true := windowCheck_219_lifted.down
-
-theorem prefix_219 : Prefix 10666 :=
-  extendPrefix 10642 24 prefix_218 (by decide) windowCheck_219
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_220_lifted : PLift (checkWindow 10666 24 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_220 : checkWindow 10666 24 = true := windowCheck_220_lifted.down
-
-theorem prefix_220 : Prefix 10690 :=
-  extendPrefix 10666 24 prefix_219 (by decide) windowCheck_220
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_221_lifted : PLift (checkWindow 10690 24 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_221 : checkWindow 10690 24 = true := windowCheck_221_lifted.down
-
-theorem prefix_221 : Prefix 10714 :=
-  extendPrefix 10690 24 prefix_220 (by decide) windowCheck_221
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_222_lifted : PLift (checkWindow 10714 24 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_222 : checkWindow 10714 24 = true := windowCheck_222_lifted.down
-
-theorem prefix_222 : Prefix 10738 :=
-  extendPrefix 10714 24 prefix_221 (by decide) windowCheck_222
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_223_lifted : PLift (checkWindow 10738 24 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_223 : checkWindow 10738 24 = true := windowCheck_223_lifted.down
-
-theorem prefix_223 : Prefix 10762 :=
-  extendPrefix 10738 24 prefix_222 (by decide) windowCheck_223
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_224_lifted : PLift (checkWindow 10762 24 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_224 : checkWindow 10762 24 = true := windowCheck_224_lifted.down
-
-theorem prefix_224 : Prefix 10786 :=
-  extendPrefix 10762 24 prefix_223 (by decide) windowCheck_224
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_225_lifted : PLift (checkWindow 10786 24 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_225 : checkWindow 10786 24 = true := windowCheck_225_lifted.down
-
-theorem prefix_225 : Prefix 10810 :=
-  extendPrefix 10786 24 prefix_224 (by decide) windowCheck_225
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_226_lifted : PLift (checkWindow 10810 24 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_226 : checkWindow 10810 24 = true := windowCheck_226_lifted.down
-
-theorem prefix_226 : Prefix 10834 :=
-  extendPrefix 10810 24 prefix_225 (by decide) windowCheck_226
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_227_lifted : PLift (checkWindow 10834 24 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_227 : checkWindow 10834 24 = true := windowCheck_227_lifted.down
-
-theorem prefix_227 : Prefix 10858 :=
-  extendPrefix 10834 24 prefix_226 (by decide) windowCheck_227
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_228_lifted : PLift (checkWindow 10858 24 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_228 : checkWindow 10858 24 = true := windowCheck_228_lifted.down
-
-theorem prefix_228 : Prefix 10882 :=
-  extendPrefix 10858 24 prefix_227 (by decide) windowCheck_228
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_229_lifted : PLift (checkWindow 10882 24 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_229 : checkWindow 10882 24 = true := windowCheck_229_lifted.down
-
-theorem prefix_229 : Prefix 10906 :=
-  extendPrefix 10882 24 prefix_228 (by decide) windowCheck_229
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_230_lifted : PLift (checkWindow 10906 24 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_230 : checkWindow 10906 24 = true := windowCheck_230_lifted.down
-
-theorem prefix_230 : Prefix 10930 :=
-  extendPrefix 10906 24 prefix_229 (by decide) windowCheck_230
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_231_lifted : PLift (checkWindow 10930 23 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_231 : checkWindow 10930 23 = true := windowCheck_231_lifted.down
-
-theorem prefix_231 : Prefix 10953 :=
-  extendPrefix 10930 23 prefix_230 (by decide) windowCheck_231
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_232_lifted : PLift (checkWindow 10953 23 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_232 : checkWindow 10953 23 = true := windowCheck_232_lifted.down
-
-theorem prefix_232 : Prefix 10976 :=
-  extendPrefix 10953 23 prefix_231 (by decide) windowCheck_232
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_233_lifted : PLift (checkWindow 10976 23 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_233 : checkWindow 10976 23 = true := windowCheck_233_lifted.down
-
-theorem prefix_233 : Prefix 10999 :=
-  extendPrefix 10976 23 prefix_232 (by decide) windowCheck_233
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_234_lifted : PLift (checkWindow 10999 23 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_234 : checkWindow 10999 23 = true := windowCheck_234_lifted.down
-
-theorem prefix_234 : Prefix 11022 :=
-  extendPrefix 10999 23 prefix_233 (by decide) windowCheck_234
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_235_lifted : PLift (checkWindow 11022 23 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_235 : checkWindow 11022 23 = true := windowCheck_235_lifted.down
-
-theorem prefix_235 : Prefix 11045 :=
-  extendPrefix 11022 23 prefix_234 (by decide) windowCheck_235
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_236_lifted : PLift (checkWindow 11045 23 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_236 : checkWindow 11045 23 = true := windowCheck_236_lifted.down
-
-theorem prefix_236 : Prefix 11068 :=
-  extendPrefix 11045 23 prefix_235 (by decide) windowCheck_236
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_237_lifted : PLift (checkWindow 11068 23 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_237 : checkWindow 11068 23 = true := windowCheck_237_lifted.down
-
-theorem prefix_237 : Prefix 11091 :=
-  extendPrefix 11068 23 prefix_236 (by decide) windowCheck_237
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_238_lifted : PLift (checkWindow 11091 23 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_238 : checkWindow 11091 23 = true := windowCheck_238_lifted.down
-
-theorem prefix_238 : Prefix 11114 :=
-  extendPrefix 11091 23 prefix_237 (by decide) windowCheck_238
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_239_lifted : PLift (checkWindow 11114 23 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_239 : checkWindow 11114 23 = true := windowCheck_239_lifted.down
-
-theorem prefix_239 : Prefix 11137 :=
-  extendPrefix 11114 23 prefix_238 (by decide) windowCheck_239
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_240_lifted : PLift (checkWindow 11137 23 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_240 : checkWindow 11137 23 = true := windowCheck_240_lifted.down
-
-theorem prefix_240 : Prefix 11160 :=
-  extendPrefix 11137 23 prefix_239 (by decide) windowCheck_240
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_241_lifted : PLift (checkWindow 11160 23 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_241 : checkWindow 11160 23 = true := windowCheck_241_lifted.down
-
-theorem prefix_241 : Prefix 11183 :=
-  extendPrefix 11160 23 prefix_240 (by decide) windowCheck_241
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_242_lifted : PLift (checkWindow 11183 23 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_242 : checkWindow 11183 23 = true := windowCheck_242_lifted.down
-
-theorem prefix_242 : Prefix 11206 :=
-  extendPrefix 11183 23 prefix_241 (by decide) windowCheck_242
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_243_lifted : PLift (checkWindow 11206 23 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_243 : checkWindow 11206 23 = true := windowCheck_243_lifted.down
-
-theorem prefix_243 : Prefix 11229 :=
-  extendPrefix 11206 23 prefix_242 (by decide) windowCheck_243
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_244_lifted : PLift (checkWindow 11229 23 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_244 : checkWindow 11229 23 = true := windowCheck_244_lifted.down
-
-theorem prefix_244 : Prefix 11252 :=
-  extendPrefix 11229 23 prefix_243 (by decide) windowCheck_244
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_245_lifted : PLift (checkWindow 11252 23 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_245 : checkWindow 11252 23 = true := windowCheck_245_lifted.down
-
-theorem prefix_245 : Prefix 11275 :=
-  extendPrefix 11252 23 prefix_244 (by decide) windowCheck_245
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_246_lifted : PLift (checkWindow 11275 23 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_246 : checkWindow 11275 23 = true := windowCheck_246_lifted.down
-
-theorem prefix_246 : Prefix 11298 :=
-  extendPrefix 11275 23 prefix_245 (by decide) windowCheck_246
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_247_lifted : PLift (checkWindow 11298 23 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_247 : checkWindow 11298 23 = true := windowCheck_247_lifted.down
-
-theorem prefix_247 : Prefix 11321 :=
-  extendPrefix 11298 23 prefix_246 (by decide) windowCheck_247
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_248_lifted : PLift (checkWindow 11321 23 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_248 : checkWindow 11321 23 = true := windowCheck_248_lifted.down
-
-theorem prefix_248 : Prefix 11344 :=
-  extendPrefix 11321 23 prefix_247 (by decide) windowCheck_248
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_249_lifted : PLift (checkWindow 11344 23 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_249 : checkWindow 11344 23 = true := windowCheck_249_lifted.down
-
-theorem prefix_249 : Prefix 11367 :=
-  extendPrefix 11344 23 prefix_248 (by decide) windowCheck_249
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_250_lifted : PLift (checkWindow 11367 23 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_250 : checkWindow 11367 23 = true := windowCheck_250_lifted.down
-
-theorem prefix_250 : Prefix 11390 :=
-  extendPrefix 11367 23 prefix_249 (by decide) windowCheck_250
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_251_lifted : PLift (checkWindow 11390 22 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_251 : checkWindow 11390 22 = true := windowCheck_251_lifted.down
-
-theorem prefix_251 : Prefix 11412 :=
-  extendPrefix 11390 22 prefix_250 (by decide) windowCheck_251
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_252_lifted : PLift (checkWindow 11412 22 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_252 : checkWindow 11412 22 = true := windowCheck_252_lifted.down
-
-theorem prefix_252 : Prefix 11434 :=
-  extendPrefix 11412 22 prefix_251 (by decide) windowCheck_252
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_253_lifted : PLift (checkWindow 11434 22 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_253 : checkWindow 11434 22 = true := windowCheck_253_lifted.down
-
-theorem prefix_253 : Prefix 11456 :=
-  extendPrefix 11434 22 prefix_252 (by decide) windowCheck_253
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_254_lifted : PLift (checkWindow 11456 22 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_254 : checkWindow 11456 22 = true := windowCheck_254_lifted.down
-
-theorem prefix_254 : Prefix 11478 :=
-  extendPrefix 11456 22 prefix_253 (by decide) windowCheck_254
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_255_lifted : PLift (checkWindow 11478 22 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_255 : checkWindow 11478 22 = true := windowCheck_255_lifted.down
-
-theorem prefix_255 : Prefix 11500 :=
-  extendPrefix 11478 22 prefix_254 (by decide) windowCheck_255
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_256_lifted : PLift (checkWindow 11500 22 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_256 : checkWindow 11500 22 = true := windowCheck_256_lifted.down
-
-theorem prefix_256 : Prefix 11522 :=
-  extendPrefix 11500 22 prefix_255 (by decide) windowCheck_256
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_257_lifted : PLift (checkWindow 11522 22 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_257 : checkWindow 11522 22 = true := windowCheck_257_lifted.down
-
-theorem prefix_257 : Prefix 11544 :=
-  extendPrefix 11522 22 prefix_256 (by decide) windowCheck_257
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_258_lifted : PLift (checkWindow 11544 22 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_258 : checkWindow 11544 22 = true := windowCheck_258_lifted.down
-
-theorem prefix_258 : Prefix 11566 :=
-  extendPrefix 11544 22 prefix_257 (by decide) windowCheck_258
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_259_lifted : PLift (checkWindow 11566 22 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_259 : checkWindow 11566 22 = true := windowCheck_259_lifted.down
-
-theorem prefix_259 : Prefix 11588 :=
-  extendPrefix 11566 22 prefix_258 (by decide) windowCheck_259
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_260_lifted : PLift (checkWindow 11588 22 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_260 : checkWindow 11588 22 = true := windowCheck_260_lifted.down
-
-theorem prefix_260 : Prefix 11610 :=
-  extendPrefix 11588 22 prefix_259 (by decide) windowCheck_260
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_261_lifted : PLift (checkWindow 11610 22 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_261 : checkWindow 11610 22 = true := windowCheck_261_lifted.down
-
-theorem prefix_261 : Prefix 11632 :=
-  extendPrefix 11610 22 prefix_260 (by decide) windowCheck_261
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_262_lifted : PLift (checkWindow 11632 22 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_262 : checkWindow 11632 22 = true := windowCheck_262_lifted.down
-
-theorem prefix_262 : Prefix 11654 :=
-  extendPrefix 11632 22 prefix_261 (by decide) windowCheck_262
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_263_lifted : PLift (checkWindow 11654 22 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_263 : checkWindow 11654 22 = true := windowCheck_263_lifted.down
-
-theorem prefix_263 : Prefix 11676 :=
-  extendPrefix 11654 22 prefix_262 (by decide) windowCheck_263
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_264_lifted : PLift (checkWindow 11676 22 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_264 : checkWindow 11676 22 = true := windowCheck_264_lifted.down
-
-theorem prefix_264 : Prefix 11698 :=
-  extendPrefix 11676 22 prefix_263 (by decide) windowCheck_264
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_265_lifted : PLift (checkWindow 11698 22 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_265 : checkWindow 11698 22 = true := windowCheck_265_lifted.down
-
-theorem prefix_265 : Prefix 11720 :=
-  extendPrefix 11698 22 prefix_264 (by decide) windowCheck_265
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_266_lifted : PLift (checkWindow 11720 22 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_266 : checkWindow 11720 22 = true := windowCheck_266_lifted.down
-
-theorem prefix_266 : Prefix 11742 :=
-  extendPrefix 11720 22 prefix_265 (by decide) windowCheck_266
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_267_lifted : PLift (checkWindow 11742 22 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_267 : checkWindow 11742 22 = true := windowCheck_267_lifted.down
-
-theorem prefix_267 : Prefix 11764 :=
-  extendPrefix 11742 22 prefix_266 (by decide) windowCheck_267
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_268_lifted : PLift (checkWindow 11764 22 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_268 : checkWindow 11764 22 = true := windowCheck_268_lifted.down
-
-theorem prefix_268 : Prefix 11786 :=
-  extendPrefix 11764 22 prefix_267 (by decide) windowCheck_268
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_269_lifted : PLift (checkWindow 11786 22 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_269 : checkWindow 11786 22 = true := windowCheck_269_lifted.down
-
-theorem prefix_269 : Prefix 11808 :=
-  extendPrefix 11786 22 prefix_268 (by decide) windowCheck_269
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_270_lifted : PLift (checkWindow 11808 22 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_270 : checkWindow 11808 22 = true := windowCheck_270_lifted.down
-
-theorem prefix_270 : Prefix 11830 :=
-  extendPrefix 11808 22 prefix_269 (by decide) windowCheck_270
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_271_lifted : PLift (checkWindow 11830 22 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_271 : checkWindow 11830 22 = true := windowCheck_271_lifted.down
-
-theorem prefix_271 : Prefix 11852 :=
-  extendPrefix 11830 22 prefix_270 (by decide) windowCheck_271
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_272_lifted : PLift (checkWindow 11852 22 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_272 : checkWindow 11852 22 = true := windowCheck_272_lifted.down
-
-theorem prefix_272 : Prefix 11874 :=
-  extendPrefix 11852 22 prefix_271 (by decide) windowCheck_272
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_273_lifted : PLift (checkWindow 11874 22 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_273 : checkWindow 11874 22 = true := windowCheck_273_lifted.down
-
-theorem prefix_273 : Prefix 11896 :=
-  extendPrefix 11874 22 prefix_272 (by decide) windowCheck_273
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_274_lifted : PLift (checkWindow 11896 22 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_274 : checkWindow 11896 22 = true := windowCheck_274_lifted.down
-
-theorem prefix_274 : Prefix 11918 :=
-  extendPrefix 11896 22 prefix_273 (by decide) windowCheck_274
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_275_lifted : PLift (checkWindow 11918 21 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_275 : checkWindow 11918 21 = true := windowCheck_275_lifted.down
-
-theorem prefix_275 : Prefix 11939 :=
-  extendPrefix 11918 21 prefix_274 (by decide) windowCheck_275
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_276_lifted : PLift (checkWindow 11939 21 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_276 : checkWindow 11939 21 = true := windowCheck_276_lifted.down
-
-theorem prefix_276 : Prefix 11960 :=
-  extendPrefix 11939 21 prefix_275 (by decide) windowCheck_276
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_277_lifted : PLift (checkWindow 11960 21 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_277 : checkWindow 11960 21 = true := windowCheck_277_lifted.down
-
-theorem prefix_277 : Prefix 11981 :=
-  extendPrefix 11960 21 prefix_276 (by decide) windowCheck_277
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_278_lifted : PLift (checkWindow 11981 21 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_278 : checkWindow 11981 21 = true := windowCheck_278_lifted.down
-
-theorem prefix_278 : Prefix 12002 :=
-  extendPrefix 11981 21 prefix_277 (by decide) windowCheck_278
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_279_lifted : PLift (checkWindow 12002 21 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_279 : checkWindow 12002 21 = true := windowCheck_279_lifted.down
-
-theorem prefix_279 : Prefix 12023 :=
-  extendPrefix 12002 21 prefix_278 (by decide) windowCheck_279
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_280_lifted : PLift (checkWindow 12023 21 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_280 : checkWindow 12023 21 = true := windowCheck_280_lifted.down
-
-theorem prefix_280 : Prefix 12044 :=
-  extendPrefix 12023 21 prefix_279 (by decide) windowCheck_280
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_281_lifted : PLift (checkWindow 12044 21 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_281 : checkWindow 12044 21 = true := windowCheck_281_lifted.down
-
-theorem prefix_281 : Prefix 12065 :=
-  extendPrefix 12044 21 prefix_280 (by decide) windowCheck_281
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_282_lifted : PLift (checkWindow 12065 21 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_282 : checkWindow 12065 21 = true := windowCheck_282_lifted.down
-
-theorem prefix_282 : Prefix 12086 :=
-  extendPrefix 12065 21 prefix_281 (by decide) windowCheck_282
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_283_lifted : PLift (checkWindow 12086 21 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_283 : checkWindow 12086 21 = true := windowCheck_283_lifted.down
-
-theorem prefix_283 : Prefix 12107 :=
-  extendPrefix 12086 21 prefix_282 (by decide) windowCheck_283
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_284_lifted : PLift (checkWindow 12107 21 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_284 : checkWindow 12107 21 = true := windowCheck_284_lifted.down
-
-theorem prefix_284 : Prefix 12128 :=
-  extendPrefix 12107 21 prefix_283 (by decide) windowCheck_284
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_285_lifted : PLift (checkWindow 12128 21 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_285 : checkWindow 12128 21 = true := windowCheck_285_lifted.down
-
-theorem prefix_285 : Prefix 12149 :=
-  extendPrefix 12128 21 prefix_284 (by decide) windowCheck_285
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_286_lifted : PLift (checkWindow 12149 21 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_286 : checkWindow 12149 21 = true := windowCheck_286_lifted.down
-
-theorem prefix_286 : Prefix 12170 :=
-  extendPrefix 12149 21 prefix_285 (by decide) windowCheck_286
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_287_lifted : PLift (checkWindow 12170 21 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_287 : checkWindow 12170 21 = true := windowCheck_287_lifted.down
-
-theorem prefix_287 : Prefix 12191 :=
-  extendPrefix 12170 21 prefix_286 (by decide) windowCheck_287
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_288_lifted : PLift (checkWindow 12191 21 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_288 : checkWindow 12191 21 = true := windowCheck_288_lifted.down
-
-theorem prefix_288 : Prefix 12212 :=
-  extendPrefix 12191 21 prefix_287 (by decide) windowCheck_288
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_289_lifted : PLift (checkWindow 12212 21 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_289 : checkWindow 12212 21 = true := windowCheck_289_lifted.down
-
-theorem prefix_289 : Prefix 12233 :=
-  extendPrefix 12212 21 prefix_288 (by decide) windowCheck_289
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_290_lifted : PLift (checkWindow 12233 21 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_290 : checkWindow 12233 21 = true := windowCheck_290_lifted.down
-
-theorem prefix_290 : Prefix 12254 :=
-  extendPrefix 12233 21 prefix_289 (by decide) windowCheck_290
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_291_lifted : PLift (checkWindow 12254 21 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_291 : checkWindow 12254 21 = true := windowCheck_291_lifted.down
-
-theorem prefix_291 : Prefix 12275 :=
-  extendPrefix 12254 21 prefix_290 (by decide) windowCheck_291
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_292_lifted : PLift (checkWindow 12275 21 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_292 : checkWindow 12275 21 = true := windowCheck_292_lifted.down
-
-theorem prefix_292 : Prefix 12296 :=
-  extendPrefix 12275 21 prefix_291 (by decide) windowCheck_292
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_293_lifted : PLift (checkWindow 12296 21 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_293 : checkWindow 12296 21 = true := windowCheck_293_lifted.down
-
-theorem prefix_293 : Prefix 12317 :=
-  extendPrefix 12296 21 prefix_292 (by decide) windowCheck_293
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_294_lifted : PLift (checkWindow 12317 21 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_294 : checkWindow 12317 21 = true := windowCheck_294_lifted.down
-
-theorem prefix_294 : Prefix 12338 :=
-  extendPrefix 12317 21 prefix_293 (by decide) windowCheck_294
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_295_lifted : PLift (checkWindow 12338 21 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_295 : checkWindow 12338 21 = true := windowCheck_295_lifted.down
-
-theorem prefix_295 : Prefix 12359 :=
-  extendPrefix 12338 21 prefix_294 (by decide) windowCheck_295
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_296_lifted : PLift (checkWindow 12359 21 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_296 : checkWindow 12359 21 = true := windowCheck_296_lifted.down
-
-theorem prefix_296 : Prefix 12380 :=
-  extendPrefix 12359 21 prefix_295 (by decide) windowCheck_296
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_297_lifted : PLift (checkWindow 12380 21 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_297 : checkWindow 12380 21 = true := windowCheck_297_lifted.down
-
-theorem prefix_297 : Prefix 12401 :=
-  extendPrefix 12380 21 prefix_296 (by decide) windowCheck_297
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_298_lifted : PLift (checkWindow 12401 21 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_298 : checkWindow 12401 21 = true := windowCheck_298_lifted.down
-
-theorem prefix_298 : Prefix 12422 :=
-  extendPrefix 12401 21 prefix_297 (by decide) windowCheck_298
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_299_lifted : PLift (checkWindow 12422 21 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_299 : checkWindow 12422 21 = true := windowCheck_299_lifted.down
-
-theorem prefix_299 : Prefix 12443 :=
-  extendPrefix 12422 21 prefix_298 (by decide) windowCheck_299
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_300_lifted : PLift (checkWindow 12443 21 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_300 : checkWindow 12443 21 = true := windowCheck_300_lifted.down
-
-theorem prefix_300 : Prefix 12464 :=
-  extendPrefix 12443 21 prefix_299 (by decide) windowCheck_300
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_301_lifted : PLift (checkWindow 12464 21 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_301 : checkWindow 12464 21 = true := windowCheck_301_lifted.down
-
-theorem prefix_301 : Prefix 12485 :=
-  extendPrefix 12464 21 prefix_300 (by decide) windowCheck_301
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_302_lifted : PLift (checkWindow 12485 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_302 : checkWindow 12485 20 = true := windowCheck_302_lifted.down
-
-theorem prefix_302 : Prefix 12505 :=
-  extendPrefix 12485 20 prefix_301 (by decide) windowCheck_302
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_303_lifted : PLift (checkWindow 12505 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_303 : checkWindow 12505 20 = true := windowCheck_303_lifted.down
-
-theorem prefix_303 : Prefix 12525 :=
-  extendPrefix 12505 20 prefix_302 (by decide) windowCheck_303
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_304_lifted : PLift (checkWindow 12525 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_304 : checkWindow 12525 20 = true := windowCheck_304_lifted.down
-
-theorem prefix_304 : Prefix 12545 :=
-  extendPrefix 12525 20 prefix_303 (by decide) windowCheck_304
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_305_lifted : PLift (checkWindow 12545 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_305 : checkWindow 12545 20 = true := windowCheck_305_lifted.down
-
-theorem prefix_305 : Prefix 12565 :=
-  extendPrefix 12545 20 prefix_304 (by decide) windowCheck_305
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_306_lifted : PLift (checkWindow 12565 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_306 : checkWindow 12565 20 = true := windowCheck_306_lifted.down
-
-theorem prefix_306 : Prefix 12585 :=
-  extendPrefix 12565 20 prefix_305 (by decide) windowCheck_306
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_307_lifted : PLift (checkWindow 12585 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_307 : checkWindow 12585 20 = true := windowCheck_307_lifted.down
-
-theorem prefix_307 : Prefix 12605 :=
-  extendPrefix 12585 20 prefix_306 (by decide) windowCheck_307
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_308_lifted : PLift (checkWindow 12605 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_308 : checkWindow 12605 20 = true := windowCheck_308_lifted.down
-
-theorem prefix_308 : Prefix 12625 :=
-  extendPrefix 12605 20 prefix_307 (by decide) windowCheck_308
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_309_lifted : PLift (checkWindow 12625 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_309 : checkWindow 12625 20 = true := windowCheck_309_lifted.down
-
-theorem prefix_309 : Prefix 12645 :=
-  extendPrefix 12625 20 prefix_308 (by decide) windowCheck_309
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_310_lifted : PLift (checkWindow 12645 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_310 : checkWindow 12645 20 = true := windowCheck_310_lifted.down
-
-theorem prefix_310 : Prefix 12665 :=
-  extendPrefix 12645 20 prefix_309 (by decide) windowCheck_310
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_311_lifted : PLift (checkWindow 12665 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_311 : checkWindow 12665 20 = true := windowCheck_311_lifted.down
-
-theorem prefix_311 : Prefix 12685 :=
-  extendPrefix 12665 20 prefix_310 (by decide) windowCheck_311
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_312_lifted : PLift (checkWindow 12685 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_312 : checkWindow 12685 20 = true := windowCheck_312_lifted.down
-
-theorem prefix_312 : Prefix 12705 :=
-  extendPrefix 12685 20 prefix_311 (by decide) windowCheck_312
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_313_lifted : PLift (checkWindow 12705 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_313 : checkWindow 12705 20 = true := windowCheck_313_lifted.down
-
-theorem prefix_313 : Prefix 12725 :=
-  extendPrefix 12705 20 prefix_312 (by decide) windowCheck_313
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_314_lifted : PLift (checkWindow 12725 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_314 : checkWindow 12725 20 = true := windowCheck_314_lifted.down
-
-theorem prefix_314 : Prefix 12745 :=
-  extendPrefix 12725 20 prefix_313 (by decide) windowCheck_314
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_315_lifted : PLift (checkWindow 12745 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_315 : checkWindow 12745 20 = true := windowCheck_315_lifted.down
-
-theorem prefix_315 : Prefix 12765 :=
-  extendPrefix 12745 20 prefix_314 (by decide) windowCheck_315
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_316_lifted : PLift (checkWindow 12765 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_316 : checkWindow 12765 20 = true := windowCheck_316_lifted.down
-
-theorem prefix_316 : Prefix 12785 :=
-  extendPrefix 12765 20 prefix_315 (by decide) windowCheck_316
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_317_lifted : PLift (checkWindow 12785 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_317 : checkWindow 12785 20 = true := windowCheck_317_lifted.down
-
-theorem prefix_317 : Prefix 12805 :=
-  extendPrefix 12785 20 prefix_316 (by decide) windowCheck_317
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_318_lifted : PLift (checkWindow 12805 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_318 : checkWindow 12805 20 = true := windowCheck_318_lifted.down
-
-theorem prefix_318 : Prefix 12825 :=
-  extendPrefix 12805 20 prefix_317 (by decide) windowCheck_318
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_319_lifted : PLift (checkWindow 12825 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_319 : checkWindow 12825 20 = true := windowCheck_319_lifted.down
-
-theorem prefix_319 : Prefix 12845 :=
-  extendPrefix 12825 20 prefix_318 (by decide) windowCheck_319
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_320_lifted : PLift (checkWindow 12845 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_320 : checkWindow 12845 20 = true := windowCheck_320_lifted.down
-
-theorem prefix_320 : Prefix 12865 :=
-  extendPrefix 12845 20 prefix_319 (by decide) windowCheck_320
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_321_lifted : PLift (checkWindow 12865 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_321 : checkWindow 12865 20 = true := windowCheck_321_lifted.down
-
-theorem prefix_321 : Prefix 12885 :=
-  extendPrefix 12865 20 prefix_320 (by decide) windowCheck_321
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_322_lifted : PLift (checkWindow 12885 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_322 : checkWindow 12885 20 = true := windowCheck_322_lifted.down
-
-theorem prefix_322 : Prefix 12905 :=
-  extendPrefix 12885 20 prefix_321 (by decide) windowCheck_322
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_323_lifted : PLift (checkWindow 12905 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_323 : checkWindow 12905 20 = true := windowCheck_323_lifted.down
-
-theorem prefix_323 : Prefix 12925 :=
-  extendPrefix 12905 20 prefix_322 (by decide) windowCheck_323
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_324_lifted : PLift (checkWindow 12925 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_324 : checkWindow 12925 20 = true := windowCheck_324_lifted.down
-
-theorem prefix_324 : Prefix 12945 :=
-  extendPrefix 12925 20 prefix_323 (by decide) windowCheck_324
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_325_lifted : PLift (checkWindow 12945 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_325 : checkWindow 12945 20 = true := windowCheck_325_lifted.down
-
-theorem prefix_325 : Prefix 12965 :=
-  extendPrefix 12945 20 prefix_324 (by decide) windowCheck_325
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_326_lifted : PLift (checkWindow 12965 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_326 : checkWindow 12965 20 = true := windowCheck_326_lifted.down
-
-theorem prefix_326 : Prefix 12985 :=
-  extendPrefix 12965 20 prefix_325 (by decide) windowCheck_326
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_327_lifted : PLift (checkWindow 12985 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_327 : checkWindow 12985 20 = true := windowCheck_327_lifted.down
-
-theorem prefix_327 : Prefix 13005 :=
-  extendPrefix 12985 20 prefix_326 (by decide) windowCheck_327
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_328_lifted : PLift (checkWindow 13005 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_328 : checkWindow 13005 20 = true := windowCheck_328_lifted.down
-
-theorem prefix_328 : Prefix 13025 :=
-  extendPrefix 13005 20 prefix_327 (by decide) windowCheck_328
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_329_lifted : PLift (checkWindow 13025 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_329 : checkWindow 13025 20 = true := windowCheck_329_lifted.down
-
-theorem prefix_329 : Prefix 13045 :=
-  extendPrefix 13025 20 prefix_328 (by decide) windowCheck_329
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_330_lifted : PLift (checkWindow 13045 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_330 : checkWindow 13045 20 = true := windowCheck_330_lifted.down
-
-theorem prefix_330 : Prefix 13065 :=
-  extendPrefix 13045 20 prefix_329 (by decide) windowCheck_330
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_331_lifted : PLift (checkWindow 13065 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_331 : checkWindow 13065 20 = true := windowCheck_331_lifted.down
-
-theorem prefix_331 : Prefix 13085 :=
-  extendPrefix 13065 20 prefix_330 (by decide) windowCheck_331
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_332_lifted : PLift (checkWindow 13085 20 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_332 : checkWindow 13085 20 = true := windowCheck_332_lifted.down
-
-theorem prefix_332 : Prefix 13105 :=
-  extendPrefix 13085 20 prefix_331 (by decide) windowCheck_332
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_333_lifted : PLift (checkWindow 13105 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_333 : checkWindow 13105 19 = true := windowCheck_333_lifted.down
-
-theorem prefix_333 : Prefix 13124 :=
-  extendPrefix 13105 19 prefix_332 (by decide) windowCheck_333
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_334_lifted : PLift (checkWindow 13124 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_334 : checkWindow 13124 19 = true := windowCheck_334_lifted.down
-
-theorem prefix_334 : Prefix 13143 :=
-  extendPrefix 13124 19 prefix_333 (by decide) windowCheck_334
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_335_lifted : PLift (checkWindow 13143 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_335 : checkWindow 13143 19 = true := windowCheck_335_lifted.down
-
-theorem prefix_335 : Prefix 13162 :=
-  extendPrefix 13143 19 prefix_334 (by decide) windowCheck_335
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_336_lifted : PLift (checkWindow 13162 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_336 : checkWindow 13162 19 = true := windowCheck_336_lifted.down
-
-theorem prefix_336 : Prefix 13181 :=
-  extendPrefix 13162 19 prefix_335 (by decide) windowCheck_336
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_337_lifted : PLift (checkWindow 13181 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_337 : checkWindow 13181 19 = true := windowCheck_337_lifted.down
-
-theorem prefix_337 : Prefix 13200 :=
-  extendPrefix 13181 19 prefix_336 (by decide) windowCheck_337
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_338_lifted : PLift (checkWindow 13200 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_338 : checkWindow 13200 19 = true := windowCheck_338_lifted.down
-
-theorem prefix_338 : Prefix 13219 :=
-  extendPrefix 13200 19 prefix_337 (by decide) windowCheck_338
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_339_lifted : PLift (checkWindow 13219 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_339 : checkWindow 13219 19 = true := windowCheck_339_lifted.down
-
-theorem prefix_339 : Prefix 13238 :=
-  extendPrefix 13219 19 prefix_338 (by decide) windowCheck_339
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_340_lifted : PLift (checkWindow 13238 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_340 : checkWindow 13238 19 = true := windowCheck_340_lifted.down
-
-theorem prefix_340 : Prefix 13257 :=
-  extendPrefix 13238 19 prefix_339 (by decide) windowCheck_340
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_341_lifted : PLift (checkWindow 13257 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_341 : checkWindow 13257 19 = true := windowCheck_341_lifted.down
-
-theorem prefix_341 : Prefix 13276 :=
-  extendPrefix 13257 19 prefix_340 (by decide) windowCheck_341
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_342_lifted : PLift (checkWindow 13276 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_342 : checkWindow 13276 19 = true := windowCheck_342_lifted.down
-
-theorem prefix_342 : Prefix 13295 :=
-  extendPrefix 13276 19 prefix_341 (by decide) windowCheck_342
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_343_lifted : PLift (checkWindow 13295 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_343 : checkWindow 13295 19 = true := windowCheck_343_lifted.down
-
-theorem prefix_343 : Prefix 13314 :=
-  extendPrefix 13295 19 prefix_342 (by decide) windowCheck_343
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_344_lifted : PLift (checkWindow 13314 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_344 : checkWindow 13314 19 = true := windowCheck_344_lifted.down
-
-theorem prefix_344 : Prefix 13333 :=
-  extendPrefix 13314 19 prefix_343 (by decide) windowCheck_344
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_345_lifted : PLift (checkWindow 13333 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_345 : checkWindow 13333 19 = true := windowCheck_345_lifted.down
-
-theorem prefix_345 : Prefix 13352 :=
-  extendPrefix 13333 19 prefix_344 (by decide) windowCheck_345
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_346_lifted : PLift (checkWindow 13352 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_346 : checkWindow 13352 19 = true := windowCheck_346_lifted.down
-
-theorem prefix_346 : Prefix 13371 :=
-  extendPrefix 13352 19 prefix_345 (by decide) windowCheck_346
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_347_lifted : PLift (checkWindow 13371 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_347 : checkWindow 13371 19 = true := windowCheck_347_lifted.down
-
-theorem prefix_347 : Prefix 13390 :=
-  extendPrefix 13371 19 prefix_346 (by decide) windowCheck_347
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_348_lifted : PLift (checkWindow 13390 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_348 : checkWindow 13390 19 = true := windowCheck_348_lifted.down
-
-theorem prefix_348 : Prefix 13409 :=
-  extendPrefix 13390 19 prefix_347 (by decide) windowCheck_348
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_349_lifted : PLift (checkWindow 13409 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_349 : checkWindow 13409 19 = true := windowCheck_349_lifted.down
-
-theorem prefix_349 : Prefix 13428 :=
-  extendPrefix 13409 19 prefix_348 (by decide) windowCheck_349
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_350_lifted : PLift (checkWindow 13428 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_350 : checkWindow 13428 19 = true := windowCheck_350_lifted.down
-
-theorem prefix_350 : Prefix 13447 :=
-  extendPrefix 13428 19 prefix_349 (by decide) windowCheck_350
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_351_lifted : PLift (checkWindow 13447 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_351 : checkWindow 13447 19 = true := windowCheck_351_lifted.down
-
-theorem prefix_351 : Prefix 13466 :=
-  extendPrefix 13447 19 prefix_350 (by decide) windowCheck_351
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_352_lifted : PLift (checkWindow 13466 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_352 : checkWindow 13466 19 = true := windowCheck_352_lifted.down
-
-theorem prefix_352 : Prefix 13485 :=
-  extendPrefix 13466 19 prefix_351 (by decide) windowCheck_352
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_353_lifted : PLift (checkWindow 13485 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_353 : checkWindow 13485 19 = true := windowCheck_353_lifted.down
-
-theorem prefix_353 : Prefix 13504 :=
-  extendPrefix 13485 19 prefix_352 (by decide) windowCheck_353
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_354_lifted : PLift (checkWindow 13504 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_354 : checkWindow 13504 19 = true := windowCheck_354_lifted.down
-
-theorem prefix_354 : Prefix 13523 :=
-  extendPrefix 13504 19 prefix_353 (by decide) windowCheck_354
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_355_lifted : PLift (checkWindow 13523 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_355 : checkWindow 13523 19 = true := windowCheck_355_lifted.down
-
-theorem prefix_355 : Prefix 13542 :=
-  extendPrefix 13523 19 prefix_354 (by decide) windowCheck_355
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_356_lifted : PLift (checkWindow 13542 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_356 : checkWindow 13542 19 = true := windowCheck_356_lifted.down
-
-theorem prefix_356 : Prefix 13561 :=
-  extendPrefix 13542 19 prefix_355 (by decide) windowCheck_356
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_357_lifted : PLift (checkWindow 13561 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_357 : checkWindow 13561 19 = true := windowCheck_357_lifted.down
-
-theorem prefix_357 : Prefix 13580 :=
-  extendPrefix 13561 19 prefix_356 (by decide) windowCheck_357
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_358_lifted : PLift (checkWindow 13580 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_358 : checkWindow 13580 19 = true := windowCheck_358_lifted.down
-
-theorem prefix_358 : Prefix 13599 :=
-  extendPrefix 13580 19 prefix_357 (by decide) windowCheck_358
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_359_lifted : PLift (checkWindow 13599 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_359 : checkWindow 13599 19 = true := windowCheck_359_lifted.down
-
-theorem prefix_359 : Prefix 13618 :=
-  extendPrefix 13599 19 prefix_358 (by decide) windowCheck_359
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_360_lifted : PLift (checkWindow 13618 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_360 : checkWindow 13618 19 = true := windowCheck_360_lifted.down
-
-theorem prefix_360 : Prefix 13637 :=
-  extendPrefix 13618 19 prefix_359 (by decide) windowCheck_360
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_361_lifted : PLift (checkWindow 13637 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_361 : checkWindow 13637 19 = true := windowCheck_361_lifted.down
-
-theorem prefix_361 : Prefix 13656 :=
-  extendPrefix 13637 19 prefix_360 (by decide) windowCheck_361
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_362_lifted : PLift (checkWindow 13656 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_362 : checkWindow 13656 19 = true := windowCheck_362_lifted.down
-
-theorem prefix_362 : Prefix 13675 :=
-  extendPrefix 13656 19 prefix_361 (by decide) windowCheck_362
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_363_lifted : PLift (checkWindow 13675 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_363 : checkWindow 13675 19 = true := windowCheck_363_lifted.down
-
-theorem prefix_363 : Prefix 13694 :=
-  extendPrefix 13675 19 prefix_362 (by decide) windowCheck_363
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_364_lifted : PLift (checkWindow 13694 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_364 : checkWindow 13694 19 = true := windowCheck_364_lifted.down
-
-theorem prefix_364 : Prefix 13713 :=
-  extendPrefix 13694 19 prefix_363 (by decide) windowCheck_364
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_365_lifted : PLift (checkWindow 13713 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_365 : checkWindow 13713 19 = true := windowCheck_365_lifted.down
-
-theorem prefix_365 : Prefix 13732 :=
-  extendPrefix 13713 19 prefix_364 (by decide) windowCheck_365
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_366_lifted : PLift (checkWindow 13732 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_366 : checkWindow 13732 19 = true := windowCheck_366_lifted.down
-
-theorem prefix_366 : Prefix 13751 :=
-  extendPrefix 13732 19 prefix_365 (by decide) windowCheck_366
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_367_lifted : PLift (checkWindow 13751 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_367 : checkWindow 13751 19 = true := windowCheck_367_lifted.down
-
-theorem prefix_367 : Prefix 13770 :=
-  extendPrefix 13751 19 prefix_366 (by decide) windowCheck_367
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_368_lifted : PLift (checkWindow 13770 19 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_368 : checkWindow 13770 19 = true := windowCheck_368_lifted.down
-
-theorem prefix_368 : Prefix 13789 :=
-  extendPrefix 13770 19 prefix_367 (by decide) windowCheck_368
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_369_lifted : PLift (checkWindow 13789 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_369 : checkWindow 13789 18 = true := windowCheck_369_lifted.down
-
-theorem prefix_369 : Prefix 13807 :=
-  extendPrefix 13789 18 prefix_368 (by decide) windowCheck_369
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_370_lifted : PLift (checkWindow 13807 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_370 : checkWindow 13807 18 = true := windowCheck_370_lifted.down
-
-theorem prefix_370 : Prefix 13825 :=
-  extendPrefix 13807 18 prefix_369 (by decide) windowCheck_370
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_371_lifted : PLift (checkWindow 13825 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_371 : checkWindow 13825 18 = true := windowCheck_371_lifted.down
-
-theorem prefix_371 : Prefix 13843 :=
-  extendPrefix 13825 18 prefix_370 (by decide) windowCheck_371
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_372_lifted : PLift (checkWindow 13843 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_372 : checkWindow 13843 18 = true := windowCheck_372_lifted.down
-
-theorem prefix_372 : Prefix 13861 :=
-  extendPrefix 13843 18 prefix_371 (by decide) windowCheck_372
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_373_lifted : PLift (checkWindow 13861 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_373 : checkWindow 13861 18 = true := windowCheck_373_lifted.down
-
-theorem prefix_373 : Prefix 13879 :=
-  extendPrefix 13861 18 prefix_372 (by decide) windowCheck_373
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_374_lifted : PLift (checkWindow 13879 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_374 : checkWindow 13879 18 = true := windowCheck_374_lifted.down
-
-theorem prefix_374 : Prefix 13897 :=
-  extendPrefix 13879 18 prefix_373 (by decide) windowCheck_374
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_375_lifted : PLift (checkWindow 13897 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_375 : checkWindow 13897 18 = true := windowCheck_375_lifted.down
-
-theorem prefix_375 : Prefix 13915 :=
-  extendPrefix 13897 18 prefix_374 (by decide) windowCheck_375
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_376_lifted : PLift (checkWindow 13915 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_376 : checkWindow 13915 18 = true := windowCheck_376_lifted.down
-
-theorem prefix_376 : Prefix 13933 :=
-  extendPrefix 13915 18 prefix_375 (by decide) windowCheck_376
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_377_lifted : PLift (checkWindow 13933 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_377 : checkWindow 13933 18 = true := windowCheck_377_lifted.down
-
-theorem prefix_377 : Prefix 13951 :=
-  extendPrefix 13933 18 prefix_376 (by decide) windowCheck_377
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_378_lifted : PLift (checkWindow 13951 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_378 : checkWindow 13951 18 = true := windowCheck_378_lifted.down
-
-theorem prefix_378 : Prefix 13969 :=
-  extendPrefix 13951 18 prefix_377 (by decide) windowCheck_378
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_379_lifted : PLift (checkWindow 13969 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_379 : checkWindow 13969 18 = true := windowCheck_379_lifted.down
-
-theorem prefix_379 : Prefix 13987 :=
-  extendPrefix 13969 18 prefix_378 (by decide) windowCheck_379
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_380_lifted : PLift (checkWindow 13987 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_380 : checkWindow 13987 18 = true := windowCheck_380_lifted.down
-
-theorem prefix_380 : Prefix 14005 :=
-  extendPrefix 13987 18 prefix_379 (by decide) windowCheck_380
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_381_lifted : PLift (checkWindow 14005 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_381 : checkWindow 14005 18 = true := windowCheck_381_lifted.down
-
-theorem prefix_381 : Prefix 14023 :=
-  extendPrefix 14005 18 prefix_380 (by decide) windowCheck_381
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_382_lifted : PLift (checkWindow 14023 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_382 : checkWindow 14023 18 = true := windowCheck_382_lifted.down
-
-theorem prefix_382 : Prefix 14041 :=
-  extendPrefix 14023 18 prefix_381 (by decide) windowCheck_382
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_383_lifted : PLift (checkWindow 14041 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_383 : checkWindow 14041 18 = true := windowCheck_383_lifted.down
-
-theorem prefix_383 : Prefix 14059 :=
-  extendPrefix 14041 18 prefix_382 (by decide) windowCheck_383
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_384_lifted : PLift (checkWindow 14059 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_384 : checkWindow 14059 18 = true := windowCheck_384_lifted.down
-
-theorem prefix_384 : Prefix 14077 :=
-  extendPrefix 14059 18 prefix_383 (by decide) windowCheck_384
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_385_lifted : PLift (checkWindow 14077 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_385 : checkWindow 14077 18 = true := windowCheck_385_lifted.down
-
-theorem prefix_385 : Prefix 14095 :=
-  extendPrefix 14077 18 prefix_384 (by decide) windowCheck_385
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_386_lifted : PLift (checkWindow 14095 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_386 : checkWindow 14095 18 = true := windowCheck_386_lifted.down
-
-theorem prefix_386 : Prefix 14113 :=
-  extendPrefix 14095 18 prefix_385 (by decide) windowCheck_386
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_387_lifted : PLift (checkWindow 14113 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_387 : checkWindow 14113 18 = true := windowCheck_387_lifted.down
-
-theorem prefix_387 : Prefix 14131 :=
-  extendPrefix 14113 18 prefix_386 (by decide) windowCheck_387
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_388_lifted : PLift (checkWindow 14131 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_388 : checkWindow 14131 18 = true := windowCheck_388_lifted.down
-
-theorem prefix_388 : Prefix 14149 :=
-  extendPrefix 14131 18 prefix_387 (by decide) windowCheck_388
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_389_lifted : PLift (checkWindow 14149 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_389 : checkWindow 14149 18 = true := windowCheck_389_lifted.down
-
-theorem prefix_389 : Prefix 14167 :=
-  extendPrefix 14149 18 prefix_388 (by decide) windowCheck_389
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_390_lifted : PLift (checkWindow 14167 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_390 : checkWindow 14167 18 = true := windowCheck_390_lifted.down
-
-theorem prefix_390 : Prefix 14185 :=
-  extendPrefix 14167 18 prefix_389 (by decide) windowCheck_390
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_391_lifted : PLift (checkWindow 14185 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_391 : checkWindow 14185 18 = true := windowCheck_391_lifted.down
-
-theorem prefix_391 : Prefix 14203 :=
-  extendPrefix 14185 18 prefix_390 (by decide) windowCheck_391
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_392_lifted : PLift (checkWindow 14203 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_392 : checkWindow 14203 18 = true := windowCheck_392_lifted.down
-
-theorem prefix_392 : Prefix 14221 :=
-  extendPrefix 14203 18 prefix_391 (by decide) windowCheck_392
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_393_lifted : PLift (checkWindow 14221 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_393 : checkWindow 14221 18 = true := windowCheck_393_lifted.down
-
-theorem prefix_393 : Prefix 14239 :=
-  extendPrefix 14221 18 prefix_392 (by decide) windowCheck_393
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_394_lifted : PLift (checkWindow 14239 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_394 : checkWindow 14239 18 = true := windowCheck_394_lifted.down
-
-theorem prefix_394 : Prefix 14257 :=
-  extendPrefix 14239 18 prefix_393 (by decide) windowCheck_394
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_395_lifted : PLift (checkWindow 14257 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_395 : checkWindow 14257 18 = true := windowCheck_395_lifted.down
-
-theorem prefix_395 : Prefix 14275 :=
-  extendPrefix 14257 18 prefix_394 (by decide) windowCheck_395
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_396_lifted : PLift (checkWindow 14275 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_396 : checkWindow 14275 18 = true := windowCheck_396_lifted.down
-
-theorem prefix_396 : Prefix 14293 :=
-  extendPrefix 14275 18 prefix_395 (by decide) windowCheck_396
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_397_lifted : PLift (checkWindow 14293 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_397 : checkWindow 14293 18 = true := windowCheck_397_lifted.down
-
-theorem prefix_397 : Prefix 14311 :=
-  extendPrefix 14293 18 prefix_396 (by decide) windowCheck_397
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_398_lifted : PLift (checkWindow 14311 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_398 : checkWindow 14311 18 = true := windowCheck_398_lifted.down
-
-theorem prefix_398 : Prefix 14329 :=
-  extendPrefix 14311 18 prefix_397 (by decide) windowCheck_398
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_399_lifted : PLift (checkWindow 14329 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_399 : checkWindow 14329 18 = true := windowCheck_399_lifted.down
-
-theorem prefix_399 : Prefix 14347 :=
-  extendPrefix 14329 18 prefix_398 (by decide) windowCheck_399
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_400_lifted : PLift (checkWindow 14347 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_400 : checkWindow 14347 18 = true := windowCheck_400_lifted.down
-
-theorem prefix_400 : Prefix 14365 :=
-  extendPrefix 14347 18 prefix_399 (by decide) windowCheck_400
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_401_lifted : PLift (checkWindow 14365 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_401 : checkWindow 14365 18 = true := windowCheck_401_lifted.down
-
-theorem prefix_401 : Prefix 14383 :=
-  extendPrefix 14365 18 prefix_400 (by decide) windowCheck_401
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_402_lifted : PLift (checkWindow 14383 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_402 : checkWindow 14383 18 = true := windowCheck_402_lifted.down
-
-theorem prefix_402 : Prefix 14401 :=
-  extendPrefix 14383 18 prefix_401 (by decide) windowCheck_402
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_403_lifted : PLift (checkWindow 14401 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_403 : checkWindow 14401 18 = true := windowCheck_403_lifted.down
-
-theorem prefix_403 : Prefix 14419 :=
-  extendPrefix 14401 18 prefix_402 (by decide) windowCheck_403
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_404_lifted : PLift (checkWindow 14419 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_404 : checkWindow 14419 18 = true := windowCheck_404_lifted.down
-
-theorem prefix_404 : Prefix 14437 :=
-  extendPrefix 14419 18 prefix_403 (by decide) windowCheck_404
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_405_lifted : PLift (checkWindow 14437 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_405 : checkWindow 14437 18 = true := windowCheck_405_lifted.down
-
-theorem prefix_405 : Prefix 14455 :=
-  extendPrefix 14437 18 prefix_404 (by decide) windowCheck_405
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_406_lifted : PLift (checkWindow 14455 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_406 : checkWindow 14455 18 = true := windowCheck_406_lifted.down
-
-theorem prefix_406 : Prefix 14473 :=
-  extendPrefix 14455 18 prefix_405 (by decide) windowCheck_406
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_407_lifted : PLift (checkWindow 14473 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_407 : checkWindow 14473 18 = true := windowCheck_407_lifted.down
-
-theorem prefix_407 : Prefix 14491 :=
-  extendPrefix 14473 18 prefix_406 (by decide) windowCheck_407
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_408_lifted : PLift (checkWindow 14491 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_408 : checkWindow 14491 18 = true := windowCheck_408_lifted.down
-
-theorem prefix_408 : Prefix 14509 :=
-  extendPrefix 14491 18 prefix_407 (by decide) windowCheck_408
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_409_lifted : PLift (checkWindow 14509 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_409 : checkWindow 14509 18 = true := windowCheck_409_lifted.down
-
-theorem prefix_409 : Prefix 14527 :=
-  extendPrefix 14509 18 prefix_408 (by decide) windowCheck_409
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_410_lifted : PLift (checkWindow 14527 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_410 : checkWindow 14527 18 = true := windowCheck_410_lifted.down
-
-theorem prefix_410 : Prefix 14545 :=
-  extendPrefix 14527 18 prefix_409 (by decide) windowCheck_410
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_411_lifted : PLift (checkWindow 14545 18 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_411 : checkWindow 14545 18 = true := windowCheck_411_lifted.down
-
-theorem prefix_411 : Prefix 14563 :=
-  extendPrefix 14545 18 prefix_410 (by decide) windowCheck_411
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_412_lifted : PLift (checkWindow 14563 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_412 : checkWindow 14563 17 = true := windowCheck_412_lifted.down
-
-theorem prefix_412 : Prefix 14580 :=
-  extendPrefix 14563 17 prefix_411 (by decide) windowCheck_412
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_413_lifted : PLift (checkWindow 14580 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_413 : checkWindow 14580 17 = true := windowCheck_413_lifted.down
-
-theorem prefix_413 : Prefix 14597 :=
-  extendPrefix 14580 17 prefix_412 (by decide) windowCheck_413
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_414_lifted : PLift (checkWindow 14597 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_414 : checkWindow 14597 17 = true := windowCheck_414_lifted.down
-
-theorem prefix_414 : Prefix 14614 :=
-  extendPrefix 14597 17 prefix_413 (by decide) windowCheck_414
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_415_lifted : PLift (checkWindow 14614 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_415 : checkWindow 14614 17 = true := windowCheck_415_lifted.down
-
-theorem prefix_415 : Prefix 14631 :=
-  extendPrefix 14614 17 prefix_414 (by decide) windowCheck_415
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_416_lifted : PLift (checkWindow 14631 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_416 : checkWindow 14631 17 = true := windowCheck_416_lifted.down
-
-theorem prefix_416 : Prefix 14648 :=
-  extendPrefix 14631 17 prefix_415 (by decide) windowCheck_416
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_417_lifted : PLift (checkWindow 14648 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_417 : checkWindow 14648 17 = true := windowCheck_417_lifted.down
-
-theorem prefix_417 : Prefix 14665 :=
-  extendPrefix 14648 17 prefix_416 (by decide) windowCheck_417
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_418_lifted : PLift (checkWindow 14665 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_418 : checkWindow 14665 17 = true := windowCheck_418_lifted.down
-
-theorem prefix_418 : Prefix 14682 :=
-  extendPrefix 14665 17 prefix_417 (by decide) windowCheck_418
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_419_lifted : PLift (checkWindow 14682 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_419 : checkWindow 14682 17 = true := windowCheck_419_lifted.down
-
-theorem prefix_419 : Prefix 14699 :=
-  extendPrefix 14682 17 prefix_418 (by decide) windowCheck_419
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_420_lifted : PLift (checkWindow 14699 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_420 : checkWindow 14699 17 = true := windowCheck_420_lifted.down
-
-theorem prefix_420 : Prefix 14716 :=
-  extendPrefix 14699 17 prefix_419 (by decide) windowCheck_420
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_421_lifted : PLift (checkWindow 14716 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_421 : checkWindow 14716 17 = true := windowCheck_421_lifted.down
-
-theorem prefix_421 : Prefix 14733 :=
-  extendPrefix 14716 17 prefix_420 (by decide) windowCheck_421
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_422_lifted : PLift (checkWindow 14733 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_422 : checkWindow 14733 17 = true := windowCheck_422_lifted.down
-
-theorem prefix_422 : Prefix 14750 :=
-  extendPrefix 14733 17 prefix_421 (by decide) windowCheck_422
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_423_lifted : PLift (checkWindow 14750 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_423 : checkWindow 14750 17 = true := windowCheck_423_lifted.down
-
-theorem prefix_423 : Prefix 14767 :=
-  extendPrefix 14750 17 prefix_422 (by decide) windowCheck_423
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_424_lifted : PLift (checkWindow 14767 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_424 : checkWindow 14767 17 = true := windowCheck_424_lifted.down
-
-theorem prefix_424 : Prefix 14784 :=
-  extendPrefix 14767 17 prefix_423 (by decide) windowCheck_424
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_425_lifted : PLift (checkWindow 14784 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_425 : checkWindow 14784 17 = true := windowCheck_425_lifted.down
-
-theorem prefix_425 : Prefix 14801 :=
-  extendPrefix 14784 17 prefix_424 (by decide) windowCheck_425
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_426_lifted : PLift (checkWindow 14801 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_426 : checkWindow 14801 17 = true := windowCheck_426_lifted.down
-
-theorem prefix_426 : Prefix 14818 :=
-  extendPrefix 14801 17 prefix_425 (by decide) windowCheck_426
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_427_lifted : PLift (checkWindow 14818 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_427 : checkWindow 14818 17 = true := windowCheck_427_lifted.down
-
-theorem prefix_427 : Prefix 14835 :=
-  extendPrefix 14818 17 prefix_426 (by decide) windowCheck_427
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_428_lifted : PLift (checkWindow 14835 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_428 : checkWindow 14835 17 = true := windowCheck_428_lifted.down
-
-theorem prefix_428 : Prefix 14852 :=
-  extendPrefix 14835 17 prefix_427 (by decide) windowCheck_428
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_429_lifted : PLift (checkWindow 14852 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_429 : checkWindow 14852 17 = true := windowCheck_429_lifted.down
-
-theorem prefix_429 : Prefix 14869 :=
-  extendPrefix 14852 17 prefix_428 (by decide) windowCheck_429
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_430_lifted : PLift (checkWindow 14869 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_430 : checkWindow 14869 17 = true := windowCheck_430_lifted.down
-
-theorem prefix_430 : Prefix 14886 :=
-  extendPrefix 14869 17 prefix_429 (by decide) windowCheck_430
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_431_lifted : PLift (checkWindow 14886 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_431 : checkWindow 14886 17 = true := windowCheck_431_lifted.down
-
-theorem prefix_431 : Prefix 14903 :=
-  extendPrefix 14886 17 prefix_430 (by decide) windowCheck_431
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_432_lifted : PLift (checkWindow 14903 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_432 : checkWindow 14903 17 = true := windowCheck_432_lifted.down
-
-theorem prefix_432 : Prefix 14920 :=
-  extendPrefix 14903 17 prefix_431 (by decide) windowCheck_432
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_433_lifted : PLift (checkWindow 14920 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_433 : checkWindow 14920 17 = true := windowCheck_433_lifted.down
-
-theorem prefix_433 : Prefix 14937 :=
-  extendPrefix 14920 17 prefix_432 (by decide) windowCheck_433
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_434_lifted : PLift (checkWindow 14937 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_434 : checkWindow 14937 17 = true := windowCheck_434_lifted.down
-
-theorem prefix_434 : Prefix 14954 :=
-  extendPrefix 14937 17 prefix_433 (by decide) windowCheck_434
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_435_lifted : PLift (checkWindow 14954 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_435 : checkWindow 14954 17 = true := windowCheck_435_lifted.down
-
-theorem prefix_435 : Prefix 14971 :=
-  extendPrefix 14954 17 prefix_434 (by decide) windowCheck_435
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_436_lifted : PLift (checkWindow 14971 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_436 : checkWindow 14971 17 = true := windowCheck_436_lifted.down
-
-theorem prefix_436 : Prefix 14988 :=
-  extendPrefix 14971 17 prefix_435 (by decide) windowCheck_436
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_437_lifted : PLift (checkWindow 14988 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_437 : checkWindow 14988 17 = true := windowCheck_437_lifted.down
-
-theorem prefix_437 : Prefix 15005 :=
-  extendPrefix 14988 17 prefix_436 (by decide) windowCheck_437
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_438_lifted : PLift (checkWindow 15005 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_438 : checkWindow 15005 17 = true := windowCheck_438_lifted.down
-
-theorem prefix_438 : Prefix 15022 :=
-  extendPrefix 15005 17 prefix_437 (by decide) windowCheck_438
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_439_lifted : PLift (checkWindow 15022 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_439 : checkWindow 15022 17 = true := windowCheck_439_lifted.down
-
-theorem prefix_439 : Prefix 15039 :=
-  extendPrefix 15022 17 prefix_438 (by decide) windowCheck_439
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_440_lifted : PLift (checkWindow 15039 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_440 : checkWindow 15039 17 = true := windowCheck_440_lifted.down
-
-theorem prefix_440 : Prefix 15056 :=
-  extendPrefix 15039 17 prefix_439 (by decide) windowCheck_440
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_441_lifted : PLift (checkWindow 15056 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_441 : checkWindow 15056 17 = true := windowCheck_441_lifted.down
-
-theorem prefix_441 : Prefix 15073 :=
-  extendPrefix 15056 17 prefix_440 (by decide) windowCheck_441
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_442_lifted : PLift (checkWindow 15073 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_442 : checkWindow 15073 17 = true := windowCheck_442_lifted.down
-
-theorem prefix_442 : Prefix 15090 :=
-  extendPrefix 15073 17 prefix_441 (by decide) windowCheck_442
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_443_lifted : PLift (checkWindow 15090 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_443 : checkWindow 15090 17 = true := windowCheck_443_lifted.down
-
-theorem prefix_443 : Prefix 15107 :=
-  extendPrefix 15090 17 prefix_442 (by decide) windowCheck_443
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_444_lifted : PLift (checkWindow 15107 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_444 : checkWindow 15107 17 = true := windowCheck_444_lifted.down
-
-theorem prefix_444 : Prefix 15124 :=
-  extendPrefix 15107 17 prefix_443 (by decide) windowCheck_444
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_445_lifted : PLift (checkWindow 15124 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_445 : checkWindow 15124 17 = true := windowCheck_445_lifted.down
-
-theorem prefix_445 : Prefix 15141 :=
-  extendPrefix 15124 17 prefix_444 (by decide) windowCheck_445
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_446_lifted : PLift (checkWindow 15141 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_446 : checkWindow 15141 17 = true := windowCheck_446_lifted.down
-
-theorem prefix_446 : Prefix 15158 :=
-  extendPrefix 15141 17 prefix_445 (by decide) windowCheck_446
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_447_lifted : PLift (checkWindow 15158 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_447 : checkWindow 15158 17 = true := windowCheck_447_lifted.down
-
-theorem prefix_447 : Prefix 15175 :=
-  extendPrefix 15158 17 prefix_446 (by decide) windowCheck_447
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_448_lifted : PLift (checkWindow 15175 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_448 : checkWindow 15175 17 = true := windowCheck_448_lifted.down
-
-theorem prefix_448 : Prefix 15192 :=
-  extendPrefix 15175 17 prefix_447 (by decide) windowCheck_448
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_449_lifted : PLift (checkWindow 15192 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_449 : checkWindow 15192 17 = true := windowCheck_449_lifted.down
-
-theorem prefix_449 : Prefix 15209 :=
-  extendPrefix 15192 17 prefix_448 (by decide) windowCheck_449
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_450_lifted : PLift (checkWindow 15209 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_450 : checkWindow 15209 17 = true := windowCheck_450_lifted.down
-
-theorem prefix_450 : Prefix 15226 :=
-  extendPrefix 15209 17 prefix_449 (by decide) windowCheck_450
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_451_lifted : PLift (checkWindow 15226 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_451 : checkWindow 15226 17 = true := windowCheck_451_lifted.down
-
-theorem prefix_451 : Prefix 15243 :=
-  extendPrefix 15226 17 prefix_450 (by decide) windowCheck_451
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_452_lifted : PLift (checkWindow 15243 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_452 : checkWindow 15243 17 = true := windowCheck_452_lifted.down
-
-theorem prefix_452 : Prefix 15260 :=
-  extendPrefix 15243 17 prefix_451 (by decide) windowCheck_452
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_453_lifted : PLift (checkWindow 15260 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_453 : checkWindow 15260 17 = true := windowCheck_453_lifted.down
-
-theorem prefix_453 : Prefix 15277 :=
-  extendPrefix 15260 17 prefix_452 (by decide) windowCheck_453
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_454_lifted : PLift (checkWindow 15277 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_454 : checkWindow 15277 17 = true := windowCheck_454_lifted.down
-
-theorem prefix_454 : Prefix 15294 :=
-  extendPrefix 15277 17 prefix_453 (by decide) windowCheck_454
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_455_lifted : PLift (checkWindow 15294 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_455 : checkWindow 15294 17 = true := windowCheck_455_lifted.down
-
-theorem prefix_455 : Prefix 15311 :=
-  extendPrefix 15294 17 prefix_454 (by decide) windowCheck_455
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_456_lifted : PLift (checkWindow 15311 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_456 : checkWindow 15311 17 = true := windowCheck_456_lifted.down
-
-theorem prefix_456 : Prefix 15328 :=
-  extendPrefix 15311 17 prefix_455 (by decide) windowCheck_456
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_457_lifted : PLift (checkWindow 15328 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_457 : checkWindow 15328 17 = true := windowCheck_457_lifted.down
-
-theorem prefix_457 : Prefix 15345 :=
-  extendPrefix 15328 17 prefix_456 (by decide) windowCheck_457
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_458_lifted : PLift (checkWindow 15345 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_458 : checkWindow 15345 17 = true := windowCheck_458_lifted.down
-
-theorem prefix_458 : Prefix 15362 :=
-  extendPrefix 15345 17 prefix_457 (by decide) windowCheck_458
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_459_lifted : PLift (checkWindow 15362 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_459 : checkWindow 15362 17 = true := windowCheck_459_lifted.down
-
-theorem prefix_459 : Prefix 15379 :=
-  extendPrefix 15362 17 prefix_458 (by decide) windowCheck_459
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_460_lifted : PLift (checkWindow 15379 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_460 : checkWindow 15379 17 = true := windowCheck_460_lifted.down
-
-theorem prefix_460 : Prefix 15396 :=
-  extendPrefix 15379 17 prefix_459 (by decide) windowCheck_460
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_461_lifted : PLift (checkWindow 15396 17 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_461 : checkWindow 15396 17 = true := windowCheck_461_lifted.down
-
-theorem prefix_461 : Prefix 15413 :=
-  extendPrefix 15396 17 prefix_460 (by decide) windowCheck_461
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_462_lifted : PLift (checkWindow 15413 16 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_462 : checkWindow 15413 16 = true := windowCheck_462_lifted.down
-
-theorem prefix_462 : Prefix 15429 :=
-  extendPrefix 15413 16 prefix_461 (by decide) windowCheck_462
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_463_lifted : PLift (checkWindow 15429 16 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_463 : checkWindow 15429 16 = true := windowCheck_463_lifted.down
-
-theorem prefix_463 : Prefix 15445 :=
-  extendPrefix 15429 16 prefix_462 (by decide) windowCheck_463
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_464_lifted : PLift (checkWindow 15445 16 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_464 : checkWindow 15445 16 = true := windowCheck_464_lifted.down
-
-theorem prefix_464 : Prefix 15461 :=
-  extendPrefix 15445 16 prefix_463 (by decide) windowCheck_464
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_465_lifted : PLift (checkWindow 15461 16 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_465 : checkWindow 15461 16 = true := windowCheck_465_lifted.down
-
-theorem prefix_465 : Prefix 15477 :=
-  extendPrefix 15461 16 prefix_464 (by decide) windowCheck_465
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_466_lifted : PLift (checkWindow 15477 16 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_466 : checkWindow 15477 16 = true := windowCheck_466_lifted.down
-
-theorem prefix_466 : Prefix 15493 :=
-  extendPrefix 15477 16 prefix_465 (by decide) windowCheck_466
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_467_lifted : PLift (checkWindow 15493 16 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_467 : checkWindow 15493 16 = true := windowCheck_467_lifted.down
-
-theorem prefix_467 : Prefix 15509 :=
-  extendPrefix 15493 16 prefix_466 (by decide) windowCheck_467
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_468_lifted : PLift (checkWindow 15509 16 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_468 : checkWindow 15509 16 = true := windowCheck_468_lifted.down
-
-theorem prefix_468 : Prefix 15525 :=
-  extendPrefix 15509 16 prefix_467 (by decide) windowCheck_468
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_469_lifted : PLift (checkWindow 15525 16 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_469 : checkWindow 15525 16 = true := windowCheck_469_lifted.down
-
-theorem prefix_469 : Prefix 15541 :=
-  extendPrefix 15525 16 prefix_468 (by decide) windowCheck_469
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_470_lifted : PLift (checkWindow 15541 16 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_470 : checkWindow 15541 16 = true := windowCheck_470_lifted.down
-
-theorem prefix_470 : Prefix 15557 :=
-  extendPrefix 15541 16 prefix_469 (by decide) windowCheck_470
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_471_lifted : PLift (checkWindow 15557 16 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_471 : checkWindow 15557 16 = true := windowCheck_471_lifted.down
-
-theorem prefix_471 : Prefix 15573 :=
-  extendPrefix 15557 16 prefix_470 (by decide) windowCheck_471
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_472_lifted : PLift (checkWindow 15573 16 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_472 : checkWindow 15573 16 = true := windowCheck_472_lifted.down
-
-theorem prefix_472 : Prefix 15589 :=
-  extendPrefix 15573 16 prefix_471 (by decide) windowCheck_472
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_473_lifted : PLift (checkWindow 15589 16 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_473 : checkWindow 15589 16 = true := windowCheck_473_lifted.down
-
-theorem prefix_473 : Prefix 15605 :=
-  extendPrefix 15589 16 prefix_472 (by decide) windowCheck_473
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_474_lifted : PLift (checkWindow 15605 16 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_474 : checkWindow 15605 16 = true := windowCheck_474_lifted.down
-
-theorem prefix_474 : Prefix 15621 :=
-  extendPrefix 15605 16 prefix_473 (by decide) windowCheck_474
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_475_lifted : PLift (checkWindow 15621 16 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_475 : checkWindow 15621 16 = true := windowCheck_475_lifted.down
-
-theorem prefix_475 : Prefix 15637 :=
-  extendPrefix 15621 16 prefix_474 (by decide) windowCheck_475
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 400000000 in
-def windowCheck_476_lifted : PLift (checkWindow 15637 11 = true) := by
-  refine ⟨?_⟩
-  unfold checkWindow
-  decide +kernel
-
-theorem windowCheck_476 : checkWindow 15637 11 = true := windowCheck_476_lifted.down
-
-theorem prefix_476 : Prefix 15648 :=
-  extendPrefix 15637 11 prefix_475 (by decide) windowCheck_476
-
-theorem primeCounting_sq (n : ℕ) (hn : n ≤ 15648) :
-    (n ^ 2).primeCounting = countValue n :=
-  primeCounting_sq_of_prefix prefix_476 n hn
-
-end OMA.A38098SquareRatioH1
-
-namespace OMA.A38098SquareRatioH1.FiniteRatios
-
-def orderValue (i : ℕ) : ℕ :=
-  if i < 14749 then
-    if i < 13448 then
-      if i < 11795 then
-        if i < 9948 then
-          if i < 8935 then
-            if i < 5666 then
-              if i < 4940 then
-                if i < 1 then
-                  if i == 0 then 15646 else 15647 - i
-                else
-                  if i == 1 then 15647 else 15647 - i
-              else
-                if i < 4941 then
-                  if i == 4940 then 10706 else 15647 - i
-                else
-                  if i == 4941 then 10707 else 15647 - i
-            else
-              if i < 7504 then
-                if i < 5667 then
-                  if i == 5666 then 9980 else 15647 - i
-                else
-                  if i == 5667 then 9981 else 15647 - i
-              else
-                if i < 7505 then
-                  if i == 7504 then 8142 else 15647 - i
-                else
-                  if i < 8934 then
-                    if i == 7505 then 8143 else 15647 - i
-                  else
-                    if i == 8934 then 6712 else 15647 - i
-          else
-            if i < 9302 then
-              if i < 9148 then
-                if i < 9147 then
-                  if i == 8935 then 6713 else 15647 - i
-                else
-                  if i == 9147 then 6499 else 15647 - i
-              else
-                if i < 9301 then
-                  if i == 9148 then 6500 else 15647 - i
-                else
-                  if i == 9301 then 6345 else 15647 - i
-            else
-              if i < 9380 then
-                if i < 9379 then
-                  if i == 9302 then 6346 else 15647 - i
-                else
-                  if i == 9379 then 6267 else 15647 - i
-              else
-                if i < 9831 then
-                  if i == 9380 then 6268 else 15647 - i
-                else
-                  if i < 9832 then
-                    if i == 9831 then 5815 else 15647 - i
-                  else
-                    if i == 9832 then 5816 else 15647 - i
-        else
-          if i < 10393 then
-            if i < 10308 then
-              if i < 9980 then
-                if i < 9949 then
-                  if i == 9948 then 5698 else 15647 - i
-                else
-                  if i == 9949 then 5699 else 15647 - i
-              else
-                if i < 9981 then
-                  if i == 9980 then 5666 else 15647 - i
-                else
-                  if i == 9981 then 5667 else 15647 - i
-            else
-              if i < 10380 then
-                if i < 10309 then
-                  if i == 10308 then 5338 else 15647 - i
-                else
-                  if i == 10309 then 5339 else 15647 - i
-              else
-                if i < 10381 then
-                  if i == 10380 then 5266 else 15647 - i
-                else
-                  if i < 10382 then
-                    if i == 10381 then 5265 else 15647 - i
-                  else
-                    if i == 10382 then 5267 else 15647 - i
-          else
-            if i < 11420 then
-              if i < 11376 then
-                if i < 10394 then
-                  if i == 10393 then 5253 else 15647 - i
-                else
-                  if i == 10394 then 5254 else 15647 - i
-              else
-                if i < 11377 then
-                  if i == 11376 then 4270 else 15647 - i
-                else
-                  if i == 11377 then 4271 else 15647 - i
-            else
-              if i < 11529 then
-                if i < 11421 then
-                  if i == 11420 then 4226 else 15647 - i
-                else
-                  if i == 11421 then 4227 else 15647 - i
-              else
-                if i < 11530 then
-                  if i == 11529 then 4117 else 15647 - i
-                else
-                  if i < 11794 then
-                    if i == 11530 then 4118 else 15647 - i
-                  else
-                    if i == 11794 then 3852 else 15647 - i
-      else
-        if i < 12683 then
-          if i < 12139 then
-            if i < 11859 then
-              if i < 11804 then
-                if i < 11803 then
-                  if i == 11795 then 3853 else 15647 - i
-                else
-                  if i == 11803 then 3843 else 15647 - i
-              else
-                if i < 11858 then
-                  if i == 11804 then 3844 else 15647 - i
-                else
-                  if i == 11858 then 3788 else 15647 - i
-            else
-              if i < 12131 then
-                if i < 12130 then
-                  if i == 11859 then 3789 else 15647 - i
-                else
-                  if i == 12130 then 3516 else 15647 - i
-              else
-                if i < 12132 then
-                  if i == 12131 then 3515 else 15647 - i
-                else
-                  if i < 12138 then
-                    if i == 12132 then 3517 else 15647 - i
-                  else
-                    if i == 12138 then 3508 else 15647 - i
-          else
-            if i < 12215 then
-              if i < 12194 then
-                if i < 12193 then
-                  if i == 12139 then 3509 else 15647 - i
-                else
-                  if i == 12193 then 3453 else 15647 - i
-              else
-                if i < 12214 then
-                  if i == 12194 then 3454 else 15647 - i
-                else
-                  if i == 12214 then 3432 else 15647 - i
-            else
-              if i < 12463 then
-                if i < 12462 then
-                  if i == 12215 then 3433 else 15647 - i
-                else
-                  if i == 12462 then 3184 else 15647 - i
-              else
-                if i < 12551 then
-                  if i == 12463 then 3185 else 15647 - i
-                else
-                  if i < 12552 then
-                    if i == 12551 then 3095 else 15647 - i
-                  else
-                    if i == 12552 then 3096 else 15647 - i
-        else
-          if i < 13193 then
-            if i < 12885 then
-              if i < 12796 then
-                if i < 12684 then
-                  if i == 12683 then 2963 else 15647 - i
-                else
-                  if i == 12684 then 2964 else 15647 - i
-              else
-                if i < 12797 then
-                  if i == 12796 then 2850 else 15647 - i
-                else
-                  if i == 12797 then 2851 else 15647 - i
-            else
-              if i < 13081 then
-                if i < 12886 then
-                  if i == 12885 then 2761 else 15647 - i
-                else
-                  if i == 12886 then 2762 else 15647 - i
-              else
-                if i < 13082 then
-                  if i == 13081 then 2565 else 15647 - i
-                else
-                  if i < 13192 then
-                    if i == 13082 then 2566 else 15647 - i
-                  else
-                    if i == 13192 then 2454 else 15647 - i
-          else
-            if i < 13294 then
-              if i < 13201 then
-                if i < 13200 then
-                  if i == 13193 then 2455 else 15647 - i
-                else
-                  if i == 13200 then 2446 else 15647 - i
-              else
-                if i < 13221 then
-                  if i == 13201 then 2447 else 15647 - i
-                else
-                  if i < 13222 then
-                    if i == 13221 then 2425 else 15647 - i
-                  else
-                    if i == 13222 then 2426 else 15647 - i
-            else
-              if i < 13433 then
-                if i < 13295 then
-                  if i == 13294 then 2352 else 15647 - i
-                else
-                  if i == 13295 then 2353 else 15647 - i
-              else
-                if i < 13434 then
-                  if i == 13433 then 2213 else 15647 - i
-                else
-                  if i < 13447 then
-                    if i == 13434 then 2214 else 15647 - i
-                  else
-                    if i == 13447 then 2199 else 15647 - i
-    else
-      if i < 14145 then
-        if i < 13813 then
-          if i < 13710 then
-            if i < 13607 then
-              if i < 13472 then
-                if i < 13471 then
-                  if i == 13448 then 2200 else 15647 - i
-                else
-                  if i == 13471 then 2175 else 15647 - i
-              else
-                if i < 13606 then
-                  if i == 13472 then 2176 else 15647 - i
-                else
-                  if i == 13606 then 2040 else 15647 - i
-            else
-              if i < 13674 then
-                if i < 13673 then
-                  if i == 13607 then 2041 else 15647 - i
-                else
-                  if i == 13673 then 1973 else 15647 - i
-              else
-                if i < 13693 then
-                  if i == 13674 then 1974 else 15647 - i
-                else
-                  if i < 13694 then
-                    if i == 13693 then 1953 else 15647 - i
-                  else
-                    if i == 13694 then 1954 else 15647 - i
-          else
-            if i < 13743 then
-              if i < 13729 then
-                if i < 13711 then
-                  if i == 13710 then 1936 else 15647 - i
-                else
-                  if i == 13711 then 1937 else 15647 - i
-              else
-                if i < 13730 then
-                  if i == 13729 then 1917 else 15647 - i
-                else
-                  if i == 13730 then 1918 else 15647 - i
-            else
-              if i < 13747 then
-                if i < 13744 then
-                  if i == 13743 then 1903 else 15647 - i
-                else
-                  if i == 13744 then 1904 else 15647 - i
-              else
-                if i < 13748 then
-                  if i == 13747 then 1899 else 15647 - i
-                else
-                  if i < 13812 then
-                    if i == 13748 then 1900 else 15647 - i
-                  else
-                    if i == 13812 then 1834 else 15647 - i
-        else
-          if i < 13998 then
-            if i < 13890 then
-              if i < 13882 then
-                if i < 13881 then
-                  if i == 13813 then 1835 else 15647 - i
-                else
-                  if i == 13881 then 1765 else 15647 - i
-              else
-                if i < 13889 then
-                  if i == 13882 then 1766 else 15647 - i
-                else
-                  if i == 13889 then 1757 else 15647 - i
-            else
-              if i < 13964 then
-                if i < 13963 then
-                  if i == 13890 then 1758 else 15647 - i
-                else
-                  if i == 13963 then 1683 else 15647 - i
-              else
-                if i < 13970 then
-                  if i == 13964 then 1684 else 15647 - i
-                else
-                  if i < 13971 then
-                    if i == 13970 then 1676 else 15647 - i
-                  else
-                    if i == 13971 then 1677 else 15647 - i
-          else
-            if i < 14058 then
-              if i < 14056 then
-                if i < 13999 then
-                  if i == 13998 then 1648 else 15647 - i
-                else
-                  if i == 13999 then 1649 else 15647 - i
-              else
-                if i < 14057 then
-                  if i == 14056 then 1590 else 15647 - i
-                else
-                  if i == 14057 then 1591 else 15647 - i
-            else
-              if i < 14098 then
-                if i < 14059 then
-                  if i == 14058 then 1588 else 15647 - i
-                else
-                  if i == 14059 then 1589 else 15647 - i
-              else
-                if i < 14099 then
-                  if i == 14098 then 1548 else 15647 - i
-                else
-                  if i < 14144 then
-                    if i == 14099 then 1549 else 15647 - i
-                  else
-                    if i == 14144 then 1502 else 15647 - i
-      else
-        if i < 14466 then
-          if i < 14386 then
-            if i < 14356 then
-              if i < 14297 then
-                if i < 14296 then
-                  if i == 14145 then 1503 else 15647 - i
-                else
-                  if i == 14296 then 1350 else 15647 - i
-              else
-                if i < 14355 then
-                  if i == 14297 then 1351 else 15647 - i
-                else
-                  if i == 14355 then 1291 else 15647 - i
-            else
-              if i < 14372 then
-                if i < 14371 then
-                  if i == 14356 then 1292 else 15647 - i
-                else
-                  if i == 14371 then 1275 else 15647 - i
-              else
-                if i < 14380 then
-                  if i == 14372 then 1276 else 15647 - i
-                else
-                  if i < 14381 then
-                    if i == 14380 then 1266 else 15647 - i
-                  else
-                    if i == 14381 then 1267 else 15647 - i
-          else
-            if i < 14420 then
-              if i < 14399 then
-                if i < 14387 then
-                  if i == 14386 then 1260 else 15647 - i
-                else
-                  if i == 14387 then 1261 else 15647 - i
-              else
-                if i < 14400 then
-                  if i == 14399 then 1247 else 15647 - i
-                else
-                  if i == 14400 then 1248 else 15647 - i
-            else
-              if i < 14426 then
-                if i < 14421 then
-                  if i == 14420 then 1226 else 15647 - i
-                else
-                  if i == 14421 then 1227 else 15647 - i
-              else
-                if i < 14427 then
-                  if i == 14426 then 1220 else 15647 - i
-                else
-                  if i < 14465 then
-                    if i == 14427 then 1221 else 15647 - i
-                  else
-                    if i == 14465 then 1181 else 15647 - i
-        else
-          if i < 14592 then
-            if i < 14526 then
-              if i < 14520 then
-                if i < 14519 then
-                  if i == 14466 then 1182 else 15647 - i
-                else
-                  if i == 14519 then 1127 else 15647 - i
-              else
-                if i < 14525 then
-                  if i == 14520 then 1128 else 15647 - i
-                else
-                  if i == 14525 then 1121 else 15647 - i
-            else
-              if i < 14569 then
-                if i < 14568 then
-                  if i == 14526 then 1122 else 15647 - i
-                else
-                  if i == 14568 then 1078 else 15647 - i
-              else
-                if i < 14571 then
-                  if i == 14569 then 1079 else 15647 - i
-                else
-                  if i < 14572 then
-                    if i == 14571 then 1075 else 15647 - i
-                  else
-                    if i == 14572 then 1076 else 15647 - i
-          else
-            if i < 14644 then
-              if i < 14601 then
-                if i < 14593 then
-                  if i == 14592 then 1054 else 15647 - i
-                else
-                  if i == 14593 then 1055 else 15647 - i
-              else
-                if i < 14602 then
-                  if i == 14601 then 1045 else 15647 - i
-                else
-                  if i < 14643 then
-                    if i == 14602 then 1046 else 15647 - i
-                  else
-                    if i == 14643 then 1003 else 15647 - i
-            else
-              if i < 14686 then
-                if i < 14685 then
-                  if i == 14644 then 1004 else 15647 - i
-                else
-                  if i == 14685 then 961 else 15647 - i
-              else
-                if i < 14693 then
-                  if i == 14686 then 962 else 15647 - i
-                else
-                  if i < 14695 then
-                    if i == 14693 then 952 else 15647 - i
-                  else
-                    if i == 14695 then 954 else 15647 - i
-  else
-    if i < 15310 then
-      if i < 15083 then
-        if i < 14959 then
-          if i < 14881 then
-            if i < 14822 then
-              if i < 14752 then
-                if i < 14750 then
-                  if i == 14749 then 897 else 15647 - i
-                else
-                  if i == 14750 then 898 else 15647 - i
-              else
-                if i < 14753 then
-                  if i == 14752 then 894 else 15647 - i
-                else
-                  if i == 14753 then 895 else 15647 - i
-            else
-              if i < 14861 then
-                if i < 14823 then
-                  if i == 14822 then 824 else 15647 - i
-                else
-                  if i == 14823 then 825 else 15647 - i
-              else
-                if i < 14862 then
-                  if i == 14861 then 785 else 15647 - i
-                else
-                  if i < 14880 then
-                    if i == 14862 then 786 else 15647 - i
-                  else
-                    if i == 14880 then 766 else 15647 - i
-          else
-            if i < 14915 then
-              if i < 14899 then
-                if i < 14898 then
-                  if i == 14881 then 767 else 15647 - i
-                else
-                  if i == 14898 then 748 else 15647 - i
-              else
-                if i < 14914 then
-                  if i == 14899 then 749 else 15647 - i
-                else
-                  if i == 14914 then 732 else 15647 - i
-            else
-              if i < 14944 then
-                if i < 14943 then
-                  if i == 14915 then 733 else 15647 - i
-                else
-                  if i == 14943 then 703 else 15647 - i
-              else
-                if i < 14957 then
-                  if i == 14944 then 704 else 15647 - i
-                else
-                  if i < 14958 then
-                    if i == 14957 then 689 else 15647 - i
-                  else
-                    if i == 14958 then 688 else 15647 - i
-        else
-          if i < 15020 then
-            if i < 14982 then
-              if i < 14966 then
-                if i < 14965 then
-                  if i == 14959 then 690 else 15647 - i
-                else
-                  if i == 14965 then 681 else 15647 - i
-              else
-                if i < 14980 then
-                  if i == 14966 then 682 else 15647 - i
-                else
-                  if i == 14980 then 665 else 15647 - i
-            else
-              if i < 14988 then
-                if i < 14987 then
-                  if i == 14982 then 667 else 15647 - i
-                else
-                  if i == 14987 then 659 else 15647 - i
-              else
-                if i < 14989 then
-                  if i == 14988 then 660 else 15647 - i
-                else
-                  if i < 14990 then
-                    if i == 14989 then 657 else 15647 - i
-                  else
-                    if i == 14990 then 658 else 15647 - i
-          else
-            if i < 15045 then
-              if i < 15034 then
-                if i < 15021 then
-                  if i == 15020 then 626 else 15647 - i
-                else
-                  if i == 15021 then 627 else 15647 - i
-              else
-                if i < 15035 then
-                  if i == 15034 then 612 else 15647 - i
-                else
-                  if i == 15035 then 613 else 15647 - i
-            else
-              if i < 15051 then
-                if i < 15046 then
-                  if i == 15045 then 601 else 15647 - i
-                else
-                  if i == 15046 then 602 else 15647 - i
-              else
-                if i < 15052 then
-                  if i == 15051 then 595 else 15647 - i
-                else
-                  if i < 15081 then
-                    if i == 15052 then 596 else 15647 - i
-                  else
-                    if i == 15081 then 564 else 15647 - i
-      else
-        if i < 15178 then
-          if i < 15129 then
-            if i < 15097 then
-              if i < 15095 then
-                if i < 15094 then
-                  if i == 15083 then 566 else 15647 - i
-                else
-                  if i == 15094 then 552 else 15647 - i
-              else
-                if i < 15096 then
-                  if i == 15095 then 553 else 15647 - i
-                else
-                  if i == 15096 then 550 else 15647 - i
-            else
-              if i < 15114 then
-                if i < 15113 then
-                  if i == 15097 then 551 else 15647 - i
-                else
-                  if i == 15113 then 533 else 15647 - i
-              else
-                if i < 15116 then
-                  if i == 15114 then 534 else 15647 - i
-                else
-                  if i < 15117 then
-                    if i == 15116 then 530 else 15647 - i
-                  else
-                    if i == 15117 then 531 else 15647 - i
-          else
-            if i < 15148 then
-              if i < 15145 then
-                if i < 15130 then
-                  if i == 15129 then 517 else 15647 - i
-                else
-                  if i == 15130 then 518 else 15647 - i
-              else
-                if i < 15146 then
-                  if i == 15145 then 501 else 15647 - i
-                else
-                  if i == 15146 then 502 else 15647 - i
-            else
-              if i < 15167 then
-                if i < 15149 then
-                  if i == 15148 then 498 else 15647 - i
-                else
-                  if i == 15149 then 499 else 15647 - i
-              else
-                if i < 15168 then
-                  if i == 15167 then 479 else 15647 - i
-                else
-                  if i < 15169 then
-                    if i == 15168 then 478 else 15647 - i
-                  else
-                    if i == 15169 then 480 else 15647 - i
-        else
-          if i < 15244 then
-            if i < 15224 then
-              if i < 15216 then
-                if i < 15179 then
-                  if i == 15178 then 468 else 15647 - i
-                else
-                  if i == 15179 then 469 else 15647 - i
-              else
-                if i < 15217 then
-                  if i == 15216 then 430 else 15647 - i
-                else
-                  if i == 15217 then 431 else 15647 - i
-            else
-              if i < 15227 then
-                if i < 15225 then
-                  if i == 15224 then 422 else 15647 - i
-                else
-                  if i == 15225 then 423 else 15647 - i
-              else
-                if i < 15228 then
-                  if i == 15227 then 419 else 15647 - i
-                else
-                  if i < 15243 then
-                    if i == 15228 then 420 else 15647 - i
-                  else
-                    if i == 15243 then 403 else 15647 - i
-          else
-            if i < 15277 then
-              if i < 15258 then
-                if i < 15257 then
-                  if i == 15244 then 404 else 15647 - i
-                else
-                  if i == 15257 then 389 else 15647 - i
-              else
-                if i < 15260 then
-                  if i == 15258 then 390 else 15647 - i
-                else
-                  if i < 15261 then
-                    if i == 15260 then 386 else 15647 - i
-                  else
-                    if i == 15261 then 387 else 15647 - i
-            else
-              if i < 15279 then
-                if i < 15278 then
-                  if i == 15277 then 369 else 15647 - i
-                else
-                  if i == 15278 then 368 else 15647 - i
-              else
-                if i < 15306 then
-                  if i == 15279 then 370 else 15647 - i
-                else
-                  if i < 15307 then
-                    if i == 15306 then 340 else 15647 - i
-                  else
-                    if i == 15307 then 341 else 15647 - i
-    else
-      if i < 15493 then
-        if i < 15440 then
-          if i < 15391 then
-            if i < 15362 then
-              if i < 15320 then
-                if i < 15311 then
-                  if i == 15310 then 336 else 15647 - i
-                else
-                  if i == 15311 then 337 else 15647 - i
-              else
-                if i < 15321 then
-                  if i == 15320 then 326 else 15647 - i
-                else
-                  if i == 15321 then 327 else 15647 - i
-            else
-              if i < 15368 then
-                if i < 15363 then
-                  if i == 15362 then 284 else 15647 - i
-                else
-                  if i == 15363 then 285 else 15647 - i
-              else
-                if i < 15369 then
-                  if i == 15368 then 278 else 15647 - i
-                else
-                  if i < 15390 then
-                    if i == 15369 then 279 else 15647 - i
-                  else
-                    if i == 15390 then 256 else 15647 - i
-          else
-            if i < 15409 then
-              if i < 15404 then
-                if i < 15403 then
-                  if i == 15391 then 257 else 15647 - i
-                else
-                  if i == 15403 then 243 else 15647 - i
-              else
-                if i < 15408 then
-                  if i == 15404 then 244 else 15647 - i
-                else
-                  if i == 15408 then 238 else 15647 - i
-            else
-              if i < 15414 then
-                if i < 15413 then
-                  if i == 15409 then 239 else 15647 - i
-                else
-                  if i == 15413 then 233 else 15647 - i
-              else
-                if i < 15423 then
-                  if i == 15414 then 234 else 15647 - i
-                else
-                  if i < 15424 then
-                    if i == 15423 then 223 else 15647 - i
-                  else
-                    if i == 15424 then 224 else 15647 - i
-        else
-          if i < 15466 then
-            if i < 15453 then
-              if i < 15442 then
-                if i < 15441 then
-                  if i == 15440 then 206 else 15647 - i
-                else
-                  if i == 15441 then 207 else 15647 - i
-              else
-                if i < 15443 then
-                  if i == 15442 then 204 else 15647 - i
-                else
-                  if i == 15443 then 205 else 15647 - i
-            else
-              if i < 15463 then
-                if i < 15454 then
-                  if i == 15453 then 193 else 15647 - i
-                else
-                  if i == 15454 then 194 else 15647 - i
-              else
-                if i < 15464 then
-                  if i == 15463 then 183 else 15647 - i
-                else
-                  if i < 15465 then
-                    if i == 15464 then 184 else 15647 - i
-                  else
-                    if i == 15465 then 181 else 15647 - i
-          else
-            if i < 15477 then
-              if i < 15468 then
-                if i < 15467 then
-                  if i == 15466 then 182 else 15647 - i
-                else
-                  if i == 15467 then 179 else 15647 - i
-              else
-                if i < 15470 then
-                  if i == 15468 then 180 else 15647 - i
-                else
-                  if i < 15471 then
-                    if i == 15470 then 176 else 15647 - i
-                  else
-                    if i == 15471 then 177 else 15647 - i
-            else
-              if i < 15483 then
-                if i < 15478 then
-                  if i == 15477 then 169 else 15647 - i
-                else
-                  if i == 15478 then 170 else 15647 - i
-              else
-                if i < 15484 then
-                  if i == 15483 then 163 else 15647 - i
-                else
-                  if i < 15492 then
-                    if i == 15484 then 164 else 15647 - i
-                  else
-                    if i == 15492 then 154 else 15647 - i
-      else
-        if i < 15567 then
-          if i < 15523 then
-            if i < 15506 then
-              if i < 15501 then
-                if i < 15500 then
-                  if i == 15493 then 155 else 15647 - i
-                else
-                  if i == 15500 then 146 else 15647 - i
-              else
-                if i < 15505 then
-                  if i == 15501 then 147 else 15647 - i
-                else
-                  if i == 15505 then 141 else 15647 - i
-            else
-              if i < 15508 then
-                if i < 15507 then
-                  if i == 15506 then 142 else 15647 - i
-                else
-                  if i == 15507 then 139 else 15647 - i
-              else
-                if i < 15512 then
-                  if i == 15508 then 140 else 15647 - i
-                else
-                  if i < 15513 then
-                    if i == 15512 then 134 else 15647 - i
-                  else
-                    if i == 15513 then 135 else 15647 - i
-          else
-            if i < 15527 then
-              if i < 15525 then
-                if i < 15524 then
-                  if i == 15523 then 123 else 15647 - i
-                else
-                  if i == 15524 then 124 else 15647 - i
-              else
-                if i < 15526 then
-                  if i == 15525 then 120 else 15647 - i
-                else
-                  if i == 15526 then 122 else 15647 - i
-            else
-              if i < 15530 then
-                if i < 15529 then
-                  if i == 15527 then 121 else 15647 - i
-                else
-                  if i == 15529 then 117 else 15647 - i
-              else
-                if i < 15535 then
-                  if i == 15530 then 118 else 15647 - i
-                else
-                  if i < 15536 then
-                    if i == 15535 then 111 else 15647 - i
-                  else
-                    if i == 15536 then 112 else 15647 - i
-        else
-          if i < 15594 then
-            if i < 15572 then
-              if i < 15570 then
-                if i < 15568 then
-                  if i == 15567 then 79 else 15647 - i
-                else
-                  if i == 15568 then 80 else 15647 - i
-              else
-                if i < 15571 then
-                  if i == 15570 then 76 else 15647 - i
-                else
-                  if i == 15571 then 75 else 15647 - i
-            else
-              if i < 15577 then
-                if i < 15576 then
-                  if i == 15572 then 77 else 15647 - i
-                else
-                  if i == 15576 then 70 else 15647 - i
-              else
-                if i < 15589 then
-                  if i == 15577 then 71 else 15647 - i
-                else
-                  if i < 15590 then
-                    if i == 15589 then 57 else 15647 - i
-                  else
-                    if i == 15590 then 58 else 15647 - i
-          else
-            if i < 15623 then
-              if i < 15598 then
-                if i < 15596 then
-                  if i == 15594 then 51 else 15647 - i
-                else
-                  if i == 15596 then 53 else 15647 - i
-              else
-                if i < 15599 then
-                  if i == 15598 then 48 else 15647 - i
-                else
-                  if i < 15622 then
-                    if i == 15599 then 49 else 15647 - i
-                  else
-                    if i == 15622 then 24 else 15647 - i
-            else
-              if i < 15631 then
-                if i < 15630 then
-                  if i == 15623 then 25 else 15647 - i
-                else
-                  if i == 15630 then 16 else 15647 - i
-              else
-                if i < 15640 then
-                  if i == 15631 then 17 else 15647 - i
-                else
-                  if i < 15641 then
-                    if i == 15640 then 6 else 15647 - i
-                  else
-                    if i == 15641 then 7 else 15647 - i
-
-def rankValue (m : ℕ) : ℕ :=
-  if m < 898 then
-    if m < 337 then
-      if m < 154 then
-        if m < 80 then
-          if m < 53 then
-            if m < 24 then
-              if m < 16 then
-                if m < 7 then
-                  if m == 6 then 15640 else 15647 - m
-                else
-                  if m == 7 then 15641 else 15647 - m
-              else
-                if m < 17 then
-                  if m == 16 then 15630 else 15647 - m
-                else
-                  if m == 17 then 15631 else 15647 - m
-            else
-              if m < 48 then
-                if m < 25 then
-                  if m == 24 then 15622 else 15647 - m
-                else
-                  if m == 25 then 15623 else 15647 - m
-              else
-                if m < 49 then
-                  if m == 48 then 15598 else 15647 - m
-                else
-                  if m < 51 then
-                    if m == 49 then 15599 else 15647 - m
-                  else
-                    if m == 51 then 15594 else 15647 - m
-          else
-            if m < 71 then
-              if m < 58 then
-                if m < 57 then
-                  if m == 53 then 15596 else 15647 - m
-                else
-                  if m == 57 then 15589 else 15647 - m
-              else
-                if m < 70 then
-                  if m == 58 then 15590 else 15647 - m
-                else
-                  if m == 70 then 15576 else 15647 - m
-            else
-              if m < 76 then
-                if m < 75 then
-                  if m == 71 then 15577 else 15647 - m
-                else
-                  if m == 75 then 15571 else 15647 - m
-              else
-                if m < 77 then
-                  if m == 76 then 15570 else 15647 - m
-                else
-                  if m < 79 then
-                    if m == 77 then 15572 else 15647 - m
-                  else
-                    if m == 79 then 15567 else 15647 - m
-        else
-          if m < 124 then
-            if m < 118 then
-              if m < 112 then
-                if m < 111 then
-                  if m == 80 then 15568 else 15647 - m
-                else
-                  if m == 111 then 15535 else 15647 - m
-              else
-                if m < 117 then
-                  if m == 112 then 15536 else 15647 - m
-                else
-                  if m == 117 then 15529 else 15647 - m
-            else
-              if m < 121 then
-                if m < 120 then
-                  if m == 118 then 15530 else 15647 - m
-                else
-                  if m == 120 then 15525 else 15647 - m
-              else
-                if m < 122 then
-                  if m == 121 then 15527 else 15647 - m
-                else
-                  if m < 123 then
-                    if m == 122 then 15526 else 15647 - m
-                  else
-                    if m == 123 then 15523 else 15647 - m
-          else
-            if m < 140 then
-              if m < 135 then
-                if m < 134 then
-                  if m == 124 then 15524 else 15647 - m
-                else
-                  if m == 134 then 15512 else 15647 - m
-              else
-                if m < 139 then
-                  if m == 135 then 15513 else 15647 - m
-                else
-                  if m == 139 then 15507 else 15647 - m
-            else
-              if m < 142 then
-                if m < 141 then
-                  if m == 140 then 15508 else 15647 - m
-                else
-                  if m == 141 then 15505 else 15647 - m
-              else
-                if m < 146 then
-                  if m == 142 then 15506 else 15647 - m
-                else
-                  if m < 147 then
-                    if m == 146 then 15500 else 15647 - m
-                  else
-                    if m == 147 then 15501 else 15647 - m
-      else
-        if m < 206 then
-          if m < 180 then
-            if m < 169 then
-              if m < 163 then
-                if m < 155 then
-                  if m == 154 then 15492 else 15647 - m
-                else
-                  if m == 155 then 15493 else 15647 - m
-              else
-                if m < 164 then
-                  if m == 163 then 15483 else 15647 - m
-                else
-                  if m == 164 then 15484 else 15647 - m
-            else
-              if m < 176 then
-                if m < 170 then
-                  if m == 169 then 15477 else 15647 - m
-                else
-                  if m == 170 then 15478 else 15647 - m
-              else
-                if m < 177 then
-                  if m == 176 then 15470 else 15647 - m
-                else
-                  if m < 179 then
-                    if m == 177 then 15471 else 15647 - m
-                  else
-                    if m == 179 then 15467 else 15647 - m
-          else
-            if m < 184 then
-              if m < 182 then
-                if m < 181 then
-                  if m == 180 then 15468 else 15647 - m
-                else
-                  if m == 181 then 15465 else 15647 - m
-              else
-                if m < 183 then
-                  if m == 182 then 15466 else 15647 - m
-                else
-                  if m == 183 then 15463 else 15647 - m
-            else
-              if m < 194 then
-                if m < 193 then
-                  if m == 184 then 15464 else 15647 - m
-                else
-                  if m == 193 then 15453 else 15647 - m
-              else
-                if m < 204 then
-                  if m == 194 then 15454 else 15647 - m
-                else
-                  if m < 205 then
-                    if m == 204 then 15442 else 15647 - m
-                  else
-                    if m == 205 then 15443 else 15647 - m
-        else
-          if m < 244 then
-            if m < 233 then
-              if m < 223 then
-                if m < 207 then
-                  if m == 206 then 15440 else 15647 - m
-                else
-                  if m == 207 then 15441 else 15647 - m
-              else
-                if m < 224 then
-                  if m == 223 then 15423 else 15647 - m
-                else
-                  if m == 224 then 15424 else 15647 - m
-            else
-              if m < 238 then
-                if m < 234 then
-                  if m == 233 then 15413 else 15647 - m
-                else
-                  if m == 234 then 15414 else 15647 - m
-              else
-                if m < 239 then
-                  if m == 238 then 15408 else 15647 - m
-                else
-                  if m < 243 then
-                    if m == 239 then 15409 else 15647 - m
-                  else
-                    if m == 243 then 15403 else 15647 - m
-          else
-            if m < 284 then
-              if m < 257 then
-                if m < 256 then
-                  if m == 244 then 15404 else 15647 - m
-                else
-                  if m == 256 then 15390 else 15647 - m
-              else
-                if m < 278 then
-                  if m == 257 then 15391 else 15647 - m
-                else
-                  if m < 279 then
-                    if m == 278 then 15368 else 15647 - m
-                  else
-                    if m == 279 then 15369 else 15647 - m
-            else
-              if m < 326 then
-                if m < 285 then
-                  if m == 284 then 15362 else 15647 - m
-                else
-                  if m == 285 then 15363 else 15647 - m
-              else
-                if m < 327 then
-                  if m == 326 then 15320 else 15647 - m
-                else
-                  if m < 336 then
-                    if m == 327 then 15321 else 15647 - m
-                  else
-                    if m == 336 then 15310 else 15647 - m
-    else
-      if m < 553 then
-        if m < 468 then
-          if m < 390 then
-            if m < 369 then
-              if m < 341 then
-                if m < 340 then
-                  if m == 337 then 15311 else 15647 - m
-                else
-                  if m == 340 then 15306 else 15647 - m
-              else
-                if m < 368 then
-                  if m == 341 then 15307 else 15647 - m
-                else
-                  if m == 368 then 15278 else 15647 - m
-            else
-              if m < 386 then
-                if m < 370 then
-                  if m == 369 then 15277 else 15647 - m
-                else
-                  if m == 370 then 15279 else 15647 - m
-              else
-                if m < 387 then
-                  if m == 386 then 15260 else 15647 - m
-                else
-                  if m < 389 then
-                    if m == 387 then 15261 else 15647 - m
-                  else
-                    if m == 389 then 15257 else 15647 - m
-          else
-            if m < 420 then
-              if m < 404 then
-                if m < 403 then
-                  if m == 390 then 15258 else 15647 - m
-                else
-                  if m == 403 then 15243 else 15647 - m
-              else
-                if m < 419 then
-                  if m == 404 then 15244 else 15647 - m
-                else
-                  if m == 419 then 15227 else 15647 - m
-            else
-              if m < 423 then
-                if m < 422 then
-                  if m == 420 then 15228 else 15647 - m
-                else
-                  if m == 422 then 15224 else 15647 - m
-              else
-                if m < 430 then
-                  if m == 423 then 15225 else 15647 - m
-                else
-                  if m < 431 then
-                    if m == 430 then 15216 else 15647 - m
-                  else
-                    if m == 431 then 15217 else 15647 - m
-        else
-          if m < 517 then
-            if m < 480 then
-              if m < 478 then
-                if m < 469 then
-                  if m == 468 then 15178 else 15647 - m
-                else
-                  if m == 469 then 15179 else 15647 - m
-              else
-                if m < 479 then
-                  if m == 478 then 15168 else 15647 - m
-                else
-                  if m == 479 then 15167 else 15647 - m
-            else
-              if m < 499 then
-                if m < 498 then
-                  if m == 480 then 15169 else 15647 - m
-                else
-                  if m == 498 then 15148 else 15647 - m
-              else
-                if m < 501 then
-                  if m == 499 then 15149 else 15647 - m
-                else
-                  if m < 502 then
-                    if m == 501 then 15145 else 15647 - m
-                  else
-                    if m == 502 then 15146 else 15647 - m
-          else
-            if m < 533 then
-              if m < 530 then
-                if m < 518 then
-                  if m == 517 then 15129 else 15647 - m
-                else
-                  if m == 518 then 15130 else 15647 - m
-              else
-                if m < 531 then
-                  if m == 530 then 15116 else 15647 - m
-                else
-                  if m == 531 then 15117 else 15647 - m
-            else
-              if m < 550 then
-                if m < 534 then
-                  if m == 533 then 15113 else 15647 - m
-                else
-                  if m == 534 then 15114 else 15647 - m
-              else
-                if m < 551 then
-                  if m == 550 then 15096 else 15647 - m
-                else
-                  if m < 552 then
-                    if m == 551 then 15097 else 15647 - m
-                  else
-                    if m == 552 then 15094 else 15647 - m
-      else
-        if m < 682 then
-          if m < 626 then
-            if m < 596 then
-              if m < 566 then
-                if m < 564 then
-                  if m == 553 then 15095 else 15647 - m
-                else
-                  if m == 564 then 15081 else 15647 - m
-              else
-                if m < 595 then
-                  if m == 566 then 15083 else 15647 - m
-                else
-                  if m == 595 then 15051 else 15647 - m
-            else
-              if m < 602 then
-                if m < 601 then
-                  if m == 596 then 15052 else 15647 - m
-                else
-                  if m == 601 then 15045 else 15647 - m
-              else
-                if m < 612 then
-                  if m == 602 then 15046 else 15647 - m
-                else
-                  if m < 613 then
-                    if m == 612 then 15034 else 15647 - m
-                  else
-                    if m == 613 then 15035 else 15647 - m
-          else
-            if m < 659 then
-              if m < 657 then
-                if m < 627 then
-                  if m == 626 then 15020 else 15647 - m
-                else
-                  if m == 627 then 15021 else 15647 - m
-              else
-                if m < 658 then
-                  if m == 657 then 14989 else 15647 - m
-                else
-                  if m == 658 then 14990 else 15647 - m
-            else
-              if m < 665 then
-                if m < 660 then
-                  if m == 659 then 14987 else 15647 - m
-                else
-                  if m == 660 then 14988 else 15647 - m
-              else
-                if m < 667 then
-                  if m == 665 then 14980 else 15647 - m
-                else
-                  if m < 681 then
-                    if m == 667 then 14982 else 15647 - m
-                  else
-                    if m == 681 then 14965 else 15647 - m
-        else
-          if m < 749 then
-            if m < 703 then
-              if m < 689 then
-                if m < 688 then
-                  if m == 682 then 14966 else 15647 - m
-                else
-                  if m == 688 then 14958 else 15647 - m
-              else
-                if m < 690 then
-                  if m == 689 then 14957 else 15647 - m
-                else
-                  if m == 690 then 14959 else 15647 - m
-            else
-              if m < 732 then
-                if m < 704 then
-                  if m == 703 then 14943 else 15647 - m
-                else
-                  if m == 704 then 14944 else 15647 - m
-              else
-                if m < 733 then
-                  if m == 732 then 14914 else 15647 - m
-                else
-                  if m < 748 then
-                    if m == 733 then 14915 else 15647 - m
-                  else
-                    if m == 748 then 14898 else 15647 - m
-          else
-            if m < 824 then
-              if m < 767 then
-                if m < 766 then
-                  if m == 749 then 14899 else 15647 - m
-                else
-                  if m == 766 then 14880 else 15647 - m
-              else
-                if m < 785 then
-                  if m == 767 then 14881 else 15647 - m
-                else
-                  if m < 786 then
-                    if m == 785 then 14861 else 15647 - m
-                  else
-                    if m == 786 then 14862 else 15647 - m
-            else
-              if m < 894 then
-                if m < 825 then
-                  if m == 824 then 14822 else 15647 - m
-                else
-                  if m == 825 then 14823 else 15647 - m
-              else
-                if m < 895 then
-                  if m == 894 then 14752 else 15647 - m
-                else
-                  if m < 897 then
-                    if m == 895 then 14753 else 15647 - m
-                  else
-                    if m == 897 then 14749 else 15647 - m
-  else
-    if m < 2199 then
-      if m < 1351 then
-        if m < 1128 then
-          if m < 1054 then
-            if m < 962 then
-              if m < 954 then
-                if m < 952 then
-                  if m == 898 then 14750 else 15647 - m
-                else
-                  if m == 952 then 14693 else 15647 - m
-              else
-                if m < 961 then
-                  if m == 954 then 14695 else 15647 - m
-                else
-                  if m == 961 then 14685 else 15647 - m
-            else
-              if m < 1004 then
-                if m < 1003 then
-                  if m == 962 then 14686 else 15647 - m
-                else
-                  if m == 1003 then 14643 else 15647 - m
-              else
-                if m < 1045 then
-                  if m == 1004 then 14644 else 15647 - m
-                else
-                  if m < 1046 then
-                    if m == 1045 then 14601 else 15647 - m
-                  else
-                    if m == 1046 then 14602 else 15647 - m
-          else
-            if m < 1078 then
-              if m < 1075 then
-                if m < 1055 then
-                  if m == 1054 then 14592 else 15647 - m
-                else
-                  if m == 1055 then 14593 else 15647 - m
-              else
-                if m < 1076 then
-                  if m == 1075 then 14571 else 15647 - m
-                else
-                  if m == 1076 then 14572 else 15647 - m
-            else
-              if m < 1121 then
-                if m < 1079 then
-                  if m == 1078 then 14568 else 15647 - m
-                else
-                  if m == 1079 then 14569 else 15647 - m
-              else
-                if m < 1122 then
-                  if m == 1121 then 14525 else 15647 - m
-                else
-                  if m < 1127 then
-                    if m == 1122 then 14526 else 15647 - m
-                  else
-                    if m == 1127 then 14519 else 15647 - m
-        else
-          if m < 1260 then
-            if m < 1221 then
-              if m < 1182 then
-                if m < 1181 then
-                  if m == 1128 then 14520 else 15647 - m
-                else
-                  if m == 1181 then 14465 else 15647 - m
-              else
-                if m < 1220 then
-                  if m == 1182 then 14466 else 15647 - m
-                else
-                  if m == 1220 then 14426 else 15647 - m
-            else
-              if m < 1227 then
-                if m < 1226 then
-                  if m == 1221 then 14427 else 15647 - m
-                else
-                  if m == 1226 then 14420 else 15647 - m
-              else
-                if m < 1247 then
-                  if m == 1227 then 14421 else 15647 - m
-                else
-                  if m < 1248 then
-                    if m == 1247 then 14399 else 15647 - m
-                  else
-                    if m == 1248 then 14400 else 15647 - m
-          else
-            if m < 1275 then
-              if m < 1266 then
-                if m < 1261 then
-                  if m == 1260 then 14386 else 15647 - m
-                else
-                  if m == 1261 then 14387 else 15647 - m
-              else
-                if m < 1267 then
-                  if m == 1266 then 14380 else 15647 - m
-                else
-                  if m == 1267 then 14381 else 15647 - m
-            else
-              if m < 1291 then
-                if m < 1276 then
-                  if m == 1275 then 14371 else 15647 - m
-                else
-                  if m == 1276 then 14372 else 15647 - m
-              else
-                if m < 1292 then
-                  if m == 1291 then 14355 else 15647 - m
-                else
-                  if m < 1350 then
-                    if m == 1292 then 14356 else 15647 - m
-                  else
-                    if m == 1350 then 14296 else 15647 - m
-      else
-        if m < 1766 then
-          if m < 1648 then
-            if m < 1549 then
-              if m < 1503 then
-                if m < 1502 then
-                  if m == 1351 then 14297 else 15647 - m
-                else
-                  if m == 1502 then 14144 else 15647 - m
-              else
-                if m < 1548 then
-                  if m == 1503 then 14145 else 15647 - m
-                else
-                  if m == 1548 then 14098 else 15647 - m
-            else
-              if m < 1589 then
-                if m < 1588 then
-                  if m == 1549 then 14099 else 15647 - m
-                else
-                  if m == 1588 then 14058 else 15647 - m
-              else
-                if m < 1590 then
-                  if m == 1589 then 14059 else 15647 - m
-                else
-                  if m < 1591 then
-                    if m == 1590 then 14056 else 15647 - m
-                  else
-                    if m == 1591 then 14057 else 15647 - m
-          else
-            if m < 1683 then
-              if m < 1676 then
-                if m < 1649 then
-                  if m == 1648 then 13998 else 15647 - m
-                else
-                  if m == 1649 then 13999 else 15647 - m
-              else
-                if m < 1677 then
-                  if m == 1676 then 13970 else 15647 - m
-                else
-                  if m == 1677 then 13971 else 15647 - m
-            else
-              if m < 1757 then
-                if m < 1684 then
-                  if m == 1683 then 13963 else 15647 - m
-                else
-                  if m == 1684 then 13964 else 15647 - m
-              else
-                if m < 1758 then
-                  if m == 1757 then 13889 else 15647 - m
-                else
-                  if m < 1765 then
-                    if m == 1758 then 13890 else 15647 - m
-                  else
-                    if m == 1765 then 13881 else 15647 - m
-        else
-          if m < 1936 then
-            if m < 1900 then
-              if m < 1835 then
-                if m < 1834 then
-                  if m == 1766 then 13882 else 15647 - m
-                else
-                  if m == 1834 then 13812 else 15647 - m
-              else
-                if m < 1899 then
-                  if m == 1835 then 13813 else 15647 - m
-                else
-                  if m == 1899 then 13747 else 15647 - m
-            else
-              if m < 1904 then
-                if m < 1903 then
-                  if m == 1900 then 13748 else 15647 - m
-                else
-                  if m == 1903 then 13743 else 15647 - m
-              else
-                if m < 1917 then
-                  if m == 1904 then 13744 else 15647 - m
-                else
-                  if m < 1918 then
-                    if m == 1917 then 13729 else 15647 - m
-                  else
-                    if m == 1918 then 13730 else 15647 - m
-          else
-            if m < 1974 then
-              if m < 1953 then
-                if m < 1937 then
-                  if m == 1936 then 13710 else 15647 - m
-                else
-                  if m == 1937 then 13711 else 15647 - m
-              else
-                if m < 1954 then
-                  if m == 1953 then 13693 else 15647 - m
-                else
-                  if m < 1973 then
-                    if m == 1954 then 13694 else 15647 - m
-                  else
-                    if m == 1973 then 13673 else 15647 - m
-            else
-              if m < 2041 then
-                if m < 2040 then
-                  if m == 1974 then 13674 else 15647 - m
-                else
-                  if m == 2040 then 13606 else 15647 - m
-              else
-                if m < 2175 then
-                  if m == 2041 then 13607 else 15647 - m
-                else
-                  if m < 2176 then
-                    if m == 2175 then 13471 else 15647 - m
-                  else
-                    if m == 2176 then 13472 else 15647 - m
-    else
-      if m < 3852 then
-        if m < 2963 then
-          if m < 2447 then
-            if m < 2352 then
-              if m < 2213 then
-                if m < 2200 then
-                  if m == 2199 then 13447 else 15647 - m
-                else
-                  if m == 2200 then 13448 else 15647 - m
-              else
-                if m < 2214 then
-                  if m == 2213 then 13433 else 15647 - m
-                else
-                  if m == 2214 then 13434 else 15647 - m
-            else
-              if m < 2425 then
-                if m < 2353 then
-                  if m == 2352 then 13294 else 15647 - m
-                else
-                  if m == 2353 then 13295 else 15647 - m
-              else
-                if m < 2426 then
-                  if m == 2425 then 13221 else 15647 - m
-                else
-                  if m < 2446 then
-                    if m == 2426 then 13222 else 15647 - m
-                  else
-                    if m == 2446 then 13200 else 15647 - m
-          else
-            if m < 2566 then
-              if m < 2455 then
-                if m < 2454 then
-                  if m == 2447 then 13201 else 15647 - m
-                else
-                  if m == 2454 then 13192 else 15647 - m
-              else
-                if m < 2565 then
-                  if m == 2455 then 13193 else 15647 - m
-                else
-                  if m == 2565 then 13081 else 15647 - m
-            else
-              if m < 2762 then
-                if m < 2761 then
-                  if m == 2566 then 13082 else 15647 - m
-                else
-                  if m == 2761 then 12885 else 15647 - m
-              else
-                if m < 2850 then
-                  if m == 2762 then 12886 else 15647 - m
-                else
-                  if m < 2851 then
-                    if m == 2850 then 12796 else 15647 - m
-                  else
-                    if m == 2851 then 12797 else 15647 - m
-        else
-          if m < 3454 then
-            if m < 3184 then
-              if m < 3095 then
-                if m < 2964 then
-                  if m == 2963 then 12683 else 15647 - m
-                else
-                  if m == 2964 then 12684 else 15647 - m
-              else
-                if m < 3096 then
-                  if m == 3095 then 12551 else 15647 - m
-                else
-                  if m == 3096 then 12552 else 15647 - m
-            else
-              if m < 3432 then
-                if m < 3185 then
-                  if m == 3184 then 12462 else 15647 - m
-                else
-                  if m == 3185 then 12463 else 15647 - m
-              else
-                if m < 3433 then
-                  if m == 3432 then 12214 else 15647 - m
-                else
-                  if m < 3453 then
-                    if m == 3433 then 12215 else 15647 - m
-                  else
-                    if m == 3453 then 12193 else 15647 - m
-          else
-            if m < 3517 then
-              if m < 3509 then
-                if m < 3508 then
-                  if m == 3454 then 12194 else 15647 - m
-                else
-                  if m == 3508 then 12138 else 15647 - m
-              else
-                if m < 3515 then
-                  if m == 3509 then 12139 else 15647 - m
-                else
-                  if m < 3516 then
-                    if m == 3515 then 12131 else 15647 - m
-                  else
-                    if m == 3516 then 12130 else 15647 - m
-            else
-              if m < 3789 then
-                if m < 3788 then
-                  if m == 3517 then 12132 else 15647 - m
-                else
-                  if m == 3788 then 11858 else 15647 - m
-              else
-                if m < 3843 then
-                  if m == 3789 then 11859 else 15647 - m
-                else
-                  if m < 3844 then
-                    if m == 3843 then 11803 else 15647 - m
-                  else
-                    if m == 3844 then 11804 else 15647 - m
-      else
-        if m < 5699 then
-          if m < 5254 then
-            if m < 4226 then
-              if m < 4117 then
-                if m < 3853 then
-                  if m == 3852 then 11794 else 15647 - m
-                else
-                  if m == 3853 then 11795 else 15647 - m
-              else
-                if m < 4118 then
-                  if m == 4117 then 11529 else 15647 - m
-                else
-                  if m == 4118 then 11530 else 15647 - m
-            else
-              if m < 4270 then
-                if m < 4227 then
-                  if m == 4226 then 11420 else 15647 - m
-                else
-                  if m == 4227 then 11421 else 15647 - m
-              else
-                if m < 4271 then
-                  if m == 4270 then 11376 else 15647 - m
-                else
-                  if m < 5253 then
-                    if m == 4271 then 11377 else 15647 - m
-                  else
-                    if m == 5253 then 10393 else 15647 - m
-          else
-            if m < 5338 then
-              if m < 5266 then
-                if m < 5265 then
-                  if m == 5254 then 10394 else 15647 - m
-                else
-                  if m == 5265 then 10381 else 15647 - m
-              else
-                if m < 5267 then
-                  if m == 5266 then 10380 else 15647 - m
-                else
-                  if m == 5267 then 10382 else 15647 - m
-            else
-              if m < 5666 then
-                if m < 5339 then
-                  if m == 5338 then 10308 else 15647 - m
-                else
-                  if m == 5339 then 10309 else 15647 - m
-              else
-                if m < 5667 then
-                  if m == 5666 then 9980 else 15647 - m
-                else
-                  if m < 5698 then
-                    if m == 5667 then 9981 else 15647 - m
-                  else
-                    if m == 5698 then 9948 else 15647 - m
-        else
-          if m < 6712 then
-            if m < 6268 then
-              if m < 5816 then
-                if m < 5815 then
-                  if m == 5699 then 9949 else 15647 - m
-                else
-                  if m == 5815 then 9831 else 15647 - m
-              else
-                if m < 6267 then
-                  if m == 5816 then 9832 else 15647 - m
-                else
-                  if m == 6267 then 9379 else 15647 - m
-            else
-              if m < 6346 then
-                if m < 6345 then
-                  if m == 6268 then 9380 else 15647 - m
-                else
-                  if m == 6345 then 9301 else 15647 - m
-              else
-                if m < 6499 then
-                  if m == 6346 then 9302 else 15647 - m
-                else
-                  if m < 6500 then
-                    if m == 6499 then 9147 else 15647 - m
-                  else
-                    if m == 6500 then 9148 else 15647 - m
-          else
-            if m < 9981 then
-              if m < 8142 then
-                if m < 6713 then
-                  if m == 6712 then 8934 else 15647 - m
-                else
-                  if m == 6713 then 8935 else 15647 - m
-              else
-                if m < 8143 then
-                  if m == 8142 then 7504 else 15647 - m
-                else
-                  if m < 9980 then
-                    if m == 8143 then 7505 else 15647 - m
-                  else
-                    if m == 9980 then 5666 else 15647 - m
-            else
-              if m < 10707 then
-                if m < 10706 then
-                  if m == 9981 then 5667 else 15647 - m
-                else
-                  if m == 10706 then 4940 else 15647 - m
-              else
-                if m < 15646 then
-                  if m == 10707 then 4941 else 15647 - m
-                else
-                  if m < 15647 then
-                    if m == 15646 then 0 else 15647 - m
-                  else
-                    if m == 15647 then 1 else 15647 - m
-
-end OMA.A38098SquareRatioH1.FiniteRatios
-
-namespace OMA.A38098SquareRatioH1.FiniteRatios
-
-structure Witness (cv : ℕ → ℕ) : Prop where
-  bounds : ∀ i : ℕ, i < 15646 → 2 ≤ orderValue i ∧ orderValue i ≤ 15647
-  adjacent : ∀ i : ℕ, i < 15645 →
-    cv (orderValue i) * (orderValue (i+1))^2 < cv (orderValue (i+1)) * (orderValue i)^2
-  covered : ∀ m : ℕ, 2 ≤ m → m < 15648 →
-    rankValue m < 15646 ∧ orderValue (rankValue m) = m
-
-def ratio (cv : ℕ → ℕ) (m : ℕ) : ℚ := (cv m : ℚ) / (m : ℚ)^2
-
-theorem ratio_strictMono (cv : ℕ → ℕ) (h : Witness cv) :
-    StrictMono (fun i : Fin 15646 => ratio cv (orderValue i.val)) := by
-  apply Fin.strictMono_iff_lt_succ.mpr
-  intro i
-  have hp : 0 < (orderValue i.val : ℚ)^2 :=
-    pow_pos (Nat.cast_pos.mpr (by have := (h.bounds i.val (by omega)).1; omega)) 2
-  have hq : 0 < (orderValue (i.val+1) : ℚ)^2 :=
-    pow_pos (Nat.cast_pos.mpr (by have := (h.bounds (i.val+1) (by omega)).1; omega)) 2
-  change (cv (orderValue i.val) : ℚ) / (orderValue i.val : ℚ)^2 <
-    (cv (orderValue (i.val+1)) : ℚ) / (orderValue (i.val+1) : ℚ)^2
-  apply (div_lt_div_iff₀ hp hq).mpr
-  exact_mod_cast h.adjacent i.val i.isLt
-
-theorem cross_ne (cv : ℕ → ℕ) (h : Witness cv) (m n : ℕ)
-    (hm : 2 ≤ m) (hmn : m < n) (hn : n < 15648) :
-    cv m * n^2 ≠ cv n * m^2 := by
-  intro heq
-  obtain ⟨hrm, hom⟩ := h.covered m hm (by omega)
-  obtain ⟨hrn, hon⟩ := h.covered n (by omega) hn
-  let im : Fin 15646 := ⟨rankValue m, hrm⟩
-  let jn : Fin 15646 := ⟨rankValue n, hrn⟩
-  have he : ratio cv (orderValue im.val) = ratio cv (orderValue jn.val) := by
-    change ratio cv (orderValue (rankValue m)) = ratio cv (orderValue (rankValue n))
-    rw [hom, hon]
-    unfold ratio
-    have hmp : 0 < (m : ℚ)^2 := pow_pos (Nat.cast_pos.mpr (by omega)) 2
-    have hnp : 0 < (n : ℚ)^2 := pow_pos (Nat.cast_pos.mpr (by omega)) 2
-    apply (div_eq_div_iff hmp.ne' hnp.ne').mpr
-    exact_mod_cast heq
-  have hij := (ratio_strictMono cv h).injective he
-  have hmn' := congrArg (fun z : Fin 15646 => orderValue z.val) hij
-  change orderValue (rankValue m) = orderValue (rankValue n) at hmn'
-  rw [hom, hon] at hmn'
+/-- Bit `i` is set iff `d ∣ s + i`, for `i < W`. -/
+def mask (W s d : ℕ) : ℕ := repk d ((W / d).log2 + 1) <<< ((d - s % d) % d)
+
+theorem mask_testBit (W s d i : ℕ) (hd : 0 < d) (hi : i < W) :
+    (mask W s d).testBit i = decide (d ∣ s + i) := by
+  have hc : W / d < 2 ^ ((W / d).log2 + 1) := Nat.lt_log2_self
+  have hsa : d ∣ s + (d - s % d) % d := by
+    rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod, Nat.mod_mod]
+    rcases Nat.eq_zero_or_pos (s % d) with h0 | h0
+    · rw [h0]
+      simp
+    · have h1 : s % d < d := Nat.mod_lt _ hd
+      rw [Nat.mod_eq_of_lt (show d - s % d < d by omega), show s % d + (d - s % d) = d by omega,
+        Nat.mod_self]
+  have ha : (d - s % d) % d < d := Nat.mod_lt _ hd
+  unfold mask
+  rw [Nat.testBit_shiftLeft, repk_spec, gs_testBit d hd]
+  generalize (d - s % d) % d = a at hsa ha
+  by_cases hai : a ≤ i
+  · have hq : (i - a) / d < 2 ^ ((W / d).log2 + 1) :=
+      lt_of_le_of_lt (Nat.div_le_div_right (by omega)) hc
+    have e : s + i = (s + a) + (i - a) := by omega
+    have hiff : d ∣ i - a ↔ d ∣ s + i := by
+      rw [e]
+      exact (Nat.dvd_add_right hsa).symm
+    simp [hai, hq, hiff]
+  · have hnd : ¬ d ∣ s + i := by
+      intro hdv
+      have h1 : d ∣ (s + a) - (s + i) := Nat.dvd_sub hsa hdv
+      rw [show (s + a) - (s + i) = a - i by omega] at h1
+      have h2 := Nat.le_of_dvd (by omega) h1
+      omega
+    simp [hai, hnd]
+
+/-- Bit `i` is set iff some `d` of the list divides `s + i`, for `i < W`. -/
+def sieve (W s : ℕ) (L : List ℕ) : ℕ := L.foldl (fun acc d => acc ||| mask W s d) 0
+
+theorem foldl_or_testBit (g : ℕ → ℕ) (i : ℕ) : ∀ (L : List ℕ) (z : ℕ),
+    (L.foldl (fun acc d => acc ||| g d) z).testBit i =
+      (z.testBit i || L.any (fun d => (g d).testBit i)) := by
+  intro L
+  induction L with
+  | nil => intro z; simp
+  | cons a L ih =>
+    intro z
+    rw [List.foldl_cons, ih, Nat.testBit_or, List.any_cons, Bool.or_assoc]
+
+theorem sieve_testBit (W s : ℕ) (L : List ℕ) (i : ℕ) (hi : i < W) (hL : ∀ d ∈ L, 0 < d) :
+    (sieve W s L).testBit i = true ↔ ∃ d ∈ L, d ∣ s + i := by
+  unfold sieve
+  rw [foldl_or_testBit, Nat.zero_testBit, Bool.false_or, List.any_eq_true]
+  constructor
+  · rintro ⟨d, hd, h⟩
+    rw [mask_testBit W s d i (hL d hd) hi, decide_eq_true_eq] at h
+    exact ⟨d, hd, h⟩
+  · rintro ⟨d, hd, h⟩
+    refine ⟨d, hd, ?_⟩
+    rw [mask_testBit W s d i (hL d hd) hi, decide_eq_true_eq]
+    exact h
+
+/-- A list of numbers containing all primes up to `15648`. -/
+def PL : List ℕ :=
+  [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97,
+  101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193,
+  197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307,
+  311, 313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409, 419, 421,
+  431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509, 521, 523, 541, 547,
+  557, 563, 569, 571, 577, 587, 593, 599, 601, 607, 613, 617, 619, 631, 641, 643, 647, 653, 659,
+  661, 673, 677, 683, 691, 701, 709, 719, 727, 733, 739, 743, 751, 757, 761, 769, 773, 787, 797,
+  809, 811, 821, 823, 827, 829, 839, 853, 857, 859, 863, 877, 881, 883, 887, 907, 911, 919, 929,
+  937, 941, 947, 953, 967, 971, 977, 983, 991, 997, 1009, 1013, 1019, 1021, 1031, 1033, 1039, 1049,
+  1051, 1061, 1063, 1069, 1087, 1091, 1093, 1097, 1103, 1109, 1117, 1123, 1129, 1151, 1153, 1163,
+  1171, 1181, 1187, 1193, 1201, 1213, 1217, 1223, 1229, 1231, 1237, 1249, 1259, 1277, 1279, 1283,
+  1289, 1291, 1297, 1301, 1303, 1307, 1319, 1321, 1327, 1361, 1367, 1373, 1381, 1399, 1409, 1423,
+  1427, 1429, 1433, 1439, 1447, 1451, 1453, 1459, 1471, 1481, 1483, 1487, 1489, 1493, 1499, 1511,
+  1523, 1531, 1543, 1549, 1553, 1559, 1567, 1571, 1579, 1583, 1597, 1601, 1607, 1609, 1613, 1619,
+  1621, 1627, 1637, 1657, 1663, 1667, 1669, 1693, 1697, 1699, 1709, 1721, 1723, 1733, 1741, 1747,
+  1753, 1759, 1777, 1783, 1787, 1789, 1801, 1811, 1823, 1831, 1847, 1861, 1867, 1871, 1873, 1877,
+  1879, 1889, 1901, 1907, 1913, 1931, 1933, 1949, 1951, 1973, 1979, 1987, 1993, 1997, 1999, 2003,
+  2011, 2017, 2027, 2029, 2039, 2053, 2063, 2069, 2081, 2083, 2087, 2089, 2099, 2111, 2113, 2129,
+  2131, 2137, 2141, 2143, 2153, 2161, 2179, 2203, 2207, 2213, 2221, 2237, 2239, 2243, 2251, 2267,
+  2269, 2273, 2281, 2287, 2293, 2297, 2309, 2311, 2333, 2339, 2341, 2347, 2351, 2357, 2371, 2377,
+  2381, 2383, 2389, 2393, 2399, 2411, 2417, 2423, 2437, 2441, 2447, 2459, 2467, 2473, 2477, 2503,
+  2521, 2531, 2539, 2543, 2549, 2551, 2557, 2579, 2591, 2593, 2609, 2617, 2621, 2633, 2647, 2657,
+  2659, 2663, 2671, 2677, 2683, 2687, 2689, 2693, 2699, 2707, 2711, 2713, 2719, 2729, 2731, 2741,
+  2749, 2753, 2767, 2777, 2789, 2791, 2797, 2801, 2803, 2819, 2833, 2837, 2843, 2851, 2857, 2861,
+  2879, 2887, 2897, 2903, 2909, 2917, 2927, 2939, 2953, 2957, 2963, 2969, 2971, 2999, 3001, 3011,
+  3019, 3023, 3037, 3041, 3049, 3061, 3067, 3079, 3083, 3089, 3109, 3119, 3121, 3137, 3163, 3167,
+  3169, 3181, 3187, 3191, 3203, 3209, 3217, 3221, 3229, 3251, 3253, 3257, 3259, 3271, 3299, 3301,
+  3307, 3313, 3319, 3323, 3329, 3331, 3343, 3347, 3359, 3361, 3371, 3373, 3389, 3391, 3407, 3413,
+  3433, 3449, 3457, 3461, 3463, 3467, 3469, 3491, 3499, 3511, 3517, 3527, 3529, 3533, 3539, 3541,
+  3547, 3557, 3559, 3571, 3581, 3583, 3593, 3607, 3613, 3617, 3623, 3631, 3637, 3643, 3659, 3671,
+  3673, 3677, 3691, 3697, 3701, 3709, 3719, 3727, 3733, 3739, 3761, 3767, 3769, 3779, 3793, 3797,
+  3803, 3821, 3823, 3833, 3847, 3851, 3853, 3863, 3877, 3881, 3889, 3907, 3911, 3917, 3919, 3923,
+  3929, 3931, 3943, 3947, 3967, 3989, 4001, 4003, 4007, 4013, 4019, 4021, 4027, 4049, 4051, 4057,
+  4073, 4079, 4091, 4093, 4099, 4111, 4127, 4129, 4133, 4139, 4153, 4157, 4159, 4177, 4201, 4211,
+  4217, 4219, 4229, 4231, 4241, 4243, 4253, 4259, 4261, 4271, 4273, 4283, 4289, 4297, 4327, 4337,
+  4339, 4349, 4357, 4363, 4373, 4391, 4397, 4409, 4421, 4423, 4441, 4447, 4451, 4457, 4463, 4481,
+  4483, 4493, 4507, 4513, 4517, 4519, 4523, 4547, 4549, 4561, 4567, 4583, 4591, 4597, 4603, 4621,
+  4637, 4639, 4643, 4649, 4651, 4657, 4663, 4673, 4679, 4691, 4703, 4721, 4723, 4729, 4733, 4751,
+  4759, 4783, 4787, 4789, 4793, 4799, 4801, 4813, 4817, 4831, 4861, 4871, 4877, 4889, 4903, 4909,
+  4919, 4931, 4933, 4937, 4943, 4951, 4957, 4967, 4969, 4973, 4987, 4993, 4999, 5003, 5009, 5011,
+  5021, 5023, 5039, 5051, 5059, 5077, 5081, 5087, 5099, 5101, 5107, 5113, 5119, 5147, 5153, 5167,
+  5171, 5179, 5189, 5197, 5209, 5227, 5231, 5233, 5237, 5261, 5273, 5279, 5281, 5297, 5303, 5309,
+  5323, 5333, 5347, 5351, 5381, 5387, 5393, 5399, 5407, 5413, 5417, 5419, 5431, 5437, 5441, 5443,
+  5449, 5471, 5477, 5479, 5483, 5501, 5503, 5507, 5519, 5521, 5527, 5531, 5557, 5563, 5569, 5573,
+  5581, 5591, 5623, 5639, 5641, 5647, 5651, 5653, 5657, 5659, 5669, 5683, 5689, 5693, 5701, 5711,
+  5717, 5737, 5741, 5743, 5749, 5779, 5783, 5791, 5801, 5807, 5813, 5821, 5827, 5839, 5843, 5849,
+  5851, 5857, 5861, 5867, 5869, 5879, 5881, 5897, 5903, 5923, 5927, 5939, 5953, 5981, 5987, 6007,
+  6011, 6029, 6037, 6043, 6047, 6053, 6067, 6073, 6079, 6089, 6091, 6101, 6113, 6121, 6131, 6133,
+  6143, 6151, 6163, 6173, 6197, 6199, 6203, 6211, 6217, 6221, 6229, 6247, 6257, 6263, 6269, 6271,
+  6277, 6287, 6299, 6301, 6311, 6317, 6323, 6329, 6337, 6343, 6353, 6359, 6361, 6367, 6373, 6379,
+  6389, 6397, 6421, 6427, 6449, 6451, 6469, 6473, 6481, 6491, 6521, 6529, 6547, 6551, 6553, 6563,
+  6569, 6571, 6577, 6581, 6599, 6607, 6619, 6637, 6653, 6659, 6661, 6673, 6679, 6689, 6691, 6701,
+  6703, 6709, 6719, 6733, 6737, 6761, 6763, 6779, 6781, 6791, 6793, 6803, 6823, 6827, 6829, 6833,
+  6841, 6857, 6863, 6869, 6871, 6883, 6899, 6907, 6911, 6917, 6947, 6949, 6959, 6961, 6967, 6971,
+  6977, 6983, 6991, 6997, 7001, 7013, 7019, 7027, 7039, 7043, 7057, 7069, 7079, 7103, 7109, 7121,
+  7127, 7129, 7151, 7159, 7177, 7187, 7193, 7207, 7211, 7213, 7219, 7229, 7237, 7243, 7247, 7253,
+  7283, 7297, 7307, 7309, 7321, 7331, 7333, 7349, 7351, 7369, 7393, 7411, 7417, 7433, 7451, 7457,
+  7459, 7477, 7481, 7487, 7489, 7499, 7507, 7517, 7523, 7529, 7537, 7541, 7547, 7549, 7559, 7561,
+  7573, 7577, 7583, 7589, 7591, 7603, 7607, 7621, 7639, 7643, 7649, 7669, 7673, 7681, 7687, 7691,
+  7699, 7703, 7717, 7723, 7727, 7741, 7753, 7757, 7759, 7789, 7793, 7817, 7823, 7829, 7841, 7853,
+  7867, 7873, 7877, 7879, 7883, 7901, 7907, 7919, 7927, 7933, 7937, 7949, 7951, 7963, 7993, 8009,
+  8011, 8017, 8039, 8053, 8059, 8069, 8081, 8087, 8089, 8093, 8101, 8111, 8117, 8123, 8147, 8161,
+  8167, 8171, 8179, 8191, 8209, 8219, 8221, 8231, 8233, 8237, 8243, 8263, 8269, 8273, 8287, 8291,
+  8293, 8297, 8311, 8317, 8329, 8353, 8363, 8369, 8377, 8387, 8389, 8419, 8423, 8429, 8431, 8443,
+  8447, 8461, 8467, 8501, 8513, 8521, 8527, 8537, 8539, 8543, 8563, 8573, 8581, 8597, 8599, 8609,
+  8623, 8627, 8629, 8641, 8647, 8663, 8669, 8677, 8681, 8689, 8693, 8699, 8707, 8713, 8719, 8731,
+  8737, 8741, 8747, 8753, 8761, 8779, 8783, 8803, 8807, 8819, 8821, 8831, 8837, 8839, 8849, 8861,
+  8863, 8867, 8887, 8893, 8923, 8929, 8933, 8941, 8951, 8963, 8969, 8971, 8999, 9001, 9007, 9011,
+  9013, 9029, 9041, 9043, 9049, 9059, 9067, 9091, 9103, 9109, 9127, 9133, 9137, 9151, 9157, 9161,
+  9173, 9181, 9187, 9199, 9203, 9209, 9221, 9227, 9239, 9241, 9257, 9277, 9281, 9283, 9293, 9311,
+  9319, 9323, 9337, 9341, 9343, 9349, 9371, 9377, 9391, 9397, 9403, 9413, 9419, 9421, 9431, 9433,
+  9437, 9439, 9461, 9463, 9467, 9473, 9479, 9491, 9497, 9511, 9521, 9533, 9539, 9547, 9551, 9587,
+  9601, 9613, 9619, 9623, 9629, 9631, 9643, 9649, 9661, 9677, 9679, 9689, 9697, 9719, 9721, 9733,
+  9739, 9743, 9749, 9767, 9769, 9781, 9787, 9791, 9803, 9811, 9817, 9829, 9833, 9839, 9851, 9857,
+  9859, 9871, 9883, 9887, 9901, 9907, 9923, 9929, 9931, 9941, 9949, 9967, 9973, 10007, 10009,
+  10037, 10039, 10061, 10067, 10069, 10079, 10091, 10093, 10099, 10103, 10111, 10133, 10139, 10141,
+  10151, 10159, 10163, 10169, 10177, 10181, 10193, 10211, 10223, 10243, 10247, 10253, 10259, 10267,
+  10271, 10273, 10289, 10301, 10303, 10313, 10321, 10331, 10333, 10337, 10343, 10357, 10369, 10391,
+  10399, 10427, 10429, 10433, 10453, 10457, 10459, 10463, 10477, 10487, 10499, 10501, 10513, 10529,
+  10531, 10559, 10567, 10589, 10597, 10601, 10607, 10613, 10627, 10631, 10639, 10651, 10657, 10663,
+  10667, 10687, 10691, 10709, 10711, 10723, 10729, 10733, 10739, 10753, 10771, 10781, 10789, 10799,
+  10831, 10837, 10847, 10853, 10859, 10861, 10867, 10883, 10889, 10891, 10903, 10909, 10937, 10939,
+  10949, 10957, 10973, 10979, 10987, 10993, 11003, 11027, 11047, 11057, 11059, 11069, 11071, 11083,
+  11087, 11093, 11113, 11117, 11119, 11131, 11149, 11159, 11161, 11171, 11173, 11177, 11197, 11213,
+  11239, 11243, 11251, 11257, 11261, 11273, 11279, 11287, 11299, 11311, 11317, 11321, 11329, 11351,
+  11353, 11369, 11383, 11393, 11399, 11411, 11423, 11437, 11443, 11447, 11467, 11471, 11483, 11489,
+  11491, 11497, 11503, 11519, 11527, 11549, 11551, 11579, 11587, 11593, 11597, 11617, 11621, 11633,
+  11657, 11677, 11681, 11689, 11699, 11701, 11717, 11719, 11731, 11743, 11777, 11779, 11783, 11789,
+  11801, 11807, 11813, 11821, 11827, 11831, 11833, 11839, 11863, 11867, 11887, 11897, 11903, 11909,
+  11923, 11927, 11933, 11939, 11941, 11953, 11959, 11969, 11971, 11981, 11987, 12007, 12011, 12037,
+  12041, 12043, 12049, 12071, 12073, 12097, 12101, 12107, 12109, 12113, 12119, 12143, 12149, 12157,
+  12161, 12163, 12197, 12203, 12211, 12227, 12239, 12241, 12251, 12253, 12263, 12269, 12277, 12281,
+  12289, 12301, 12323, 12329, 12343, 12347, 12373, 12377, 12379, 12391, 12401, 12409, 12413, 12421,
+  12433, 12437, 12451, 12457, 12473, 12479, 12487, 12491, 12497, 12503, 12511, 12517, 12527, 12539,
+  12541, 12547, 12553, 12569, 12577, 12583, 12589, 12601, 12611, 12613, 12619, 12637, 12641, 12647,
+  12653, 12659, 12671, 12689, 12697, 12703, 12713, 12721, 12739, 12743, 12757, 12763, 12781, 12791,
+  12799, 12809, 12821, 12823, 12829, 12841, 12853, 12889, 12893, 12899, 12907, 12911, 12917, 12919,
+  12923, 12941, 12953, 12959, 12967, 12973, 12979, 12983, 13001, 13003, 13007, 13009, 13033, 13037,
+  13043, 13049, 13063, 13093, 13099, 13103, 13109, 13121, 13127, 13147, 13151, 13159, 13163, 13171,
+  13177, 13183, 13187, 13217, 13219, 13229, 13241, 13249, 13259, 13267, 13291, 13297, 13309, 13313,
+  13327, 13331, 13337, 13339, 13367, 13381, 13397, 13399, 13411, 13417, 13421, 13441, 13451, 13457,
+  13463, 13469, 13477, 13487, 13499, 13513, 13523, 13537, 13553, 13567, 13577, 13591, 13597, 13613,
+  13619, 13627, 13633, 13649, 13669, 13679, 13681, 13687, 13691, 13693, 13697, 13709, 13711, 13721,
+  13723, 13729, 13751, 13757, 13759, 13763, 13781, 13789, 13799, 13807, 13829, 13831, 13841, 13859,
+  13873, 13877, 13879, 13883, 13901, 13903, 13907, 13913, 13921, 13931, 13933, 13963, 13967, 13997,
+  13999, 14009, 14011, 14029, 14033, 14051, 14057, 14071, 14081, 14083, 14087, 14107, 14143, 14149,
+  14153, 14159, 14173, 14177, 14197, 14207, 14221, 14243, 14249, 14251, 14281, 14293, 14303, 14321,
+  14323, 14327, 14341, 14347, 14369, 14387, 14389, 14401, 14407, 14411, 14419, 14423, 14431, 14437,
+  14447, 14449, 14461, 14479, 14489, 14503, 14519, 14533, 14537, 14543, 14549, 14551, 14557, 14561,
+  14563, 14591, 14593, 14621, 14627, 14629, 14633, 14639, 14653, 14657, 14669, 14683, 14699, 14713,
+  14717, 14723, 14731, 14737, 14741, 14747, 14753, 14759, 14767, 14771, 14779, 14783, 14797, 14813,
+  14821, 14827, 14831, 14843, 14851, 14867, 14869, 14879, 14887, 14891, 14897, 14923, 14929, 14939,
+  14947, 14951, 14957, 14969, 14983, 15013, 15017, 15031, 15053, 15061, 15073, 15077, 15083, 15091,
+  15101, 15107, 15121, 15131, 15137, 15139, 15149, 15161, 15173, 15187, 15193, 15199, 15217, 15227,
+  15233, 15241, 15259, 15263, 15269, 15271, 15277, 15287, 15289, 15299, 15307, 15313, 15319, 15329,
+  15331, 15349, 15359, 15361, 15373, 15377, 15383, 15391, 15401, 15413, 15427, 15439, 15443, 15451,
+  15461, 15467, 15473, 15493, 15497, 15511, 15527, 15541, 15551, 15559, 15569, 15581, 15583, 15601,
+  15607, 15619, 15629, 15641, 15643, 15647]
+
+/-- The list `PL` consists of numbers between `2` and `15648` and contains every prime up to `15648`
+(a number that is not in the list has a divisor `e ≥ 2` with `e * e ≤ n`). -/
+def plOK : Bool :=
+  PL.all (fun d => decide (2 ≤ d) && decide (d ≤ 15648)) &&
+  (List.range 15647).all (fun t =>
+    (PL.foldl (fun acc p => acc ||| 1 <<< p) 0).testBit (t + 2) ||
+    (PL.take 30).any (fun e => Nat.ble (e * e) (t + 2) && Nat.beq ((t + 2) % e) 0))
+
+/-- The number of primes in `(m ^ 2, (m + 1) ^ 2]` for `m < 15648`: 11 bits each, 256 per row. -/
+def ROWS : List ℕ :=
+  [0x5e0a41403105a0b41582e04e0b8150290640a81602f0560c41682e0520a4180270520b4148260580b41302705c0a41582c0480ac1502405009812026054098130240460b01402c04e0a81182104e09413025044080148250500881381e0440901381f050088138240500740f0270480701081e0420841301f0420840f01d0480801002103c07c0e01b03c08c0f01b0420800d02103c0880d0200300741081904206c0b01703c07c0c81c0380700c01802e0740d81903c05c0e01d0260540e81702c0640c0190360600c0170260600a81502a0500b01702a05c0b01502a0540b8130280500901202c0540801102804c0a00d02e048070160240440880f01e0540681101e03c0800e01e044068100200340880c0160340601001e02c0500f01a0280680b0180240580c01603004809014024050090140200400901001c0400900c01c0380700c0180280700c01002805008014018040060100100300400801000,
+   0x96140280560a01182c04e0a21382c8470a0160268550a01542784b0aa13c2885208e13822053094124248480b61502684c0941442585208e1342505409e13822849094124240460981482685009c1282604b0821282684608a1202504d08811c2604409611c2504409c1181f84e092138220490901241c04b0981341e84a09a0ec2384108e1282084b0860f01f84a07e0f8210430940ec210450880fc1f04607810c20840080108250410841242003d08210c2003f0740ec1d8430861041f83d0780f8250400780fc1c8430760ec1e8380861081f0360760f41e83c07e0e01f03d0800f41e03707a0e41b04206c0e01b8420660ec1c8390660f81b83c05e100190370740e41a0320780f01b03306e0ec190370680c41b83a0740c01c0390740c41a0380700e41683106c0bc198330680d4170310640d81883b0620d4170310580e01902d0620cc180330600b8168350660c8178320520b8140300660c014835,
+   0xd62143b0710e81e8378720ee1c83687c0ee1cc3706d0ec1c0318810d61d4328730d81d4388720d61b4360720de1a43307d0ca1b83786f0d81a43b8710d01d43686e0ec1dc318740ca1b8350680d81d43385e0e81cc350680ec1a83406c0e01c0368550d21bc350690e01783b86f0c41c03786f0ce1843b8690b6180348650c81a8308600da1b42f05f0b61c0380680d81842e0630e01a4378680d81883085d0ce1a82f8640d21a02d8690ce164348660ca1a42b85d0c61882b0610c81902c0620ca1b8310690c015c2f0630c61802e85e0c41603006d0b418c2c05a0a01743385f0ba1743484e0b418c2b0550ce1743105d0c015c3005f0b81682e85c0b61482f8610ac1742e8560ba1702b8620a81802e8530b6160310620b217c2a05f0b41582b0560b01442c8600b41842885c0a81442805b0a4158270520b21542e8470aa1343004c0a61782b0500a613c2c05b0961302c8540a414c300530aa13c2c84f,
+   0x12223c4a89b10e2404a09e0fe2504989911c2584b88d12a2584509913c2284c89811625c4a08412823c4608f1182384308412c2204d08f11a22c4a09411a2104508c11e234440811282484588711024c450891122284d090116234470870f221c4e0981202044387d11c22c4588d10423846084108240480841281f44108f11e2344088e11c20c488840fa21c450870f62304607e10821c3c88c1181f04488c116224480781141fc410891101cc4807e0f42483f08810c21c4307c1122084287f10c20c418791081fc4208310622c3e0891101ec3c08b0fc2004187c0ee1d03e0781041f04387f1001f43e8810f82084387f0e61e83c87b0fc20c4008010a2043d0780e62003d0830ec1e83f87d0f21e83c0870f21e03e0771001ec398740fe1f43a0830ea1e83b8770f81cc3d07b0f41f4390760d61c43e0790f01e83786f0dc1dc3a8720ea1b84187c0ea1d83787c0f01c03e0730ea1cc390730f21dc3986a,
+   0x1502e45d8b018c2ac598b815e2ac580a91603005f0ab15c2dc4d8bf13e2cc550a91642b45c0a01762b0518b21842ac550b316c268580b11662a44d8b21402dc530a515e2b0548b914e2f8590a41502d0558ba15228c570b516827c598a01402cc568ad1462d8558a71522c0518a61562a45a0b41442cc590a214227c490b11562a44e89e14c2d05a8ad142290540a31402ac598a513c2a45609c1522a04d8b21402b04b09e142298570a413a28c5089a1482a0558a214c2784f8a513c274540a51322a44b8991402b4520a613e26c4b89915c284528a11442785889f130258558a91402684e8a51242285209f13a2644d09b144278528a512426c4889213c2744b0991422684e8a513429c5209e13424c4f09d12a2b0510981502484d0a41282584b89412c2444d09d13627c4c09910a2784c0911282a4480a21422584b09612626c5209f1122604789514024c4a09a1222684a8901402184689512025046095,
+   0x1b6338680d117c344670d11b23006f8c418a330658c91b62fc668da1a6330680d018a300658ca1b6364670d419a37c6c8bb1a0334640ca19c338648db19c3185f0ca176364680d41802fc640ca1a4324618c41ae318648cc172338668d819e2f8648d2196314678c518e348610c717e344610ca194324670c916e324638cf1862f8620c11823305e8d218c344600bc17e308648c017a304678c91862ec640c21a22f8648cb1942e8678c41983005f8c81883185c0bc1623005e0c416e2fc648b018e330600c81722e4620ca18e2e85b0cb18031c650bc1722bc610b9182318628b218a2f8610ba16431c660b917a304600c01802f8628b81522ec5d0c118232c5e0ad17a2d8608bc1722d0648b717e30c548bc1762f45e8b91722e45e8bc1522a4590b2186310620b41602e45c0ba1582e05e0ab15e2e85c8a81762dc540c117e2ec598b81542f4520b317c2fc568b118e2bc5c8ac1502f45c0b71602e0558a8,
+   0x1ec3ac7d0fc1e43bc7c8f51d23b8760f01fa3a46d8f51f63cc740e41d23b4788ec1ce39c7f8e41e63bc7e0cc1c43c8808e61da3a47e0f41dc35c780e61da388710f31c4380750e21e4388730db1e43a8718ee1dc3a4718df1ea3c4700e81c43b4780eb1b038c788dd1b23847b0d71d83886f8f41c0374768e81be398700e11c8390750de1b83806d8ec1c2354748df1d43746e8eb1f03a8670e41d8394730f61c03bc750d81c83786d8e01c436c6f0e01c8380770e01a237c6e8e01dc348688e31ae360660f11c0374728e51b0380718e21c03946a8dc1d2324688eb198390748d91c0388738cf1a63b0700d11c0334720e71ac3486a8d51b23786b8d61b239c730d81c6378680e11aa35c6d8d81b23386d8ce19c3a4698ed1a63206e8dc19e3646f8d81b03306c0df1a03486b0ce1a43306d0dc1ae3646b8d01be378608d919e330690d519e3786d0cd18c368640e7182330718cf1b6344668d518a3506e0d1,
+   0x20c44c8f9132044088292121e4548810621e430800f92184287b90222444c8010821e40c8b0ff228454829002164248010522844488913212420891012104248590b1f043c7d8fa1fc4308510b1fc3e0800f722241c879061fa42c851072084148490f1ec3e48c10a2143f4831031e83fc829042063d0841082123f07f8fb21841c8d1001f84288010f1e43cc849042043f87e1011c83e8809161e43dc7c0fd21e43c809071f63f07c90120a4387f8fc1f43e4899031fa3fc7b90a1f438c7a0fc1e63d4828f72203e4801052243f4801081dc3f8808fc1ec3a87d10b1e83ec808f21fe3cc758fb2083d0720f61d04087d0f01fa3b87a9011de39c790e31f03dc788ec1de3cc7f8ec2023e87e0fb1f43e0790f01f440c781021ea3f4768fa1f03b0810ea1fa440738db1da3b4780f12023b0750f11ee3d0778ee1fe3d8790dc1ec39c7d8f11d63dc7b0e71f43a4808ed1d23c4798df1f63e0770f41e23a87c8ef,
+   0x25a4bc931382564549412925a4b0941152704b49892c24e4909412c26245c9c9312504909212022e4a89212125c4689411e25e47c9991c2724788e92d2304648f92d2444ac9311c25447c8f13424245c9211a2444949192823e46c8c1252384689712a24c4988c12f25e4709091d25a4808d9252384a88b11d24a4289c92d25849894112240498901232224a48e11026a4a08c10724c4748e11425e47c8f90e22a48093109238460911142244688891e2664448b11f2464508892024246c8512e2524648d92123a4708310b23c4588b91322449c8c1082344a08b1082484688891b2364348f12621a4549390f21e45c8890f22a43c899072144848911321847c8f9162364388e10f23a4408b90f24c4948392322e480891262024708290b23041c8a11423446c8311420e4408810521e4548511a2124188391a2204488c903226418809102144348291221444c8e10023a3e887903218448851082164548a909,
+   0x282530a313f2ac4f09e94729a504a814328c50ca2140272524a014d2925149e93d274518a5933288530a11452704ec9c1342764e8a413927c5149e937298510a8130270540ab14128255c9e941278534a114827e4f49c14128052c9592d280508a693727e4a49f9372984fc9d93e2924cca29362844d89c93d27850ca41372a04849c9462724b89b94327e4d0a110c28054c9a93a290504a19222645449813a24a4e89d1362564e09e93a2804d8a193c29c4f49c1322824d8ab9352704cc9693126a5009f13325a4fc931362644d0a41292664ec9892e24c4fc9212e24e4ec9d1352664b49912e276518939302804f0a01372504c09b92226e4ac9992825848c9d13925a4a49413f2484cc9992726c4f8891372844a89992425a4709594c250480901382344d89912f25e4ac991232604709793624a5009512426449c9893b2424d89411e260474989292665048c12a2604ac939262564a89892e25c4849611a,
+   0x2bc598b016a2b855cb11632d8594b71572d0584af9732ea560a995b2e0570b61642ba510b49602ba568ad1672a057cab9522ac5a4b195e2a4598b29642b6558b31592c0570b51582aa538c31422a458cb69622ca590aa9522c050caf15b2d0598ad169292524b794d2b0574a21552ac5bcaa94c29c528b11642a458cad9572ba588a39592ac538a69572cc570ac1562b6578a314f2a4558a996029c554a89572ba548ac9562bc55ca715c2ac574aa9472b6538ac94b2bc530ae94b2b84d8b094f2aa548aa15c2905289d9492a8534ae16228658ca91572b45149c95529c56cac95d2c6544ac94f296528a59512a8520a295729a55c9d1652ae544b014a284570a115128a518ab14a2ba528a49512c8568a694929a534a71492ac51caa1572ac4fc9d148290518a11432ba538a994728e528a41522a4534a894b29c54c9c14b28c528a49412884e4a694a2765249c14d2b451ca494627e51cb114228e510ac13f,
+   0x2ec5c8c017b2ee5f4c097830a5a4bd17b3105e4ca17330e5dcbe97030a5acc897d2e8600b91862d45f8c916f3005dcc318b3025f0b31862fe5f4c31772fc5c0b9170310630ba16d2ee5a8bb17b2ea610c09733085ccba95b3165dcbb16530c5b8b51542fa5f0c517b2e45c4b296f2f45b4c01703185d0be97e2bc60cba16a2e4610b116b2e25fcb61612de61cb197c2da5acb8163326598be1763125acb11752d05e0bb9772f45c4bc1742ee5d0ac17d2c25f8c29602dc5f0b296e2d85fcb71722d45b0b71892fe578b21882b85e8b99652fe5b0bc9722ce5ccb59842d85d8ab9752e8598ab1642de590af97f2ca598b396a2e65ccaf9712ae584bf9772d6574b496f2d25a4ba9652bc5c0b796d2d855cb29622ce5c4bb16b2b8598b69752d0584b197c2cc570b71692e6598b11592a2624b416a2d6564ae9582ca564aa9682da5d0b41632d2580a99742ac564b59592ca568b696d2d6548b51562b65c8af165,
+   0x33e664d39a134a66ccc99332e634c699a34063cd018333a684c79ae33e628d19a831464cd799033460cc59a2332638cd9ae34a634c299e326688ca18432c660c198d316664cb98c326618d419933e654ca19733a6b4c8195320674c918e348634c898c30e670c9190300680c919134e640ca981308654ca194318688c5993340630cf182330624ce188334648c699c320674c119730c670c5972344640ca9982f8654bd98931c608cb999330644c697e31e654d097a300648c697130e608c6981316604c29a830a620c798c3305e4c6180322654bf98731264ccc18831a618cc987312600c79702fa640bc988304610bf18533c5f0c09813025e4cb184306608be18f3125dcb998430c5e0ce97c316644c198d2f4610bd17f2f85fcc6188326620be97d31c5a8bd98830c5ecc81852fe60cc89812f2634bc1822fe5d0c298934061cc596831a5e8c097f32a5b8c0975318624be9822f25dcca1752e85d4c1184,
+   0x35c6d4e29b236a6c0dd1b63566ecdc9bd36e6b0e01c8352718e51a537c6b8d49d135a69cd29ba3546bce11b335e700da1b136e6f0d49a63546c4dd18d358728e01b532e670d91b5364698d79af3746acd39b035071cd89bc3326ecca1e637c6dcd299c34c68cd69ce36e6c8db99f3726acda9a1346680dd1b5352704d41a633c6f0ce1af3406a0d51bf36e668d49b536c694ca9a33466b4cf1c434e6a4d91a33246e4d519c346680dc9a93286c0db1b135c638e49ac34e68cd799b33a708cd1b636c690c719b344688d899436a694d49cf31c670cf99c36865cd999d34e684c79bc356698c899f33a698d91b42fe63cd59ba3766e0cb99f35267cce9ab332690dc1a03646b4cd18c358688d198d34c6a4d41bb3246bcc619535c670cb9a136c630cb9a3332664ce1aa31e640d79a0352660c11b333c630d01903246b0d21a0330640d299332667cd319634c690d119f3326c8cb1922fc630d59943506a4c51a5,
+   0x39a73cee1cf3a675ce01c53dc744ee9c5394730e69d037c6f8e31d8392788ed9c83ac71ce91cb3b672ce51c9372720ed9cf37875ce71cf38673ce29cc382740e91de3ae710e59fc38c73cec1af3c073ce01c439c798dd9d239a738e71d237e75ce79c136a710df1c8384734e01d0382744e19e038e704e19e03aa6c0e71bd3946d8eb1d1370734e61ac38c6e0e19c0362700e19be380748e49d6392740e31d53766f8e99e035c70ce41c43926b8ee1e0366704d21e23886f4e01ba39c6f4e19b539c704e69c43aa6f0e09c63846e8e29dd37072ce01be388718df9b337e6fcdc1c9364700e51b63866dcd79c8374674ea9ba3766f0d61c83726dce61b738e714db9b839c68ce39c438872cd09c4384710d69b03826dcde1be3786d4e09c33886f0e39b036e6b8db1c238470cd21c337e698da1b13786a4d01c63606e4d19c337c6e8e29c934e69cda1b4368704d49b435c6fcd61b0340718d01a437c708d91c5,
+   0x3e8798fd1dd3ec7e8f79ec3de754f91ea3d47b4f31f63e47d0e59f93e27c4fb1fa3d2788f49e13a07d4e81ec3c47a0f79fc3d67acfa9db3b278cf4a043d8774f61e73d47a4f59d33e275cf09d639e794f69f03d6758f79ee3c8774fb9df3c27c0fc1eb3ce77cee1df3ac748fb9dc3dc790ec1ea3ae760fa9fc3b4728f09d03e07acec9d13d479ced9e33de780ea1d23d47d8ef1da3ca728ef9f03bc7ad001e63ce7a4ee9db3c6768e49e739e794ef1da3cc784e71dd3cc78ceb1dd3b076cf61e43b475cf59cd3c4798e79f83ae754ee1f13c674cf59dc3c07acf51e03c473cf11dd3ca72cf01ce3927a8e99cf39676ce21c73b6784f09dc390750f59cd3b8750ec9de3ba798eb9e33ae7a8e69da3b8718e79c53947d8f21d2392774e81d73b671ced1e0390744ed1ca3b8770e71e43c0714ec1d23b4740ea1c63567b8f29cd394754e91c53ac75cde1d7396758d91f63a4754e81c23c2708ed9c83e6750eb9d5,
+   0x434871042013f67f8f89fc42c8090f1fe40c860f9a013dc850f8a0d41c834ff2204327cd099f2418768fba0c41088501a0541c81902a004228110a1f841c7e5022113ee804fa9ff3fa7c0f320b3e6849061e441482d079f44087dd031dd3f87f4fba0a40c854fd20041e7c50b1fe3ee88d05a0d3fc7ed011e03fc7f8fa9ec4127e8ff9f53f2839061da3fa771079f73da7f4f81f83d6804fb20a40083d03a0b4327cd049ed3d680cfa1f03fa878f69f53d67c4fb9f03f87c50da0a3f07d0f71e53dc7e1009df3fa80d011ed3f8794ee9f0414800fb9f83c07d8ff1f441a79101a033dc7e8f41e642a804fba1140879cf52013ea7b0f5a0a41c7d4f99fd3d27a4f6a013c08210a9f13fc808fd1f43d87f0f01ed4047e4ff1de3d47d4f09e83c2798f41ea3da7b4fc9ed3ce7f0f31f53f2810ec1e93ce7f0f99fa3e27f4f11fd3dc7c9089ff3dc7c8f41e63fa7ccf19df3f27d8f01e33e2770f52023bc7e0ff1eb,
+   0x4428410aa1f4548411c21b3fa89914a1047884d16a0543284d1422d4348a10922e4608691323842e85512a0f43288913a0e42e86d14a1f4668291d2134228310aa1945884908a1a45684509a2643089d16a2646e8e106a2a3f48451d2134128611a20e44e8750ea2040a8411ca1b43088901a254288890b20343a81d04a1842c8610b22b43a88d0420044489908a0544a8250ea124248a50720e3e887d0221a45289509a253f28650420343a879062224328110ca184568550920e43686d0c20045483d0aa124488810c9ed44a83105a1243a8650221c4068750c22e4068610aa1144485102a034388690fa0940a881069fc41485111a00442875049f14247e901a0841480508a0c4227ad0fa093fc8310d21c3f8881101f842e89100a124487ed0320742e83d112113f8839002114208290620a4107a50e20d41280cff21541e844fca223f87e500a194187e8fea0b410888f82143f280111a023e483104a08,
+   0x4888cd1724b47e8c92d2144808f91823d494925192354768892124d4948bd26a344788e116a254369311b2594608a12123849a8d91ba5647e9091ba384569250d23e4328a128a4e46a8f91c21f4868d11421a4908b91fa364668fd1d25a4788a91923b4508d91a2324708f917a434628c91ba394aa8d514a2e46487d1523544c8e1192394748ad1aa3c49a8d915a4046084111a554568c917a4343a919182464668d51ba32464895242214668b914a2a4428c514a394488b1182224608850aa4a4628e91a21646a8cd15a284448a90fa2c41887d19a3345487918a2f4508d90aa274348450fa164928bd1da2d4688e11122744887111a404988b91d23042e8c5122384408c11521e4808950ba2745a8d51aa104668c91322b44e8d11921b47a88117a1243a8c109a4643a8b91b21945e86d15a2843687101a2543a8d5132404668c910a1445c8590f2324528b10d21746c8550b22a4388951a23a45e8d90c21c,
+   0x4c691d28a534909812724f4d698d1c2634d29212925449e9a12aa4c49c941332674a290124a664c49551da5a4c691129a414da93d2ca6b4a897927a564ac991302344ae9852ea4a4d48cd11a5f4f092d2325049a9413424c4889353026649290d1ea474a09893226447a919222424ae9753023a4768f52f24a4c095d232424b893d2a24445a9152023a48096525a5c4488e12023e4d697d222594a09412f2414668e52b2654768c9342574b48e522256446929242404a8909362354848c524a4447691d3025647094514a5c48e94d1fa694ae9612823945e99120a3748c8e12a2424689692424e47694121a514ac8f11523a4729112224949892d24a3e4989252124447292525a444c891519a4e47c96525a4646292d2722a4ae9592425842c93d1fa1f47c92d20a5246c92d1e2334b093d2323e4768b11ca4248c8e12fa424a28d92623c4468ed0fa594768fd15a4c4828f92023d4608e514a3d4788c522a53,
+   0x4fc9b936a744fa9cd37a794a29a93b2764b299d342814e49a931a575069c133a774d09f93ca6e4baa1134a634f49bd2ca6d4e0a7142a504d69953ea6c512939342734c49ad2f25f4bc9b13c2704fa9cd36a7c4c69e936a7c4dca05262534e29953a2754de97d27a764f69bd342404b09e540a7b4ce9792f2794cc9d12ba6d4e89e13aa644fc9d52d2444da94d35a6749e9a9312494d2a8d3e2554f295d29a5c4d697d2d27c4ae90d4a2724de99d32a6f4c29b137a6c4ac94d2fa6f4889d13b26a4c69bd30a734849b12d2744ac9693025f4da92929a674a896137a504e091930a5a4b69e92e26f4bc92534a7a4ec9793725a4909812da6c4d09552c27b4ca94931a5c4da98127a734c496935a674949653225b4dc9053b2464909711a27c4ac9153a2544c095933a674be951222624ba94d35a5c4de9512626d4d29b526a6a4c89151e2534ee9c934a5c4b6999292374c49892d2664a096d35a554768f92aa67,
+   0x4f4a0949a92546a1147a7f51ca593ea8b51caa94c28f4e2a1d4827f4fa9e94427551c9e947a82504a4542a795209f955a65534a19552994fc9c145a9450aa0d48a804e49d13e297530a254527e4dca553d2664d8a1d48a875129ad3b2844f0a2941a71510a3941a99520a313e28a4f2a55492704faa093ca7c518a053ca7f50c9d54baa55269c947285528a2d422934cea4147a8d5049b54527e5069ed2fa754b2a4d4028d4de9fd41a77534a153fa874f8a413da824f89dd4128b5189e9422734d8a4d4228b4e2989422a14e6a4535a834f4a4142283504a612ca9653a9c9452624fca5545a8752ea013d2744f29c1372714ca98133a855349e5452814fe9f14027d4c2a35382814f89f13626e4e09f945a764d2a0d4026f4fa98d412594b49c13c25950a9f94d26e4e89fd3ca895289bd3fa884cc9ad27a7b51e9b1382594ee9d13326a50a9c5342864cc9c12ea7d4f69ad3b2784ee9d12ba8949c99d4ba6b,
+   0x50ca0955299546aad55aaf540ac9472a756aac5512ab554aa15da8e552a5d59aac544a314fa83544a654a2a553ca9957a92544a3d512af540a494529253aa754f29a54aa914fa9f50eaa14a28a55ca7d4f29e534a21442a5550a0d4f2b6538aa550a875a4a9543a94564a9d58292554a4954299532a89522a851ea515029351ca5952aae556a4d3fa8f520a715329a546a5952299532a79562aa52ca814c29f538a655a293520acd52299520a7544aa4530a7957286558a3d57a8a528a5545aa14f0a6547295532a39532ae53eaa14ba8853cab14b284534a793c294514a7d51287502a914828b528aa54da8455ca313f28f522a914a2a1542a6141a98530a394ca93502b05442a8504a254da8354ea2d452a5514a5d4828753ea9d45a96514a5d5726d518a153f2924f8a7554a864f6b0d4d27954ca4541a905069d145aa44fca7948a925269fd46a8f4f8a114d294540a69452945509dd45a9c50aa2d42283,
+   0x59ab1563ac0590a51712b9598ae1662bf5a2aa1562a6598b6157ad558cb3d672c3562a9d55ab958cb6d592bd598af95c2c156eaad64aba53cafd562b0580ad95faba554b0d64ada5b4b555a2aa57caf564aaf594ad563ad655caf5632c7532a7149ab456eb1158a8a5aab05512be584b89572b9552a956329853cb315e29e564ac55f2d8564a75622b5540b1951ac4582b115d2af582a4d5e2a053ab1d572b75c2ad550ab75b4a896bac055aaf15aaae534afd4cab7544af9512c4584b0d4f2a2546ac165aba5a6ac553aaf560ab55d2ba530a8d57296568b15512a752eb2160ab0546b3d5d2b051eab5562b054eb115eaa3562aa151aa3546ae95aac4544ad55729d53cad1592a4548ad55daca54ea8d502aa568ae95ca9d52aad1592b354eaf555aae54ca65582be542aa553ab3560a6d57a9a532aa5502a953aa7d572bb53ca2967aaa55ea75602c2578a594c2a5546af9532c9522a314a2aa55ca755aa9a,
+   0x5c0b5169aca586ac9682ee59ab7d782d559ebd5702d95cab91762e55eab116cad75ceb0d6dac85beb1567ac1586b7572ab85d2b7571ad558cb3d682bf5c4b596dae657ab8d74ae85aeb9d83ab75beb09692c15beb096e2c35b8b8d6eae25a0b9164ac859ab2166ae1588b7d622c6574b11712cf5a4b21672d4590b25662cd5aeb5d70ace592af15a2d95a2b8960ad05a4ba57a2ce5b0b295fae6560b6d712c75d6b1d60ae057ab3d752c65a6ac965ad8596b6d70ae760aaf956adb5b8b75662b35a4af16c2d3592b795ead15aeb1d5f2d957cb25652c3592ab95ead15c0b4961ac95acb116e2e1580b2d5f2e158eb4d632d759ab39732cd5a6af5622d0570b2d5aad2590add5d2be56cb05712c7588b1160ad0586b715d2c0572b81592b6578b695c2da5aeb196b2cd56eb3163abe5aeb7d5eac5586b0963acc55cb8d64ade58eab16aac0572acd65ac1562b395bad3574ae1572be59cb395daa557ab01612a6,
+   0x5dec558d2ef5bcbad7a3065cec1178aec5f0b6d77adb5cabd17a30d5ccb79752fc5f6c5d803125b0bf967af95a6bf578b095d6b6d7aae8600b717b2f45ecb7578ade5a8bd170ae45bab61733095f8bed7c2d9602c2172ae1614b9d7a2eb5d4bbd6f301606b9171aff5d0ba56eadc5d8b9d782e95e2b85842dd5dcb9177afc602be9672f35c6b716bafe5a6b816d2f65e0b8566ae1592b99792e05a4c39772ec5ecb4d7d2d15acbfd702db5d8c0570ae65ccbb16bad65deb716daeb5c6bb178afa5c8bb56baed5a0b417d2ec5aebc163af3612b957bad562ab556d2ff5b0bb16eafa5fab7569ae05eabc9662eb5d0b1d75ada59cb2d72ae558eb5d64af65c8b256e2e55fcba96eaea5c8ba9752dc5b6b65762e85dcb81752c55caac9732cb574ba5782d35aeb7174ace5b4ba17d2e758cb656cad659cb6d722ee5c0b1d752d25acb3d63af1586b5d782ef584bd56d2d75acbc96f2df5b4b356c2e8598b7d76ad4,
+   0x610c2d7cb105fcc5d8fb025e6bfd85af7626c2985b02614c9d7db0365ac917cafb5eec457eb08628c8578b08616c4d89afc668bed812fc5d8c718eb115fcc3d8e307652c1d7b2f05dcc11812fc644c1585afd61ec057532362cc457d2fa618c1d8131462cbf98baff5ccc198bb04612bfd86b0861ccc179b0460abe583ae9658c1d8aafe5debd98ab085febf98c2f3602c5583b095c6bd97f2fb5febdd88304620c11802fe5e2bd57baf460cc158b2ea616c2188ad95debf57bb1560ec758230d5fec556fb1259eba97f31363ebb17fb045f2c1d78aff606bad8caf264ebd178b00608c057faf05eac498ab265ceb8d822ef5e6c757d311630bbd87b0d5e4c3d833175eabbd7fae65d6b8d82b035e0b9d83b2d622b8180afd5f6b897e3105eabc97e2f75ccc05872f9598bfd733025bac45852f95e6c09843115a0c0d81ad460abf9882fc608bad7cb085d6b81792f45fcc156cb145f8b95772f65d2bf9722e4,
+   0x684cc5a3b12672c358fb2565ec9d99b1f660c7d8f323620c659f32f648ce98bb0e64ac3597339606cc581b24632c9d86b1b654c759fb34624cd58832d686cfd80b19644cb98bb32618cc18532c63ad018eb2b654c8591328650c799c317604c798fb0a63ecc992339640ca18e30863ec9997311626c5d86b2c668c798cb2a60ccdd7fb2c60ec119ab23620ca58a30d686c718a34a628bed95b1e630c41a0315626c598ab25608c9586b20642c9595b2e630c598cb2c62ccf191b1063ec319db1b642c8d86b2a640c797fb18616c918431c62eced9a30e644c4d8830c630cb982b10664c758031360ac5d8e31164ec3188b00656c9983af766acfd8532d614bf187b0561ac11932fa684bad7f31162acd18b2f6610bc99e31f65ec158e3185eec1984b1e63ebc99031e614c698ab1a63cc318d2e4604c997932060ac398c30a654c8581af15eec4589b03626be58eafc616c1581b0b628c6992b1a614c8984b10,
+   0x676d3da6b5b696d1da6b3e68ad19a2b71662d119ab1c646d199832e686ce9a1b4b67ed158f33864acdda0b3d6c2d4d91b6a682c799a3596accd999346646ce1a8b3366ac659cb2a68ed3196b4166ed3d98b3b638c9d9ab3963ed159e341654d659f329690c7d9eb32676cf1a9b36634d25ad34e664d158e3186a6c7d9db33664cfda9b3064ecb1afb3d686c799533f642ca99fb2765ccd19832d63acad9f32d680cd182335696c959a34d676ce9aab1469ecf584b2d66cd8d9a32b62cd31a2b16686ced98320682cf596b1f654ce19b32a658d1d9532867eca195358654ccd91b41662c8d90b27678d21a5b24676c39a433164cc6d9cb26648cb5a5afd68cc959bb39684c799e33d638c319ab24640ce99032269ec3196b1767ac299e3216a2ce993b3261acc19632965ec85a1b2062ad118db17694ce5a133667cc6d9fb32640ccd8eb1b63ccbd8132e678c3da4b40630cb19a33b652cb183b1b638c919333f,
+   0x6c6ce9a1b586b2da1a636f69cd05beb756b4dcda6b766a4dc59b36e672cedbdb6569edb9a436d6c2cf9be3656b2d1dadb426a8d09b2b4b6eed71a7b6766ed0db63616bcd05adb596a2cd5b0373692d29a7b5d6c6d81b5b4b684ce1aa34d6b2d69a1b536c0d89a034d690d3dae3516b4cf9a634d67ad41afb496a6d2d9b34f6b6d35ad34b6bcd81a2339676d899d3436c4d519b37769cd3dbc362694db59bb63694d15a4355688d21b9b2b6ccd85a6b3e690d31b1b38680cc5b634b69eda99eb34668d15a8b596a0d9da135068ad95b4b656b2d5da6b376f2cf19c363686d9d9c3406b8d3199342664ce9a0b42680d45a83266b4cf1a835c638d459c33f6b8d91a4b536a8d65a9b576b2d3198b4f678d6dacb3568eccda5b41680cc1a2b4e6b0d2d8a34a6bad55aeb4269ed25afb42674d69a8b44660d8d92346664ccd9cb45676d0daa34566ad6d9c34269ecbda9b44676ce191b466acd019fb49658d29a0b27,
+   0x6d8db5bb36f726dc5b537a6badcdc0368706e41b7b756eee2db1b7a6dadc1ac3776ecdc5a1b636d8dc1ba36e6e4d8dbfb716fed59a5b6f72cdf9c93696e2d89b636d6c8dc5b1b5f69ee71b4b88706de5b9342718db9bfb566dcdd1beb6f6a8dd9b9b7f6c4e05b7b596aadc9b0b8c6aada9b4b7d6c6d85bb3646a6d89b5b5570ad25b3b7b6e2e09b934f6d0dd1b4b626c2d69a334c6eadf5b33666f2d9dab33d6ced6dc13426ccd85b335a6e0dd1b736170ad15b935e6d8d85a7b836e4df5ba35a6c8dd5c2b576d8d4db5b5f6dcdf9c63496f2d6dad36c6acd45b5b696eaca9c035d700d39c4b516d4dc1bb36168ed39bb3836e6d45a437f6e2d51ab3596bada5ae3596a6d95c0b4a6c8d55aab616b6d91a83586eed89b03696f2d8db2b466c2d6db43596aed19b63806ccd39a5b596e8dc1afb67686d89ae37d6aad259eb606aed9daab5b6ecd69a534c6b4d31a53686d6d39a5b426deda19fb40708d91a5b54,
+   0x754e0dcab7e716e21c6b9b6f6e15c5b9a6bae65d1ba76f4de9c0383730df9c4379706e69c1bb06fce09cc3ad6f4e19c0386710e85c238170ae15c1b7f760e3dbcb9172cf09c43696f2e95c6388742e89be379716dddc6b72752eadb9b91728e3dd2b71702e89c835f71ce69bf39871add5c1b80700dc1ce38a6f0dd5c6369702dddc5b7b6e6e01bab7d760e75c339f75cd95b6b63730dfdc238e72ce31af3ac6bae2db537f6f4dfdb4b6d6fae39adba5738e19bb3956d4e3db737f74adf1b5b76710df9c1b7b6bee05ad37b700e05c638270ad4db9b756ace15b4b7f706e21b23886dadb1cbb84710db1bfb826bce11d43886ead81bdb986f4d41bd38f6e8e31bc38f6e2dfdb7b6a702dadc735c71ce11b43a1700d85ca36b728e2dc637a720df5b5362700dcdbfb696f8dadc1b6b704ea5a436f6e4e25bb3926f0db5c5381714d7daeb716fcdbdba37f6d0e2dbd38b6ead99b5b6d6c6dd1d33666b0dc1bd36f,
+   0x752ec1c4ba973eed9d3b9b76aeb9d6b8a6f6f09df394772e8dd937b752eb1cb3a7746f1dd4b8e724ec5d9b93730e89d2362772e95dbb97722e9dd7b60702f35c83aa766e95bcbaf780ec1c3bbc746ee1cfb9376ee45d1baa742e89dfba2720e51d4bba724e6dc73b8732e29d2b9b750e5dc4b85748e75cfb89716e65cbbb871ae5dcd392796e3dc53ba72cec1d33a572ce09cbbba740e89ce3a171aec1d7398724f21d239f74ceb9cbba774ede5cb374746e45cbb9a6e8ebdccb8e72ee79d3b6c752ec5d4b95740e0dc238775cea5c83ac6e2e61c23b26eee51d53a06e8e85c7baa6f6e59cd3a9712dddc5ba0746e95cc38273ce79c9b7d72ae4dbeb9972ce35cc39a730e41cb397718e15d1b8171ce21d5b89710e6dc737e742e45d2b9e734dedd2b9e6fae65cc368710e95d139a70ee4dccba26bce5dc83b0710e4dc3b8d722e11d6398724e79cb38e726dc9ce3a7708eddbf3ab714df1d2b9872adf1c9b65,
+   0x7c2e5de33c2766f15e4bca790e89e23ba758ec1e93bf752f09e5bbf7a8f59d53c277ef11e33b4788f05d73e67a2ed5e93b775af0de2bdd77ced5c7bbb766eedcfbc2778f71ec399752ee5dc3bb788f41d5bc477cf11d43b8770e51f33c878ae51e03b4782e45d3bc0792e9de1bac79aef9db3bb75eed9d6ba974af59df3ab760ed1d03e2748e15cd3b775ae99dab9d7aee89ddbb978ceb9e0bae768ed5db3a875ee65debc677af21da3ba724ef5e33ce76aee1dbbb4784e4dddb93730ee9e23a676aec9e1ba0778ebddabb4768e81c9bad746e89d6bbb740f01dfb9479eeb1d63b775aef5d9bae76cee1da3d5744e5dcfb9d784e9de7ba6764e2ddcb9173aee5d73d3742e89d1baa754e5ddabac754ea9cfbae74ef51da3ae73eec1ebbc576eeb9d2bba742f2dddb9c7a2e6dd9390750eadc73bb754e7dd8bbe742ef9d83986deebdd6389720ecdd2bab718ed9de3af740eadd8bcc6d8ebdd9bc078cf21cdbaa,
+   0x7c0fd9fcbc27b0efde7bd3790f99f73f978ef75e9ba7762f41f43dc794f2df2bed7aef1ddd3f17bee75ebbee7beee9e03e37fcfb5d8bdf79af69d6bf6790f65e83d37dcf51f43de77ef25f23b877ef09f13c77aef4de83cd7b0efdeebef7b8f09fa3bf78cf1dfb3ba7a2f15f3bbf76cf29d83ea79af49fb3d9798ee9edbdf77cf55ddbde79ef89edbe8776edde6bd374aef5edbce7c0eb9e1bdd75cee9dc3dd784ef1f63be78af89ef3c277cf5deabd477cf19e93b37b0f9de93cd7d0ec5e13d378af15dcbed7b2ed5e4bc4774f2ddcbcc7b6edde53d576ef55dd3bf79aefde83b679cf9de33c874cf41d53d2788f2de13ea782f45df3ce79eeade33bf7bcf69e1be379aee9e13d4780ef1de3f0764f7de0bb875cf09df3b876cec1ee3b6750eddeabdc7ace61d53c2756f39e9ba77b0f69e4ba4794ec1d43d1768eb9e53b977cefde73c8764eeddd3c6748f51e03d67d4eb9d73c478cf7dd63e174af4dea3c4,
+   0x7a2fb9edbe0804fcdef3e1806fb5f9bff7f0f89f7bed7eaede02bd87eef6dec3f1830fba0b3ed7d2f59fb3f27bd001fb4007aefe5f13dd7cef81f33ea7f8f49e8bd879cff9f13ee7d7079fac1b7b9015f14007e500de1bf180302df63e37dafd1d53eb7d2fd9f2bfd7acfb9fbbed7bcfb5f0bff7a8fa1ed3f978f021f43f67bcf51e53e67d8f69ec3da7d0f89e53dc7fefa1f9bd37ccfd1edbda7df001f6c027d3079e6bc27b8fa6073e77d5009e63d67e0f95f93e57f0ee9ff3cd7f2fc9e73ea7aefadf43e27d8f65e9bd27c0ea5f93cc7af015e63ce80cf39fa3f1800fb5ea3e27e6f39fbbd87a7001edbef79af45f73d27aef35fd3df790fd5e6bfa79efc5e0bd578cf8dfd3eb7c6fd1eebee792fbdecbc9788fa9fb3ce7aef61e9bed7bcfbdf9be77d2f55f34187a0fcdf03e37a8f7de3c077f2f55eb3d27bd001fc3c47c8f3ded3d57caf15ee3e779cef9e53e67c8f51fa3c47ccfb9f4bca792f45eabf4,
+   0x7eafd2083de7fd05a04bfd808fd20bc097f8ff5f9c0a841015eebf6848fae0b3ff827086043f38210ce073e68490060a40e7f2f920cbf17f70ae0041182f05a00c1583b00a04bf9823041ee40d7f50960ac097f4fbdf5bf27d0ff9f03f982108200bef804fbe0141d80500a1ac1f820f7219be77d5019ffc23811085fa408832fe603c00807059f7c147f4ff6054037fafddf5c097d2ffdfac0c826fb5fdc097f10a5f1c09803021ef3d47f6fddf64087e5055fe3f780103df7c0b824ff5e5bf4816fe9fa412810ff1fe3e17f0fc2024187fefadfabf4820ff9febf97d6ff2023d0854fd1fdbe27f4fc211bf87fb01a02c107cd039f74097b0fd20041e7b2ff5edbfa802fe1ecbe37fcfde0c3f0812fedf43ee81ef99f63fd7fcfedf640d7a9071f43f780d011e93ea7fefe2013ee7d4f95f2be582d009f63e3824fee07c007def72074117ecf4a09bfc7b6fe9eabf77e5039e1c0f7e0ff5edbcb7dcf7206414,
+   0x84f0b21d3fa84306a2441887305e1042183b0a60cc1885706a0f40d84d0ba183f7883019fdc318531320a45083b05a183fa85310e12c3082904e26c088130b61041780f06e0841e85f02210c137f50b612c198790660b4098290e21a43184702a0ac1483b02e13c2c86cfaa19c2d80b0d9f94077fafc610c048470ca0c3ed86309a1442a7fd0ba0fc1b86906e05c21876fea05c3082b03a0e4188350aa04c18849085fac1c81503e09c108050561b4078010aa11c1984304616bfb8270021dc3b7eb06608c10824fb604c0c80d03e04c2f85b0d20d40083509e043fb85affa0d42381903a04c0380f06e07bf782d0a215c1884b0421a42281f04e07bf383d0060e40f81cfb200c2d87704a0cc197c70960740f83b0b1f4c1d85103df9405848ff2004187db0120ac0e84d0bdfbc0b836fde0742382f0b20f3f0858fe9fac2582f09a01c118270d9fb41583b0560ac047d302a0ebfa82f07e064077e6fce04400,
+   0x8510de19c9088b1322343485b0f231c448330aa1dc3b88f1960e43882d0822bc118450de1dc4d84f08a22c338bb17623c2c82d0aa1242c8750562f44786b0121242b8730aa0744f83913e1144a86113229c348530fe2444384310a22c3b8490662ac3c8431721cc3882b0c613c218651360143082d0ae1c4138d11661342083517616c508490be24c2183b0fe1bc2686b0d62345286b16a19c5787108a20c3386f0961143487709a2ec2c8250060dc3d82f0d2154148890c20f44f87f10618c3081b0be16c168810f61744b80306e1dc3886d0ee2543a85512e1a41283f0861a4148510f62741b8550b21242088b0c6113f781713219c228690b60dc1485d03e1544287506a19c388590ee1cc3d8310d612c1783d00620c198470721041e84309a23c1a8690fa12c4685b0da0c42b8010da1843081f09a1b43984b09a0543b8190a2183f385b09617c2987d0c21cc298650de25c3982d08a1cc238170da10415,
+   0x8bb1c62dc5987918a16c608ab0aa224668d114620c5f89d13a2bc538ab1562245a8a715e1dc2d8eb1663d47b89713a1a47c8e70d22446b8ef11238c6a8a10ea3c4388ef11a1c42f8c714e1c4618871de244328a914a114518b10ca28c5188f1a62d4478a717a33c3c8a31a62bc2188b10624c5c8750aa2ac608b31362ac478710ee2244a8a51761dc6a8911220a4668c910a2c42e8710ee38c408931122cc4b8bf0de2cc4386117a1f45c89517632c448cf0ae2ac578db13e1643a8a912e2cc4a88f1122c4538a71b21c4638431222d42a8b31162242d88b0e22444f8890562745886b1122b44886918e1a44388d13a20c358811ee1d4488770a22644388910e27c5a8ab0ea1e45c88712a344418791521c43e8290c22fc37853166124438831021143287f10a2743a88114219c318710de17c3387110220c3588f0f62f43a87916a27c338830c622c3986b1461fc4688310a29c3687d12a0cc4c83b0c623c26,
+   0x8e91562b49491f18a484778c71e234c8c8d3192344878c9156534848851ce334538f51e23cc419131723c46291712243c8a8df25e2b44d8a716e3c46490d17235c7c8db1f62e4588f31fa3145d8a11ba2fc758b5136224778db22a36c638e91323245a8c71d2294528eb1b64047f8bd1f6314708f11d2354838cd1963e4a08971aa37c6888d2222b4509131ee334438a312631c358c11823cc498e51a62e4588c51d62cc778fb1e62cc7589716a3043b8eb11e324848d913a2dc798cf15e35c429151ba37c858ab1ce2dc7b89f12e24c8589120e3d4308b316e27c608e71b61c4588c91263045e8e90e227c648e91522bc848af176314638bf13e334378bf1ee3d4398911164146d89f1222f4428bb21225c458cb12e2e43e8c3146344488b517e36c588bb1862f45288b17631c3a8d91461a4688951362fc4c8df10a36c618a71123a4348a10de324798a51563545b8b91162b45f8911323a45088b1822044f,
+   0x94325a38c7e8fd2a64249c8a72163ec868cb22e4bc808e320a47c908db2923cc5690b2864ac7f9251da3e48b9291a23ac9d8fd2323bc928c520e364798e538a414828dd1de3ac6f8df14a3847c8f31a64bc8b939202504738d921651c7491d262354788d3212404529312563a4688df1f2364a58e119e32c7d8eb29625c8d8ed19a26c818fd1ea49c8c8eb19e3f4748c523242c898d319a47c5c8dd1ee48c9091b2364ac7b8d31d24fc669031623e4898b52623a46890b2a230c8f8fd1ea3c48c8f1166434858cd1d64046090310237c728fb22a384b48771a63349a9151fa4046190b2d62fc799291d63249989d136514698d925e43c7b8db1ca47c7d8fd16641c758d517626c6490b21632c3f8b11ea3e47b9052aa2d43f8ab1d23148f9031864344790117e404608fb2762ec688e7216474569111922bc6291b1da38c588f719e4b4888af11e3e4458e31c64349a8dd1ca2b4458a312e364848bb11e3e436,
+   0x92522a58ca694d29e5a4c994926a504aa9352b6574aa8d51f23d49f90527a4f49b94327a53c7494f2864348c94f2be41cb490921a46c749291fa674969512a23e4978f72c656cb795f2964ec749b925e4ecab97123a5148294328e4649a8fb26a45ca19512464ac8e9751e651c8f94d29249c8f92725a584a69271da48c8693120650c719032564c49294f18a3fc9291325a3ac989531aa434919192da55c9b8dd2465148e8fb28a3ec9995d2665849c9011da324b793b20e4b46f93730e4b48b8e923e4d4a29152763749c9172c2454689192f656cb68db26a32c8391928e3d48798923a4dc878e721254c9f8af2364ec6c9072764ec8291127246c9491f1e63c49c92721e42ca394521a4848b9511b63dc849151da3ac8093b19249cb98e528a4d46594b21e4648390b23e3ec9c92f24e4fc6591523a40c828f1222424a890d2823eca791523252c7a94b2a64ec908cb22639c649532463cc9d8bf22e48488,
+   0x9452de554c59772da4e4b497129666caf95b39a614b29133324e4ab9e72ae5a4a896d33256cac94f34e51cbd957306584bb96132a57caf9992a663cbc98325a56cbf98936653ce196d2de484ba94b29656c8b95d2f25d4959632d65dc9b98330e51cb69733365a4ba97b25a5549c9772ee4d4a996931a54ca597330a52c9f92930a5acb496d2d655c989ad2a652c9d8f532a4dcb09452da56cac91b2ca6b49b99b30e5bcba9752ae5649694b25247caa9cd2ea48cb19512ca6249d9632ae5b4b89512c65ccba91b27e6b4a09472da4dc8a939326524ba9712aa424ab963332554a89672b2484bd9552fe5149892d25256c9c919246584c99312ce61cb79412f2534ae9192c65d4b19a32025449490921e5449a93923a5249e9531b65749f9772d24bca78ff2425cc969472ba5bcab9432c6524a19572ee45c928f92ea4ecb996125a46c7a9392e26847c93b1ea584d392b23e4ec9394736e2d4a29052a643ccb,
+   0x9ad29a694bd96b35267ce29b338a654ce98533267cdb95d2ea66cee9bb29271cd0a0d2ea60ca69e330656cc999938660cc398732e564c59812da64d0999b37a6fcbf9a335a60ca09a736a5fcc097535265cfb9a335651cd9991276714b49d330a5acce9df33e564fa9b1296674e89b930a65cb599b2ea784e4989346614cf96b3c2524a89bf32a514c59c92d270cc99772d6694b696d322634c2957356534ba9af27267caf96f31a55cb496b29a6c4b59613fa60cf690534e70c9c98d302624b59853be54cd996b37669cb19bf2ce5a4bd9ab35a664bf9bf2964c4cd9452a26ecd89633265a4b39b730e5fcd09b13326b4b49a931a63cb698f3ae60cc09c528e554be9992c6614b49732865b4a59a92a6624a395132a76cb397f2ca6f4da9b32a65ecb693134659cc19552ee6c4bd99d306434b59732ae5bcc195136e614b19c528257cbb95d28e64cac9312f2594a495731a65cbb9bb2ea624c49872fe4a4c0,
+   0x9b936e6f4dd9e33ee834d79553fe784ee9af3da7bcfb9eb2da684d69c932e944e296b36e704eb9c52fa634df9ed3ce6dcd398739e7cce798f31a6dce49913f66bd189a5386794fd9e540e71cee9ef2fe6951e9a93726ccec9673ae6dcf39c33426bce29ab37e6a4f69d331663ce799d3c2754e79b132287cef9b13a6764e09bb3ca87cef9db38e7f4ef9c92de75cd99bd2c27fcfd9bf276774e999739a664de9c13765dced9933ee6c4b79e33466b4de9b132e69ccc993312674cc9d539277ce198134272cdc9af2ea714d09dd312604cfa0b3a2724d29e331a704da9d73a2774d79bb37a6ace79cb3e665cd79a337664cdb9653126d4df9bf3f268cb59cb38e6c4ef98335a864ce99539661cc09c7416684b59ad38a6f4e093134a6f4cf9cb322714b699539a5a4d299b36e67ca999f37e594d1a0931665ce4a012c2794e396323a5ccb79bb36e61cfb9db32e664f29613765acd99953c26e4c79b32fa5ccef,
+   0x9b93e27fcf5a1540e83d179bb3d6864ed9d73c283d3ba193f27e5089bd42a83511a1741e7cd0fa053ce7152699f47289cf1a0b44a69d099c74867a5299f737e7a4e29f74128351aa0138281d1e9e540e844f89fd3fa805309ef3de70ceb9ed3c6894f7a413c2834e4a4932e86d2f9cf426774fe9d5422854f39ef402794fb9df36a74ce9a4136278d0da3b41e79d049bd3ca81d13a213aa7f4e6a034068351e9d73ee7d502a07452744c5a0f3c273d019f13b27ad049fd3c28a4ee98d37a7c4e49d940284d01a0f4227fd0e9953ae78cec9e73e680cd59cb4326f4d5a333aa67cd797f3a67accd9cd3b68c4e0a1d37e84ced9d935271d029b13e26a4f39cd396854ea9cb39a694eb9bb446714d799545a7d4ea9cb41a8cd1698936271cf19fd40e774f09c93de6b5089d53ea73ce49cd3827fcd6a274326a4f99eb3aa74d079953827a4bc9f338a77cea9c931a7d5009f93366dd0ba0f3a671cf89e735276cf5,
+   0x9e94ca7b4f4a134fe7cd20a5748694cf8a274c278d179f94328cd19a51476a44f3a094128b518a2941e81d23a6b3ca94503a7544e86d19a333da85527a1f4a294d0aa0136690d27a59472944f7a175027ed2ca2141e7f507a2f3b68c5399e148686d21a4d41683d1aa0548670cffa3f3ea95d05a1744277531a653b68fd11a1d44685507a294ce8a500a0749695d149c1412935149d148a8650da23472785169f340697cefa6b46a75513a1d48698cf1a4d3da8e4d4a434527b4eaa3742e8cce9a2d4a693d08a294966d4f59d548a9550a9cf3f698cf3a0f3ce94ceca4542a91507a1f446985299e94d66ecfda0d4068951ca174528c4f0a114327d507a3f4567bceda1b3ba87ce89f547287d199ed4aa7650da154828c4eba394ce7e50b9ff42a7fceda3d3ca7cd0aa074b2874f7a1345a844e8a2b4127e4e0a2745a7a4f1a353d286504a49392675099fd36291d0b9a546a88cec9f94627b4ea9db43674d0c,
+   0x9fd49294d33a5757e91d1da45496a3d3ba5744a97d3ba474929f541a7547a9ad25a6b4c2ab523a594be8b506a734baaa53ba2551e8552ba7f51a9bd36a3547a92d16a7351695547a514de8dd21a695469cd1da5950ea8d209cd472a352ca41512a3d28a834d696531a554aa91506a1d4caa452ba3f4928fd29a394aea7526a414d689d15a754ca8b520a6348e945209f745e9b54ea534969dd15ab341683d67a673e698d51a1f4c29b501a4f4aa9051ea4545e92d20a4146e91d08a0943aa0553a474ce9651fa3554e8ed09a854a68e525a614a691512a833fe94543a1940295d36a414567ed11a7945a98524a9150e88d10a85486775199f74c2a4530a014b295d17a6356ea1d179ff4b28cd25a4b4628c4fca3b44a94d11a354b683d0ea4f46690d01a014069bd00a6543289518a174a29ad27a1740292d11a2b4be85d0ea534868d52e9eb53687cfda274269051ea0942eaa527a47486964e3a474669150c,
+   0xa7d516bbd30a814b2b1d3aad356aa7552aa552a9d549a9f57ab5d37a6155eb4d68a8b5ae94d46a8d50e9e547a6f4eea454baad522b2d52a7f4eaaad2aa7754eac519aa354ea4525a675269f54aaa153eb155ca554969dd56a7559692556a9954e9952ea9750298544a594c2a455da615228bd70a4d482a6d5ba8149aa455ca794c6a251ea3d5269852ea2f53298d3aa8d49ead535abb4baa1d29a8b55a98d44a9958eacd42a794ba9fd45a4950aaed5ba734ae98d38acb5529ad36a8d4fa9751fa735329e52cad54c2a4533a57512a653aa6758a92d14a8b5a2abd50a675a697d48a4347e9752ea5b59684d38aa74869bd2baa1502a3535a575068fd3ba45492bad29a9f50ea2d25a8b57692d41a8b49a9b54ba494869a532a2f4aa8dd0fa334de9bd60a1d4d6aa52ba3f4ea9cd1ba775569e5379c94ce99539aa94d28f55ca694a68fd34a6d52699d29a4d4c6af503a6143a9dd38a5d50a9cd59a6b44aa654c,
+   0xab35faaad5cac356eb5d67a9b592b7d6eabf5e6c056eac75ce9b54fa9d5b6b5d6bad94beb6d72ac34c698577abf57eb7574aab5f2a156baeb5f6cad49ad55beb9542a85572aad5baeb596ab577ab3532b3563ac9552b0547abb55ea655dab35cebfd83a9b4caaf55baa758ea8d55aa15d6ab550ae74bab0d79a935aaabd49a8d552a1594a53532b6588a8b5e69857fab15429c55aa815e6ae53ead552abdd47abd5baad533abf4eeb4d61a895b6a8d59ae353aa3d59ae35ba99563acd54a9ad32ad35aaafd3da754e2b2d75aa3522a3563afb55eafd51add512aad44a95572c4570a815a2a4563a6f486a4d71ad1536afd39a875dea1d32abf5d6ad53da7748ea3d57a854d69658aa975de96527a97582a6d3ca914feb9d39a7359aa1d4aab7486a1d58ad94faa3d5ca6b4e2a7d57a6950e9f555aab4eeaa569aad5c69a554a6d4fac0d1faaf52ab0542a794f2a554ca9f4f693d4ea1f4e6aad65a9f58e99d84,
+   0xaed622bc581b175f2cf574b135bac8d73acf54ecf5b9afd5eac1d75aa95e6c4d51b11626c1d69adb592c358caf359eacd93b0f58eb4581a9562ab6578adb652cbd6eabf5dab458db1f56ab1d7ba995eacb567abb636b5572acd60ac057bae761ebc599b2d5aacfd75ab95fab4d73ab163abe563b1d51eafda4af159aa8d86ad5616ba55eaad53ebd563abf5a6bbd80ab758ea8d89abd572cdd71ac15deacd7fabd586bd58daf55aabf54bb075b2b4d58afd566a8575b0d5b2aed76a75616bdda3ad558ebbd6eb215b6af589b01542aad77ad35d2b9557ab368eb7d7bab3592a9558b15522c0571ab95aeadd61ae358ebed43ae75bab456fae9512c4d6aad7522acda3ac1592bfd46a936a6b355eae5592ab568ab74feb4581ac55e6b958cafd53aabd5fa85556abd7caf5552b3580ad14e6bad5fac7626b9565ae95a2c5d55af3582bf568a9d5f2be540aed6569fd63a93592b755ca7d58aac560a935eaa9d50,
+   0xb1d63ed05a0b396a2bd588aff65ec1587b2b5c6cadbab5161adb599b3166adad78b41646cbd83b3d63ec9d57b056d6c5588b2365acb58fb075ced45a0b075baca585b035dab656fad36eac4d7ab455dec3daaadf622a7d93b0568acad8faef61eccd9bad15d6c5587b495a6c7d81b1b59ac5d90b2b5cec4db4b45672d0d74aa75d2c5d87ae1672c6572afd5eacc583b275d2c2571b235e6c157ab5565ab1584aff5cad5d5bb27602c25aab055eac1551afb602bf58eb075d6c3589aeb5a6c959aad15cac2d7cb2b5cabcd76b2d636c4d6db7d506bdd8caf160ad1589b4f67ec3da4add5d6d6d93ae3636c2d89acb612c5da1b1d5c2b7584b0f5aebf594b2f5bed1d62b5b59eb0d7cadf632d5d90b05602c3d79aeb606cb553b1960ecbd67b0d596b7582ae95ceb753cadd5feca563b4d5f6d2d81aed5a6cfd93b0b62ac4d84aef5fecb54eb4b632bb576abf62abb55eb2563ebd570af3646b2580b13586b4d62,
+   0xb8765ae35aaaf5662d8dadb475eedd5acb0d6c2ce5c4b3d6f2ccda5b0770ad5d8bb0b68ee1dafb156bad9d9ab7164ecbdabb6b686e2d9cb7b6aed1dc0b49706c65a1b2b776cf59bb536cecb571b515beccd8fb6376ec9d8eb3b6cedb577b7b672d3dc7b7d6b2d8d9fb57676d8dbeb2b692d1d97b6f606badceb69676e358eae5642cb592b47662d4daab156b2d0d91b095eec75c1b5162ed95b4b2d662e2da2b9b64abf59eb7165ed759cb61582ced91b235eab8dcdad96d2efdc2aed6c2cb5abb476aadcda7b45666ccd89b695cec4dc6aab6b6dd5afb2960abe5bcb29672e25c5b355fecc583b3b6b2d457fb67686aed83b5d6dad0da9ae763acfd9db2f592e0d95b6768ec3d95b176b2cb587b5366ebfd94b1d636cbd9cb0169ed6d91b3169eb9d68b516aad2595b7369ad958facd63ad0d73b4769addd94b0d616cfd9eb3967accdacb575ded6d9cb5763acadb2b1570ac657cb236cecddafaff642cad81,
+   0xb99752dbdacb916aae5db4b2571ee05dcb696bedcdcab996dedada4b7d6fad0da9b6767ae7db1bad68edad8db9972ef0dadba76f6e4d95b91706cc5b9bb56e2da59fba56faf9da8b8f6eadedb9b756b6c25cfbb770adbdd6b6d796d25a7b7b5f6da5a4b6374ad7591b3570ad95c5be16e2e85c6b6368adadaab457a2ddd7dbbf6e6d85abbbb746db59fb7b6bae9588b5f6e6c5db0b3f73ad2dd1b7f672d0ddbb75772d55d9b81732e15ccb6169ed9dd6b8b64adc5b9b1f6c2cdda6be971ad1db7bb36e2d85a6b676f2d2db1b676fadfdb7b496eee0db6b7b686e5dc2b5769aeadb3bbf69edcdceb596e6fadb1b35646e4d92b876b6d2da6b316dad9da9b4f65adbdaeba7682d9da6b8765adddd8b516ded4de7b876dadb5a9b3968ed15b8b4b6baeddb5b6f65ecddb6b917cac9da0b7566accd99b3375ed2598b356e6ccdacb7767adbda3b076bac7dbfb056aedc58db316fac55a1b4d6cec95a1b8965ac9dbb,
+   0xb97792fada6bfb78af3dbfbd37baf45abc216a2ebddeba368af9dc9bab78af5dc5bf57eedd5eebc775ae8dd5b4781ae9de5bc579ef5ddbb9177edf5c7bd96a6e75e3b8f71af2dd2ba9732ed5f2bd573ef15dbbb97b2e55d0bf372edd5beb4b746ebdcab837f6e8de0bcb76ee0db9bc96def35eab797e2f5dc9bab6b2ebdb8c076a301decb756a2e2dc9bc56b6f6dd1b8f68af3da5baf722f0dc9bc373aeddbfb87732f45a8ba96eeebdc2bc177b025c3ba5756dede0b83792dd5c0bcb7d6cfdd0b3171ae5dd4bb1772e4db2ba77aecadd2ba770af4df2b6b776e25d2b4b792dc5bcb8173eee5bfb6d7a6dfdb4b517faea5dabed6b2e25c6b4569ed35ccb6d7c6e2df1be36d6e05e3bcf742f45c3bdd79eca5c1b9b726dadb3b896cacf5d6bcd68eeddcdb2174ef95bebeb6f2ddde0bd96bedb5bab87792e0dbdba36badbdb6ba369adc5abba3702e65a4b8572adcdccbd7726df5feb7167eebdefb5d78adddba,
+   0xc3985ae25e9be373305dbbc037c6fcde8bb97fb04dffbdd7b6ee5ebbe985aeee17bdb746f2de9ba977afb5ebc0b826e05ebb8f852dd5e5bfd80eed5ffbd381ee0df8bd182aff5debf1836f35f4c03802e5600be582b015e2ba971ef9dc7c2f796f75e4be57b2f35eeba576ef1604bcb756fbddebc970aef5e3bb3812ed5efbe37aeee605b8b7c2ecdcfbef732fcde4c037a2f1de8bd977ef7e0cc037fb09de2beb706fa5f7c15766e2e12c137bef0dcac0b736fbde7bb575ee15e0bbb7b2f05ebb8d7cf02deec1f6f6e8608bbf79aeadf0b857a6f15fabbf72ed1de3b8572f085debeb7a6f3decb4176af95d4bcd73ef85cdbbb7baf2ddabe180eeadd9bdb77ae95efba7852f4de9b917fee45f1c2976ee05c1bed786e35dcb8f77f075d8bab752f6ddabf37bf00dccbc57aed25d9c0f6daeddebba176efbdcdbd172f015e8bc3732f6dbcbc7782e55dcbb57a6e2dd8bef6beedde5bc772efa5beb8f79af75bc,
+   0xbc98baf0e36c0d7e306ddcbf787b00e1ebd7802f7e3ec2381efbe17beb7daec5f3c1b87f0b5fabfb812ffe09beb8a70c5ddbdb7db03615c1d8370c5ffbc184b1ae04be378300e2dc1982ef0e18c6582afd5ebc0984300619be779306600bbb7eb06de0c077aafd61cc2d85af9e26c63807075e6c138230f60cbff6f6ec620bdd89affddbbeb7f2fade3be5793045fcc4388b09607bf38070adf1c17856f560ebc1802f0dfbc258130b602bd37b3055e1beb7cef3de6c0182ae4dfac058d6f6debbeb7af0ae07c237c2f560ebc384709e1bc157aef0e16c077a2eedf6bd587efcdd9c1175f075eec0b7defe5eabb97b711e02c0f7eaf6deec457caf061cc0381f04e03bb386f0ddf1c2777b0c626bcb7df135fdbef75b10de1c0f7b6f65feb91872e9df1c1178efae04c23792f3e10b9184300deec257a2ed5eaba181eef5ddba9806f55c9bd383f035cfc0f7eef45eebfd776fcdcfc0781af2de8be984b085f1,
+   0xc819131b605bf387701e35c017ff1e638c3f82309de8bf78cb175dac13853225ffc5985f1de39c0d84b15e1fc2f8d31460bc8b8171ddedc3f8f715e03c0f8ef1363dc298671c60ec138cefee2bc6f82701e1fc6f81b00e2cc0787f19e34c338e705e17c3383b26e13c698c302e31c4183f095f7c058e712e00c1380b0a609c3385b12e06be387f03e09c1586f05631c039431ee14c73812fbdfebf185702dfac4b81b0f621c3d862fc609c6785319e10c2394711e18c3d80313612c5d8aef35dec29896fc5f1c457d701e07c2d8d306612c418c718e32c4d8bafb5dbcc97971ce34c1390315dffc318430ee2cc3188700611c177a704e19bf984720602c3f8f30fdf4c69823065fcbf380ef3e06c378cb0ee23c1384f19624c5977b0ee19c3d8330661cbf785b0960fbdd8eb035ffc237db035efc1d7f70c602c3b8cb1f5fdbf785ef65ffc3b93ef0e21bf587b0463cb95896f2e02bef8b6fd630bcf896f261f,
+   0xc6b9032761ec2b9730de27c238771fe2dc8996b1f645c4787723e3ecc39a31be54c2987b1365ac8b90b14e3bcaf82320e54cb38c325663ca786314e58c4994f0c61bc719571d61ec5186b11e42ca58b720e2ec6b8eb16e4ec3d946fce39c1187719636be189f07658c9596b1a62ec498b313624c598a705655beb8af16e3ac2f946f7e00c6194b0be5ac818872be10ce391f04634c4f8671ee2dc1592b18e16c5589f1761ac438ab10e3bc718b30c642c1387f2fe19c99902ff628c2790f0c607cfd8af1f5fdc2f85f1ae3ec8d8c71de3ec2d8eb25e0cc3191b1960fc7587314638c957eb1a60fcbd8ff03e2fc7995713e4fc738b709e44c6f8e70162bc258db06622c558630e639c0992f1d645ca18b702e1bc4b91f1ae08c878db1b5ebcb383b0de40c098eb11628c3f863025fec458bf05e2cc198871c643c638e31b5f8c558030c624c6190b14e5fc0f8ff03e29c278f30b64bbe985726600c5588f0f646,
+   0xd238d325e3ec938d32fe46c919a71ee6cc9d90716e58c898bb33e80cd791b1ce4bc939d70f643ce39172ce46cc795b19e5aca78c72c629c638a72965dcab8ff28650c359db15e30c7191727e76c4596725635cb78ef2d656c698a32de5ecbd91f0b640c6394b27657cb197319646c5d91b1c654c6995726e65c999371761ecaf90716643c83a6329e47c4997330660c598c710671cdf98f32e42c6594b34635cd793333e3cc7592b31e60c6794f1ee19ccf8b73de34c3b90b29e55c6392317662cb797725e57c3d8a721e4ac5595b12656c938df16622c6796b1ee1ec7d8df2ce4ec598f72966ec838cb20644c7396313e52c4d8ff26654c918bf2be4ec759471ce44ca797f2b641ca390332634c298cb27e13cc396b31e4acb58eb11e3fc7d94f18633c4b97f26624cf18b70fe57c7b8b736e5bc8789329648cb58bb20e08c9793f2565bc8182327e15c7f8871ce39c4f8e72466dca39530b642c8194b1464d,
+   0xca3adb28665cbba0334e4ccbd9bf26664cc99531a650cbd97726662c879f720674c899231be25c679672365d]
+
+theorem plOK_true : plOK = true := by decide +kernel
+
+theorem pl_range {d : ℕ} (hd : d ∈ PL) : 2 ≤ d ∧ d ≤ 15648 := by
+  have h := plOK_true
+  unfold plOK at h
+  rw [Bool.and_eq_true, List.all_eq_true] at h
+  have h1 := h.1 d hd
+  rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at h1
+  exact h1
+
+theorem pl_complete {p : ℕ} (hp : p.Prime) (hle : p ≤ 15648) : p ∈ PL := by
+  have h := plOK_true
+  unfold plOK at h
+  rw [Bool.and_eq_true, List.all_eq_true, List.all_eq_true] at h
+  have hp2 := hp.two_le
+  have h1 := h.2 (p - 2) (List.mem_range.mpr (by omega))
+  rw [show p - 2 + 2 = p by omega, Bool.or_eq_true] at h1
+  rcases h1 with h1 | h1
+  · rw [foldl_or_testBit, Nat.zero_testBit, Bool.false_or, List.any_eq_true] at h1
+    obtain ⟨q, hq, h2⟩ := h1
+    rw [Nat.one_shiftLeft, Nat.testBit_two_pow, decide_eq_true_eq] at h2
+    rw [← h2]
+    exact hq
+  · exfalso
+    rw [List.any_eq_true] at h1
+    obtain ⟨e, he, h2⟩ := h1
+    rw [Bool.and_eq_true] at h2
+    have he2 := (pl_range (List.mem_of_mem_take he)).1
+    have hee := Nat.le_of_ble_eq_true h2.1
+    have hmod := Nat.eq_of_beq_eq_true h2.2
+    rcases (Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero hmod) with h3 | h3
+    · omega
+    · rw [h3] at hee he2
+      have h4 : 2 * p ≤ p * p := Nat.mul_le_mul he2 (le_refl p)
+      omega
+
+/-- The number of primes in `(m ^ 2, (m + 1) ^ 2]` according to the table. -/
+def tbl (m : ℕ) : ℕ := (ROWS.getD (m / 256) 0 >>> (11 * (m % 256))) % 2048
+
+/-- Compare the table with the sieve `S` of the numbers above `lo ^ 2`, for `t` values from `m` on. -/
+def segLoop (S lo : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => true
+  | t + 1, m =>
+    Nat.beq (2 * m + 1 - pop 15 ((S >>> (m ^ 2 - lo ^ 2)) % 2 ^ (2 * m + 1))) (tbl m) &&
+      segLoop S lo t (m + 1)
+
+/-- The table is right for `lo ≤ m < hi`. -/
+def segOK (lo hi : ℕ) : Bool :=
+  decide (2 * hi ≤ lo ^ 2 + 1) && decide (hi ≤ 15648) && decide (lo ≤ hi) &&
+  segLoop (sieve (hi ^ 2 - lo ^ 2) (lo ^ 2 + 1) (PL.filter (fun d => decide (d ≤ hi)))) lo
+    (hi - lo) lo
+
+theorem segLoop_spec (S lo : ℕ) : ∀ (t m : ℕ), segLoop S lo t m = true → ∀ k, m ≤ k → k < m + t →
+    2 * k + 1 - pop 15 ((S >>> (k ^ 2 - lo ^ 2)) % 2 ^ (2 * k + 1)) = tbl k := by
+  intro t
+  induction t with
+  | zero => intro m _ k h1 h2; omega
+  | succ t ih =>
+    intro m h k h1 h2
+    rw [segLoop, Bool.and_eq_true] at h
+    rcases Nat.eq_or_lt_of_le h1 with h3 | h3
+    · subst h3
+      exact Nat.eq_of_beq_eq_true h.1
+    · exact ih (m + 1) h.2 k h3 (by omega)
+
+theorem sq_le_sq {a b : ℕ} (h : a ≤ b) : a ^ 2 ≤ b ^ 2 := Nat.pow_le_pow_left h 2
+
+/-- The sieve marks exactly the numbers that are not prime. -/
+theorem sieve_prime (lo hi n : ℕ) (h2 : 2 * hi ≤ lo ^ 2 + 1) (hhi : hi ≤ 15648)
+    (hn1 : lo ^ 2 + 1 ≤ n) (hn2 : n ≤ hi ^ 2) :
+    (sieve (hi ^ 2 - lo ^ 2) (lo ^ 2 + 1) (PL.filter (fun d => decide (d ≤ hi)))).testBit
+      (n - (lo ^ 2 + 1)) = true ↔ ¬ n.Prime := by
+  have hL : ∀ d ∈ PL.filter (fun d => decide (d ≤ hi)), 0 < d := by
+    intro d hd
+    have := pl_range (List.mem_filter.mp hd).1
+    omega
+  rw [sieve_testBit _ _ _ _ (by omega) hL, show lo ^ 2 + 1 + (n - (lo ^ 2 + 1)) = n by omega]
+  constructor
+  · rintro ⟨d, hd, hdv⟩ hp
+    rw [List.mem_filter, decide_eq_true_eq] at hd
+    have hr := pl_range hd.1
+    rcases (Nat.dvd_prime hp).mp hdv with h3 | h3 <;> omega
+  · intro hnp
+    have hn0 : 0 < n := by omega
+    have hn' : n ≠ 1 := by
+      rintro rfl
+      have hlo0 : lo ^ 2 = 0 := by omega
+      have hhi0 : hi = 0 := by omega
+      subst hhi0
+      norm_num at hn2
+    have hpp := Nat.minFac_prime hn'
+    have hsq := Nat.minFac_sq_le_self hn0 hnp
+    have hle : n.minFac ≤ hi := by
+      by_contra hc
+      rw [not_le] at hc
+      have := Nat.pow_lt_pow_left hc (by norm_num : (2 : ℕ) ≠ 0)
+      omega
+    exact ⟨n.minFac, List.mem_filter.mpr ⟨pl_complete hpp (by omega), by simpa using hle⟩,
+      Nat.minFac_dvd n⟩
+
+theorem segOK_spec (lo hi : ℕ) (h : segOK lo hi = true) : ∀ m, lo ≤ m → m < hi →
+    Nat.count (fun k => Nat.Prime (m ^ 2 + 1 + k)) (2 * m + 1) = tbl m := by
+  intro m hm1 hm2
+  unfold segOK at h
+  rw [Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq,
+    decide_eq_true_eq] at h
+  obtain ⟨⟨⟨h2, hhi⟩, -⟩, hloop⟩ := h
+  have hs := segLoop_spec _ lo (hi - lo) lo hloop m hm1 (by omega)
+  rw [← hs]
+  set S := sieve (hi ^ 2 - lo ^ 2) (lo ^ 2 + 1) (PL.filter (fun d => decide (d ≤ hi))) with hS
+  have hlo : lo ^ 2 ≤ m ^ 2 := sq_le_sq hm1
+  have hmh : (m + 1) ^ 2 ≤ hi ^ 2 := sq_le_sq (by omega)
+  have hb1 : ∀ i, lo ^ 2 + 1 ≤ m ^ 2 + 1 + i := fun i => by omega
+  have hb2 : ∀ i, i < 2 * m + 1 → m ^ 2 + 1 + i ≤ hi ^ 2 := fun i hi1 => by
+    have e : (m + 1) ^ 2 = m ^ 2 + 2 * m + 1 := by ring
+    omega
+  have hb3 : ∀ i, m ^ 2 - lo ^ 2 + i = m ^ 2 + 1 + i - (lo ^ 2 + 1) := fun i => by omega
+  have hlen : 2 * m + 1 ≤ 2 ^ 15 := by
+    have : (2 : ℕ) ^ 15 = 32768 := by norm_num
+    omega
+  have hx : (S >>> (m ^ 2 - lo ^ 2)) % 2 ^ (2 * m + 1) < 2 ^ 2 ^ 15 :=
+    lt_of_lt_of_le (Nat.mod_lt _ (by positivity)) (Nat.pow_le_pow_right (by norm_num) hlen)
+  rw [pop_spec 15 _ hx]
+  have hset : (Finset.range (2 ^ 15)).filter
+      (fun i => ((S >>> (m ^ 2 - lo ^ 2)) % 2 ^ (2 * m + 1)).testBit i = true) =
+      (Finset.range (2 * m + 1)).filter (fun k => ¬ Nat.Prime (m ^ 2 + 1 + k)) := by
+    ext i
+    simp only [Finset.mem_filter, Finset.mem_range, Nat.testBit_mod_two_pow,
+      Nat.testBit_shiftRight, Bool.and_eq_true, decide_eq_true_eq]
+    rw [hb3 i]
+    constructor
+    · rintro ⟨-, hi1, hb⟩
+      exact ⟨hi1, (sieve_prime lo hi (m ^ 2 + 1 + i) h2 hhi (hb1 i) (hb2 i hi1)).mp hb⟩
+    · rintro ⟨hi1, hnp⟩
+      exact ⟨lt_of_lt_of_le hi1 hlen, hi1,
+        (sieve_prime lo hi (m ^ 2 + 1 + i) h2 hhi (hb1 i) (hb2 i hi1)).mpr hnp⟩
+  rw [hset, Nat.count_eq_card_filter_range]
+  have hsum := Finset.card_filter_add_card_filter_not (s := Finset.range (2 * m + 1))
+    (fun k => Nat.Prime (m ^ 2 + 1 + k))
+  rw [Finset.card_range] at hsum
   omega
 
-theorem orderValue_zero : orderValue 0 = 15646 := by decide +kernel
-
-theorem ratio_min (cv : ℕ → ℕ) (h : Witness cv) (m : ℕ)
-    (hm : 2 ≤ m) (hm' : m < 15648) :
-    ratio cv 15646 ≤ ratio cv m := by
-  obtain ⟨hrm, hom⟩ := h.covered m hm hm'
-  have hle := (ratio_strictMono cv h).monotone
-    (Fin.zero_le (⟨rankValue m, hrm⟩ : Fin 15646))
-  simpa only [Fin.val_zero, orderValue_zero, hom] using hle
-
-end OMA.A38098SquareRatioH1.FiniteRatios
-
-namespace OMA.A38098SquareRatioH1.FiniteRatios
-
-def indexCorrect (cv : ℕ → ℕ) (i : ℕ) : Prop :=
-  i < 15646 →
-    (2 ≤ orderValue i ∧ orderValue i ≤ 15647) ∧
-    (i < 15645 → cv (orderValue i) * (orderValue (i+1))^2 <
-      cv (orderValue (i+1)) * (orderValue i)^2) ∧
-    (rankValue (i+2) < 15646 ∧ orderValue (rankValue (i+2)) = i+2)
-
-def blockCorrect (cv : ℕ → ℕ) (b : ℕ) : Prop :=
-  ∀ i : Fin 256, indexCorrect cv (256*b+i.val)
-
-theorem witness_of_blocks (cv : ℕ → ℕ) (h : ∀ b : ℕ, b < 62 → blockCorrect cv b) :
-    Witness cv := by
-  have hi (i : ℕ) (hi : i < 15646) : indexCorrect cv i := by
-    have hb := h (i / 256) (by omega) (⟨i % 256, Nat.mod_lt _ (by decide)⟩ : Fin 256)
-    have heq : 256*(i/256)+i%256 = i := by omega
-    simpa only [heq] using hb
-  refine ⟨fun i hlt => (hi i hlt hlt).1, fun i hlt => (hi i (by omega) (by omega)).2.1 hlt, ?_⟩
-  intro m hm hn
-  have h := (hi (m-2) (by omega) (by omega)).2.2
-  simpa only [Nat.sub_add_cancel hm] using h
-
-end OMA.A38098SquareRatioH1.FiniteRatios
-
-namespace OMA.A38098SquareRatioH1.FiniteRatios
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock0_lifted : PLift (blockCorrect countValue 0) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock0 : blockCorrect countValue 0 := ratioBlock0_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock1_lifted : PLift (blockCorrect countValue 1) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock1 : blockCorrect countValue 1 := ratioBlock1_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock2_lifted : PLift (blockCorrect countValue 2) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock2 : blockCorrect countValue 2 := ratioBlock2_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock3_lifted : PLift (blockCorrect countValue 3) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock3 : blockCorrect countValue 3 := ratioBlock3_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock4_lifted : PLift (blockCorrect countValue 4) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock4 : blockCorrect countValue 4 := ratioBlock4_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock5_lifted : PLift (blockCorrect countValue 5) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock5 : blockCorrect countValue 5 := ratioBlock5_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock6_lifted : PLift (blockCorrect countValue 6) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock6 : blockCorrect countValue 6 := ratioBlock6_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock7_lifted : PLift (blockCorrect countValue 7) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock7 : blockCorrect countValue 7 := ratioBlock7_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock8_lifted : PLift (blockCorrect countValue 8) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock8 : blockCorrect countValue 8 := ratioBlock8_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock9_lifted : PLift (blockCorrect countValue 9) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock9 : blockCorrect countValue 9 := ratioBlock9_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock10_lifted : PLift (blockCorrect countValue 10) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock10 : blockCorrect countValue 10 := ratioBlock10_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock11_lifted : PLift (blockCorrect countValue 11) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock11 : blockCorrect countValue 11 := ratioBlock11_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock12_lifted : PLift (blockCorrect countValue 12) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock12 : blockCorrect countValue 12 := ratioBlock12_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock13_lifted : PLift (blockCorrect countValue 13) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock13 : blockCorrect countValue 13 := ratioBlock13_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock14_lifted : PLift (blockCorrect countValue 14) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock14 : blockCorrect countValue 14 := ratioBlock14_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock15_lifted : PLift (blockCorrect countValue 15) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock15 : blockCorrect countValue 15 := ratioBlock15_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock16_lifted : PLift (blockCorrect countValue 16) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock16 : blockCorrect countValue 16 := ratioBlock16_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock17_lifted : PLift (blockCorrect countValue 17) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock17 : blockCorrect countValue 17 := ratioBlock17_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock18_lifted : PLift (blockCorrect countValue 18) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock18 : blockCorrect countValue 18 := ratioBlock18_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock19_lifted : PLift (blockCorrect countValue 19) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock19 : blockCorrect countValue 19 := ratioBlock19_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock20_lifted : PLift (blockCorrect countValue 20) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock20 : blockCorrect countValue 20 := ratioBlock20_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock21_lifted : PLift (blockCorrect countValue 21) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock21 : blockCorrect countValue 21 := ratioBlock21_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock22_lifted : PLift (blockCorrect countValue 22) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock22 : blockCorrect countValue 22 := ratioBlock22_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock23_lifted : PLift (blockCorrect countValue 23) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock23 : blockCorrect countValue 23 := ratioBlock23_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock24_lifted : PLift (blockCorrect countValue 24) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock24 : blockCorrect countValue 24 := ratioBlock24_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock25_lifted : PLift (blockCorrect countValue 25) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock25 : blockCorrect countValue 25 := ratioBlock25_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock26_lifted : PLift (blockCorrect countValue 26) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock26 : blockCorrect countValue 26 := ratioBlock26_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock27_lifted : PLift (blockCorrect countValue 27) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock27 : blockCorrect countValue 27 := ratioBlock27_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock28_lifted : PLift (blockCorrect countValue 28) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock28 : blockCorrect countValue 28 := ratioBlock28_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock29_lifted : PLift (blockCorrect countValue 29) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock29 : blockCorrect countValue 29 := ratioBlock29_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock30_lifted : PLift (blockCorrect countValue 30) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock30 : blockCorrect countValue 30 := ratioBlock30_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock31_lifted : PLift (blockCorrect countValue 31) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock31 : blockCorrect countValue 31 := ratioBlock31_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock32_lifted : PLift (blockCorrect countValue 32) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock32 : blockCorrect countValue 32 := ratioBlock32_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock33_lifted : PLift (blockCorrect countValue 33) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock33 : blockCorrect countValue 33 := ratioBlock33_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock34_lifted : PLift (blockCorrect countValue 34) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock34 : blockCorrect countValue 34 := ratioBlock34_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock35_lifted : PLift (blockCorrect countValue 35) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock35 : blockCorrect countValue 35 := ratioBlock35_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock36_lifted : PLift (blockCorrect countValue 36) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock36 : blockCorrect countValue 36 := ratioBlock36_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock37_lifted : PLift (blockCorrect countValue 37) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock37 : blockCorrect countValue 37 := ratioBlock37_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock38_lifted : PLift (blockCorrect countValue 38) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock38 : blockCorrect countValue 38 := ratioBlock38_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock39_lifted : PLift (blockCorrect countValue 39) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock39 : blockCorrect countValue 39 := ratioBlock39_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock40_lifted : PLift (blockCorrect countValue 40) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock40 : blockCorrect countValue 40 := ratioBlock40_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock41_lifted : PLift (blockCorrect countValue 41) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock41 : blockCorrect countValue 41 := ratioBlock41_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock42_lifted : PLift (blockCorrect countValue 42) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock42 : blockCorrect countValue 42 := ratioBlock42_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock43_lifted : PLift (blockCorrect countValue 43) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock43 : blockCorrect countValue 43 := ratioBlock43_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock44_lifted : PLift (blockCorrect countValue 44) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock44 : blockCorrect countValue 44 := ratioBlock44_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock45_lifted : PLift (blockCorrect countValue 45) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock45 : blockCorrect countValue 45 := ratioBlock45_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock46_lifted : PLift (blockCorrect countValue 46) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock46 : blockCorrect countValue 46 := ratioBlock46_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock47_lifted : PLift (blockCorrect countValue 47) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock47 : blockCorrect countValue 47 := ratioBlock47_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock48_lifted : PLift (blockCorrect countValue 48) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock48 : blockCorrect countValue 48 := ratioBlock48_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock49_lifted : PLift (blockCorrect countValue 49) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock49 : blockCorrect countValue 49 := ratioBlock49_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock50_lifted : PLift (blockCorrect countValue 50) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock50 : blockCorrect countValue 50 := ratioBlock50_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock51_lifted : PLift (blockCorrect countValue 51) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock51 : blockCorrect countValue 51 := ratioBlock51_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock52_lifted : PLift (blockCorrect countValue 52) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock52 : blockCorrect countValue 52 := ratioBlock52_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock53_lifted : PLift (blockCorrect countValue 53) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock53 : blockCorrect countValue 53 := ratioBlock53_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock54_lifted : PLift (blockCorrect countValue 54) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock54 : blockCorrect countValue 54 := ratioBlock54_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock55_lifted : PLift (blockCorrect countValue 55) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock55 : blockCorrect countValue 55 := ratioBlock55_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock56_lifted : PLift (blockCorrect countValue 56) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock56 : blockCorrect countValue 56 := ratioBlock56_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock57_lifted : PLift (blockCorrect countValue 57) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock57 : blockCorrect countValue 57 := ratioBlock57_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock58_lifted : PLift (blockCorrect countValue 58) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock58 : blockCorrect countValue 58 := ratioBlock58_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock59_lifted : PLift (blockCorrect countValue 59) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock59 : blockCorrect countValue 59 := ratioBlock59_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock60_lifted : PLift (blockCorrect countValue 60) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock60 : blockCorrect countValue 60 := ratioBlock60_lifted.down
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-def ratioBlock61_lifted : PLift (blockCorrect countValue 61) := by
-  refine ⟨?_⟩
-  unfold blockCorrect indexCorrect
-  decide +kernel
-
-theorem ratioBlock61 : blockCorrect countValue 61 := ratioBlock61_lifted.down
-
-theorem ratioBlocks : ∀ b : Fin 62, blockCorrect countValue b.val :=
-  Fin.cases ratioBlock0 (Fin.cases ratioBlock1 (Fin.cases ratioBlock2 (Fin.cases ratioBlock3 (Fin.cases ratioBlock4 (Fin.cases ratioBlock5 (Fin.cases ratioBlock6 (Fin.cases ratioBlock7 (Fin.cases ratioBlock8 (Fin.cases ratioBlock9 (Fin.cases ratioBlock10 (Fin.cases ratioBlock11 (Fin.cases ratioBlock12 (Fin.cases ratioBlock13 (Fin.cases ratioBlock14 (Fin.cases ratioBlock15 (Fin.cases ratioBlock16 (Fin.cases ratioBlock17 (Fin.cases ratioBlock18 (Fin.cases ratioBlock19 (Fin.cases ratioBlock20 (Fin.cases ratioBlock21 (Fin.cases ratioBlock22 (Fin.cases ratioBlock23 (Fin.cases ratioBlock24 (Fin.cases ratioBlock25 (Fin.cases ratioBlock26 (Fin.cases ratioBlock27 (Fin.cases ratioBlock28 (Fin.cases ratioBlock29 (Fin.cases ratioBlock30 (Fin.cases ratioBlock31 (Fin.cases ratioBlock32 (Fin.cases ratioBlock33 (Fin.cases ratioBlock34 (Fin.cases ratioBlock35 (Fin.cases ratioBlock36 (Fin.cases ratioBlock37 (Fin.cases ratioBlock38 (Fin.cases ratioBlock39 (Fin.cases ratioBlock40 (Fin.cases ratioBlock41 (Fin.cases ratioBlock42 (Fin.cases ratioBlock43 (Fin.cases ratioBlock44 (Fin.cases ratioBlock45 (Fin.cases ratioBlock46 (Fin.cases ratioBlock47 (Fin.cases ratioBlock48 (Fin.cases ratioBlock49 (Fin.cases ratioBlock50 (Fin.cases ratioBlock51 (Fin.cases ratioBlock52 (Fin.cases ratioBlock53 (Fin.cases ratioBlock54 (Fin.cases ratioBlock55 (Fin.cases ratioBlock56 (Fin.cases ratioBlock57 (Fin.cases ratioBlock58 (Fin.cases ratioBlock59 (Fin.cases ratioBlock60 (Fin.cases ratioBlock61 (fun i => Fin.elim0 i))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
-
-theorem finiteWitness : Witness countValue :=
-  witness_of_blocks countValue (fun b hb => ratioBlocks ⟨b,hb⟩)
-
-theorem numeric_cross_ne (m n : ℕ) (hm : 2 ≤ m) (hmn : m < n) (hn : n < 15648) :
-    countValue m * n^2 ≠ countValue n * m^2 :=
-  cross_ne countValue finiteWitness m n hm hmn hn
-
-end OMA.A38098SquareRatioH1.FiniteRatios
+/-- The table is right for `3 ≤ m < n`. -/
+def Upto (n : ℕ) : Prop :=
+  ∀ m, 3 ≤ m → m < n → Nat.count (fun k => Nat.Prime (m ^ 2 + 1 + k)) (2 * m + 1) = tbl m
 
+theorem upto3 : Upto 3 := fun m h1 h2 => by omega
+
+theorem upto_step (lo hi : ℕ) (h : Upto lo) (hs : segOK lo hi = true) : Upto hi := by
+  intro m h3 hm
+  by_cases hlt : m < lo
+  · exact h m h3 hlt
+  · exact segOK_spec lo hi hs m (by omega) hm
+
+/-- The number of primes up to `m ^ 2` according to the table. -/
+def ps (m : ℕ) : ℕ := ∑ j ∈ Finset.range m, tbl j
+
+theorem ps_succ (m : ℕ) : ps (m + 1) = ps m + tbl m := Finset.sum_range_succ _ _
+
+def prefix0 : PLift (Upto 5) :=
+  ⟨upto_step 3 5 upto3 (by decide +kernel)⟩
+
+def prefix1 : PLift (Upto 13) :=
+  ⟨upto_step 5 13 prefix0.down (by decide +kernel)⟩
+
+def prefix2 : PLift (Upto 85) :=
+  ⟨upto_step 13 85 prefix1.down (by decide +kernel)⟩
+
+def prefix3 : PLift (Upto 1763) :=
+  ⟨upto_step 85 1763 prefix2.down (by decide +kernel)⟩
+
+def prefix4 : PLift (Upto 2354) :=
+  ⟨upto_step 1763 2354 prefix3.down (by decide +kernel)⟩
+
+def prefix5 : PLift (Upto 2766) :=
+  ⟨upto_step 2354 2766 prefix4.down (by decide +kernel)⟩
+
+def prefix6 : PLift (Upto 3094) :=
+  ⟨upto_step 2766 3094 prefix5.down (by decide +kernel)⟩
+
+def prefix7 : PLift (Upto 3370) :=
+  ⟨upto_step 3094 3370 prefix6.down (by decide +kernel)⟩
+
+def prefix8 : PLift (Upto 3611) :=
+  ⟨upto_step 3370 3611 prefix7.down (by decide +kernel)⟩
+
+def prefix9 : PLift (Upto 3826) :=
+  ⟨upto_step 3611 3826 prefix8.down (by decide +kernel)⟩
+
+def prefix10 : PLift (Upto 4020) :=
+  ⟨upto_step 3826 4020 prefix9.down (by decide +kernel)⟩
+
+def prefix11 : PLift (Upto 4200) :=
+  ⟨upto_step 4020 4200 prefix10.down (by decide +kernel)⟩
+
+def prefix12 : PLift (Upto 4366) :=
+  ⟨upto_step 4200 4366 prefix11.down (by decide +kernel)⟩
+
+def prefix13 : PLift (Upto 4521) :=
+  ⟨upto_step 4366 4521 prefix12.down (by decide +kernel)⟩
+
+def prefix14 : PLift (Upto 4667) :=
+  ⟨upto_step 4521 4667 prefix13.down (by decide +kernel)⟩
+
+def prefix15 : PLift (Upto 4805) :=
+  ⟨upto_step 4667 4805 prefix14.down (by decide +kernel)⟩
+
+def prefix16 : PLift (Upto 4937) :=
+  ⟨upto_step 4805 4937 prefix15.down (by decide +kernel)⟩
+
+def prefix17 : PLift (Upto 5062) :=
+  ⟨upto_step 4937 5062 prefix16.down (by decide +kernel)⟩
+
+def prefix18 : PLift (Upto 5182) :=
+  ⟨upto_step 5062 5182 prefix17.down (by decide +kernel)⟩
+
+def prefix19 : PLift (Upto 5297) :=
+  ⟨upto_step 5182 5297 prefix18.down (by decide +kernel)⟩
+
+def prefix20 : PLift (Upto 5408) :=
+  ⟨upto_step 5297 5408 prefix19.down (by decide +kernel)⟩
+
+def prefix21 : PLift (Upto 5514) :=
+  ⟨upto_step 5408 5514 prefix20.down (by decide +kernel)⟩
+
+def prefix22 : PLift (Upto 5617) :=
+  ⟨upto_step 5514 5617 prefix21.down (by decide +kernel)⟩
+
+def prefix23 : PLift (Upto 5716) :=
+  ⟨upto_step 5617 5716 prefix22.down (by decide +kernel)⟩
+
+def prefix24 : PLift (Upto 5812) :=
+  ⟨upto_step 5716 5812 prefix23.down (by decide +kernel)⟩
+
+def prefix25 : PLift (Upto 5905) :=
+  ⟨upto_step 5812 5905 prefix24.down (by decide +kernel)⟩
+
+def prefix26 : PLift (Upto 5996) :=
+  ⟨upto_step 5905 5996 prefix25.down (by decide +kernel)⟩
+
+def prefix27 : PLift (Upto 6084) :=
+  ⟨upto_step 5996 6084 prefix26.down (by decide +kernel)⟩
+
+def prefix28 : PLift (Upto 6170) :=
+  ⟨upto_step 6084 6170 prefix27.down (by decide +kernel)⟩
+
+def prefix29 : PLift (Upto 6254) :=
+  ⟨upto_step 6170 6254 prefix28.down (by decide +kernel)⟩
+
+def prefix30 : PLift (Upto 6335) :=
+  ⟨upto_step 6254 6335 prefix29.down (by decide +kernel)⟩
+
+def prefix31 : PLift (Upto 6414) :=
+  ⟨upto_step 6335 6414 prefix30.down (by decide +kernel)⟩
+
+def prefix32 : PLift (Upto 6492) :=
+  ⟨upto_step 6414 6492 prefix31.down (by decide +kernel)⟩
+
+def prefix33 : PLift (Upto 6568) :=
+  ⟨upto_step 6492 6568 prefix32.down (by decide +kernel)⟩
+
+def prefix34 : PLift (Upto 6643) :=
+  ⟨upto_step 6568 6643 prefix33.down (by decide +kernel)⟩
+
+def prefix35 : PLift (Upto 6716) :=
+  ⟨upto_step 6643 6716 prefix34.down (by decide +kernel)⟩
+
+def prefix36 : PLift (Upto 6788) :=
+  ⟨upto_step 6716 6788 prefix35.down (by decide +kernel)⟩
+
+def prefix37 : PLift (Upto 6858) :=
+  ⟨upto_step 6788 6858 prefix36.down (by decide +kernel)⟩
+
+def prefix38 : PLift (Upto 6927) :=
+  ⟨upto_step 6858 6927 prefix37.down (by decide +kernel)⟩
+
+def prefix39 : PLift (Upto 6994) :=
+  ⟨upto_step 6927 6994 prefix38.down (by decide +kernel)⟩
+
+def prefix40 : PLift (Upto 7060) :=
+  ⟨upto_step 6994 7060 prefix39.down (by decide +kernel)⟩
+
+def prefix41 : PLift (Upto 7125) :=
+  ⟨upto_step 7060 7125 prefix40.down (by decide +kernel)⟩
+
+def prefix42 : PLift (Upto 7189) :=
+  ⟨upto_step 7125 7189 prefix41.down (by decide +kernel)⟩
+
+def prefix43 : PLift (Upto 7252) :=
+  ⟨upto_step 7189 7252 prefix42.down (by decide +kernel)⟩
+
+def prefix44 : PLift (Upto 7314) :=
+  ⟨upto_step 7252 7314 prefix43.down (by decide +kernel)⟩
+
+def prefix45 : PLift (Upto 7375) :=
+  ⟨upto_step 7314 7375 prefix44.down (by decide +kernel)⟩
+
+def prefix46 : PLift (Upto 7435) :=
+  ⟨upto_step 7375 7435 prefix45.down (by decide +kernel)⟩
+
+def prefix47 : PLift (Upto 7494) :=
+  ⟨upto_step 7435 7494 prefix46.down (by decide +kernel)⟩
+
+def prefix48 : PLift (Upto 7552) :=
+  ⟨upto_step 7494 7552 prefix47.down (by decide +kernel)⟩
+
+def prefix49 : PLift (Upto 7609) :=
+  ⟨upto_step 7552 7609 prefix48.down (by decide +kernel)⟩
+
+def prefix50 : PLift (Upto 7666) :=
+  ⟨upto_step 7609 7666 prefix49.down (by decide +kernel)⟩
+
+def prefix51 : PLift (Upto 7722) :=
+  ⟨upto_step 7666 7722 prefix50.down (by decide +kernel)⟩
+
+def prefix52 : PLift (Upto 7777) :=
+  ⟨upto_step 7722 7777 prefix51.down (by decide +kernel)⟩
+
+def prefix53 : PLift (Upto 7832) :=
+  ⟨upto_step 7777 7832 prefix52.down (by decide +kernel)⟩
+
+def prefix54 : PLift (Upto 7886) :=
+  ⟨upto_step 7832 7886 prefix53.down (by decide +kernel)⟩
+
+def prefix55 : PLift (Upto 7939) :=
+  ⟨upto_step 7886 7939 prefix54.down (by decide +kernel)⟩
+
+def prefix56 : PLift (Upto 7992) :=
+  ⟨upto_step 7939 7992 prefix55.down (by decide +kernel)⟩
+
+def prefix57 : PLift (Upto 8044) :=
+  ⟨upto_step 7992 8044 prefix56.down (by decide +kernel)⟩
+
+def prefix58 : PLift (Upto 8095) :=
+  ⟨upto_step 8044 8095 prefix57.down (by decide +kernel)⟩
+
+def prefix59 : PLift (Upto 8146) :=
+  ⟨upto_step 8095 8146 prefix58.down (by decide +kernel)⟩
+
+def prefix60 : PLift (Upto 8196) :=
+  ⟨upto_step 8146 8196 prefix59.down (by decide +kernel)⟩
+
+def prefix61 : PLift (Upto 8245) :=
+  ⟨upto_step 8196 8245 prefix60.down (by decide +kernel)⟩
+
+def prefix62 : PLift (Upto 8294) :=
+  ⟨upto_step 8245 8294 prefix61.down (by decide +kernel)⟩
+
+def prefix63 : PLift (Upto 8342) :=
+  ⟨upto_step 8294 8342 prefix62.down (by decide +kernel)⟩
+
+def prefix64 : PLift (Upto 8390) :=
+  ⟨upto_step 8342 8390 prefix63.down (by decide +kernel)⟩
+
+def prefix65 : PLift (Upto 8437) :=
+  ⟨upto_step 8390 8437 prefix64.down (by decide +kernel)⟩
+
+def prefix66 : PLift (Upto 8484) :=
+  ⟨upto_step 8437 8484 prefix65.down (by decide +kernel)⟩
+
+def prefix67 : PLift (Upto 8530) :=
+  ⟨upto_step 8484 8530 prefix66.down (by decide +kernel)⟩
+
+def prefix68 : PLift (Upto 8576) :=
+  ⟨upto_step 8530 8576 prefix67.down (by decide +kernel)⟩
+
+def prefix69 : PLift (Upto 8622) :=
+  ⟨upto_step 8576 8622 prefix68.down (by decide +kernel)⟩
+
+def prefix70 : PLift (Upto 8667) :=
+  ⟨upto_step 8622 8667 prefix69.down (by decide +kernel)⟩
+
+def prefix71 : PLift (Upto 8712) :=
+  ⟨upto_step 8667 8712 prefix70.down (by decide +kernel)⟩
+
+def prefix72 : PLift (Upto 8756) :=
+  ⟨upto_step 8712 8756 prefix71.down (by decide +kernel)⟩
+
+def prefix73 : PLift (Upto 8800) :=
+  ⟨upto_step 8756 8800 prefix72.down (by decide +kernel)⟩
+
+def prefix74 : PLift (Upto 8843) :=
+  ⟨upto_step 8800 8843 prefix73.down (by decide +kernel)⟩
+
+def prefix75 : PLift (Upto 8886) :=
+  ⟨upto_step 8843 8886 prefix74.down (by decide +kernel)⟩
+
+def prefix76 : PLift (Upto 8928) :=
+  ⟨upto_step 8886 8928 prefix75.down (by decide +kernel)⟩
+
+def prefix77 : PLift (Upto 8970) :=
+  ⟨upto_step 8928 8970 prefix76.down (by decide +kernel)⟩
+
+def prefix78 : PLift (Upto 9012) :=
+  ⟨upto_step 8970 9012 prefix77.down (by decide +kernel)⟩
+
+def prefix79 : PLift (Upto 9053) :=
+  ⟨upto_step 9012 9053 prefix78.down (by decide +kernel)⟩
+
+def prefix80 : PLift (Upto 9094) :=
+  ⟨upto_step 9053 9094 prefix79.down (by decide +kernel)⟩
+
+def prefix81 : PLift (Upto 9135) :=
+  ⟨upto_step 9094 9135 prefix80.down (by decide +kernel)⟩
+
+def prefix82 : PLift (Upto 9175) :=
+  ⟨upto_step 9135 9175 prefix81.down (by decide +kernel)⟩
+
+def prefix83 : PLift (Upto 9215) :=
+  ⟨upto_step 9175 9215 prefix82.down (by decide +kernel)⟩
+
+def prefix84 : PLift (Upto 9255) :=
+  ⟨upto_step 9215 9255 prefix83.down (by decide +kernel)⟩
+
+def prefix85 : PLift (Upto 9294) :=
+  ⟨upto_step 9255 9294 prefix84.down (by decide +kernel)⟩
+
+def prefix86 : PLift (Upto 9333) :=
+  ⟨upto_step 9294 9333 prefix85.down (by decide +kernel)⟩
+
+def prefix87 : PLift (Upto 9372) :=
+  ⟨upto_step 9333 9372 prefix86.down (by decide +kernel)⟩
+
+def prefix88 : PLift (Upto 9410) :=
+  ⟨upto_step 9372 9410 prefix87.down (by decide +kernel)⟩
+
+def prefix89 : PLift (Upto 9448) :=
+  ⟨upto_step 9410 9448 prefix88.down (by decide +kernel)⟩
+
+def prefix90 : PLift (Upto 9486) :=
+  ⟨upto_step 9448 9486 prefix89.down (by decide +kernel)⟩
+
+def prefix91 : PLift (Upto 9523) :=
+  ⟨upto_step 9486 9523 prefix90.down (by decide +kernel)⟩
+
+def prefix92 : PLift (Upto 9560) :=
+  ⟨upto_step 9523 9560 prefix91.down (by decide +kernel)⟩
+
+def prefix93 : PLift (Upto 9597) :=
+  ⟨upto_step 9560 9597 prefix92.down (by decide +kernel)⟩
+
+def prefix94 : PLift (Upto 9634) :=
+  ⟨upto_step 9597 9634 prefix93.down (by decide +kernel)⟩
+
+def prefix95 : PLift (Upto 9670) :=
+  ⟨upto_step 9634 9670 prefix94.down (by decide +kernel)⟩
+
+def prefix96 : PLift (Upto 9706) :=
+  ⟨upto_step 9670 9706 prefix95.down (by decide +kernel)⟩
+
+def prefix97 : PLift (Upto 9742) :=
+  ⟨upto_step 9706 9742 prefix96.down (by decide +kernel)⟩
+
+def prefix98 : PLift (Upto 9778) :=
+  ⟨upto_step 9742 9778 prefix97.down (by decide +kernel)⟩
+
+def prefix99 : PLift (Upto 9813) :=
+  ⟨upto_step 9778 9813 prefix98.down (by decide +kernel)⟩
+
+def prefix100 : PLift (Upto 9848) :=
+  ⟨upto_step 9813 9848 prefix99.down (by decide +kernel)⟩
+
+def prefix101 : PLift (Upto 9883) :=
+  ⟨upto_step 9848 9883 prefix100.down (by decide +kernel)⟩
+
+def prefix102 : PLift (Upto 9918) :=
+  ⟨upto_step 9883 9918 prefix101.down (by decide +kernel)⟩
+
+def prefix103 : PLift (Upto 9952) :=
+  ⟨upto_step 9918 9952 prefix102.down (by decide +kernel)⟩
+
+def prefix104 : PLift (Upto 9986) :=
+  ⟨upto_step 9952 9986 prefix103.down (by decide +kernel)⟩
+
+def prefix105 : PLift (Upto 10020) :=
+  ⟨upto_step 9986 10020 prefix104.down (by decide +kernel)⟩
+
+def prefix106 : PLift (Upto 10054) :=
+  ⟨upto_step 10020 10054 prefix105.down (by decide +kernel)⟩
+
+def prefix107 : PLift (Upto 10088) :=
+  ⟨upto_step 10054 10088 prefix106.down (by decide +kernel)⟩
+
+def prefix108 : PLift (Upto 10121) :=
+  ⟨upto_step 10088 10121 prefix107.down (by decide +kernel)⟩
+
+def prefix109 : PLift (Upto 10154) :=
+  ⟨upto_step 10121 10154 prefix108.down (by decide +kernel)⟩
+
+def prefix110 : PLift (Upto 10187) :=
+  ⟨upto_step 10154 10187 prefix109.down (by decide +kernel)⟩
+
+def prefix111 : PLift (Upto 10220) :=
+  ⟨upto_step 10187 10220 prefix110.down (by decide +kernel)⟩
+
+def prefix112 : PLift (Upto 10253) :=
+  ⟨upto_step 10220 10253 prefix111.down (by decide +kernel)⟩
+
+def prefix113 : PLift (Upto 10285) :=
+  ⟨upto_step 10253 10285 prefix112.down (by decide +kernel)⟩
+
+def prefix114 : PLift (Upto 10317) :=
+  ⟨upto_step 10285 10317 prefix113.down (by decide +kernel)⟩
+
+def prefix115 : PLift (Upto 10349) :=
+  ⟨upto_step 10317 10349 prefix114.down (by decide +kernel)⟩
+
+def prefix116 : PLift (Upto 10381) :=
+  ⟨upto_step 10349 10381 prefix115.down (by decide +kernel)⟩
+
+def prefix117 : PLift (Upto 10413) :=
+  ⟨upto_step 10381 10413 prefix116.down (by decide +kernel)⟩
+
+def prefix118 : PLift (Upto 10444) :=
+  ⟨upto_step 10413 10444 prefix117.down (by decide +kernel)⟩
+
+def prefix119 : PLift (Upto 10475) :=
+  ⟨upto_step 10444 10475 prefix118.down (by decide +kernel)⟩
+
+def prefix120 : PLift (Upto 10506) :=
+  ⟨upto_step 10475 10506 prefix119.down (by decide +kernel)⟩
+
+def prefix121 : PLift (Upto 10537) :=
+  ⟨upto_step 10506 10537 prefix120.down (by decide +kernel)⟩
+
+def prefix122 : PLift (Upto 10568) :=
+  ⟨upto_step 10537 10568 prefix121.down (by decide +kernel)⟩
+
+def prefix123 : PLift (Upto 10599) :=
+  ⟨upto_step 10568 10599 prefix122.down (by decide +kernel)⟩
+
+def prefix124 : PLift (Upto 10629) :=
+  ⟨upto_step 10599 10629 prefix123.down (by decide +kernel)⟩
+
+def prefix125 : PLift (Upto 10659) :=
+  ⟨upto_step 10629 10659 prefix124.down (by decide +kernel)⟩
+
+def prefix126 : PLift (Upto 10689) :=
+  ⟨upto_step 10659 10689 prefix125.down (by decide +kernel)⟩
+
+def prefix127 : PLift (Upto 10719) :=
+  ⟨upto_step 10689 10719 prefix126.down (by decide +kernel)⟩
+
+def prefix128 : PLift (Upto 10749) :=
+  ⟨upto_step 10719 10749 prefix127.down (by decide +kernel)⟩
+
+def prefix129 : PLift (Upto 10779) :=
+  ⟨upto_step 10749 10779 prefix128.down (by decide +kernel)⟩
+
+def prefix130 : PLift (Upto 10808) :=
+  ⟨upto_step 10779 10808 prefix129.down (by decide +kernel)⟩
+
+def prefix131 : PLift (Upto 10837) :=
+  ⟨upto_step 10808 10837 prefix130.down (by decide +kernel)⟩
+
+def prefix132 : PLift (Upto 10866) :=
+  ⟨upto_step 10837 10866 prefix131.down (by decide +kernel)⟩
+
+def prefix133 : PLift (Upto 10895) :=
+  ⟨upto_step 10866 10895 prefix132.down (by decide +kernel)⟩
+
+def prefix134 : PLift (Upto 10924) :=
+  ⟨upto_step 10895 10924 prefix133.down (by decide +kernel)⟩
+
+def prefix135 : PLift (Upto 10953) :=
+  ⟨upto_step 10924 10953 prefix134.down (by decide +kernel)⟩
+
+def prefix136 : PLift (Upto 10982) :=
+  ⟨upto_step 10953 10982 prefix135.down (by decide +kernel)⟩
+
+def prefix137 : PLift (Upto 11010) :=
+  ⟨upto_step 10982 11010 prefix136.down (by decide +kernel)⟩
+
+def prefix138 : PLift (Upto 11038) :=
+  ⟨upto_step 11010 11038 prefix137.down (by decide +kernel)⟩
+
+def prefix139 : PLift (Upto 11066) :=
+  ⟨upto_step 11038 11066 prefix138.down (by decide +kernel)⟩
+
+def prefix140 : PLift (Upto 11094) :=
+  ⟨upto_step 11066 11094 prefix139.down (by decide +kernel)⟩
+
+def prefix141 : PLift (Upto 11122) :=
+  ⟨upto_step 11094 11122 prefix140.down (by decide +kernel)⟩
+
+def prefix142 : PLift (Upto 11150) :=
+  ⟨upto_step 11122 11150 prefix141.down (by decide +kernel)⟩
+
+def prefix143 : PLift (Upto 11178) :=
+  ⟨upto_step 11150 11178 prefix142.down (by decide +kernel)⟩
+
+def prefix144 : PLift (Upto 11206) :=
+  ⟨upto_step 11178 11206 prefix143.down (by decide +kernel)⟩
+
+def prefix145 : PLift (Upto 11233) :=
+  ⟨upto_step 11206 11233 prefix144.down (by decide +kernel)⟩
+
+def prefix146 : PLift (Upto 11260) :=
+  ⟨upto_step 11233 11260 prefix145.down (by decide +kernel)⟩
+
+def prefix147 : PLift (Upto 11287) :=
+  ⟨upto_step 11260 11287 prefix146.down (by decide +kernel)⟩
+
+def prefix148 : PLift (Upto 11314) :=
+  ⟨upto_step 11287 11314 prefix147.down (by decide +kernel)⟩
+
+def prefix149 : PLift (Upto 11341) :=
+  ⟨upto_step 11314 11341 prefix148.down (by decide +kernel)⟩
+
+def prefix150 : PLift (Upto 11368) :=
+  ⟨upto_step 11341 11368 prefix149.down (by decide +kernel)⟩
+
+def prefix151 : PLift (Upto 11395) :=
+  ⟨upto_step 11368 11395 prefix150.down (by decide +kernel)⟩
+
+def prefix152 : PLift (Upto 11422) :=
+  ⟨upto_step 11395 11422 prefix151.down (by decide +kernel)⟩
+
+def prefix153 : PLift (Upto 11448) :=
+  ⟨upto_step 11422 11448 prefix152.down (by decide +kernel)⟩
+
+def prefix154 : PLift (Upto 11474) :=
+  ⟨upto_step 11448 11474 prefix153.down (by decide +kernel)⟩
+
+def prefix155 : PLift (Upto 11500) :=
+  ⟨upto_step 11474 11500 prefix154.down (by decide +kernel)⟩
+
+def prefix156 : PLift (Upto 11526) :=
+  ⟨upto_step 11500 11526 prefix155.down (by decide +kernel)⟩
+
+def prefix157 : PLift (Upto 11552) :=
+  ⟨upto_step 11526 11552 prefix156.down (by decide +kernel)⟩
+
+def prefix158 : PLift (Upto 11578) :=
+  ⟨upto_step 11552 11578 prefix157.down (by decide +kernel)⟩
+
+def prefix159 : PLift (Upto 11604) :=
+  ⟨upto_step 11578 11604 prefix158.down (by decide +kernel)⟩
+
+def prefix160 : PLift (Upto 11630) :=
+  ⟨upto_step 11604 11630 prefix159.down (by decide +kernel)⟩
+
+def prefix161 : PLift (Upto 11656) :=
+  ⟨upto_step 11630 11656 prefix160.down (by decide +kernel)⟩
+
+def prefix162 : PLift (Upto 11681) :=
+  ⟨upto_step 11656 11681 prefix161.down (by decide +kernel)⟩
+
+def prefix163 : PLift (Upto 11706) :=
+  ⟨upto_step 11681 11706 prefix162.down (by decide +kernel)⟩
+
+def prefix164 : PLift (Upto 11731) :=
+  ⟨upto_step 11706 11731 prefix163.down (by decide +kernel)⟩
+
+def prefix165 : PLift (Upto 11756) :=
+  ⟨upto_step 11731 11756 prefix164.down (by decide +kernel)⟩
+
+def prefix166 : PLift (Upto 11781) :=
+  ⟨upto_step 11756 11781 prefix165.down (by decide +kernel)⟩
+
+def prefix167 : PLift (Upto 11806) :=
+  ⟨upto_step 11781 11806 prefix166.down (by decide +kernel)⟩
+
+def prefix168 : PLift (Upto 11831) :=
+  ⟨upto_step 11806 11831 prefix167.down (by decide +kernel)⟩
+
+def prefix169 : PLift (Upto 11856) :=
+  ⟨upto_step 11831 11856 prefix168.down (by decide +kernel)⟩
+
+def prefix170 : PLift (Upto 11881) :=
+  ⟨upto_step 11856 11881 prefix169.down (by decide +kernel)⟩
+
+def prefix171 : PLift (Upto 11906) :=
+  ⟨upto_step 11881 11906 prefix170.down (by decide +kernel)⟩
+
+def prefix172 : PLift (Upto 11930) :=
+  ⟨upto_step 11906 11930 prefix171.down (by decide +kernel)⟩
+
+def prefix173 : PLift (Upto 11954) :=
+  ⟨upto_step 11930 11954 prefix172.down (by decide +kernel)⟩
+
+def prefix174 : PLift (Upto 11978) :=
+  ⟨upto_step 11954 11978 prefix173.down (by decide +kernel)⟩
+
+def prefix175 : PLift (Upto 12002) :=
+  ⟨upto_step 11978 12002 prefix174.down (by decide +kernel)⟩
+
+def prefix176 : PLift (Upto 12026) :=
+  ⟨upto_step 12002 12026 prefix175.down (by decide +kernel)⟩
+
+def prefix177 : PLift (Upto 12050) :=
+  ⟨upto_step 12026 12050 prefix176.down (by decide +kernel)⟩
+
+def prefix178 : PLift (Upto 12074) :=
+  ⟨upto_step 12050 12074 prefix177.down (by decide +kernel)⟩
+
+def prefix179 : PLift (Upto 12098) :=
+  ⟨upto_step 12074 12098 prefix178.down (by decide +kernel)⟩
+
+def prefix180 : PLift (Upto 12122) :=
+  ⟨upto_step 12098 12122 prefix179.down (by decide +kernel)⟩
+
+def prefix181 : PLift (Upto 12146) :=
+  ⟨upto_step 12122 12146 prefix180.down (by decide +kernel)⟩
+
+def prefix182 : PLift (Upto 12169) :=
+  ⟨upto_step 12146 12169 prefix181.down (by decide +kernel)⟩
+
+def prefix183 : PLift (Upto 12192) :=
+  ⟨upto_step 12169 12192 prefix182.down (by decide +kernel)⟩
+
+def prefix184 : PLift (Upto 12215) :=
+  ⟨upto_step 12192 12215 prefix183.down (by decide +kernel)⟩
+
+def prefix185 : PLift (Upto 12238) :=
+  ⟨upto_step 12215 12238 prefix184.down (by decide +kernel)⟩
+
+def prefix186 : PLift (Upto 12261) :=
+  ⟨upto_step 12238 12261 prefix185.down (by decide +kernel)⟩
+
+def prefix187 : PLift (Upto 12284) :=
+  ⟨upto_step 12261 12284 prefix186.down (by decide +kernel)⟩
+
+def prefix188 : PLift (Upto 12307) :=
+  ⟨upto_step 12284 12307 prefix187.down (by decide +kernel)⟩
+
+def prefix189 : PLift (Upto 12330) :=
+  ⟨upto_step 12307 12330 prefix188.down (by decide +kernel)⟩
+
+def prefix190 : PLift (Upto 12353) :=
+  ⟨upto_step 12330 12353 prefix189.down (by decide +kernel)⟩
+
+def prefix191 : PLift (Upto 12376) :=
+  ⟨upto_step 12353 12376 prefix190.down (by decide +kernel)⟩
+
+def prefix192 : PLift (Upto 12399) :=
+  ⟨upto_step 12376 12399 prefix191.down (by decide +kernel)⟩
+
+def prefix193 : PLift (Upto 12422) :=
+  ⟨upto_step 12399 12422 prefix192.down (by decide +kernel)⟩
+
+def prefix194 : PLift (Upto 12445) :=
+  ⟨upto_step 12422 12445 prefix193.down (by decide +kernel)⟩
+
+def prefix195 : PLift (Upto 12467) :=
+  ⟨upto_step 12445 12467 prefix194.down (by decide +kernel)⟩
+
+def prefix196 : PLift (Upto 12489) :=
+  ⟨upto_step 12467 12489 prefix195.down (by decide +kernel)⟩
+
+def prefix197 : PLift (Upto 12511) :=
+  ⟨upto_step 12489 12511 prefix196.down (by decide +kernel)⟩
+
+def prefix198 : PLift (Upto 12533) :=
+  ⟨upto_step 12511 12533 prefix197.down (by decide +kernel)⟩
+
+def prefix199 : PLift (Upto 12555) :=
+  ⟨upto_step 12533 12555 prefix198.down (by decide +kernel)⟩
+
+def prefix200 : PLift (Upto 12577) :=
+  ⟨upto_step 12555 12577 prefix199.down (by decide +kernel)⟩
+
+def prefix201 : PLift (Upto 12599) :=
+  ⟨upto_step 12577 12599 prefix200.down (by decide +kernel)⟩
+
+def prefix202 : PLift (Upto 12621) :=
+  ⟨upto_step 12599 12621 prefix201.down (by decide +kernel)⟩
+
+def prefix203 : PLift (Upto 12643) :=
+  ⟨upto_step 12621 12643 prefix202.down (by decide +kernel)⟩
+
+def prefix204 : PLift (Upto 12665) :=
+  ⟨upto_step 12643 12665 prefix203.down (by decide +kernel)⟩
+
+def prefix205 : PLift (Upto 12687) :=
+  ⟨upto_step 12665 12687 prefix204.down (by decide +kernel)⟩
+
+def prefix206 : PLift (Upto 12709) :=
+  ⟨upto_step 12687 12709 prefix205.down (by decide +kernel)⟩
+
+def prefix207 : PLift (Upto 12730) :=
+  ⟨upto_step 12709 12730 prefix206.down (by decide +kernel)⟩
+
+def prefix208 : PLift (Upto 12751) :=
+  ⟨upto_step 12730 12751 prefix207.down (by decide +kernel)⟩
+
+def prefix209 : PLift (Upto 12772) :=
+  ⟨upto_step 12751 12772 prefix208.down (by decide +kernel)⟩
+
+def prefix210 : PLift (Upto 12793) :=
+  ⟨upto_step 12772 12793 prefix209.down (by decide +kernel)⟩
+
+def prefix211 : PLift (Upto 12814) :=
+  ⟨upto_step 12793 12814 prefix210.down (by decide +kernel)⟩
+
+def prefix212 : PLift (Upto 12835) :=
+  ⟨upto_step 12814 12835 prefix211.down (by decide +kernel)⟩
+
+def prefix213 : PLift (Upto 12856) :=
+  ⟨upto_step 12835 12856 prefix212.down (by decide +kernel)⟩
+
+def prefix214 : PLift (Upto 12877) :=
+  ⟨upto_step 12856 12877 prefix213.down (by decide +kernel)⟩
+
+def prefix215 : PLift (Upto 12898) :=
+  ⟨upto_step 12877 12898 prefix214.down (by decide +kernel)⟩
+
+def prefix216 : PLift (Upto 12919) :=
+  ⟨upto_step 12898 12919 prefix215.down (by decide +kernel)⟩
+
+def prefix217 : PLift (Upto 12940) :=
+  ⟨upto_step 12919 12940 prefix216.down (by decide +kernel)⟩
+
+def prefix218 : PLift (Upto 12961) :=
+  ⟨upto_step 12940 12961 prefix217.down (by decide +kernel)⟩
+
+def prefix219 : PLift (Upto 12982) :=
+  ⟨upto_step 12961 12982 prefix218.down (by decide +kernel)⟩
+
+def prefix220 : PLift (Upto 13003) :=
+  ⟨upto_step 12982 13003 prefix219.down (by decide +kernel)⟩
+
+def prefix221 : PLift (Upto 13024) :=
+  ⟨upto_step 13003 13024 prefix220.down (by decide +kernel)⟩
+
+def prefix222 : PLift (Upto 13044) :=
+  ⟨upto_step 13024 13044 prefix221.down (by decide +kernel)⟩
+
+def prefix223 : PLift (Upto 13064) :=
+  ⟨upto_step 13044 13064 prefix222.down (by decide +kernel)⟩
+
+def prefix224 : PLift (Upto 13084) :=
+  ⟨upto_step 13064 13084 prefix223.down (by decide +kernel)⟩
+
+def prefix225 : PLift (Upto 13104) :=
+  ⟨upto_step 13084 13104 prefix224.down (by decide +kernel)⟩
+
+def prefix226 : PLift (Upto 13124) :=
+  ⟨upto_step 13104 13124 prefix225.down (by decide +kernel)⟩
+
+def prefix227 : PLift (Upto 13144) :=
+  ⟨upto_step 13124 13144 prefix226.down (by decide +kernel)⟩
+
+def prefix228 : PLift (Upto 13164) :=
+  ⟨upto_step 13144 13164 prefix227.down (by decide +kernel)⟩
+
+def prefix229 : PLift (Upto 13184) :=
+  ⟨upto_step 13164 13184 prefix228.down (by decide +kernel)⟩
+
+def prefix230 : PLift (Upto 13204) :=
+  ⟨upto_step 13184 13204 prefix229.down (by decide +kernel)⟩
+
+def prefix231 : PLift (Upto 13224) :=
+  ⟨upto_step 13204 13224 prefix230.down (by decide +kernel)⟩
+
+def prefix232 : PLift (Upto 13244) :=
+  ⟨upto_step 13224 13244 prefix231.down (by decide +kernel)⟩
+
+def prefix233 : PLift (Upto 13264) :=
+  ⟨upto_step 13244 13264 prefix232.down (by decide +kernel)⟩
+
+def prefix234 : PLift (Upto 13284) :=
+  ⟨upto_step 13264 13284 prefix233.down (by decide +kernel)⟩
+
+def prefix235 : PLift (Upto 13304) :=
+  ⟨upto_step 13284 13304 prefix234.down (by decide +kernel)⟩
+
+def prefix236 : PLift (Upto 13324) :=
+  ⟨upto_step 13304 13324 prefix235.down (by decide +kernel)⟩
+
+def prefix237 : PLift (Upto 13344) :=
+  ⟨upto_step 13324 13344 prefix236.down (by decide +kernel)⟩
+
+def prefix238 : PLift (Upto 13364) :=
+  ⟨upto_step 13344 13364 prefix237.down (by decide +kernel)⟩
+
+def prefix239 : PLift (Upto 13384) :=
+  ⟨upto_step 13364 13384 prefix238.down (by decide +kernel)⟩
+
+def prefix240 : PLift (Upto 13403) :=
+  ⟨upto_step 13384 13403 prefix239.down (by decide +kernel)⟩
+
+def prefix241 : PLift (Upto 13422) :=
+  ⟨upto_step 13403 13422 prefix240.down (by decide +kernel)⟩
+
+def prefix242 : PLift (Upto 13441) :=
+  ⟨upto_step 13422 13441 prefix241.down (by decide +kernel)⟩
+
+def prefix243 : PLift (Upto 13460) :=
+  ⟨upto_step 13441 13460 prefix242.down (by decide +kernel)⟩
+
+def prefix244 : PLift (Upto 13479) :=
+  ⟨upto_step 13460 13479 prefix243.down (by decide +kernel)⟩
+
+def prefix245 : PLift (Upto 13498) :=
+  ⟨upto_step 13479 13498 prefix244.down (by decide +kernel)⟩
+
+def prefix246 : PLift (Upto 13517) :=
+  ⟨upto_step 13498 13517 prefix245.down (by decide +kernel)⟩
+
+def prefix247 : PLift (Upto 13536) :=
+  ⟨upto_step 13517 13536 prefix246.down (by decide +kernel)⟩
+
+def prefix248 : PLift (Upto 13555) :=
+  ⟨upto_step 13536 13555 prefix247.down (by decide +kernel)⟩
+
+def prefix249 : PLift (Upto 13574) :=
+  ⟨upto_step 13555 13574 prefix248.down (by decide +kernel)⟩
+
+def prefix250 : PLift (Upto 13593) :=
+  ⟨upto_step 13574 13593 prefix249.down (by decide +kernel)⟩
+
+def prefix251 : PLift (Upto 13612) :=
+  ⟨upto_step 13593 13612 prefix250.down (by decide +kernel)⟩
+
+def prefix252 : PLift (Upto 13631) :=
+  ⟨upto_step 13612 13631 prefix251.down (by decide +kernel)⟩
+
+def prefix253 : PLift (Upto 13650) :=
+  ⟨upto_step 13631 13650 prefix252.down (by decide +kernel)⟩
+
+def prefix254 : PLift (Upto 13669) :=
+  ⟨upto_step 13650 13669 prefix253.down (by decide +kernel)⟩
+
+def prefix255 : PLift (Upto 13688) :=
+  ⟨upto_step 13669 13688 prefix254.down (by decide +kernel)⟩
+
+def prefix256 : PLift (Upto 13707) :=
+  ⟨upto_step 13688 13707 prefix255.down (by decide +kernel)⟩
+
+def prefix257 : PLift (Upto 13726) :=
+  ⟨upto_step 13707 13726 prefix256.down (by decide +kernel)⟩
+
+def prefix258 : PLift (Upto 13745) :=
+  ⟨upto_step 13726 13745 prefix257.down (by decide +kernel)⟩
+
+def prefix259 : PLift (Upto 13763) :=
+  ⟨upto_step 13745 13763 prefix258.down (by decide +kernel)⟩
+
+def prefix260 : PLift (Upto 13781) :=
+  ⟨upto_step 13763 13781 prefix259.down (by decide +kernel)⟩
+
+def prefix261 : PLift (Upto 13799) :=
+  ⟨upto_step 13781 13799 prefix260.down (by decide +kernel)⟩
+
+def prefix262 : PLift (Upto 13817) :=
+  ⟨upto_step 13799 13817 prefix261.down (by decide +kernel)⟩
+
+def prefix263 : PLift (Upto 13835) :=
+  ⟨upto_step 13817 13835 prefix262.down (by decide +kernel)⟩
+
+def prefix264 : PLift (Upto 13853) :=
+  ⟨upto_step 13835 13853 prefix263.down (by decide +kernel)⟩
+
+def prefix265 : PLift (Upto 13871) :=
+  ⟨upto_step 13853 13871 prefix264.down (by decide +kernel)⟩
+
+def prefix266 : PLift (Upto 13889) :=
+  ⟨upto_step 13871 13889 prefix265.down (by decide +kernel)⟩
+
+def prefix267 : PLift (Upto 13907) :=
+  ⟨upto_step 13889 13907 prefix266.down (by decide +kernel)⟩
+
+def prefix268 : PLift (Upto 13925) :=
+  ⟨upto_step 13907 13925 prefix267.down (by decide +kernel)⟩
+
+def prefix269 : PLift (Upto 13943) :=
+  ⟨upto_step 13925 13943 prefix268.down (by decide +kernel)⟩
+
+def prefix270 : PLift (Upto 13961) :=
+  ⟨upto_step 13943 13961 prefix269.down (by decide +kernel)⟩
+
+def prefix271 : PLift (Upto 13979) :=
+  ⟨upto_step 13961 13979 prefix270.down (by decide +kernel)⟩
+
+def prefix272 : PLift (Upto 13997) :=
+  ⟨upto_step 13979 13997 prefix271.down (by decide +kernel)⟩
+
+def prefix273 : PLift (Upto 14015) :=
+  ⟨upto_step 13997 14015 prefix272.down (by decide +kernel)⟩
+
+def prefix274 : PLift (Upto 14033) :=
+  ⟨upto_step 14015 14033 prefix273.down (by decide +kernel)⟩
+
+def prefix275 : PLift (Upto 14051) :=
+  ⟨upto_step 14033 14051 prefix274.down (by decide +kernel)⟩
+
+def prefix276 : PLift (Upto 14069) :=
+  ⟨upto_step 14051 14069 prefix275.down (by decide +kernel)⟩
+
+def prefix277 : PLift (Upto 14087) :=
+  ⟨upto_step 14069 14087 prefix276.down (by decide +kernel)⟩
+
+def prefix278 : PLift (Upto 14105) :=
+  ⟨upto_step 14087 14105 prefix277.down (by decide +kernel)⟩
+
+def prefix279 : PLift (Upto 14123) :=
+  ⟨upto_step 14105 14123 prefix278.down (by decide +kernel)⟩
+
+def prefix280 : PLift (Upto 14141) :=
+  ⟨upto_step 14123 14141 prefix279.down (by decide +kernel)⟩
+
+def prefix281 : PLift (Upto 14159) :=
+  ⟨upto_step 14141 14159 prefix280.down (by decide +kernel)⟩
+
+def prefix282 : PLift (Upto 14176) :=
+  ⟨upto_step 14159 14176 prefix281.down (by decide +kernel)⟩
+
+def prefix283 : PLift (Upto 14193) :=
+  ⟨upto_step 14176 14193 prefix282.down (by decide +kernel)⟩
+
+def prefix284 : PLift (Upto 14210) :=
+  ⟨upto_step 14193 14210 prefix283.down (by decide +kernel)⟩
+
+def prefix285 : PLift (Upto 14227) :=
+  ⟨upto_step 14210 14227 prefix284.down (by decide +kernel)⟩
+
+def prefix286 : PLift (Upto 14244) :=
+  ⟨upto_step 14227 14244 prefix285.down (by decide +kernel)⟩
+
+def prefix287 : PLift (Upto 14261) :=
+  ⟨upto_step 14244 14261 prefix286.down (by decide +kernel)⟩
+
+def prefix288 : PLift (Upto 14278) :=
+  ⟨upto_step 14261 14278 prefix287.down (by decide +kernel)⟩
+
+def prefix289 : PLift (Upto 14295) :=
+  ⟨upto_step 14278 14295 prefix288.down (by decide +kernel)⟩
+
+def prefix290 : PLift (Upto 14312) :=
+  ⟨upto_step 14295 14312 prefix289.down (by decide +kernel)⟩
+
+def prefix291 : PLift (Upto 14329) :=
+  ⟨upto_step 14312 14329 prefix290.down (by decide +kernel)⟩
+
+def prefix292 : PLift (Upto 14346) :=
+  ⟨upto_step 14329 14346 prefix291.down (by decide +kernel)⟩
+
+def prefix293 : PLift (Upto 14363) :=
+  ⟨upto_step 14346 14363 prefix292.down (by decide +kernel)⟩
+
+def prefix294 : PLift (Upto 14380) :=
+  ⟨upto_step 14363 14380 prefix293.down (by decide +kernel)⟩
+
+def prefix295 : PLift (Upto 14397) :=
+  ⟨upto_step 14380 14397 prefix294.down (by decide +kernel)⟩
+
+def prefix296 : PLift (Upto 14414) :=
+  ⟨upto_step 14397 14414 prefix295.down (by decide +kernel)⟩
+
+def prefix297 : PLift (Upto 14431) :=
+  ⟨upto_step 14414 14431 prefix296.down (by decide +kernel)⟩
+
+def prefix298 : PLift (Upto 14448) :=
+  ⟨upto_step 14431 14448 prefix297.down (by decide +kernel)⟩
+
+def prefix299 : PLift (Upto 14465) :=
+  ⟨upto_step 14448 14465 prefix298.down (by decide +kernel)⟩
+
+def prefix300 : PLift (Upto 14482) :=
+  ⟨upto_step 14465 14482 prefix299.down (by decide +kernel)⟩
+
+def prefix301 : PLift (Upto 14499) :=
+  ⟨upto_step 14482 14499 prefix300.down (by decide +kernel)⟩
+
+def prefix302 : PLift (Upto 14516) :=
+  ⟨upto_step 14499 14516 prefix301.down (by decide +kernel)⟩
+
+def prefix303 : PLift (Upto 14533) :=
+  ⟨upto_step 14516 14533 prefix302.down (by decide +kernel)⟩
+
+def prefix304 : PLift (Upto 14550) :=
+  ⟨upto_step 14533 14550 prefix303.down (by decide +kernel)⟩
+
+def prefix305 : PLift (Upto 14567) :=
+  ⟨upto_step 14550 14567 prefix304.down (by decide +kernel)⟩
+
+def prefix306 : PLift (Upto 14584) :=
+  ⟨upto_step 14567 14584 prefix305.down (by decide +kernel)⟩
+
+def prefix307 : PLift (Upto 14601) :=
+  ⟨upto_step 14584 14601 prefix306.down (by decide +kernel)⟩
+
+def prefix308 : PLift (Upto 14618) :=
+  ⟨upto_step 14601 14618 prefix307.down (by decide +kernel)⟩
+
+def prefix309 : PLift (Upto 14634) :=
+  ⟨upto_step 14618 14634 prefix308.down (by decide +kernel)⟩
+
+def prefix310 : PLift (Upto 14650) :=
+  ⟨upto_step 14634 14650 prefix309.down (by decide +kernel)⟩
+
+def prefix311 : PLift (Upto 14666) :=
+  ⟨upto_step 14650 14666 prefix310.down (by decide +kernel)⟩
+
+def prefix312 : PLift (Upto 14682) :=
+  ⟨upto_step 14666 14682 prefix311.down (by decide +kernel)⟩
+
+def prefix313 : PLift (Upto 14698) :=
+  ⟨upto_step 14682 14698 prefix312.down (by decide +kernel)⟩
+
+def prefix314 : PLift (Upto 14714) :=
+  ⟨upto_step 14698 14714 prefix313.down (by decide +kernel)⟩
+
+def prefix315 : PLift (Upto 14730) :=
+  ⟨upto_step 14714 14730 prefix314.down (by decide +kernel)⟩
+
+def prefix316 : PLift (Upto 14746) :=
+  ⟨upto_step 14730 14746 prefix315.down (by decide +kernel)⟩
+
+def prefix317 : PLift (Upto 14762) :=
+  ⟨upto_step 14746 14762 prefix316.down (by decide +kernel)⟩
+
+def prefix318 : PLift (Upto 14778) :=
+  ⟨upto_step 14762 14778 prefix317.down (by decide +kernel)⟩
+
+def prefix319 : PLift (Upto 14794) :=
+  ⟨upto_step 14778 14794 prefix318.down (by decide +kernel)⟩
+
+def prefix320 : PLift (Upto 14810) :=
+  ⟨upto_step 14794 14810 prefix319.down (by decide +kernel)⟩
+
+def prefix321 : PLift (Upto 14826) :=
+  ⟨upto_step 14810 14826 prefix320.down (by decide +kernel)⟩
+
+def prefix322 : PLift (Upto 14842) :=
+  ⟨upto_step 14826 14842 prefix321.down (by decide +kernel)⟩
+
+def prefix323 : PLift (Upto 14858) :=
+  ⟨upto_step 14842 14858 prefix322.down (by decide +kernel)⟩
+
+def prefix324 : PLift (Upto 14874) :=
+  ⟨upto_step 14858 14874 prefix323.down (by decide +kernel)⟩
+
+def prefix325 : PLift (Upto 14890) :=
+  ⟨upto_step 14874 14890 prefix324.down (by decide +kernel)⟩
+
+def prefix326 : PLift (Upto 14906) :=
+  ⟨upto_step 14890 14906 prefix325.down (by decide +kernel)⟩
+
+def prefix327 : PLift (Upto 14922) :=
+  ⟨upto_step 14906 14922 prefix326.down (by decide +kernel)⟩
+
+def prefix328 : PLift (Upto 14938) :=
+  ⟨upto_step 14922 14938 prefix327.down (by decide +kernel)⟩
+
+def prefix329 : PLift (Upto 14954) :=
+  ⟨upto_step 14938 14954 prefix328.down (by decide +kernel)⟩
+
+def prefix330 : PLift (Upto 14970) :=
+  ⟨upto_step 14954 14970 prefix329.down (by decide +kernel)⟩
+
+def prefix331 : PLift (Upto 14986) :=
+  ⟨upto_step 14970 14986 prefix330.down (by decide +kernel)⟩
+
+def prefix332 : PLift (Upto 15002) :=
+  ⟨upto_step 14986 15002 prefix331.down (by decide +kernel)⟩
+
+def prefix333 : PLift (Upto 15018) :=
+  ⟨upto_step 15002 15018 prefix332.down (by decide +kernel)⟩
+
+def prefix334 : PLift (Upto 15034) :=
+  ⟨upto_step 15018 15034 prefix333.down (by decide +kernel)⟩
+
+def prefix335 : PLift (Upto 15050) :=
+  ⟨upto_step 15034 15050 prefix334.down (by decide +kernel)⟩
+
+def prefix336 : PLift (Upto 15066) :=
+  ⟨upto_step 15050 15066 prefix335.down (by decide +kernel)⟩
+
+def prefix337 : PLift (Upto 15082) :=
+  ⟨upto_step 15066 15082 prefix336.down (by decide +kernel)⟩
+
+def prefix338 : PLift (Upto 15097) :=
+  ⟨upto_step 15082 15097 prefix337.down (by decide +kernel)⟩
+
+def prefix339 : PLift (Upto 15112) :=
+  ⟨upto_step 15097 15112 prefix338.down (by decide +kernel)⟩
+
+def prefix340 : PLift (Upto 15127) :=
+  ⟨upto_step 15112 15127 prefix339.down (by decide +kernel)⟩
+
+def prefix341 : PLift (Upto 15142) :=
+  ⟨upto_step 15127 15142 prefix340.down (by decide +kernel)⟩
+
+def prefix342 : PLift (Upto 15157) :=
+  ⟨upto_step 15142 15157 prefix341.down (by decide +kernel)⟩
+
+def prefix343 : PLift (Upto 15172) :=
+  ⟨upto_step 15157 15172 prefix342.down (by decide +kernel)⟩
+
+def prefix344 : PLift (Upto 15187) :=
+  ⟨upto_step 15172 15187 prefix343.down (by decide +kernel)⟩
+
+def prefix345 : PLift (Upto 15202) :=
+  ⟨upto_step 15187 15202 prefix344.down (by decide +kernel)⟩
+
+def prefix346 : PLift (Upto 15217) :=
+  ⟨upto_step 15202 15217 prefix345.down (by decide +kernel)⟩
+
+def prefix347 : PLift (Upto 15232) :=
+  ⟨upto_step 15217 15232 prefix346.down (by decide +kernel)⟩
+
+def prefix348 : PLift (Upto 15247) :=
+  ⟨upto_step 15232 15247 prefix347.down (by decide +kernel)⟩
+
+def prefix349 : PLift (Upto 15262) :=
+  ⟨upto_step 15247 15262 prefix348.down (by decide +kernel)⟩
+
+def prefix350 : PLift (Upto 15277) :=
+  ⟨upto_step 15262 15277 prefix349.down (by decide +kernel)⟩
+
+def prefix351 : PLift (Upto 15292) :=
+  ⟨upto_step 15277 15292 prefix350.down (by decide +kernel)⟩
+
+def prefix352 : PLift (Upto 15307) :=
+  ⟨upto_step 15292 15307 prefix351.down (by decide +kernel)⟩
+
+def prefix353 : PLift (Upto 15322) :=
+  ⟨upto_step 15307 15322 prefix352.down (by decide +kernel)⟩
+
+def prefix354 : PLift (Upto 15337) :=
+  ⟨upto_step 15322 15337 prefix353.down (by decide +kernel)⟩
+
+def prefix355 : PLift (Upto 15352) :=
+  ⟨upto_step 15337 15352 prefix354.down (by decide +kernel)⟩
+
+def prefix356 : PLift (Upto 15367) :=
+  ⟨upto_step 15352 15367 prefix355.down (by decide +kernel)⟩
+
+def prefix357 : PLift (Upto 15382) :=
+  ⟨upto_step 15367 15382 prefix356.down (by decide +kernel)⟩
+
+def prefix358 : PLift (Upto 15397) :=
+  ⟨upto_step 15382 15397 prefix357.down (by decide +kernel)⟩
+
+def prefix359 : PLift (Upto 15412) :=
+  ⟨upto_step 15397 15412 prefix358.down (by decide +kernel)⟩
+
+def prefix360 : PLift (Upto 15427) :=
+  ⟨upto_step 15412 15427 prefix359.down (by decide +kernel)⟩
+
+def prefix361 : PLift (Upto 15442) :=
+  ⟨upto_step 15427 15442 prefix360.down (by decide +kernel)⟩
+
+def prefix362 : PLift (Upto 15457) :=
+  ⟨upto_step 15442 15457 prefix361.down (by decide +kernel)⟩
+
+def prefix363 : PLift (Upto 15472) :=
+  ⟨upto_step 15457 15472 prefix362.down (by decide +kernel)⟩
+
+def prefix364 : PLift (Upto 15487) :=
+  ⟨upto_step 15472 15487 prefix363.down (by decide +kernel)⟩
+
+def prefix365 : PLift (Upto 15502) :=
+  ⟨upto_step 15487 15502 prefix364.down (by decide +kernel)⟩
+
+def prefix366 : PLift (Upto 15517) :=
+  ⟨upto_step 15502 15517 prefix365.down (by decide +kernel)⟩
+
+def prefix367 : PLift (Upto 15532) :=
+  ⟨upto_step 15517 15532 prefix366.down (by decide +kernel)⟩
+
+def prefix368 : PLift (Upto 15547) :=
+  ⟨upto_step 15532 15547 prefix367.down (by decide +kernel)⟩
+
+def prefix369 : PLift (Upto 15562) :=
+  ⟨upto_step 15547 15562 prefix368.down (by decide +kernel)⟩
+
+def prefix370 : PLift (Upto 15577) :=
+  ⟨upto_step 15562 15577 prefix369.down (by decide +kernel)⟩
+
+def prefix371 : PLift (Upto 15592) :=
+  ⟨upto_step 15577 15592 prefix370.down (by decide +kernel)⟩
+
+def prefix372 : PLift (Upto 15606) :=
+  ⟨upto_step 15592 15606 prefix371.down (by decide +kernel)⟩
+
+def prefix373 : PLift (Upto 15620) :=
+  ⟨upto_step 15606 15620 prefix372.down (by decide +kernel)⟩
+
+def prefix374 : PLift (Upto 15634) :=
+  ⟨upto_step 15620 15634 prefix373.down (by decide +kernel)⟩
+
+def prefix375 : PLift (Upto 15648) :=
+  ⟨upto_step 15634 15648 prefix374.down (by decide +kernel)⟩
+
+theorem allD (m : ℕ) (hm : m < 15648) :
+    Nat.count (fun k => Nat.Prime (m ^ 2 + 1 + k)) (2 * m + 1) = tbl m := by
+  by_cases h0 : m < 3
+  · interval_cases m
+    · decide +kernel
+    · decide +kernel
+    · decide +kernel
+  · exact prefix375.down m (by omega) hm
+
+theorem pi_sq : ∀ m, m ≤ 15648 → Nat.primeCounting (m ^ 2) = ps m := by
+  intro m
+  induction m with
+  | zero =>
+    intro _
+    decide
+  | succ m ih =>
+    intro hm
+    rw [ps_succ, ← ih (by omega), ← allD m (by omega)]
+    unfold Nat.primeCounting Nat.primeCounting'
+    rw [show (m + 1) ^ 2 + 1 = (m ^ 2 + 1) + (2 * m + 1) by ring, Nat.count_add]
+
+/-- For the values `m ≥ 2`: the ratio at `m` differs from the ratios at `m + 1` and `m + 2` and exceeds
+the ratios at `m + 3`, `m + 4`, `m + 5` (as far as these are at most `15647`); `a` is the table sum
+below `m`. -/
+def run1 : ℕ → ℕ → ℕ → Bool
+  | 0, _, _ => true
+  | n + 1, m, a =>
+    (decide (m < 2) ||
+      ((decide (15647 < m + 1) || decide (a * (m + 1) ^ 2 ≠ (a + tbl m) * m ^ 2)) &&
+       (decide (15647 < m + 2) ||
+         decide (a * (m + 2) ^ 2 ≠ (a + tbl m + tbl (m + 1)) * m ^ 2)) &&
+       (decide (15647 < m + 3) ||
+         decide ((a + tbl m + tbl (m + 1) + tbl (m + 2)) * m ^ 2 < a * (m + 3) ^ 2)) &&
+       (decide (15647 < m + 4) ||
+         decide ((a + tbl m + tbl (m + 1) + tbl (m + 2) + tbl (m + 3)) * m ^ 2 <
+           a * (m + 4) ^ 2)) &&
+       (decide (15647 < m + 5) ||
+         decide ((a + tbl m + tbl (m + 1) + tbl (m + 2) + tbl (m + 3) + tbl (m + 4)) * m ^ 2 <
+           a * (m + 5) ^ 2)))) &&
+    run1 n (m + 1) (a + tbl m)
+
+/-- The ratio at `k` exceeds the ratio at `k + j`. -/
+def G (k j : ℕ) : Prop := ps (k + j) * k ^ 2 < ps k * (k + j) ^ 2
+
+theorem run1_spec : ∀ (n m : ℕ), run1 n m (ps m) = true → ∀ k, m ≤ k → k < m + n → 2 ≤ k →
+    (k + 1 ≤ 15647 → ps k * (k + 1) ^ 2 ≠ ps (k + 1) * k ^ 2) ∧
+    (k + 2 ≤ 15647 → ps k * (k + 2) ^ 2 ≠ ps (k + 2) * k ^ 2) ∧
+    (k + 3 ≤ 15647 → G k 3) ∧ (k + 4 ≤ 15647 → G k 4) ∧ (k + 5 ≤ 15647 → G k 5) := by
+  intro n
+  induction n with
+  | zero => intro m _ k h1 h2; omega
+  | succ n ih =>
+    intro m h k h1 h2 h3
+    rw [run1, Bool.and_eq_true, ← ps_succ] at h
+    rcases Nat.eq_or_lt_of_le h1 with h4 | h4
+    · subst h4
+      have h5 := h.1
+      have e2 : ps (m + 1) + tbl (m + 1) = ps (m + 2) := (ps_succ (m + 1)).symm
+      have e3 : ps (m + 2) + tbl (m + 2) = ps (m + 3) := (ps_succ (m + 2)).symm
+      have e4 : ps (m + 3) + tbl (m + 3) = ps (m + 4) := (ps_succ (m + 3)).symm
+      have e5 : ps (m + 4) + tbl (m + 4) = ps (m + 5) := (ps_succ (m + 4)).symm
+      simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, e2, e3, e4, e5] at h5
+      rcases h5 with h5 | ⟨⟨⟨⟨g1, g2⟩, g3⟩, g4⟩, g5⟩
+      · omega
+      · refine ⟨fun hk => ?_, fun hk => ?_, fun hk => ?_, fun hk => ?_, fun hk => ?_⟩
+        · rcases g1 with g | g
+          · omega
+          · exact g
+        · rcases g2 with g | g
+          · omega
+          · exact g
+        · rcases g3 with g | g
+          · omega
+          · exact g
+        · rcases g4 with g | g
+          · omega
+          · exact g
+        · rcases g5 with g | g
+          · omega
+          · exact g
+    · exact ih (m + 1) h.2 k h4 (by omega) h3
+
+theorem run1_ok : run1 15648 0 0 = true := by decide +kernel
+
+theorem run1_all : ∀ k, 2 ≤ k → k < 15648 →
+    (k + 1 ≤ 15647 → ps k * (k + 1) ^ 2 ≠ ps (k + 1) * k ^ 2) ∧
+    (k + 2 ≤ 15647 → ps k * (k + 2) ^ 2 ≠ ps (k + 2) * k ^ 2) ∧
+    (k + 3 ≤ 15647 → G k 3) ∧ (k + 4 ≤ 15647 → G k 4) ∧ (k + 5 ≤ 15647 → G k 5) := by
+  intro k h1 h2
+  have h0 : ps 0 = 0 := by simp [ps]
+  have hr : run1 15648 0 (ps 0) = true := by
+    rw [h0]
+    exact run1_ok
+  exact run1_spec 15648 0 hr k (Nat.zero_le k) (by omega) h1
+
+theorem trans_lt {A B C x y z : ℕ} (hx : 0 < x) (hz : 0 < z) (h1 : B * x < A * y)
+    (h2 : C * y < B * z) : C * x < A * z := by
+  have e1 : C * y * x < B * z * x := Nat.mul_lt_mul_of_pos_right h2 hx
+  have e2 : B * x * z < A * y * z := Nat.mul_lt_mul_of_pos_right h1 hz
+  have e3 : C * x * y < A * z * y := by
+    calc C * x * y = C * y * x := by ring
+      _ < B * z * x := e1
+      _ = B * x * z := by ring
+      _ < A * y * z := e2
+      _ = A * z * y := by ring
+  exact lt_of_mul_lt_mul_right e3 (Nat.zero_le y)
+
+theorem far : ∀ j, 3 ≤ j → ∀ k, 2 ≤ k → k + j ≤ 15647 → G k j := by
+  intro j
+  induction j using Nat.strong_induction_on with
+  | _ j ih =>
+    intro hj k hk hkj
+    obtain ⟨-, -, g3, g4, g5⟩ := run1_all k hk (by omega)
+    by_cases h6 : j < 6
+    · have h7 : j = 3 ∨ j = 4 ∨ j = 5 := by omega
+      rcases h7 with rfl | rfl | rfl
+      · exact g3 hkj
+      · exact g4 hkj
+      · exact g5 hkj
+    · have h8 := ih (j - 3) (by omega) (by omega) (k + 3) (by omega) (by omega)
+      have h9 := g3 (by omega)
+      unfold G at h8 h9 ⊢
+      have e : k + 3 + (j - 3) = k + j := by omega
+      rw [e] at h8
+      exact trans_lt (by positivity) (by positivity) h9 h8
+
+theorem distinct (m n : ℕ) (h1 : 2 ≤ m) (h2 : m < n) (h3 : n ≤ 15647) :
+    ps m * n ^ 2 ≠ ps n * m ^ 2 := by
+  obtain ⟨j, rfl⟩ : ∃ j, n = m + j := ⟨n - m, by omega⟩
+  obtain ⟨g1, g2, -⟩ := run1_all m h1 (by omega)
+  by_cases h4 : j < 3
+  · have h5 : j = 1 ∨ j = 2 := by omega
+    rcases h5 with rfl | rfl
+    · exact g1 h3
+    · exact g2 h3
+  · have h6 := far j (by omega) m h1 h3
+    unfold G at h6
+    omega
+
+end OMA.A38098
 
 theorem OMA.solution : OMA.R_OeisA38098_conjecture2_R2.H1 := by
-  intro m n hm hm' hmn hn _hc
-  rw [OMA.A38098SquareRatioH1.primeCounting_sq m (by omega),
-    OMA.A38098SquareRatioH1.primeCounting_sq n (by omega)]
-  exact OMA.A38098SquareRatioH1.FiniteRatios.numeric_cross_ne m n hm hmn hn
+  intro m n h1 h2 h3 h4 _
+  rw [OMA.A38098.pi_sq m (by omega), OMA.A38098.pi_sq n (by omega)]
+  exact OMA.A38098.distinct m n h1 h3 (by omega)

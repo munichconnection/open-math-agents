@@ -22,10 +22,6 @@ theorem rec (m : ℕ) : (a (m + 11) : ℤ) = a (m + 9) + a (m + 3) - a (m + 1) :
   push_cast
   ring
 
-theorem small : a 0 = 1 ∧ a 1 = 4 ∧ a 2 = 12 ∧ a 3 = 16 ∧ a 4 = 24 ∧ a 5 = 32 ∧ a 6 = 28 ∧
-    a 7 = 36 ∧ a 8 = 32 ∧ a 9 = 44 ∧ a 10 = 44 := by
-  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-
 end OMAA261958Helpers
 
 open OMAA261958Helpers OMA.S_oeis_a261958 PowerSeries in
@@ -51,8 +47,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a261958.main := by
     ext k
     simp only [map_add, map_sub, coeff_C_mul, coeff_X_pow_mul', coeff_mk, coeff_X_pow]
     rcases Nat.lt_or_ge k 11 with hk | hk
-    · obtain ⟨s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10⟩ := small
-      interval_cases k <;> simp [s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10]
+    · interval_cases k <;> decide
     · obtain ⟨m, rfl⟩ : ∃ m, k = m + 11 := ⟨k - 11, by omega⟩
       rw [if_pos (by omega : 2 ≤ m + 11), if_pos (by omega : 8 ≤ m + 11), if_pos (by omega : 10 ≤ m + 11),
         if_neg (by omega : ¬ m + 11 = 10), if_neg (by omega : ¬ m + 11 = 9),

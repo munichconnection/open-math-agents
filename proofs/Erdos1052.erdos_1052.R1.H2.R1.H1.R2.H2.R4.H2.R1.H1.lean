@@ -1,22 +1,17 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R2_H2_R4_H2_R1
 import Mathlib
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R2.H2.R4.H2.R1.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R1.H2.R1.H1.R2.H2.R4.H2.R1
--- Credit: @weed1231
+-- Credit: @weed1231 (original proof)
+-- Shorter proof: @br4ndyc0ke; the first solve keeps its credit.
 -- Uses the merged unitary divisor-sum lemmas sum_udiv_of_isUnitaryPerfect, sum_udiv_eq_prod and
 -- prod_primeFactors_pow_self of reduction Erdos1052.erdos_1052.R1 (credit: adammcarter); the argument repeats our earlier
 -- proof of Erdos1052.erdos_1052.R1.H2.R1.H1.R4.H2.R1.H1.
 
 namespace OMA.Weed1052EvenOddPart
 
-theorem prod_eq_two_mul {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n) :
-    ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) = 2 * n := by
-  obtain ⟨hpos, hs⟩ := OMA.R_Erdos1052_erdos_1052_R1.sum_udiv_of_isUnitaryPerfect h
-  rw [← OMA.R_Erdos1052_erdos_1052_R1.sum_udiv_eq_prod hpos.ne']
-  exact hs
-
 -- A unitary perfect number is even.
 theorem padic_pos {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) : 0 < padicValNat 2 n := by
-  have hprod := prod_eq_two_mul hn
+  have hprod := OMA.R_Erdos1052_erdos_1052_R1.prod_eq_two_mul hn
   have hn0 : n ≠ 0 := hn.2.ne'
   have hself := OMA.R_Erdos1052_erdos_1052_R1.prod_primeFactors_pow_self hn0
   by_contra ha
@@ -53,7 +48,7 @@ theorem padic_pos {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) : 0 < padicValNa
 theorem two_pow_add_one_dvd {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (ha : 0 < padicValNat 2 n) :
     2 ^ padicValNat 2 n + 1 ∣ n / 2 ^ padicValNat 2 n := by
-  have hprod := prod_eq_two_mul hn
+  have hprod := OMA.R_Erdos1052_erdos_1052_R1.prod_eq_two_mul hn
   have hn0 : n ≠ 0 := hn.2.ne'
   have h2mem : 2 ∈ n.primeFactors :=
     Nat.mem_primeFactors.mpr ⟨Nat.prime_two, dvd_of_one_le_padicValNat ha, hn0⟩

@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a264923
 import Mathlib
+import Mathlib.RingTheory.PowerSeries.Expand
 
 /-!
 Proof for OEIS A264923: the number of multisets of positive triples `(r, g, b)` with total size
@@ -21,24 +22,11 @@ open PowerSeries OMA.S_oeis_a264923
 noncomputable def G (w : ℕ) : ℚ⟦X⟧ := mk fun k => if w ∣ k then 1 else 0
 
 theorem G_mul (w : ℕ) (hw : 0 < w) : G w * (1 - X ^ w) = 1 := by
-  ext k
-  rw [mul_sub, mul_one, map_sub, coeff_mul_X_pow', G, coeff_mk, coeff_one]
-  by_cases hk : w ≤ k
-  · rw [if_pos hk, coeff_mk]
-    have : w ∣ k ↔ w ∣ k - w := by
-      constructor
-      · intro h; exact Nat.dvd_sub h dvd_rfl
-      · intro h; have := Nat.dvd_add h (dvd_refl w); rwa [Nat.sub_add_cancel hk] at this
-    rw [if_neg (show k ≠ 0 by omega)]
-    by_cases h : w ∣ k
-    · simp [h, this.mp h]
-    · have h' : ¬ w ∣ k - w := fun h' => h (this.mpr h')
-      simp [h, h']
-  · rw [if_neg hk]
-    by_cases h0 : k = 0
-    · subst h0; simp
-    · rw [if_neg h0, if_neg]; · simp
-      intro h; exact hk (Nat.le_of_dvd (by omega) h)
+  have h : expand w hw.ne' (mk 1 : ℚ⟦X⟧) = G w := by
+    ext k
+    simp [G, coeff_expand]
+  simpa only [map_mul, map_sub, map_one, h, expand_X (R := ℚ) w hw.ne'] using
+    congrArg (expand w hw.ne') (mk_one_mul_one_sub_eq_one ℚ)
 
 theorem inv_eq (w : ℕ) (hw : 0 < w) : ((1 - X ^ w : ℚ⟦X⟧)⁻¹) = G w := by
   rw [PowerSeries.inv_eq_iff_mul_eq_one]
@@ -58,15 +46,10 @@ theorem card_F (j : ℕ) : (F (j + 3)).card = (j + 1) * (j + 2) / 2 := by
     rw [← Finset.Nat.sum_antidiagonal_swap (f := fun p : ℕ × ℕ => p.2 + 1)]
     simp only [Prod.snd_swap]
     rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a _ => a + 1)]
-    induction j with
-    | zero => simp
-    | succ j ih =>
-      rw [Finset.sum_range_succ, ih]
-      have : (j + 1) * (j + 2) % 2 = 0 := by
-        rcases Nat.even_or_odd j with ⟨r, hr⟩ | ⟨r, hr⟩ <;> subst hr <;> ring_nf <;> omega
-      have e : (j + 1 + 1) * (j + 1 + 2) = (j + 1) * (j + 2) + 2 * (j + 2) := by ring
-      rw [e]
-      omega
+    have h := Finset.sum_range_id (j + 2)
+    rw [Finset.sum_range_succ', Nat.add_zero, show j + 2 - 1 = j + 1 by omega,
+      Nat.mul_comm] at h
+    simpa using h
   · rintro ⟨⟨a, b⟩, ⟨c, d⟩⟩ h ⟨⟨a', b'⟩, ⟨c', d'⟩⟩ h' e
     simp at h h'
     simp only [Prod.mk.injEq] at e

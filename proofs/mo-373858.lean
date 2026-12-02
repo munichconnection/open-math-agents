@@ -1,7 +1,7 @@
 import OMAStatements.S_mo_373858
 
 -- Condition number bounds for the factorially scaled Hilbert matrix (MathOverflow 373858).
--- Credit: @EmadY
+-- Original proof: @EmadY. Shortened using Mathlib summation and exponential bounds.
 
 open Finset
 
@@ -437,23 +437,8 @@ private lemma sum_le_two_mul_last (f : ℕ → ℝ) (hf0 : 0 ≤ f 0) (k : ℕ)
 private lemma sum_range_sum_Ico (n : ℕ) (F : ℕ → ℕ → ℝ) :
     ∑ i ∈ range n, ∑ k ∈ Ico i n, F k i =
       ∑ k ∈ range n, ∑ i ∈ range (k + 1), F k i := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    calc ∑ i ∈ range (n + 1), ∑ k ∈ Ico i (n + 1), F k i
-        = (∑ i ∈ range n, ∑ k ∈ Ico i (n + 1), F k i) +
-            ∑ k ∈ Ico n (n + 1), F k n := sum_range_succ _ n
-      _ = ((∑ i ∈ range n, ∑ k ∈ Ico i n, F k i) +
-            ∑ i ∈ range n, F n i) + F n n := by
-          rw [sum_Ico_succ_top le_rfl, Ico_self, sum_empty, zero_add, ← sum_add_distrib]
-          congr 1
-          exact sum_congr rfl fun i hi =>
-            sum_Ico_succ_top (Nat.le_of_lt (mem_range.mp hi)) (fun k => F k i)
-      _ = (∑ k ∈ range n, ∑ i ∈ range (k + 1), F k i) +
-            ∑ i ∈ range (n + 1), F n i := by
-          rw [ih, add_assoc, ← sum_range_succ (fun i => F n i) n]
-      _ = ∑ k ∈ range (n + 1), ∑ i ∈ range (k + 1), F k i :=
-          (sum_range_succ (fun k => ∑ i ∈ range (k + 1), F k i) n).symm
+  simpa only [Nat.Ico_zero_eq_range] using
+    sum_Ico_Ico_comm 0 n (fun i k => F k i)
 
 private lemma energy_le_three_lengthSq (m : ℕ) (x : ℕ → ℝ) :
     OMA.S_mo_373858.energy m x ≤ 3 * OMA.S_mo_373858.lengthSq m x := by
@@ -464,53 +449,27 @@ private lemma energy_le_three_lengthSq (m : ℕ) (x : ℕ → ℝ) :
     refine sum_le_sum fun i _ => ?_
     rw [mul_sum]
     refine sum_le_sum fun j _ => ?_
-    have hd : (1 : ℝ) ≤ (i : ℝ) + j + 1 := by
-      linarith [Nat.cast_nonneg (α := ℝ) i, Nat.cast_nonneg (α := ℝ) j]
-    have hd_abs : |(i : ℝ) + j + 1| = (i : ℝ) + j + 1 := abs_of_pos (by linarith)
-    have hfi : (0 : ℝ) < i.factorial := Nat.cast_pos.mpr (Nat.factorial_pos i)
-    have hfj : (0 : ℝ) < j.factorial := Nat.cast_pos.mpr (Nat.factorial_pos j)
+    have hd : (1 : ℝ) ≤ (i : ℝ) + j + 1 := le_add_of_nonneg_left (by positivity)
     calc ((x i / i.factorial) * (x j / j.factorial)) / ((i : ℝ) + j + 1)
         ≤ |((x i / i.factorial) * (x j / j.factorial)) / ((i : ℝ) + j + 1)| := le_abs_self _
       _ = |(x i / i.factorial) * (x j / j.factorial)| / ((i : ℝ) + j + 1) := by
-          rw [abs_div, hd_abs]
+          rw [abs_div, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (i : ℝ) + j + 1)]
       _ ≤ |(x i / i.factorial) * (x j / j.factorial)| := div_le_self (abs_nonneg _) hd
       _ = (|x i| / i.factorial) * (|x j| / j.factorial) := by
-          rw [abs_mul, abs_div, abs_div, abs_of_pos hfi, abs_of_pos hfj]
+          simp [abs_mul, abs_div]
   have hcs : (∑ i ∈ range (m + 1), |x i| / (i.factorial : ℝ)) ^ 2 ≤
       OMA.S_mo_373858.lengthSq m x * ∑ i ∈ range (m + 1), (1 / (i.factorial : ℝ)) ^ 2 := by
-    have h := sum_mul_sq_le_sq_mul_sq (range (m + 1))
-      (fun i => |x i|) (fun i => 1 / (i.factorial : ℝ))
-    have ha : ∑ i ∈ range (m + 1), |x i| * (1 / (i.factorial : ℝ)) =
-        ∑ i ∈ range (m + 1), |x i| / (i.factorial : ℝ) :=
-      sum_congr rfl fun i _ => mul_one_div _ _
-    have hb : ∑ i ∈ range (m + 1), |x i| ^ 2 = OMA.S_mo_373858.lengthSq m x :=
-      sum_congr rfl fun i _ => sq_abs _
-    rwa [ha, hb] at h
-  have hfac : ∀ k : ℕ, 2 ^ k ≤ (k + 1).factorial := by
-    intro k; induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ', Nat.factorial_succ]
-      exact Nat.mul_le_mul (by omega) ih
-  have hgeom : ∀ n : ℕ, ∑ k ∈ range n, (1 / 2 : ℝ) ^ k = 2 - 2 * (1 / 2 : ℝ) ^ n := by
-    intro n; induction n with
-    | zero => norm_num
-    | succ n ih => rw [sum_range_succ, ih]; ring
+    simpa [div_eq_mul_inv, sq_abs, OMA.S_mo_373858.lengthSq] using
+      sum_mul_sq_le_sq_mul_sq (range (m + 1))
+        (fun i => |x i|) (fun i => (i.factorial : ℝ)⁻¹)
   have hsum : ∑ i ∈ range (m + 1), (1 / (i.factorial : ℝ)) ^ 2 ≤ 3 := by
-    rw [sum_range_succ']
-    have hle : ∑ k ∈ range m, (1 / ((k + 1).factorial : ℝ)) ^ 2 ≤
-        ∑ k ∈ range m, (1 / 2 : ℝ) ^ k := by
-      refine sum_le_sum fun k _ => ?_
-      rw [one_div_pow, one_div_pow]
-      have h2pos : (0 : ℝ) < (2 : ℝ) ^ k := by positivity
-      have hk1 : (1 : ℝ) ≤ ((k + 1).factorial : ℝ) := by
-        exact_mod_cast Nat.succ_le_of_lt (Nat.factorial_pos (k + 1))
-      have hk2 : (2 : ℝ) ^ k ≤ ((k + 1).factorial : ℝ) := by exact_mod_cast hfac k
-      have hsq : (2 : ℝ) ^ k ≤ ((k + 1).factorial : ℝ) ^ 2 := by nlinarith
-      exact one_div_le_one_div_of_le h2pos hsq
-    have hg : (0 : ℝ) ≤ 2 * (1 / 2 : ℝ) ^ m := by positivity
-    simp only [Nat.factorial_zero, Nat.cast_one, div_self one_ne_zero, one_pow]
-    linarith [hgeom m]
+    calc
+      _ ≤ ∑ i ∈ range (m + 1), 1 / (i.factorial : ℝ) := by
+        refine sum_le_sum fun i _ => ?_
+        have hi : (1 : ℝ) ≤ i.factorial := by exact_mod_cast Nat.factorial_pos i
+        exact sq_le (by positivity) ((div_le_one (by positivity)).mpr hi)
+      _ ≤ Real.exp 1 := by simpa using Real.sum_le_exp_of_nonneg (by norm_num : (0 : ℝ) ≤ 1) (m + 1)
+      _ ≤ 3 := Real.exp_one_lt_three.le
   have hlen_nn : 0 ≤ OMA.S_mo_373858.lengthSq m x :=
     sum_nonneg fun i _ => sq_nonneg (x i)
   nlinarith

@@ -17,26 +17,18 @@ theorem deg_eq (k : ℕ) : (degree k : ℝ) = 2 * k + 3 := by
 theorem part1 (k : ℕ) (x : ℝ) (hx : x < 0) :
     deriv (secant k) x = 0 ↔ rootEquation k (-x) = 1 := by
   have hx1 : x - 1 ≠ 0 := by linarith
-  have h1 : HasDerivAt (fun y : ℝ => y ^ degree k - 1) ((degree k : ℝ) * x ^ (degree k - 1)) x := by
-    simpa using (hasDerivAt_pow (degree k) x).sub_const 1
-  have h2 : HasDerivAt (fun y : ℝ => y - 1) 1 x := by
-    simpa using (hasDerivAt_id x).sub_const 1
-  have hd : HasDerivAt (secant k)
-      (((degree k : ℝ) * x ^ (degree k - 1) * (x - 1) - (x ^ degree k - 1) * 1) / (x - 1) ^ 2) x :=
-    h1.div h2 hx1
+  have hd := ((hasDerivAt_pow (degree k) x).sub_const 1).div
+    ((hasDerivAt_id x).sub_const 1) hx1
+  change HasDerivAt (secant k) _ x at hd
   rw [hd.deriv, re_eq, div_eq_zero_iff]
   have hsq : (x - 1) ^ 2 ≠ 0 := pow_ne_zero 2 hx1
-  simp only [hsq, or_false]
+  simp only [id_eq, hsq, or_false]
   rw [deg_eq]
   unfold degree
   rw [show 2 * k + 3 - 1 = 2 * k + 2 by omega]
-  have e1 : x ^ (2 * k + 2) = (-x) ^ (2 * k + 2) := (Even.neg_pow ⟨k + 1, by ring⟩ x).symm
-  have e2 : x ^ (2 * k + 3) = -((-x) ^ (2 * k + 2) * (-x)) := by
-    rw [← pow_succ, Odd.neg_pow ⟨k + 1, by ring⟩]; ring
-  rw [e1, e2]
-  constructor
-  · intro h; linear_combination (-1 : ℝ) * h
-  · intro h; linear_combination (-1 : ℝ) * h
+  rw [show 2 * k + 3 = (2 * k + 2) + 1 by omega, pow_succ,
+    Even.neg_pow ⟨k + 1, by ring⟩]
+  constructor <;> intro h <;> linear_combination (-1 : ℝ) * h
 
 theorem F_strict (k : ℕ) (v w : ℝ) (hv : 0 < v) (hvw : v < w) :
     v ^ (2 * k + 2) * ((2 * k + 3 : ℝ) + (2 * k + 2) * v)
@@ -118,11 +110,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_353098.main := by
           mul_le_mul_of_nonneg_left hsq hp.le
       _ = Real.log (4 * (k : ℝ) + 5) ^ 2 / (2 * k + 2) := by field_simp
   have hc : Tendsto (fun k : ℕ => 1 / (2 * (k : ℝ) + 3)) atTop (𝓝 0) := by
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      tendsto_one_div_add_atTop_nhds_zero_nat (fun k => by have := hk0 k; positivity) (fun k => ?_)
-    have := hk0 k
-    apply one_div_le_one_div_of_le (by positivity)
-    linarith
+    simpa only [one_div, Function.comp_def] using tendsto_inv_atTop_zero.comp
+      (tendsto_atTop_add_const_right _ 3
+        (tendsto_natCast_atTop_atTop.const_mul_atTop (by norm_num : (0 : ℝ) < 2)))
   refine ⟨u, fun k => ⟨hu0 k, hu1 k, by rw [re_eq]; exact hu k, ?_⟩, ?_, ?_⟩
   · intro v hv hvr
     rw [re_eq] at hvr

@@ -1491,24 +1491,64 @@ def regsData : List (GalCert.Region 10) := [
     ⟨-2, -1, 9, 8, [[.s 4 0, .s 4 0, .s 4 0, .s 4 0], [.s 5 0, .s 5 0, .s 5 0, .s 5 0], [.s 6 0, .s 6 0, .s 6 0, .s 6 0], [.s 7 0, .s 7 0, .s 7 0, .s 7 0], [.s 8 0, .s 8 0, .s 8 0, .s 8 0]], [.s 6 2, .s 6 2, .s 6 2, .s 6 2]⟩]⟩]
 
 set_option maxRecDepth 100000 in
+private def im0 : Bool × ℕ × ℕ := (false, 0, 1)
+private def im1 : Bool × ℕ × ℕ := (false, 1, 1)
+private def im2 : Bool × ℕ × ℕ := (true, 0, 1)
+private def im3 : Bool × ℕ × ℕ := (true, 1, 1)
+private def im4 : Bool × ℕ × ℕ := (false, 2, 1)
+private def im5 : Bool × ℕ × ℕ := (true, 2, 1)
+private def im6 : Bool × ℕ × ℕ := (true, 0, 2)
+private def im7 : Bool × ℕ × ℕ := (false, 0, 2)
+private def im8 : Bool × ℕ × ℕ := (false, 1, 2)
+private def im9 : Bool × ℕ × ℕ := (true, 1, 2)
+private def im10 : Bool × ℕ × ℕ := (false, 3, 1)
+private def im11 : Bool × ℕ × ℕ := (true, 2, 2)
+private def im12 : Bool × ℕ × ℕ := (true, 3, 1)
+private def im13 : Bool × ℕ × ℕ := (true, 3, 2)
+private def ls0 : List (Bool × ℕ × ℕ) := [im0, im2]
+private def ls1 : List (Bool × ℕ × ℕ) := [im1, im2]
+private def ls2 : List (Bool × ℕ × ℕ) := [im0, im3]
+private def ls3 : List (Bool × ℕ × ℕ) := [im1, im5]
+private def ls4 : List (Bool × ℕ × ℕ) := [im0, im5]
+private def ls5 : List (Bool × ℕ × ℕ) := [im1, im3]
+private def ls6 : List (Bool × ℕ × ℕ) := [im0, im1, im3]
+private def ls7 : List (Bool × ℕ × ℕ) := [im0, im1, im2]
+private def ls8 : List (Bool × ℕ × ℕ) := [im4, im5]
+private def ls9 : List (Bool × ℕ × ℕ) := [im4, im2]
+private def ls10 : List (Bool × ℕ × ℕ) := [im4, im3]
+private def ls11 : List (Bool × ℕ × ℕ) := [im0, im4, im6]
+private def ls12 : List (Bool × ℕ × ℕ) := [im0, im4, im2]
+private def ls13 : List (Bool × ℕ × ℕ) := [im7, im1, im2]
+private def ls14 : List (Bool × ℕ × ℕ) := [im0, im8, im3]
+private def ls15 : List (Bool × ℕ × ℕ) := [im0, im4, im5]
+private def ls16 : List (Bool × ℕ × ℕ) := [im0, im4, im11]
+private def ls17 : List (Bool × ℕ × ℕ) := [im0, im4, im9]
+private def ls18 : List (Bool × ℕ × ℕ) := [im1, im4, im6]
+private def ls19 : List (Bool × ℕ × ℕ) := [im1, im4, im9]
+private def ls20 : List (Bool × ℕ × ℕ) := [im0, im4, im3]
+private def ls21 : List (Bool × ℕ × ℕ) := [im1, im4, im2]
+private def ls22 : List (Bool × ℕ × ℕ) := [im1, im4, im3]
+private def ls23 : List (Bool × ℕ × ℕ) := [im7, im1, im3]
+private def ls24 : List (Bool × ℕ × ℕ) := [im0, im8, im2]
+
 def certsData : List (List (List (Bool × ℕ × ℕ))) := [
-  [[], [(false, 0, 1), (false, 2, 1), (true, 2, 1)], [(false, 2, 1), (true, 2, 1)], [(false, 1, 1), (false, 2, 1), (true, 2, 1)], [(false, 1, 1), (true, 2, 1)], [(false, 1, 1), (false, 3, 1), (true, 2, 1)], [(false, 3, 1), (true, 2, 1)], [(false, 0, 1), (false, 3, 1), (true, 2, 1)], [(false, 0, 1), (true, 2, 1)], [(false, 0, 1), (true, 0, 1)], [(false, 1, 1), (true, 1, 1)], [(false, 2, 1), (true, 0, 1)], [(false, 3, 1), (true, 1, 1)], [(false, 1, 1), (true, 0, 1)], [(false, 0, 1), (true, 1, 1)], [(false, 3, 1), (true, 0, 1)], [(false, 2, 1), (true, 1, 1)]],
-  [[(false, 0, 1), (false, 2, 1), (true, 2, 2)], [], [(false, 1, 1), (false, 2, 1), (true, 0, 2)], [(false, 1, 1), (true, 2, 1)], [(false, 0, 1), (false, 2, 1), (true, 0, 2)], [(false, 2, 1), (true, 2, 1)], [(false, 0, 1), (false, 2, 1), (true, 2, 2)], [(false, 0, 1), (true, 2, 1)], [(false, 0, 1), (false, 2, 1), (true, 1, 2)], [(false, 1, 1), (true, 1, 1)], [(false, 1, 1), (false, 2, 1), (true, 1, 2)], [(false, 2, 1), (true, 1, 1)], [(false, 1, 1), (true, 0, 1)], [(false, 0, 1), (true, 1, 1)], [(false, 2, 1), (true, 0, 1)], [(false, 0, 1), (false, 2, 1), (true, 0, 2)], [(false, 0, 1), (true, 0, 1)]],
-  [[(false, 2, 1), (true, 2, 1)], [(false, 0, 1), (false, 2, 1), (true, 1, 1)], [], [(false, 1, 1), (false, 2, 1), (true, 0, 1)], [(false, 1, 1), (true, 2, 1)], [(false, 0, 1), (false, 2, 1), (true, 0, 1)], [(false, 2, 1), (true, 2, 1)], [(false, 0, 1), (false, 2, 1), (true, 2, 1)], [(false, 0, 1), (true, 2, 1)], [(false, 0, 1), (true, 0, 1)], [(false, 1, 1), (true, 1, 1)], [(false, 1, 1), (false, 2, 1), (true, 1, 1)], [(false, 2, 1), (true, 1, 1)], [(false, 1, 1), (true, 0, 1)], [(false, 0, 1), (true, 1, 1)], [(false, 2, 1), (true, 0, 1)], [(false, 0, 1), (false, 2, 1), (true, 0, 1)]],
-  [[(false, 0, 1), (false, 2, 1), (true, 1, 2)], [(false, 0, 1), (true, 2, 1)], [(false, 0, 1), (false, 2, 1), (true, 1, 2)], [], [(false, 1, 1), (false, 2, 1), (true, 0, 2)], [(false, 1, 1), (true, 2, 1)], [(false, 0, 1), (false, 2, 1), (true, 0, 2)], [(false, 2, 1), (true, 2, 1)], [(false, 0, 1), (false, 2, 1), (true, 2, 2)], [(false, 0, 1), (false, 2, 1), (true, 0, 2)], [(false, 0, 1), (true, 0, 1)], [(false, 1, 1), (true, 1, 1)], [(false, 1, 1), (false, 2, 1), (true, 1, 2)], [(false, 2, 1), (true, 1, 1)], [(false, 1, 1), (true, 0, 1)], [(false, 0, 1), (true, 1, 1)], [(false, 2, 1), (true, 0, 1)]],
-  [[(false, 2, 1), (true, 1, 1)], [(false, 0, 1), (false, 2, 1), (true, 2, 1)], [(false, 0, 1), (true, 2, 1)], [(false, 0, 1), (false, 2, 1), (true, 1, 1)], [], [(false, 1, 1), (false, 2, 1), (true, 0, 1)], [(false, 1, 1), (true, 2, 1)], [(false, 0, 1), (false, 2, 1), (true, 0, 1)], [(false, 2, 1), (true, 2, 1)], [(false, 2, 1), (true, 0, 1)], [(false, 0, 1), (false, 2, 1), (true, 0, 1)], [(false, 0, 1), (true, 0, 1)], [(false, 1, 1), (true, 1, 1)], [(false, 1, 1), (false, 2, 1), (true, 1, 1)], [(false, 2, 1), (true, 1, 1)], [(false, 1, 1), (true, 0, 1)], [(false, 0, 1), (true, 1, 1)]],
-  [[(false, 0, 1), (false, 2, 1), (true, 3, 2)], [(false, 2, 1), (true, 2, 1)], [(false, 0, 1), (false, 2, 1), (true, 2, 2)], [(false, 0, 1), (true, 2, 1)], [(false, 0, 1), (false, 2, 1), (true, 1, 2)], [], [(false, 1, 1), (false, 2, 1), (true, 0, 2)], [(false, 1, 1), (true, 2, 1)], [(false, 0, 1), (false, 2, 1), (true, 0, 2)], [(false, 0, 1), (true, 1, 1)], [(false, 2, 1), (true, 0, 1)], [(false, 0, 1), (false, 2, 1), (true, 0, 2)], [(false, 0, 1), (true, 0, 1)], [(false, 1, 1), (true, 1, 1)], [(false, 1, 1), (false, 2, 1), (true, 1, 2)], [(false, 2, 1), (true, 1, 1)], [(false, 1, 1), (true, 0, 1)]],
-  [[(false, 2, 1), (true, 3, 1)], [(false, 0, 1), (false, 2, 1), (true, 0, 1)], [(false, 2, 1), (true, 2, 1)], [(false, 0, 1), (false, 2, 1), (true, 2, 1)], [(false, 0, 1), (true, 2, 1)], [(false, 0, 1), (false, 2, 1), (true, 1, 1)], [], [(false, 1, 1), (false, 2, 1), (true, 0, 1)], [(false, 1, 1), (true, 2, 1)], [(false, 1, 1), (true, 0, 1)], [(false, 0, 1), (true, 1, 1)], [(false, 2, 1), (true, 0, 1)], [(false, 0, 1), (false, 2, 1), (true, 0, 1)], [(false, 0, 1), (true, 0, 1)], [(false, 1, 1), (true, 1, 1)], [(false, 1, 1), (false, 2, 1), (true, 1, 1)], [(false, 2, 1), (true, 1, 1)]],
-  [[(false, 0, 1), (false, 2, 1), (true, 0, 2)], [(false, 1, 1), (true, 2, 1)], [(false, 0, 1), (false, 2, 1), (true, 0, 2)], [(false, 2, 1), (true, 2, 1)], [(false, 0, 1), (false, 2, 1), (true, 2, 2)], [(false, 0, 1), (true, 2, 1)], [(false, 0, 1), (false, 2, 1), (true, 1, 2)], [], [(false, 1, 1), (false, 2, 1), (true, 0, 2)], [(false, 2, 1), (true, 1, 1)], [(false, 1, 1), (true, 0, 1)], [(false, 0, 1), (true, 1, 1)], [(false, 2, 1), (true, 0, 1)], [(false, 0, 1), (false, 2, 1), (true, 0, 2)], [(false, 0, 1), (true, 0, 1)], [(false, 1, 1), (true, 1, 1)], [(false, 1, 1), (false, 2, 1), (true, 1, 2)]],
-  [[(false, 2, 1), (true, 0, 1)], [(false, 1, 1), (false, 2, 1), (true, 0, 1)], [(false, 1, 1), (true, 2, 1)], [(false, 0, 1), (false, 2, 1), (true, 0, 1)], [(false, 2, 1), (true, 2, 1)], [(false, 0, 1), (false, 2, 1), (true, 2, 1)], [(false, 0, 1), (true, 2, 1)], [(false, 0, 1), (false, 2, 1), (true, 1, 1)], [], [(false, 1, 1), (false, 2, 1), (true, 1, 1)], [(false, 2, 1), (true, 1, 1)], [(false, 1, 1), (true, 0, 1)], [(false, 0, 1), (true, 1, 1)], [(false, 2, 1), (true, 0, 1)], [(false, 0, 1), (false, 2, 1), (true, 0, 1)], [(false, 0, 1), (true, 0, 1)], [(false, 1, 1), (true, 1, 1)]],
-  [[(false, 0, 1), (true, 0, 1)], [(false, 1, 1), (true, 1, 1)], [(false, 0, 1), (true, 0, 1)], [(false, 0, 2), (false, 1, 1), (true, 0, 1)], [(false, 0, 1), (true, 2, 1)], [(false, 1, 1), (true, 0, 1)], [(false, 0, 1), (true, 1, 1)], [(false, 1, 1), (true, 2, 1)], [(false, 0, 1), (false, 1, 1), (true, 1, 1)], [], [(false, 0, 1), (true, 1, 1)], [(false, 0, 2), (false, 1, 1), (true, 1, 1)], [(false, 0, 1), (false, 1, 1), (true, 1, 1)], [(false, 0, 1), (true, 0, 1)], [(false, 0, 2), (false, 1, 1), (true, 0, 1)], [(false, 0, 1), (false, 1, 1), (true, 0, 1)], [(false, 1, 1), (true, 0, 1)]],
-  [[(false, 1, 1), (true, 1, 1)], [(false, 0, 1), (false, 1, 2), (true, 1, 1)], [(false, 1, 1), (true, 1, 1)], [(false, 0, 1), (true, 0, 1)], [(false, 0, 1), (false, 1, 1), (true, 0, 1)], [(false, 0, 1), (true, 2, 1)], [(false, 1, 1), (true, 0, 1)], [(false, 0, 1), (true, 1, 1)], [(false, 1, 1), (true, 2, 1)], [(false, 1, 1), (true, 0, 1)], [], [(false, 0, 1), (true, 1, 1)], [(false, 0, 1), (false, 1, 1), (true, 1, 1)], [(false, 0, 1), (false, 1, 2), (true, 1, 1)], [(false, 0, 1), (true, 0, 1)], [(false, 0, 1), (false, 1, 1), (true, 0, 1)], [(false, 0, 1), (false, 1, 2), (true, 0, 1)]],
-  [[(false, 0, 1), (true, 2, 1)], [(false, 1, 1), (true, 2, 1)], [(false, 0, 1), (false, 1, 1), (true, 1, 1)], [(false, 1, 1), (true, 1, 1)], [(false, 0, 1), (true, 0, 1)], [(false, 0, 2), (false, 1, 1), (true, 0, 1)], [(false, 0, 1), (true, 2, 1)], [(false, 1, 1), (true, 0, 1)], [(false, 0, 1), (true, 1, 1)], [(false, 0, 1), (false, 1, 1), (true, 0, 1)], [(false, 1, 1), (true, 0, 1)], [], [(false, 0, 1), (true, 1, 1)], [(false, 0, 2), (false, 1, 1), (true, 1, 1)], [(false, 0, 1), (false, 1, 1), (true, 1, 1)], [(false, 0, 1), (true, 0, 1)], [(false, 0, 2), (false, 1, 1), (true, 0, 1)]],
-  [[(false, 1, 1), (true, 3, 1)], [(false, 0, 1), (true, 1, 1)], [(false, 1, 1), (true, 2, 1)], [(false, 0, 1), (false, 1, 2), (true, 1, 1)], [(false, 1, 1), (true, 1, 1)], [(false, 0, 1), (true, 0, 1)], [(false, 0, 1), (false, 1, 1), (true, 0, 1)], [(false, 0, 1), (true, 2, 1)], [(false, 1, 1), (true, 0, 1)], [(false, 0, 1), (false, 1, 1), (true, 0, 1)], [(false, 0, 1), (false, 1, 2), (true, 0, 1)], [(false, 1, 1), (true, 0, 1)], [], [(false, 0, 1), (true, 1, 1)], [(false, 0, 1), (false, 1, 1), (true, 1, 1)], [(false, 0, 1), (false, 1, 2), (true, 1, 1)], [(false, 0, 1), (true, 0, 1)]],
-  [[(false, 0, 1), (true, 1, 1)], [(false, 1, 1), (true, 0, 1)], [(false, 0, 1), (true, 1, 1)], [(false, 1, 1), (true, 2, 1)], [(false, 0, 1), (false, 1, 1), (true, 1, 1)], [(false, 1, 1), (true, 1, 1)], [(false, 0, 1), (true, 0, 1)], [(false, 0, 2), (false, 1, 1), (true, 0, 1)], [(false, 0, 1), (true, 2, 1)], [(false, 0, 1), (true, 0, 1)], [(false, 0, 2), (false, 1, 1), (true, 0, 1)], [(false, 0, 1), (false, 1, 1), (true, 0, 1)], [(false, 1, 1), (true, 0, 1)], [], [(false, 0, 1), (true, 1, 1)], [(false, 0, 2), (false, 1, 1), (true, 1, 1)], [(false, 0, 1), (false, 1, 1), (true, 1, 1)]],
-  [[(false, 1, 1), (true, 0, 1)], [(false, 0, 1), (true, 2, 1)], [(false, 1, 1), (true, 0, 1)], [(false, 0, 1), (true, 1, 1)], [(false, 1, 1), (true, 2, 1)], [(false, 0, 1), (false, 1, 2), (true, 1, 1)], [(false, 1, 1), (true, 1, 1)], [(false, 0, 1), (true, 0, 1)], [(false, 0, 1), (false, 1, 1), (true, 0, 1)], [(false, 0, 1), (false, 1, 2), (true, 1, 1)], [(false, 0, 1), (true, 0, 1)], [(false, 0, 1), (false, 1, 1), (true, 0, 1)], [(false, 0, 1), (false, 1, 2), (true, 0, 1)], [(false, 1, 1), (true, 0, 1)], [], [(false, 0, 1), (true, 1, 1)], [(false, 0, 1), (false, 1, 1), (true, 1, 1)]],
-  [[(false, 0, 1), (true, 3, 1)], [(false, 0, 2), (false, 1, 1), (true, 0, 1)], [(false, 0, 1), (true, 2, 1)], [(false, 1, 1), (true, 0, 1)], [(false, 0, 1), (true, 1, 1)], [(false, 1, 1), (true, 2, 1)], [(false, 0, 1), (false, 1, 1), (true, 1, 1)], [(false, 1, 1), (true, 1, 1)], [(false, 0, 1), (true, 0, 1)], [(false, 0, 2), (false, 1, 1), (true, 1, 1)], [(false, 0, 1), (false, 1, 1), (true, 1, 1)], [(false, 0, 1), (true, 0, 1)], [(false, 0, 2), (false, 1, 1), (true, 0, 1)], [(false, 0, 1), (false, 1, 1), (true, 0, 1)], [(false, 1, 1), (true, 0, 1)], [], [(false, 0, 1), (true, 1, 1)]],
-  [[(false, 1, 1), (true, 2, 1)], [(false, 0, 1), (true, 0, 1)], [(false, 0, 1), (false, 1, 1), (true, 0, 1)], [(false, 0, 1), (true, 2, 1)], [(false, 1, 1), (true, 0, 1)], [(false, 0, 1), (true, 1, 1)], [(false, 1, 1), (true, 2, 1)], [(false, 0, 1), (false, 1, 2), (true, 1, 1)], [(false, 1, 1), (true, 1, 1)], [(false, 0, 1), (true, 1, 1)], [(false, 0, 1), (false, 1, 1), (true, 1, 1)], [(false, 0, 1), (false, 1, 2), (true, 1, 1)], [(false, 0, 1), (true, 0, 1)], [(false, 0, 1), (false, 1, 1), (true, 0, 1)], [(false, 0, 1), (false, 1, 2), (true, 0, 1)], [(false, 1, 1), (true, 0, 1)], []]]
+  [[], ls15, ls8, [im1, im4, im5], ls3, [im1, im10, im5], [im10, im5], [im0, im10, im5], ls4, ls0, ls5, ls9, [im10, im3], ls1, ls2, [im10, im2], ls10],
+  [ls16, [], ls18, ls3, ls11, ls8, ls16, ls4, ls17, ls5, ls19, ls10, ls1, ls2, ls9, ls11, ls0],
+  [ls8, ls20, [], ls21, ls3, ls12, ls8, ls15, ls4, ls0, ls5, ls22, ls10, ls1, ls2, ls9, ls12],
+  [ls17, ls4, ls17, [], ls18, ls3, ls11, ls8, ls16, ls11, ls0, ls5, ls19, ls10, ls1, ls2, ls9],
+  [ls10, ls15, ls4, ls20, [], ls21, ls3, ls12, ls8, ls9, ls12, ls0, ls5, ls22, ls10, ls1, ls2],
+  [[im0, im4, im13], ls8, ls16, ls4, ls17, [], ls18, ls3, ls11, ls2, ls9, ls11, ls0, ls5, ls19, ls10, ls1],
+  [[im4, im12], ls12, ls8, ls15, ls4, ls20, [], ls21, ls3, ls1, ls2, ls9, ls12, ls0, ls5, ls22, ls10],
+  [ls11, ls3, ls11, ls8, ls16, ls4, ls17, [], ls18, ls10, ls1, ls2, ls9, ls11, ls0, ls5, ls19],
+  [ls9, ls21, ls3, ls12, ls8, ls15, ls4, ls20, [], ls22, ls10, ls1, ls2, ls9, ls12, ls0, ls5],
+  [ls0, ls5, ls0, ls13, ls4, ls1, ls2, ls3, ls6, [], ls2, ls23, ls6, ls0, ls13, ls7, ls1],
+  [ls5, ls14, ls5, ls0, ls7, ls4, ls1, ls2, ls3, ls1, [], ls2, ls6, ls14, ls0, ls7, ls24],
+  [ls4, ls3, ls6, ls5, ls0, ls13, ls4, ls1, ls2, ls7, ls1, [], ls2, ls23, ls6, ls0, ls13],
+  [[im1, im12], ls2, ls3, ls14, ls5, ls0, ls7, ls4, ls1, ls7, ls24, ls1, [], ls2, ls6, ls14, ls0],
+  [ls2, ls1, ls2, ls3, ls6, ls5, ls0, ls13, ls4, ls0, ls13, ls7, ls1, [], ls2, ls23, ls6],
+  [ls1, ls4, ls1, ls2, ls3, ls14, ls5, ls0, ls7, ls14, ls0, ls7, ls24, ls1, [], ls2, ls6],
+  [[im0, im12], ls13, ls4, ls1, ls2, ls3, ls6, ls5, ls0, ls23, ls6, ls0, ls13, ls7, ls1, [], ls2],
+  [ls3, ls0, ls7, ls4, ls1, ls2, ls3, ls14, ls5, ls2, ls6, ls14, ls0, ls7, ls24, ls1, []]]
 
 def cfg : GalCert.Cfg 10 := ⟨adj, (0, 0, 4), 60, regsData, certsData, 0, 4⟩
 

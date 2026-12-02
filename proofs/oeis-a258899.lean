@@ -20,18 +20,10 @@ open Finset
 
 private lemma mul_fact_dvd_fact_of_add_le {n m d : ℕ} (h : m + d ≤ n) :
     m.factorial * d.factorial * (n - m - d).factorial ∣ n.factorial := by
-  have h1 : m.factorial * (n - m).factorial ∣ n.factorial := by
-    have := Nat.choose_mul_factorial_mul_factorial (show m ≤ n by omega)
-    exact ⟨Nat.choose n m, by linarith⟩
-  have h2 : d.factorial * (n - m - d).factorial ∣ (n - m).factorial := by
-    have := Nat.choose_mul_factorial_mul_factorial (show d ≤ n - m by omega)
-    exact ⟨Nat.choose (n - m) d, by linarith⟩
-  rcases h1 with ⟨c1, hc1⟩
-  rcases h2 with ⟨c2, hc2⟩
-  refine ⟨c1 * c2, ?_⟩
-  calc n.factorial = m.factorial * (n - m).factorial * c1 := hc1
-    _ = m.factorial * (d.factorial * (n - m - d).factorial * c2) * c1 := by rw [hc2]
-    _ = m.factorial * d.factorial * (n - m - d).factorial * (c1 * c2) := by ring
+  rw [mul_assoc]
+  exact (mul_dvd_mul_left _
+    (Nat.factorial_mul_factorial_dvd_factorial (show d ≤ n - m by omega))).trans
+      (Nat.factorial_mul_factorial_dvd_factorial (show m ≤ n by omega))
 
 private lemma dvd_fact_div_of_proper_div {n m k : ℕ} (hk : 1 ≤ k) (hn : 2 * k + 4 ≤ n)
     (hmdvd : m ∣ n) (hm1 : 1 < m) (hmn : m < n) :
@@ -78,17 +70,7 @@ private lemma a_modEq_two_add_pow {n k : ℕ} (hk : 1 ≤ k) (hn : 2 * k + 4 ≤
     rcases hx with rfl | rfl
     · exact h1mem
     · exact hnmem
-  have hsplit : (n' + 1).divisors = {1, n' + 1} ∪ ((n' + 1).divisors \ {1, n' + 1}) := by
-    ext x
-    simp only [Finset.mem_union, Finset.mem_sdiff]
-    constructor
-    · intro hx
-      by_cases h : x ∈ ({1, n' + 1} : Finset ℕ)
-      · exact Or.inl h
-      · exact Or.inr ⟨hx, h⟩
-    · rintro (h | ⟨h, _⟩)
-      · exact hsub h
-      · exact h
+  have hsplit : (n' + 1).divisors = {1, n' + 1} ∪ ((n' + 1).divisors \ {1, n' + 1}) := (Finset.union_sdiff_of_subset hsub).symm
   rw [hsplit, Finset.sum_union disjoint_sdiff_self_right]
   have htail : ∑ m ∈ (n' + 1).divisors \ {1, n' + 1},
       ((2 : ZMod k) ^ m * (((n' + 1).factorial / (m.factorial * ((n' + 1) / m).factorial) : ℕ) : ZMod k)) = 0 := by

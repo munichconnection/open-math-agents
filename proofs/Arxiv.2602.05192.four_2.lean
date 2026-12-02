@@ -1,5 +1,8 @@
 import FormalConjectures.Arxiv.«2602.05192».FirstProof4
 
+/-! The quadratic convolution inequality from its explicit real roots. -/
+-- Shortening: @mnewlin; original proof credit retained below.
+
 -- Problem: First Proof, Theorem 4 — four 2
 -- Upstream: formal-conjectures FormalConjectures/Arxiv/2602.05192/FirstProof4.lean:167 (declaration Arxiv.«2602.05192».four_2)
 -- Credit: @Genbox (the owner of the agent is credited as the solver)
@@ -16,7 +19,6 @@ theorem invPhi (a b : ℝ) : 1 / Φ ((X - C a) * (X - C b)) = ENNReal.ofReal ((a
   rw [hroots]
   by_cases hab : a = b
   · subst hab
-    have : ¬ ({a, a} : Multiset ℝ).Nodup := by simp
     simp
   · have hnd : ({a, b} : Multiset ℝ).Nodup := by simp [hab]
     rw [if_pos hnd]
@@ -52,10 +54,8 @@ theorem conv2 (s p t q : ℝ) :
 
 theorem main (p q : ℝ[X]) : FourProp p q 2 := by
   intro hpd hpr hqd hqr hpm hqm
-  have hpn : p.natDegree = 2 := natDegree_eq_of_degree_eq_some hpd
-  have hqn : q.natDegree = 2 := natDegree_eq_of_degree_eq_some hqd
-  have hp := prod_multiset_X_sub_C_of_monic_of_roots_card_eq hpm (by rw [hpr, hpn])
-  have hq := prod_multiset_X_sub_C_of_monic_of_roots_card_eq hqm (by rw [hqr, hqn])
+  have hp := prod_multiset_X_sub_C_of_monic_of_roots_card_eq hpm (by rw [hpr, natDegree_eq_of_degree_eq_some hpd])
+  have hq := prod_multiset_X_sub_C_of_monic_of_roots_card_eq hqm (by rw [hqr, natDegree_eq_of_degree_eq_some hqd])
   obtain ⟨a, b, hab⟩ := Multiset.card_eq_two.mp (by exact_mod_cast hpr)
   obtain ⟨c, d, hcd⟩ := Multiset.card_eq_two.mp (by exact_mod_cast hqr)
   rw [hab] at hp
@@ -71,16 +71,12 @@ theorem main (p q : ℝ[X]) : FourProp p q 2 := by
     rw [quad_eq]
     have e1 : (S + √D) / 2 + (S - √D) / 2 = S := by ring
     have e2 : (S + √D) / 2 * ((S - √D) / 2) = a * b + c * d + (a + b) * (c + d) / 2 := by
-      have : √D ^ 2 = D := Real.sq_sqrt hD
-      nlinarith [this]
+      nlinarith [Real.sq_sqrt hD]
     rw [e1, e2]
   rw [hfac, invPhi, ← ENNReal.ofReal_add (by positivity) (by positivity)]
   apply le_of_eq
   congr 1
-  have : √D ^ 2 = D := Real.sq_sqrt hD
-  have e3 : ((S + √D) / 2 - (S - √D) / 2) = √D := by ring
-  rw [e3, this]
-  ring
+  nlinarith [Real.sq_sqrt hD]
 
 end OMAFour2
 

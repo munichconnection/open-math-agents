@@ -1,5 +1,8 @@
 import OMAStatements.S_oeis_a112486
+-- Credit: @LordMike. Shortened from the proof by @xor2k.
 import Mathlib
+
+open scoped Nat
 
 namespace OMA.S_oeis_a112486.Proof
 
@@ -30,7 +33,7 @@ private lemma a_eq_zero_of_lt : ∀ n m : ℕ, n < m → a n m = 0
 private def dCoeff (n i : ℕ) : ℚ :=
   ∑ r ∈ Finset.range (i + 1),
     (-1 : ℚ) ^ (n + r) * (stirling2 (n + r) r : ℚ) /
-      (((n + r).factorial : ℚ) * ((i - r).factorial : ℚ))
+      (((n + r)! : ℚ) * ((i - r)! : ℚ))
 
 private lemma dCoeff_zero_eq (i : ℕ) : dCoeff 0 i = if i = 0 then 1 else 0 := by
   unfold dCoeff
@@ -41,17 +44,17 @@ private lemma dCoeff_zero_eq (i : ℕ) : dCoeff 0 i = if i = 0 then 1 else 0 := 
     rw [if_neg (Nat.succ_ne_zero i)]
     have hterm : ∀ r ∈ Finset.range (i + 2),
         (-1 : ℚ) ^ (0 + r) * (stirling2 (0 + r) r : ℚ) /
-          (((0 + r).factorial : ℚ) * ((i + 1 - r).factorial : ℚ)) =
-        (((i + 1).factorial : ℚ))⁻¹ * ((-1 : ℚ) ^ r * (Nat.choose (i + 1) r : ℚ)) := by
+          (((0 + r)! : ℚ) * ((i + 1 - r)! : ℚ)) =
+        (((i + 1)! : ℚ))⁻¹ * ((-1 : ℚ) ^ r * (Nat.choose (i + 1) r : ℚ)) := by
       intro r hr
       have hri : r ≤ i + 1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)
       simp only [zero_add, stirling2_self, Nat.cast_one, mul_one]
-      have hch : (Nat.choose (i + 1) r : ℚ) * (r.factorial : ℚ) * ((i + 1 - r).factorial : ℚ) =
-          ((i + 1).factorial : ℚ) := by
+      have hch : (Nat.choose (i + 1) r : ℚ) * (r ! : ℚ) * ((i + 1 - r)! : ℚ) =
+          ((i + 1)! : ℚ) := by
         exact_mod_cast Nat.choose_mul_factorial_mul_factorial hri
-      have hfac1 : ((i + 1).factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-      have hfac2 : (r.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-      have hfac3 : ((i + 1 - r).factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+      have hfac1 : ((i + 1)! : ℚ) ≠ 0 := by positivity
+      have hfac2 : (r ! : ℚ) ≠ 0 := by positivity
+      have hfac3 : ((i + 1 - r)! : ℚ) ≠ 0 := by positivity
       field_simp [hfac1, hfac2, hfac3]
       linear_combination -hch
     rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum]
@@ -70,42 +73,42 @@ private lemma dCoeff_recurrence (n i : ℕ) :
   have hsplit : ∀ r ∈ Finset.range (i + 1),
       ((n + 1 + i : ℕ) : ℚ) *
         ((-1 : ℚ) ^ (n + 1 + r) * (stirling2 (n + 1 + r) r : ℚ) /
-          (((n + 1 + r).factorial : ℚ) * ((i - r).factorial : ℚ))) =
+          (((n + 1 + r)! : ℚ) * ((i - r)! : ℚ))) =
       (-1 : ℚ) ^ (n + 1 + r) * (stirling2 (n + 1 + r) r : ℚ) /
-        (((n + r).factorial : ℚ) * ((i - r).factorial : ℚ)) +
+        (((n + r)! : ℚ) * ((i - r)! : ℚ)) +
       (if r < i then
         (-1 : ℚ) ^ (n + 1 + r) * (stirling2 (n + 1 + r) r : ℚ) /
-          (((n + 1 + r).factorial : ℚ) * ((i - 1 - r).factorial : ℚ))
+          (((n + 1 + r)! : ℚ) * ((i - 1 - r)! : ℚ))
       else 0) := by
     intro r hr
     have hri : r ≤ i := Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)
-    have hf1 : ((n + r).factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-    have hf2 : ((i - r).factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-    have hfac_n : ((n + 1 + r).factorial : ℚ) = ((n + 1 + r : ℕ) : ℚ) * ((n + r).factorial : ℚ) := by
+    have hf1 : ((n + r)! : ℚ) ≠ 0 := by positivity
+    have hf2 : ((i - r)! : ℚ) ≠ 0 := by positivity
+    have hfac_n : ((n + 1 + r)! : ℚ) = ((n + 1 + r : ℕ) : ℚ) * ((n + r)! : ℚ) := by
       have : n + 1 + r = (n + r) + 1 := by omega
       rw [this, Nat.factorial_succ]; push_cast; ring
     have hnr_ne : ((n + 1 + r : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
     by_cases hlt : r < i
     · rw [if_pos hlt]
-      have hfac_i : ((i - r).factorial : ℚ) = ((i - r : ℕ) : ℚ) * ((i - 1 - r).factorial : ℚ) := by
+      have hfac_i : ((i - r)! : ℚ) = ((i - r : ℕ) : ℚ) * ((i - 1 - r)! : ℚ) := by
         have : i - r = (i - 1 - r) + 1 := by omega
         rw [this, Nat.factorial_succ]; push_cast; ring
-      have hf3 : ((i - 1 - r).factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+      have hf3 : ((i - 1 - r)! : ℚ) ≠ 0 := by positivity
       have hir_ne : ((i - r : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
       have hsum : ((n + 1 + i : ℕ) : ℚ) = ((n + 1 + r : ℕ) : ℚ) + ((i - r : ℕ) : ℚ) := by
         exact_mod_cast (show n + 1 + i = (n + 1 + r) + (i - r) by omega)
       rw [hsum, add_mul, hfac_n]
       have t1 : ((n + 1 + r : ℕ) : ℚ) *
           ((-1 : ℚ) ^ (n + 1 + r) * (stirling2 (n + 1 + r) r : ℚ) /
-            (((n + 1 + r : ℕ) : ℚ) * ((n + r).factorial : ℚ) * ((i - r).factorial : ℚ))) =
+            (((n + 1 + r : ℕ) : ℚ) * ((n + r)! : ℚ) * ((i - r)! : ℚ))) =
           (-1 : ℚ) ^ (n + 1 + r) * (stirling2 (n + 1 + r) r : ℚ) /
-            (((n + r).factorial : ℚ) * ((i - r).factorial : ℚ)) := by
+            (((n + r)! : ℚ) * ((i - r)! : ℚ)) := by
         field_simp [hnr_ne, hf1, hf2]
       have t2 : ((i - r : ℕ) : ℚ) *
           ((-1 : ℚ) ^ (n + 1 + r) * (stirling2 (n + 1 + r) r : ℚ) /
-            (((n + 1 + r : ℕ) : ℚ) * ((n + r).factorial : ℚ) * ((i - r).factorial : ℚ))) =
+            (((n + 1 + r : ℕ) : ℚ) * ((n + r)! : ℚ) * ((i - r)! : ℚ))) =
           (-1 : ℚ) ^ (n + 1 + r) * (stirling2 (n + 1 + r) r : ℚ) /
-            (((n + 1 + r : ℕ) : ℚ) * ((n + r).factorial : ℚ) * ((i - 1 - r).factorial : ℚ)) := by
+            (((n + 1 + r : ℕ) : ℚ) * ((n + r)! : ℚ) * ((i - 1 - r)! : ℚ)) := by
         rw [hfac_i]
         field_simp [hnr_ne, hf1, hf3, hir_ne]
       rw [t1, t2]
@@ -118,25 +121,25 @@ private lemma dCoeff_recurrence (n i : ℕ) :
   -- Simplify first sum using stirling2 (n + 1 + r) r = r * stirling2 (n + r) r + stirling2 (n + r) (r - 1)
   have hfirst : ∑ r ∈ Finset.range (i + 1),
       (-1 : ℚ) ^ (n + 1 + r) * (stirling2 (n + 1 + r) r : ℚ) /
-        (((n + r).factorial : ℚ) * ((i - r).factorial : ℚ)) =
+        (((n + r)! : ℚ) * ((i - r)! : ℚ)) =
     (∑ r ∈ Finset.range (i + 1),
       (-1 : ℚ) ^ (n + 1 + r) * (r : ℚ) * (stirling2 (n + r) r : ℚ) /
-        (((n + r).factorial : ℚ) * ((i - r).factorial : ℚ))) +
+        (((n + r)! : ℚ) * ((i - r)! : ℚ))) +
     (∑ r ∈ Finset.range i,
       (-1 : ℚ) ^ (n + 1 + (r + 1)) * (stirling2 (n + 1 + r) r : ℚ) /
-        (((n + 1 + r).factorial : ℚ) * ((i - 1 - r).factorial : ℚ))) := by
+        (((n + 1 + r)! : ℚ) * ((i - 1 - r)! : ℚ))) := by
     cases i with
     | zero =>
       simp [stirling2]
     | succ i =>
       rw [Finset.sum_range_succ' (f := fun r =>
         (-1 : ℚ) ^ (n + 1 + r) * (stirling2 (n + 1 + r) r : ℚ) /
-          (((n + r).factorial : ℚ) * ((i + 1 - r).factorial : ℚ)))]
+          (((n + r)! : ℚ) * ((i + 1 - r)! : ℚ)))]
       have hs0 : stirling2 (n + 1 + 0) 0 = 0 := rfl
       simp only [hs0, Nat.cast_zero, mul_zero, zero_div, add_zero]
       rw [Finset.sum_range_succ' (f := fun r =>
         (-1 : ℚ) ^ (n + 1 + r) * (r : ℚ) * (stirling2 (n + r) r : ℚ) /
-          (((n + r).factorial : ℚ) * ((i + 1 - r).factorial : ℚ)))]
+          (((n + r)! : ℚ) * ((i + 1 - r)! : ℚ)))]
       simp only [Nat.cast_zero, mul_zero, zero_mul, zero_div, add_zero, ← Finset.sum_add_distrib]
       apply Finset.sum_congr rfl
       intro r _
@@ -152,11 +155,11 @@ private lemma dCoeff_recurrence (n i : ℕ) :
   have hsecond : ∑ r ∈ Finset.range (i + 1),
       (if r < i then
         (-1 : ℚ) ^ (n + 1 + r) * (stirling2 (n + 1 + r) r : ℚ) /
-          (((n + 1 + r).factorial : ℚ) * ((i - 1 - r).factorial : ℚ))
+          (((n + 1 + r)! : ℚ) * ((i - 1 - r)! : ℚ))
       else 0) =
     ∑ r ∈ Finset.range i,
       (-1 : ℚ) ^ (n + 1 + r) * (stirling2 (n + 1 + r) r : ℚ) /
-        (((n + 1 + r).factorial : ℚ) * ((i - 1 - r).factorial : ℚ)) := by
+        (((n + 1 + r)! : ℚ) * ((i - 1 - r)! : ℚ)) := by
     rw [Finset.sum_range_succ, if_neg (lt_irrefl i), add_zero]
     apply Finset.sum_congr rfl
     intro r hr
@@ -166,10 +169,10 @@ private lemma dCoeff_recurrence (n i : ℕ) :
   have hcancel :
       (∑ r ∈ Finset.range i,
         (-1 : ℚ) ^ (n + 1 + (r + 1)) * (stirling2 (n + 1 + r) r : ℚ) /
-          (((n + 1 + r).factorial : ℚ) * ((i - 1 - r).factorial : ℚ))) +
+          (((n + 1 + r)! : ℚ) * ((i - 1 - r)! : ℚ))) +
       (∑ r ∈ Finset.range i,
         (-1 : ℚ) ^ (n + 1 + r) * (stirling2 (n + 1 + r) r : ℚ) /
-          (((n + 1 + r).factorial : ℚ) * ((i - 1 - r).factorial : ℚ))) = 0 := by
+          (((n + 1 + r)! : ℚ) * ((i - 1 - r)! : ℚ))) = 0 := by
     rw [← Finset.sum_add_distrib]
     apply Finset.sum_eq_zero
     intro r _
@@ -184,32 +187,32 @@ private lemma dCoeff_recurrence (n i : ℕ) :
     rw [if_neg (Nat.succ_ne_zero i), show i + 1 - 1 = i by omega, Finset.mul_sum]
     rw [Finset.sum_range_succ (f := fun r =>
       ((i + 1 : ℕ) : ℚ) * ((-1 : ℚ) ^ (n + r) * (stirling2 (n + r) r : ℚ) /
-        (((n + r).factorial : ℚ) * ((i + 1 - r).factorial : ℚ))))]
+        (((n + r)! : ℚ) * ((i + 1 - r)! : ℚ))))]
     rw [Finset.sum_range_succ (f := fun r =>
       (-1 : ℚ) ^ (n + 1 + r) * (r : ℚ) * (stirling2 (n + r) r : ℚ) /
-        (((n + r).factorial : ℚ) * ((i + 1 - r).factorial : ℚ)))]
+        (((n + r)! : ℚ) * ((i + 1 - r)! : ℚ)))]
     have htop : (-1 : ℚ) ^ (n + 1 + (i + 1)) * ((i + 1 : ℕ) : ℚ) * (stirling2 (n + (i + 1)) (i + 1) : ℚ) /
-        (((n + (i + 1)).factorial : ℚ) * ((i + 1 - (i + 1)).factorial : ℚ)) =
+        (((n + (i + 1))! : ℚ) * ((i + 1 - (i + 1))! : ℚ)) =
       -(((i + 1 : ℕ) : ℚ) * ((-1 : ℚ) ^ (n + (i + 1)) * (stirling2 (n + (i + 1)) (i + 1) : ℚ) /
-        (((n + (i + 1)).factorial : ℚ) * ((i + 1 - (i + 1)).factorial : ℚ)))) := by
+        (((n + (i + 1))! : ℚ) * ((i + 1 - (i + 1))! : ℚ)))) := by
       rw [show n + 1 + (i + 1) = (n + (i + 1)) + 1 by omega, pow_succ]
       ring
     have hbody : ∑ r ∈ Finset.range (i + 1),
         (-1 : ℚ) ^ (n + 1 + r) * (r : ℚ) * (stirling2 (n + r) r : ℚ) /
-          (((n + r).factorial : ℚ) * ((i + 1 - r).factorial : ℚ)) =
+          (((n + r)! : ℚ) * ((i + 1 - r)! : ℚ)) =
       (∑ r ∈ Finset.range (i + 1),
         (-1 : ℚ) ^ (n + r) * (stirling2 (n + r) r : ℚ) /
-          (((n + r).factorial : ℚ) * ((i - r).factorial : ℚ))) -
+          (((n + r)! : ℚ) * ((i - r)! : ℚ))) -
       (∑ r ∈ Finset.range (i + 1),
         ((i + 1 : ℕ) : ℚ) * ((-1 : ℚ) ^ (n + r) * (stirling2 (n + r) r : ℚ) /
-          (((n + r).factorial : ℚ) * ((i + 1 - r).factorial : ℚ)))) := by
+          (((n + r)! : ℚ) * ((i + 1 - r)! : ℚ)))) := by
       rw [← Finset.sum_sub_distrib]
       apply Finset.sum_congr rfl
       intro r hr
       have hri : r ≤ i := Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)
-      have hf1 : ((n + r).factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-      have hf2 : ((i - r).factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-      have hfac : ((i + 1 - r).factorial : ℚ) = ((i + 1 - r : ℕ) : ℚ) * ((i - r).factorial : ℚ) := by
+      have hf1 : ((n + r)! : ℚ) ≠ 0 := by positivity
+      have hf2 : ((i - r)! : ℚ) ≠ 0 := by positivity
+      have hfac : ((i + 1 - r)! : ℚ) = ((i + 1 - r : ℕ) : ℚ) * ((i - r)! : ℚ) := by
         have : i + 1 - r = (i - r) + 1 := by omega
         rw [this, Nat.factorial_succ]; push_cast; ring
       have hir_ne : ((i + 1 - r : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
@@ -290,7 +293,7 @@ private lemma R_step (n : ℕ) :
 
 private lemma R_eq_dCoeff : ∀ n : ℕ,
     R n = ∑ i ∈ Finset.range (n + 1),
-      Polynomial.C (((n + i).factorial : ℚ) * dCoeff n i) * (Polynomial.X + 1) ^ i
+      Polynomial.C (((n + i)! : ℚ) * dCoeff n i) * (Polynomial.X + 1) ^ i
   | 0 => by
     unfold R
     simp [a, dCoeff_zero_eq]
@@ -322,9 +325,9 @@ private lemma R_eq_dCoeff : ∀ n : ℕ,
         ring
     have hderiv_sum :
         Polynomial.derivative (∑ i ∈ Finset.range (n + 1),
-          Polynomial.C (((n + i).factorial : ℚ) * dCoeff n i) * (Polynomial.X + 1) ^ i) =
+          Polynomial.C (((n + i)! : ℚ) * dCoeff n i) * (Polynomial.X + 1) ^ i) =
         ∑ i ∈ Finset.range (n + 1),
-          Polynomial.C (((n + i).factorial : ℚ) * dCoeff n i) *
+          Polynomial.C (((n + i)! : ℚ) * dCoeff n i) *
             Polynomial.derivative ((Polynomial.X + 1 : Polynomial ℚ) ^ i) := by
       rw [map_sum]
       apply Finset.sum_congr rfl
@@ -334,23 +337,23 @@ private lemma R_eq_dCoeff : ∀ n : ℕ,
     have hrew : ∀ i ∈ Finset.range (n + 1),
         (Polynomial.X + 1) *
           (Polynomial.C ((n + 1 : ℕ) : ℚ) *
-            (Polynomial.C (((n + i).factorial : ℚ) * dCoeff n i) * (Polynomial.X + 1) ^ i) +
+            (Polynomial.C (((n + i)! : ℚ) * dCoeff n i) * (Polynomial.X + 1) ^ i) +
            Polynomial.X *
-            (Polynomial.C (((n + i).factorial : ℚ) * dCoeff n i) *
+            (Polynomial.C (((n + i)! : ℚ) * dCoeff n i) *
               Polynomial.derivative ((Polynomial.X + 1 : Polynomial ℚ) ^ i))) =
-        Polynomial.C (((n + i).factorial : ℚ) * dCoeff n i * ((n + 1 + i : ℕ) : ℚ)) *
+        Polynomial.C (((n + i)! : ℚ) * dCoeff n i * ((n + 1 + i : ℕ) : ℚ)) *
           (Polynomial.X + 1) ^ (i + 1) -
-        Polynomial.C (((n + i).factorial : ℚ) * dCoeff n i * (i : ℚ)) *
+        Polynomial.C (((n + i)! : ℚ) * dCoeff n i * (i : ℚ)) *
           (Polynomial.X + 1) ^ i := by
       intro i _
       have hfactor :
           (Polynomial.X + 1) *
             (Polynomial.C ((n + 1 : ℕ) : ℚ) *
-              (Polynomial.C (((n + i).factorial : ℚ) * dCoeff n i) * (Polynomial.X + 1) ^ i) +
+              (Polynomial.C (((n + i)! : ℚ) * dCoeff n i) * (Polynomial.X + 1) ^ i) +
              Polynomial.X *
-              (Polynomial.C (((n + i).factorial : ℚ) * dCoeff n i) *
+              (Polynomial.C (((n + i)! : ℚ) * dCoeff n i) *
                 Polynomial.derivative ((Polynomial.X + 1 : Polynomial ℚ) ^ i))) =
-          Polynomial.C (((n + i).factorial : ℚ) * dCoeff n i) *
+          Polynomial.C (((n + i)! : ℚ) * dCoeff n i) *
             ((Polynomial.X + 1) *
               (Polynomial.C ((n + 1 : ℕ) : ℚ) * (Polynomial.X + 1) ^ i +
                 Polynomial.X * Polynomial.derivative ((Polynomial.X + 1 : Polynomial ℚ) ^ i))) := by
@@ -359,10 +362,10 @@ private lemma R_eq_dCoeff : ∀ n : ℕ,
     rw [Finset.sum_congr rfl hrew, Finset.sum_sub_distrib]
     -- Reindex both sums over Finset.range (n + 2)
     have h1 : ∑ i ∈ Finset.range (n + 1),
-        Polynomial.C (((n + i).factorial : ℚ) * dCoeff n i * ((n + 1 + i : ℕ) : ℚ)) *
+        Polynomial.C (((n + i)! : ℚ) * dCoeff n i * ((n + 1 + i : ℕ) : ℚ)) *
           (Polynomial.X + 1) ^ (i + 1) =
       ∑ i ∈ Finset.range (n + 2),
-        Polynomial.C (if i = 0 then 0 else ((n + (i - 1)).factorial : ℚ) * dCoeff n (i - 1) * ((n + i : ℕ) : ℚ)) *
+        Polynomial.C (if i = 0 then 0 else ((n + (i - 1))! : ℚ) * dCoeff n (i - 1) * ((n + i : ℕ) : ℚ)) *
           (Polynomial.X + 1) ^ i := by
       symm
       rw [Finset.sum_range_succ']
@@ -373,10 +376,10 @@ private lemma R_eq_dCoeff : ∀ n : ℕ,
       have : n + (i + 1) = n + 1 + i := by omega
       rw [this]
     have h2 : ∑ i ∈ Finset.range (n + 1),
-        Polynomial.C (((n + i).factorial : ℚ) * dCoeff n i * (i : ℚ)) *
+        Polynomial.C (((n + i)! : ℚ) * dCoeff n i * (i : ℚ)) *
           (Polynomial.X + 1) ^ i =
       ∑ i ∈ Finset.range (n + 2),
-        Polynomial.C (((n + i).factorial : ℚ) * dCoeff n i * (i : ℚ)) *
+        Polynomial.C (((n + i)! : ℚ) * dCoeff n i * (i : ℚ)) *
           (Polynomial.X + 1) ^ i := by
       symm
       rw [Finset.sum_range_succ, dCoeff_eq_zero_of_gt n (n + 1) (by omega)]
@@ -387,7 +390,7 @@ private lemma R_eq_dCoeff : ∀ n : ℕ,
     rw [← sub_mul, ← map_sub]
     congr 2
     have hrec := dCoeff_recurrence n i
-    have hfac1 : ((n + 1 + i).factorial : ℚ) = ((n + 1 + i : ℕ) : ℚ) * ((n + i).factorial : ℚ) := by
+    have hfac1 : ((n + 1 + i)! : ℚ) = ((n + 1 + i : ℕ) : ℚ) * ((n + i)! : ℚ) := by
       have : n + 1 + i = (n + i) + 1 := by omega
       rw [this, Nat.factorial_succ]; push_cast; ring
     rw [hfac1]
@@ -395,18 +398,18 @@ private lemma R_eq_dCoeff : ∀ n : ℕ,
     | zero =>
       simp only [↓reduceIte, Nat.cast_zero, mul_zero, sub_zero] at hrec ⊢
       have : ((n + 1 + 0 : ℕ) : ℚ) * dCoeff (n + 1) 0 = 0 := by linarith
-      linear_combination -((n + 0).factorial : ℚ) * this
+      linear_combination -((n + 0)! : ℚ) * this
     | succ i =>
       simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel] at hrec ⊢
-      have hfac2 : ((n + (i + 1)).factorial : ℚ) = ((n + (i + 1) : ℕ) : ℚ) * ((n + i).factorial : ℚ) := by
+      have hfac2 : ((n + (i + 1))! : ℚ) = ((n + (i + 1) : ℕ) : ℚ) * ((n + i)! : ℚ) := by
         have : n + (i + 1) = (n + i) + 1 := by omega
         rw [this, Nat.factorial_succ]; push_cast; ring
       rw [hfac2]
-      linear_combination -((n + (i + 1) : ℕ) : ℚ) * ((n + i).factorial : ℚ) * hrec
+      linear_combination -((n + (i + 1) : ℕ) : ℚ) * ((n + i)! : ℚ) * hrec
 
 private lemma RKurkov_eq_dCoeff (n : ℕ) :
     RKurkov n = ∑ i ∈ Finset.range (n + 1),
-      Polynomial.C (((n + i).factorial : ℚ) * dCoeff n i) * (Polynomial.X + 1) ^ i := by
+      Polynomial.C (((n + i)! : ℚ) * dCoeff n i) * (Polynomial.X + 1) ^ i := by
   unfold RKurkov
   apply Finset.sum_congr rfl
   intro i _
@@ -415,14 +418,14 @@ private lemma RKurkov_eq_dCoeff (n : ℕ) :
       (∑ j ∈ Finset.range (i + 1),
         ∑ k ∈ Finset.range (j + 1),
           Polynomial.C
-            (((n + i).factorial : ℚ) * (stirling2 (n + j - k) (j - k) : ℚ) * (-1 : ℚ) ^ (n + j + k) /
-              (((n + j - k).factorial : ℚ) * ((i - j).factorial : ℚ) * (k.factorial : ℚ))) *
+            (((n + i)! : ℚ) * (stirling2 (n + j - k) (j - k) : ℚ) * (-1 : ℚ) ^ (n + j + k) /
+              (((n + j - k)! : ℚ) * ((i - j)! : ℚ) * (k ! : ℚ))) *
             (Polynomial.X ^ k * (Polynomial.X + 1) ^ (j - k))) =
       ∑ r ∈ Finset.range (i + 1),
         ∑ k ∈ Finset.range (i - r + 1),
           Polynomial.C
-            (((n + i).factorial : ℚ) * (stirling2 (n + r) r : ℚ) * (-1 : ℚ) ^ (n + r) /
-              (((n + r).factorial : ℚ) * ((i - r - k).factorial : ℚ) * (k.factorial : ℚ))) *
+            (((n + i)! : ℚ) * (stirling2 (n + r) r : ℚ) * (-1 : ℚ) ^ (n + r) /
+              (((n + r)! : ℚ) * ((i - r - k)! : ℚ) * (k ! : ℚ))) *
             (Polynomial.X ^ k * (Polynomial.X + 1) ^ r) := by
     rw [Finset.sum_sigma', Finset.sum_sigma']
     apply Finset.sum_bij (fun p _ => ⟨p.1 - p.2, p.2⟩)
@@ -453,18 +456,18 @@ private lemma RKurkov_eq_dCoeff (n : ℕ) :
   have hinner : ∀ r ∈ Finset.range (i + 1),
       (∑ k ∈ Finset.range (i - r + 1),
         Polynomial.C
-          (((n + i).factorial : ℚ) * (stirling2 (n + r) r : ℚ) * (-1 : ℚ) ^ (n + r) /
-            (((n + r).factorial : ℚ) * ((i - r - k).factorial : ℚ) * (k.factorial : ℚ))) *
+          (((n + i)! : ℚ) * (stirling2 (n + r) r : ℚ) * (-1 : ℚ) ^ (n + r) /
+            (((n + r)! : ℚ) * ((i - r - k)! : ℚ) * (k ! : ℚ))) *
           (Polynomial.X ^ k * (Polynomial.X + 1) ^ r)) =
       Polynomial.C
-        (((n + i).factorial : ℚ) * ((-1 : ℚ) ^ (n + r) * (stirling2 (n + r) r : ℚ) /
-          (((n + r).factorial : ℚ) * ((i - r).factorial : ℚ)))) *
+        (((n + i)! : ℚ) * ((-1 : ℚ) ^ (n + r) * (stirling2 (n + r) r : ℚ) /
+          (((n + r)! : ℚ) * ((i - r)! : ℚ)))) *
         (Polynomial.X + 1) ^ i := by
     intro r hr
     have hri : r ≤ i := Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)
     have hbin : ∑ k ∈ Finset.range (i - r + 1),
-        Polynomial.C ((((i - r - k).factorial : ℚ) * (k.factorial : ℚ))⁻¹) * Polynomial.X ^ k =
-        Polynomial.C ((((i - r).factorial : ℚ))⁻¹) * (Polynomial.X + 1) ^ (i - r) := by
+        Polynomial.C ((((i - r - k)! : ℚ) * (k ! : ℚ))⁻¹) * Polynomial.X ^ k =
+        Polynomial.C ((((i - r)! : ℚ))⁻¹) * (Polynomial.X + 1) ^ (i - r) := by
       rw [add_pow, Finset.mul_sum]
       apply Finset.sum_congr rfl
       intro k hk
@@ -473,27 +476,27 @@ private lemma RKurkov_eq_dCoeff (n : ℕ) :
       have hC : (Nat.choose (i - r) k : Polynomial ℚ) = Polynomial.C (Nat.choose (i - r) k : ℚ) := by simp
       rw [hC, mul_comm (Polynomial.X ^ k), ← mul_assoc, ← map_mul]
       congr 2
-      have hch : (Nat.choose (i - r) k : ℚ) * (k.factorial : ℚ) * ((i - r - k).factorial : ℚ) =
-          ((i - r).factorial : ℚ) := by
+      have hch : (Nat.choose (i - r) k : ℚ) * (k ! : ℚ) * ((i - r - k)! : ℚ) =
+          ((i - r)! : ℚ) := by
         exact_mod_cast Nat.choose_mul_factorial_mul_factorial hkr
-      have hf1 : ((i - r).factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-      have hf2 : (k.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-      have hf3 : ((i - r - k).factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+      have hf1 : ((i - r)! : ℚ) ≠ 0 := by positivity
+      have hf2 : (k ! : ℚ) ≠ 0 := by positivity
+      have hf3 : ((i - r - k)! : ℚ) ≠ 0 := by positivity
       field_simp [hf1, hf2, hf3]
       linear_combination hch.symm
     have hfactor : ∀ k ∈ Finset.range (i - r + 1),
         Polynomial.C
-          (((n + i).factorial : ℚ) * (stirling2 (n + r) r : ℚ) * (-1 : ℚ) ^ (n + r) /
-            (((n + r).factorial : ℚ) * ((i - r - k).factorial : ℚ) * (k.factorial : ℚ))) *
+          (((n + i)! : ℚ) * (stirling2 (n + r) r : ℚ) * (-1 : ℚ) ^ (n + r) /
+            (((n + r)! : ℚ) * ((i - r - k)! : ℚ) * (k ! : ℚ))) *
           (Polynomial.X ^ k * (Polynomial.X + 1) ^ r) =
-        (Polynomial.C (((n + i).factorial : ℚ) * (stirling2 (n + r) r : ℚ) * (-1 : ℚ) ^ (n + r) /
-            ((n + r).factorial : ℚ)) * (Polynomial.X + 1) ^ r) *
-          (Polynomial.C ((((i - r - k).factorial : ℚ) * (k.factorial : ℚ))⁻¹) * Polynomial.X ^ k) := by
+        (Polynomial.C (((n + i)! : ℚ) * (stirling2 (n + r) r : ℚ) * (-1 : ℚ) ^ (n + r) /
+            ((n + r)! : ℚ)) * (Polynomial.X + 1) ^ r) *
+          (Polynomial.C ((((i - r - k)! : ℚ) * (k ! : ℚ))⁻¹) * Polynomial.X ^ k) := by
       intro k _
-      have h1 : ((n + i).factorial : ℚ) * (stirling2 (n + r) r : ℚ) * (-1 : ℚ) ^ (n + r) /
-          (((n + r).factorial : ℚ) * ((i - r - k).factorial : ℚ) * (k.factorial : ℚ)) =
-        (((n + i).factorial : ℚ) * (stirling2 (n + r) r : ℚ) * (-1 : ℚ) ^ (n + r) /
-          ((n + r).factorial : ℚ)) * ((((i - r - k).factorial : ℚ) * (k.factorial : ℚ))⁻¹) := by
+      have h1 : ((n + i)! : ℚ) * (stirling2 (n + r) r : ℚ) * (-1 : ℚ) ^ (n + r) /
+          (((n + r)! : ℚ) * ((i - r - k)! : ℚ) * (k ! : ℚ)) =
+        (((n + i)! : ℚ) * (stirling2 (n + r) r : ℚ) * (-1 : ℚ) ^ (n + r) /
+          ((n + r)! : ℚ)) * ((((i - r - k)! : ℚ) * (k ! : ℚ))⁻¹) := by
         ring
       rw [h1, map_mul]; ring
     rw [Finset.sum_congr rfl hfactor, ← Finset.mul_sum, hbin]
@@ -501,15 +504,15 @@ private lemma RKurkov_eq_dCoeff (n : ℕ) :
         (Polynomial.X + 1) ^ i := by
       rw [← pow_add, Nat.add_sub_of_le hri]
     calc
-      Polynomial.C (((n + i).factorial : ℚ) * (stirling2 (n + r) r : ℚ) * (-1 : ℚ) ^ (n + r) /
-          ((n + r).factorial : ℚ)) * (Polynomial.X + 1) ^ r *
-        (Polynomial.C ((i - r).factorial : ℚ)⁻¹ * (Polynomial.X + 1) ^ (i - r))
-          = (Polynomial.C (((n + i).factorial : ℚ) * (stirling2 (n + r) r : ℚ) * (-1 : ℚ) ^ (n + r) /
-              ((n + r).factorial : ℚ)) * Polynomial.C ((i - r).factorial : ℚ)⁻¹) *
+      Polynomial.C (((n + i)! : ℚ) * (stirling2 (n + r) r : ℚ) * (-1 : ℚ) ^ (n + r) /
+          ((n + r)! : ℚ)) * (Polynomial.X + 1) ^ r *
+        (Polynomial.C ((i - r)! : ℚ)⁻¹ * (Polynomial.X + 1) ^ (i - r))
+          = (Polynomial.C (((n + i)! : ℚ) * (stirling2 (n + r) r : ℚ) * (-1 : ℚ) ^ (n + r) /
+              ((n + r)! : ℚ)) * Polynomial.C ((i - r)! : ℚ)⁻¹) *
             ((Polynomial.X + 1) ^ r * (Polynomial.X + 1) ^ (i - r)) := by ring
       _ = Polynomial.C
-            (((n + i).factorial : ℚ) * ((-1 : ℚ) ^ (n + r) * (stirling2 (n + r) r : ℚ) /
-              (((n + r).factorial : ℚ) * ((i - r).factorial : ℚ)))) *
+            (((n + i)! : ℚ) * ((-1 : ℚ) ^ (n + r) * (stirling2 (n + r) r : ℚ) /
+              (((n + r)! : ℚ) * ((i - r)! : ℚ)))) *
           (Polynomial.X + 1) ^ i := by
           rw [hpow, ← map_mul]
           congr 2; ring

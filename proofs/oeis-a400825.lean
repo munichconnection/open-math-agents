@@ -17,9 +17,7 @@ lemma main' (k : ℕ) (hk : 1 ≤ k)
       (((2 ^ k - 1) * 2 ^ (k + 4) + 1 - 1) / 4) = -1) :
     ((2 ^ k - 1) * 2 ^ (k + 4) + 1).Prime := by
   by_contra hnp
-  have ht : 2 ≤ 2 ^ k := by
-    calc 2 = 2 ^ 1 := rfl
-      _ ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) hk
+  have ht : 2 ≤ 2 ^ k := le_self_pow (by decide) (by omega)
   have hpos : 0 < (2 ^ k - 1) * 2 ^ (k + 4) := Nat.mul_pos (by omega) (by positivity)
   have hq2 : (2 ^ k - 1) * 2 ^ (k + 4) + 1 = 2 * ((2 ^ k - 1) * 2 ^ (k + 3)) + 1 := by ring
   have he : ((2 ^ k - 1) * 2 ^ (k + 4) + 1 - 1) / 4 = (2 ^ k - 1) * 2 ^ (k + 2) := by
@@ -31,13 +29,13 @@ lemma main' (k : ℕ) (hk : 1 ≤ k)
   have hqp : N.minFac.Prime := Nat.minFac_prime (by omega)
   have hqd : N.minFac ∣ N := Nat.minFac_dvd N
   have hsq : N.minFac ^ 2 ≤ N := Nat.minFac_sq_le_self (by omega) hnp
-  have hne2 : N.minFac ≠ 2 := by
-    intro h2
+  have hne2 : N.minFac ≠ 2 := fun h2 => by
     have := (Nat.minFac_eq_two_iff N).1 h2
     omega
   generalize N.minFac = q at hqp hqd hsq hne2
   have := Fact.mk hqp
-  have : Fact (2 < q) := ⟨by have := hqp.two_le; omega⟩
+  have h2q := hqp.two_le
+  have : Fact (2 < q) := ⟨by omega⟩
   have h' : (2 : ZMod q) ^ ((2 ^ k - 1) * 2 ^ (k + 2)) = -1 := by
     have := congrArg (ZMod.castHom hqd (ZMod q)) h
     rwa [map_pow, map_neg, map_one, map_ofNat] at this
@@ -50,10 +48,9 @@ lemma main' (k : ℕ) (hk : 1 ≤ k)
   have ho := orderOf_eq_prime_pow hx1 hx2
   have hx0 : (2 : ZMod q) ^ (2 ^ k - 1) ≠ 0 := by
     intro hx0
-    rw [hx0, zero_pow (by positivity)] at hx2
-    exact zero_ne_one hx2
+    simp [hx0] at hx2
   have hd : 2 ^ (k + 2 + 1) ∣ q - 1 := ho ▸ ZMod.orderOf_dvd_card_sub_one hx0
-  have hle := Nat.le_of_dvd (by have := hqp.two_le; omega) hd
+  have hle := Nat.le_of_dvd (by omega) hd
   have e3 : 2 ^ (k + 2 + 1) = 8 * 2 ^ k := by ring
   have e4 : 2 ^ (k + 4) = 16 * 2 ^ k := by ring
   have hNle : N ≤ 2 ^ k * (16 * 2 ^ k) + 1 := by
@@ -64,4 +61,4 @@ lemma main' (k : ℕ) (hk : 1 ≤ k)
 
 end OMA.P400825
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a400825.main := fun k hk h => OMA.P400825.main' k hk h
+theorem OMA.solution : type_of% @OMA.S_oeis_a400825.main := OMA.P400825.main'

@@ -1454,104 +1454,6 @@ private lemma wCount_eq_fast (k : Fin 4) (c1 : Fin (k.1 + 3)) :
   rw [h1, sum_fin_eq_foldl_range ((k.1 + 1) ^ 4) (fun code => if isSurjFast (k.1 + 1) code then inner code else 0)]
   congr 1; funext acc code; dsimp only [inner]; split_ifs <;> simp
 
-private lemma wCount_ok_1_0 : wCountFast 1 0 = 0 := by decide
-private lemma wCount_ok_1_1 : wCountFast 1 1 = 0 := by decide
-private lemma wCount_ok_1_2 : wCountFast 1 2 = 1 := by decide
-private lemma wCount_ok_2_0 : wCountFast 2 0 = 2 := by decide
-private lemma wCount_ok_2_1 : wCountFast 2 1 = 14 := by decide
-private lemma wCount_ok_2_2 : wCountFast 2 2 = 26 := by decide
-private lemma wCount_ok_2_3 : wCountFast 2 3 = 14 := by decide
-private lemma wCount_ok_3_0_p0 : wCountRange 3 0 0 64 = 14 := by decide
-private lemma wCount_ok_3_0_p1 : wCountRange 3 0 64 17 = 2 := by decide
-private lemma wCount_ok_3_0 : wCountFast 3 0 = 16 := by
-  rw [wCountFast_eq_range, show (3 ^ 4 : ℕ) = 81 from rfl]
-  rw [show (81 : ℕ) = 64 + 17 from rfl, wCountRange_add 3 0 0 64 17]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_3_0_p0, wCount_ok_3_0_p1]
-private lemma wCount_ok_3_1_p0 : wCountRange 3 1 0 64 = 65 := by decide
-private lemma wCount_ok_3_1_p1 : wCountRange 3 1 64 17 = 11 := by decide
-private lemma wCount_ok_3_1 : wCountFast 3 1 = 76 := by
-  rw [wCountFast_eq_range, show (3 ^ 4 : ℕ) = 81 from rfl]
-  rw [show (81 : ℕ) = 64 + 17 from rfl, wCountRange_add 3 1 0 64 17]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_3_1_p0, wCount_ok_3_1_p1]
-private lemma wCount_ok_3_2_p0 : wCountRange 3 2 0 64 = 115 := by decide
-private lemma wCount_ok_3_2_p1 : wCountRange 3 2 64 17 = 21 := by decide
-private lemma wCount_ok_3_2 : wCountFast 3 2 = 136 := by
-  rw [wCountFast_eq_range, show (3 ^ 4 : ℕ) = 81 from rfl]
-  rw [show (81 : ℕ) = 64 + 17 from rfl, wCountRange_add 3 2 0 64 17]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_3_2_p0, wCount_ok_3_2_p1]
-private lemma wCount_ok_3_3_p0 : wCountRange 3 3 0 64 = 91 := by decide
-private lemma wCount_ok_3_3_p1 : wCountRange 3 3 64 17 = 17 := by decide
-private lemma wCount_ok_3_3 : wCountFast 3 3 = 108 := by
-  rw [wCountFast_eq_range, show (3 ^ 4 : ℕ) = 81 from rfl]
-  rw [show (81 : ℕ) = 64 + 17 from rfl, wCountRange_add 3 3 0 64 17]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_3_3_p0, wCount_ok_3_3_p1]
-private lemma wCount_ok_3_4_p0 : wCountRange 3 4 0 64 = 27 := by decide
-private lemma wCount_ok_3_4_p1 : wCountRange 3 4 64 17 = 5 := by decide
-private lemma wCount_ok_3_4 : wCountFast 3 4 = 32 := by
-  rw [wCountFast_eq_range, show (3 ^ 4 : ℕ) = 81 from rfl]
-  rw [show (81 : ℕ) = 64 + 17 from rfl, wCountRange_add 3 4 0 64 17]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_3_4_p0, wCount_ok_3_4_p1]
-private lemma wCount_ok_4_0_p0 : wCountRange 4 0 0 64 = 3 := by decide
-private lemma wCount_ok_4_0_p1 : wCountRange 4 0 64 64 = 3 := by decide
-private lemma wCount_ok_4_0_p2 : wCountRange 4 0 128 64 = 3 := by decide
-private lemma wCount_ok_4_0_p3 : wCountRange 4 0 192 64 = 3 := by decide
-private lemma wCount_ok_4_0 : wCountFast 4 0 = 12 := by
-  rw [wCountFast_eq_range, show (4 ^ 4 : ℕ) = 256 from rfl]
-  rw [show (256 : ℕ) = 192 + 64 from rfl, wCountRange_add 4 0 0 192 64]
-  rw [show (192 : ℕ) = 128 + 64 from rfl, wCountRange_add 4 0 0 128 64]
-  rw [show (128 : ℕ) = 64 + 64 from rfl, wCountRange_add 4 0 0 64 64]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_4_0_p0, wCount_ok_4_0_p1, wCount_ok_4_0_p2, wCount_ok_4_0_p3]
-private lemma wCount_ok_4_1_p0 : wCountRange 4 1 0 64 = 16 := by decide
-private lemma wCount_ok_4_1_p1 : wCountRange 4 1 64 64 = 16 := by decide
-private lemma wCount_ok_4_1_p2 : wCountRange 4 1 128 64 = 16 := by decide
-private lemma wCount_ok_4_1_p3 : wCountRange 4 1 192 64 = 16 := by decide
-private lemma wCount_ok_4_1 : wCountFast 4 1 = 64 := by
-  rw [wCountFast_eq_range, show (4 ^ 4 : ℕ) = 256 from rfl]
-  rw [show (256 : ℕ) = 192 + 64 from rfl, wCountRange_add 4 1 0 192 64]
-  rw [show (192 : ℕ) = 128 + 64 from rfl, wCountRange_add 4 1 0 128 64]
-  rw [show (128 : ℕ) = 64 + 64 from rfl, wCountRange_add 4 1 0 64 64]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_4_1_p0, wCount_ok_4_1_p1, wCount_ok_4_1_p2, wCount_ok_4_1_p3]
-private lemma wCount_ok_4_2_p0 : wCountRange 4 2 0 64 = 34 := by decide
-private lemma wCount_ok_4_2_p1 : wCountRange 4 2 64 64 = 34 := by decide
-private lemma wCount_ok_4_2_p2 : wCountRange 4 2 128 64 = 34 := by decide
-private lemma wCount_ok_4_2_p3 : wCountRange 4 2 192 64 = 34 := by decide
-private lemma wCount_ok_4_2 : wCountFast 4 2 = 136 := by
-  rw [wCountFast_eq_range, show (4 ^ 4 : ℕ) = 256 from rfl]
-  rw [show (256 : ℕ) = 192 + 64 from rfl, wCountRange_add 4 2 0 192 64]
-  rw [show (192 : ℕ) = 128 + 64 from rfl, wCountRange_add 4 2 0 128 64]
-  rw [show (128 : ℕ) = 64 + 64 from rfl, wCountRange_add 4 2 0 64 64]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_4_2_p0, wCount_ok_4_2_p1, wCount_ok_4_2_p2, wCount_ok_4_2_p3]
-private lemma wCount_ok_4_3_p0 : wCountRange 4 3 0 64 = 36 := by decide
-private lemma wCount_ok_4_3_p1 : wCountRange 4 3 64 64 = 36 := by decide
-private lemma wCount_ok_4_3_p2 : wCountRange 4 3 128 64 = 36 := by decide
-private lemma wCount_ok_4_3_p3 : wCountRange 4 3 192 64 = 36 := by decide
-private lemma wCount_ok_4_3 : wCountFast 4 3 = 144 := by
-  rw [wCountFast_eq_range, show (4 ^ 4 : ℕ) = 256 from rfl]
-  rw [show (256 : ℕ) = 192 + 64 from rfl, wCountRange_add 4 3 0 192 64]
-  rw [show (192 : ℕ) = 128 + 64 from rfl, wCountRange_add 4 3 0 128 64]
-  rw [show (128 : ℕ) = 64 + 64 from rfl, wCountRange_add 4 3 0 64 64]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_4_3_p0, wCount_ok_4_3_p1, wCount_ok_4_3_p2, wCount_ok_4_3_p3]
-private lemma wCount_ok_4_4_p0 : wCountRange 4 4 0 64 = 19 := by decide
-private lemma wCount_ok_4_4_p1 : wCountRange 4 4 64 64 = 19 := by decide
-private lemma wCount_ok_4_4_p2 : wCountRange 4 4 128 64 = 19 := by decide
-private lemma wCount_ok_4_4_p3 : wCountRange 4 4 192 64 = 19 := by decide
-private lemma wCount_ok_4_4 : wCountFast 4 4 = 76 := by
-  rw [wCountFast_eq_range, show (4 ^ 4 : ℕ) = 256 from rfl]
-  rw [show (256 : ℕ) = 192 + 64 from rfl, wCountRange_add 4 4 0 192 64]
-  rw [show (192 : ℕ) = 128 + 64 from rfl, wCountRange_add 4 4 0 128 64]
-  rw [show (128 : ℕ) = 64 + 64 from rfl, wCountRange_add 4 4 0 64 64]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_4_4_p0, wCount_ok_4_4_p1, wCount_ok_4_4_p2, wCount_ok_4_4_p3]
-private lemma wCount_ok_4_5_p0 : wCountRange 4 5 0 64 = 4 := by decide
-private lemma wCount_ok_4_5_p1 : wCountRange 4 5 64 64 = 4 := by decide
-private lemma wCount_ok_4_5_p2 : wCountRange 4 5 128 64 = 4 := by decide
-private lemma wCount_ok_4_5_p3 : wCountRange 4 5 192 64 = 4 := by decide
-private lemma wCount_ok_4_5 : wCountFast 4 5 = 16 := by
-  rw [wCountFast_eq_range, show (4 ^ 4 : ℕ) = 256 from rfl]
-  rw [show (256 : ℕ) = 192 + 64 from rfl, wCountRange_add 4 5 0 192 64]
-  rw [show (192 : ℕ) = 128 + 64 from rfl, wCountRange_add 4 5 0 128 64]
-  rw [show (128 : ℕ) = 64 + 64 from rfl, wCountRange_add 4 5 0 64 64]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_4_5_p0, wCount_ok_4_5_p1, wCount_ok_4_5_p2, wCount_ok_4_5_p3]
-
 private lemma wCount_eq (k : Fin 4) (c1 : Fin (k.1 + 3)) :
     (∑ yc : Fin ((k.1 + 1) ^ 4), if isSurj (k.1 + 1) (decYC (k.1 + 1) yc) then ∑ mask : Fin (2 ^ (k.1 + 2)),
       if popcount (k.1 + 2) mask.1 = c1.1 ∧
@@ -1559,29 +1461,8 @@ private lemma wCount_eq (k : Fin 4) (c1 : Fin (k.1 + 3)) :
            (yComp (k.1 + 1) (by omega) (decYC (k.1 + 1) yc) (decCap (k.1 + 2) mask))
       then 1 else 0 else 0) = wVal (k.1 + 1) c1.1 := by
   rw [wCount_eq_fast]
-  fin_cases k
-  · fin_cases c1
-    · exact wCount_ok_1_0
-    · exact wCount_ok_1_1
-    · exact wCount_ok_1_2
-  · fin_cases c1
-    · exact wCount_ok_2_0
-    · exact wCount_ok_2_1
-    · exact wCount_ok_2_2
-    · exact wCount_ok_2_3
-  · fin_cases c1
-    · exact wCount_ok_3_0
-    · exact wCount_ok_3_1
-    · exact wCount_ok_3_2
-    · exact wCount_ok_3_3
-    · exact wCount_ok_3_4
-  · fin_cases c1
-    · exact wCount_ok_4_0
-    · exact wCount_ok_4_1
-    · exact wCount_ok_4_2
-    · exact wCount_ok_4_3
-    · exact wCount_ok_4_4
-    · exact wCount_ok_4_5
+  revert c1
+  fin_cases k <;> intro c1 <;> fin_cases c1 <;> decide +kernel
 
 private lemma a_eq_weight_sum (n : ℕ) (hn : 1 ≤ n) :
     a n = ∑ k : Fin 4, ∑ c1 : Fin (k.1 + 3), wVal (k.1 + 1) c1.1 * gapCard n (k.1 + 1) c1.1 := by

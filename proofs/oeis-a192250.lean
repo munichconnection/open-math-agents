@@ -1,77 +1,47 @@
 import OMAStatements.S_oeis_a192250
 import Mathlib
 
-namespace A192250Aux
+def OMA.u : ℕ → ℤ × ℤ × ℤ × ℤ
+  | 0 => (1, 0, 1, 0)
+  | n+1 => ((u n).2.1, (u n).1 + (u n).2.1, (u n).2.2.1 + (n+1).centralBinom * (u n).2.1,
+      (u n).2.2.2 + (n+1).centralBinom * ((u n).1 + (u n).2.1))
 
-open Polynomial in
-noncomputable def q : ℤ[X] := X ^ 2 - X - 1
-
-open Polynomial in
-lemma q_monic : q.Monic := by
-  have h : q = X ^ 2 - (X + 1) := by unfold q; ring
-  rw [h]
-  apply monic_X_pow_sub
-  have h1 : degree ((X : ℤ[X]) + 1) = 1 := by
-    have := degree_X_add_C (1 : ℤ)
-    simpa using this
-  rw [h1]
-  norm_num
-
-open Polynomial in
-noncomputable def c (k : ℕ) : ℤ := ((X : ℤ[X]) ^ k %ₘ q).coeff 0
-
-open Polynomial in
-lemma c_rec (k : ℕ) : c (k + 2) = c (k + 1) + c k := by
-  unfold c
-  have h : (X : ℤ[X]) ^ (k + 2) = X ^ (k + 1) + X ^ k + q * X ^ k := by unfold q; ring
-  rw [h, add_modByMonic, add_modByMonic,
-    (modByMonic_eq_zero_iff_dvd q_monic).mpr (dvd_mul_right _ _)]
-  simp
-
-open Polynomial in
-noncomputable def r (n : ℕ) : ℤ := (OMA.S_oeis_a192250.p n %ₘ q).coeff 0
-
-open Polynomial in
-lemma r_succ (n : ℕ) : r (n + 1) = r n + ((n + 1).centralBinom : ℤ) * c (n + 1) := by
-  unfold r OMA.S_oeis_a192250.p c
-  rw [Finset.sum_range_succ, add_modByMonic, ← smul_eq_C_mul, smul_modByMonic, coeff_add,
-    coeff_smul]
-  simp
-
-lemma a_eq (n : ℕ) : OMA.S_oeis_a192250.a (n + 1) = r n := rfl
-
-end A192250Aux
-
+open Polynomial OMA OMA.S_oeis_a192250 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a192250.main := by
+  have m : (X^2 - X - 1 : ℤ[X]).Monic := by monicity!
+  have A (n : ℕ) : a (n+1) = (u n).2.2.1 := by
+    have ⟨t, s, ht, hs⟩ : ∃ t s, (X:ℤ[X])^n = (X^2-X-1)*t + (C (u n).1 + C (u n).2.1 * X) ∧
+        p n = (X^2-X-1)*s + (C (u n).2.2.1 + C (u n).2.2.2 * X) := by
+      induction n with
+      | zero => exact ⟨0, 0, by simp [u], by simp [p, u]⟩
+      | succ n ih =>
+        obtain ⟨t, s, ht, hs⟩ := ih
+        have ht' : (X:ℤ[X])^(n+1) = (X^2-X-1)*(X*t + C (u n).2.1) +
+            (C (u n).2.1 + C ((u n).1 + (u n).2.1) * X) := by
+          rw [pow_succ, ht]
+          simp
+          ring
+        refine ⟨_, s + C (((n+1).centralBinom : ℕ) : ℤ) * (X*t + C (u n).2.1), ht', ?_⟩
+        rw [show p (n+1) = p n + C (((n+1).centralBinom : ℕ) : ℤ) * X^(n+1) from
+          Finset.sum_range_succ _ _, hs, ht']
+        simp [u]
+        ring
+    rw [a, Nat.add_sub_cancel, hs, add_modByMonic, self_mul_modByMonic m,
+      (modByMonic_eq_self_iff m).2 ((show degree _ ≤ 1 by compute_degree).trans_lt (by
+        rw [show (X^2-X-1 : ℤ[X]).degree = 2 by compute_degree!]
+        norm_num))]
+    simp [-eq_intCast, coeff_C]
   intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-  simp only [show m + 4 - 1 = m + 2 + 1 by omega, show m + 4 - 2 = m + 1 + 1 by omega,
-    show m + 4 - 3 = m + 1 by omega, show m + 4 = m + 3 + 1 by omega, A192250Aux.a_eq]
-  have e1 : A192250Aux.r (m + 1) = A192250Aux.r m +
-      ((m + 1).centralBinom : ℤ) * A192250Aux.c (m + 1) := A192250Aux.r_succ m
-  have e2 : A192250Aux.r (m + 2) = A192250Aux.r (m + 1) +
-      ((m + 2).centralBinom : ℤ) * A192250Aux.c (m + 2) := A192250Aux.r_succ (m + 1)
-  have e3 : A192250Aux.r (m + 3) = A192250Aux.r (m + 2) +
-      ((m + 3).centralBinom : ℤ) * A192250Aux.c (m + 3) := A192250Aux.r_succ (m + 2)
-  have ec : A192250Aux.c (m + 3) = A192250Aux.c (m + 2) + A192250Aux.c (m + 1) :=
-    A192250Aux.c_rec (m + 1)
-  have k2 : ((m : ℤ) + 2) * ((m + 2).centralBinom : ℤ) =
-      2 * (2 * (m : ℤ) + 3) * ((m + 1).centralBinom : ℤ) := by
-    have := Nat.succ_mul_centralBinom_succ (m + 1)
-    have h : (m + 1 + 1) * (m + 2).centralBinom = 2 * (2 * (m + 1) + 1) * (m + 1).centralBinom :=
-      this
-    have h' := congrArg (fun t : ℕ => (t : ℤ)) h
-    push_cast at h'
-    linear_combination h'
-  have k3 : ((m : ℤ) + 3) * ((m + 3).centralBinom : ℤ) =
-      2 * (2 * (m : ℤ) + 5) * ((m + 2).centralBinom : ℤ) := by
-    have := Nat.succ_mul_centralBinom_succ (m + 2)
-    have h : (m + 2 + 1) * (m + 3).centralBinom = 2 * (2 * (m + 2) + 1) * (m + 2).centralBinom :=
-      this
-    have h' := congrArg (fun t : ℕ => (t : ℤ)) h
-    push_cast at h'
-    linear_combination h'
-  rw [e3, ec, e2, e1]
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  have e (j : ℕ) : ((j+1).centralBinom : ℚ) = 2*(2*j+1)/(j+1) * j.centralBinom := by
+    have := j.succ_mul_centralBinom_succ
+    qify at this
+    field_simp
+    linear_combination this
+  simp [A, u]
+  rw [← Int.cast_inj (α := ℚ)]
   push_cast
-  linear_combination ((m : ℤ) + 2) * (A192250Aux.c (m + 2) + A192250Aux.c (m + 1)) * k3 +
-    2 * (2 * (m : ℤ) + 5) * A192250Aux.c (m + 1) * k2
+  simp only [e]
+  push_cast
+  field_simp
+  ring

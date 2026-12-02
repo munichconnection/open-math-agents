@@ -2,58 +2,35 @@ import OMAStatements.S_oeis_a327978
 
 namespace OMA.A327978
 
-def pm (a m : ℕ) : ℕ → ℕ → ℕ
-  | 0, _ => 1
-  | f+1, e => (if e % 2 = 1 then a else 1) * pm a m f (e/2) ^ 2 % m
-
-theorem pm_eq (a m : ℕ) : ∀ f e, e < 2^f → pm a m f e ≡ a^e [MOD m]
-  | 0, e, h => by
-    obtain rfl : e = 0 := by
-      simpa using h
-    rfl
-  | f+1, e, h => by
-    have ih := pm_eq a m f (e/2) (by rw [pow_succ] at h; omega)
-    have hx : (if e % 2 = 1 then a else 1) ≡ a^(e%2) [MOD m] := by
-      rcases Nat.mod_two_eq_zero_or_one e with h | h <;> simp [h] <;> rfl
-    rw [show a^e = a^(e%2) * (a^(e/2))^2 by rw [← pow_mul, ← pow_add]; congr 1; omega]
-    exact (Nat.mod_modEq _ _).trans (hx.mul (ih.pow 2))
-
-theorem L (p a : ℕ) (l : List ℕ) (hl : ∀ q ∈ l, q.Prime)
-    (h : 1 < p ∧ p < 2^99 ∧ l.prod ^ 99 % (p-1) = 0 ∧ pm a p 99 (p-1) = 1 ∧
-      l.all (fun q => pm a p 99 ((p-1)/q) ≠ 1) := by decide +kernel) : p.Prime := by
-  obtain ⟨h0, h1, h2, h3, h4⟩ := h
-  have k (e) (he : e ≤ p - 1) : (a : ZMod p)^e = 1 ↔ pm a p 99 e = 1 := by
-    rw [← Nat.cast_pow, ← Nat.cast_one, ZMod.natCast_eq_natCast_iff', ← pm_eq a p 99 e (by omega),
-      Nat.one_mod_eq_one.mpr (by omega), show pm a p 99 e % p = pm a p 99 e from Nat.mod_mod _ _]
-  refine lucas_primality p a ((k _ le_rfl).mpr h3) fun q hq hd => ?_
-  obtain ⟨r, hr, hqr⟩ := (Prime.dvd_prod_iff hq.prime).mp
-    (hq.dvd_of_dvd_pow (hd.trans (Nat.dvd_of_mod_eq_zero h2)))
-  rw [(Nat.prime_dvd_prime_iff_eq hq (hl r hr)).mp hqr, Ne, k _ (Nat.div_le_self _ _)]
-  simpa using List.all_eq_true.mp h4 r hr
-
-theorem prime_39139476251 : Nat.Prime 39139476251 := L _ 2 [2,5,7,31,313,461] (by norm_num)
-theorem prime_4227063435109 : Nat.Prime 4227063435109 :=
-  L _ 2 [2,3,39139476251] (by simp [prime_39139476251]; norm_num)
-theorem prime_2380299617 : Nat.Prime 2380299617 := L _ 3 [2,74384363] (by norm_num)
+/-- Check every possible divisor through the square root. -/
+private theorem primeOfCheck (p : ℕ) (hp : 2 ≤ p)
+    (test : (List.range' 2 p.sqrt).all (fun d => p % d != 0)) : p.Prime := by
+  apply Nat.prime_def_le_sqrt.mpr
+  refine ⟨hp, fun d hd hds hdiv => ?_⟩
+  have hm : d ∈ List.range' 2 p.sqrt := List.mem_range'_1.mpr (by omega)
+  have hn := List.all_eq_true.mp test d hm
+  simp [Nat.mod_eq_zero_of_dvd hdiv] at hn
 
 open OMA.S_oeis_a327978
 
-theorem derivative_of_factors (n : ℕ) (l : List ℕ) (hp : l.prod = n)
-    (hs : ∀ p ∈ l, p.Prime) : arithmeticDerivative n = (l.map (fun p => n / p)).sum := by
-  exact ((Nat.primeFactorsList_unique hp hs).map (fun p => n / p)).sum_eq.symm
-
--- A multiple of five whose derivative is the product of the primes through 43.
-theorem multiple_of_five : arithmeticDerivative 32442711864461575 = primorial 43 := by
-  have h := derivative_of_factors 32442711864461575 [5, 5, 307, 4227063435109]
-    (by decide) (by simp [prime_4227063435109]; norm_num)
-  rw [h]
+-- The counterexample was recorded in open-math-agents PR #1536.
+-- For n = 9pq the derivative is 3(2pq + 3p + 3q). Thus (2p+3)(2q+3)
+-- must equal 2(47#/3)+9. The factors 86108177 and 4760599237 give this n.
+set_option maxRecDepth 100000 in
+private theorem derivative : arithmeticDerivative 922334641167462111 = primorial 47 := by
+  let factors : List ℕ := [3, 3, 43054087, 2380299617]
+  have hp : Nat.Prime 43054087 := primeOfCheck _ (by decide) (by decide +kernel)
+  have hq : Nat.Prime 2380299617 := primeOfCheck _ (by decide) (by decide +kernel)
+  have hfac := Nat.primeFactorsList_unique (show factors.prod = 922334641167462111 by decide)
+    (show ∀ p ∈ factors, p.Prime by simp [factors, hp, hq, Nat.prime_three])
+  unfold arithmeticDerivative
+  rw [← (hfac.map (fun p => 922334641167462111 / p)).sum_eq]
   decide +kernel
 
 end OMA.A327978
 
-open OMA.S_oeis_a327978 OMA.A327978
-
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a327978.main) := by
   intro h
-  have hf := h 32442711864461575 (by rw [multiple_of_five]; decide) ⟨43, multiple_of_five⟩
-  exact hf.1 (by decide)
+  have hn := h 922334641167462111 (by rw [OMA.A327978.derivative]; decide)
+    ⟨47, OMA.A327978.derivative⟩
+  exact (by decide : 922334641167462111 ≠ 9) (hn.2 (by decide))

@@ -1,5 +1,4 @@
 import OMAReductions.R_oeis_a055032_R1
-import Mathlib
 
 /-!
 Fermat's little theorem: for a prime `p` and `1 ≤ m ≤ p - 1`, `m^(p-1) ≡ 1 (mod p)`.  Summing over
@@ -22,8 +21,5 @@ theorem OMA.solution : OMA.R_oeis_a055032_R1.H1 := by
   rw [Finset.sum_congr rfl hterm, Finset.sum_const, Nat.card_Icc]
   have hp1 : 1 ≤ p := hp.one_lt.le
   simp only [nsmul_eq_mul, mul_one]
-  have : ((p - 1 + 1 - 1 : ℕ) : ZMod p) + 1 = ((p : ℕ) : ZMod p) := by
-    rw [show p - 1 + 1 - 1 = p - 1 by omega]
-    rw [show ((p : ℕ) : ZMod p) = ((p - 1 + 1 : ℕ) : ZMod p) by rw [Nat.sub_add_cancel hp1]]
-    push_cast; ring
+  have : ((p - 1 + 1 - 1 : ℕ) : ZMod p) + 1 = ((p : ℕ) : ZMod p) := by simp [*]
   rw [this, ZMod.natCast_self]

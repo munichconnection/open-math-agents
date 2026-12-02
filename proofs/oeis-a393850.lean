@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a393850
+import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.RingTheory.PowerSeries.Expand
 import Mathlib
 
 namespace OMA.P_oeis_a393850
@@ -182,68 +184,11 @@ private lemma lagrange_inversion (A B : PowerSeries ℚ) (hAB : A * B = 1)
 -- 4. Frobenius in PowerSeries (ZMod 2): coeff (2*m) (F^2) = coeff m F, coeff (2*m+1) (F^2) = 0
 private lemma coeff_sq_zmod2 (F : PowerSeries (ZMod 2)) (m : ℕ) :
     PowerSeries.coeff m (F ^ 2) = if 2 ∣ m then PowerSeries.coeff (m / 2) F else 0 := by
-  rw [pow_two, PowerSeries.coeff_mul,
-    Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-      (f := fun i j => PowerSeries.coeff i F * PowerSeries.coeff j F)]
-  have hchar : ∀ x : ZMod 2, x + x = 0 := by decide
-  have hsq : ∀ x : ZMod 2, x * x = x := by decide
-  -- Pair i with m - i!
-  have hpair : ∑ i ∈ Finset.range (m + 1), PowerSeries.coeff i F * PowerSeries.coeff (m - i) F =
-      ∑ i ∈ (Finset.range (m + 1)).filter (fun i => 2 * i = m),
-        PowerSeries.coeff i F * PowerSeries.coeff (m - i) F := by
-    have hpart : Finset.range (m + 1) =
-        ((Finset.range (m + 1)).filter (fun i => 2 * i = m)) ∪
-        (((Finset.range (m + 1)).filter (fun i => 2 * i < m)) ∪
-         ((Finset.range (m + 1)).filter (fun i => m < 2 * i))) := by
-      ext i; simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_range]
-      constructor
-      · intro h
-        rcases lt_trichotomy (2 * i) m with h1 | h2 | h3
-        · exact Or.inr (Or.inl ⟨h, h1⟩)
-        · exact Or.inl ⟨h, h2⟩
-        · exact Or.inr (Or.inr ⟨h, h3⟩)
-      · rintro (⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩) <;> exact h
-    have hd1 : Disjoint ((Finset.range (m + 1)).filter (fun i => 2 * i = m))
-        (((Finset.range (m + 1)).filter (fun i => 2 * i < m)) ∪
-         ((Finset.range (m + 1)).filter (fun i => m < 2 * i))) := by
-      rw [Finset.disjoint_left]; intro i h1 h2
-      simp only [Finset.mem_filter, Finset.mem_union] at h1 h2
-      rcases h2 with ⟨_, hlt⟩ | ⟨_, hgt⟩ <;> omega
-    have hd2 : Disjoint ((Finset.range (m + 1)).filter (fun i => 2 * i < m))
-        ((Finset.range (m + 1)).filter (fun i => m < 2 * i)) := by
-      rw [Finset.disjoint_left]; intro i h1 h2
-      simp only [Finset.mem_filter] at h1 h2; omega
-    conv_lhs => rw [hpart]
-    rw [Finset.sum_union hd1, Finset.sum_union hd2]
-    have hswap : ∑ i ∈ (Finset.range (m + 1)).filter (fun i => m < 2 * i),
-          PowerSeries.coeff i F * PowerSeries.coeff (m - i) F =
-        ∑ i ∈ (Finset.range (m + 1)).filter (fun i => 2 * i < m),
-          PowerSeries.coeff i F * PowerSeries.coeff (m - i) F := by
-      refine Finset.sum_nbij' (fun i => m - i) (fun i => m - i) ?_ ?_ ?_ ?_ ?_
-      · intro i hi; simp only [Finset.mem_filter, Finset.mem_range] at hi ⊢; omega
-      · intro i hi; simp only [Finset.mem_filter, Finset.mem_range] at hi ⊢; omega
-      · intro i hi; simp only [Finset.mem_filter, Finset.mem_range] at hi; omega
-      · intro i hi; simp only [Finset.mem_filter, Finset.mem_range] at hi; omega
-      · intro i hi
-        simp only [Finset.mem_filter, Finset.mem_range] at hi
-        rw [Nat.sub_sub_self (by omega), mul_comm]
-    rw [hswap, hchar, add_zero]
-  rw [hpair]
-  by_cases h2m : 2 ∣ m
-  · obtain ⟨q, rfl⟩ := h2m
-    simp only [dvd_mul_right, ↓reduceIte, Nat.mul_div_right _ (by omega : 0 < 2)]
-    rw [Finset.sum_eq_single q]
-    · rw [show 2 * q - q = q by omega, hsq]
-    · intro i hi hiq
-      simp only [Finset.mem_filter] at hi; omega
-    · intro h
-      have hq : q ∈ (Finset.range (2 * q + 1)).filter (fun i => 2 * i = 2 * q) :=
-        Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), rfl⟩
-      exact absurd hq h
-  · simp only [h2m, ↓reduceIte]
-    refine Finset.sum_eq_zero fun i hi => ?_
-    simp only [Finset.mem_filter] at hi
-    exfalso; apply h2m; exact ⟨i, hi.2.symm⟩
+  have h : PowerSeries.expand 2 (by decide) F = F ^ 2 := by
+    simpa only [ZMod.frobenius_zmod, MvPowerSeries.map_id, RingHom.id_apply,
+      PowerSeries.expand] using
+      (MvPowerSeries.map_frobenius_expand (σ := Unit) (R := ZMod 2) 2 (by decide) (f := F))
+  rw [← h, PowerSeries.coeff_expand]
 
 -- 5. Recursive integer compositional inverse sequence of G (with coeff 0 G = 0, coeff 1 G = 1)
 private noncomputable def compInvSeq (G : PowerSeries ℤ) : ℕ → ℤ

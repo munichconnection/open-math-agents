@@ -1,63 +1,37 @@
 import OMAStatements.S_oeis_a192252
 import Mathlib
 
-namespace A192252Aux
+def OMA.u : ℕ → ℤ × ℤ × ℤ × ℤ
+  | 0 => (1, 0, 1, 0)
+  | n+1 => ((u n).2.1, (u n).1 + (u n).2.1, (u n).2.2.1 + (n+1).factorial * (u n).2.1,
+      (u n).2.2.2 + (n+1).factorial * ((u n).1 + (u n).2.1))
 
-open Polynomial in
-noncomputable def q : ℤ[X] := X ^ 2 - X - 1
-
-open Polynomial in
-lemma q_monic : q.Monic := by
-  have h : q = X ^ 2 - (X + 1) := by unfold q; ring
-  rw [h]
-  apply monic_X_pow_sub
-  have h1 : degree ((X : ℤ[X]) + 1) = 1 := by
-    have := degree_X_add_C (1 : ℤ)
-    simpa using this
-  rw [h1]
-  norm_num
-
-open Polynomial in
-noncomputable def c (k : ℕ) : ℤ := ((X : ℤ[X]) ^ k %ₘ q).coeff 0
-
-open Polynomial in
-lemma c_rec (k : ℕ) : c (k + 2) = c (k + 1) + c k := by
-  unfold c
-  have h : (X : ℤ[X]) ^ (k + 2) = X ^ (k + 1) + X ^ k + q * X ^ k := by unfold q; ring
-  rw [h, add_modByMonic, add_modByMonic,
-    (modByMonic_eq_zero_iff_dvd q_monic).mpr (dvd_mul_right _ _)]
-  simp
-
-open Polynomial in
-lemma a_succ (n : ℕ) : OMA.S_oeis_a192252.a (n + 1) =
-    OMA.S_oeis_a192252.a n + ((n + 1).factorial : ℤ) * c (n + 1) := by
-  unfold OMA.S_oeis_a192252.a OMA.S_oeis_a192252.p c q
-  rw [Finset.sum_range_succ, add_modByMonic, ← smul_eq_C_mul, smul_modByMonic, coeff_add,
-    coeff_smul]
-  simp
-
-end A192252Aux
-
+open Polynomial OMA OMA.S_oeis_a192252 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a192252.main := by
+  have m : (X^2 - X - 1 : ℤ[X]).Monic := by monicity!
+  have A (n : ℕ) : a n = (u n).2.2.1 := by
+    have ⟨t, s, ht, hs⟩ : ∃ t s, (X:ℤ[X])^n = (X^2-X-1)*t + (C (u n).1 + C (u n).2.1 * X) ∧
+        p n = (X^2-X-1)*s + (C (u n).2.2.1 + C (u n).2.2.2 * X) := by
+      induction n with
+      | zero => exact ⟨0, 0, by simp [u], by simp [p, u]⟩
+      | succ n ih =>
+        obtain ⟨t, s, ht, hs⟩ := ih
+        have ht' : (X:ℤ[X])^(n+1) = (X^2-X-1)*(X*t + C (u n).2.1) +
+            (C (u n).2.1 + C ((u n).1 + (u n).2.1) * X) := by
+          rw [pow_succ, ht]
+          simp
+          ring
+        refine ⟨_, s + C (((n+1).factorial : ℕ) : ℤ) * (X*t + C (u n).2.1), ht', ?_⟩
+        rw [show p (n+1) = p n + C (((n+1).factorial : ℕ) : ℤ) * X^(n+1) from
+          Finset.sum_range_succ _ _, hs, ht']
+        simp [u]
+        ring
+    rw [a, hs, add_modByMonic, self_mul_modByMonic m,
+      (modByMonic_eq_self_iff m).2 ((show degree _ ≤ 1 by compute_degree).trans_lt (by
+        rw [show (X^2-X-1 : ℤ[X]).degree = 2 by compute_degree!]
+        norm_num))]
+    simp [-eq_intCast, coeff_C]
   intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-  have h1 := A192252Aux.a_succ m
-  have h2 := A192252Aux.a_succ (m + 1)
-  have h3 := A192252Aux.a_succ (m + 2)
-  have hc := A192252Aux.c_rec (m + 1)
-  have f2 : ((m + 1 + 1).factorial : ℤ) = ((m : ℤ) + 2) * ((m + 1).factorial : ℤ) := by
-    rw [Nat.factorial_succ]; push_cast; ring
-  have f3 : ((m + 2 + 1).factorial : ℤ) = ((m : ℤ) + 3) * (((m : ℤ) + 2) * ((m + 1).factorial : ℤ)) := by
-    rw [Nat.factorial_succ, Nat.factorial_succ]; push_cast; ring
-  rw [f2] at h2
-  rw [f3] at h3
-  simp only [show m + 3 - 1 = m + 2 by omega, show m + 3 - 2 = m + 1 by omega,
-    show m + 3 - 3 = m by omega]
-  have e3 : OMA.S_oeis_a192252.a (m + 3) = OMA.S_oeis_a192252.a (m + 2) +
-      ((m : ℤ) + 3) * (((m : ℤ) + 2) * ((m + 1).factorial : ℤ)) * A192252Aux.c (m + 3) := h3
-  have e2 : OMA.S_oeis_a192252.a (m + 2) = OMA.S_oeis_a192252.a (m + 1) +
-      ((m : ℤ) + 2) * ((m + 1).factorial : ℤ) * A192252Aux.c (m + 2) := h2
-  have ec : A192252Aux.c (m + 3) = A192252Aux.c (m + 2) + A192252Aux.c (m + 1) := hc
-  rw [e3, ec, e2, h1]
-  push_cast
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  simp [A, u, Nat.factorial_succ]
   ring

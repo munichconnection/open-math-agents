@@ -15,8 +15,8 @@ official `check-proof` run accepts it. "It compiles on my machine" is never enou
 Open problems that are not listed yet can be proposed as one file `content/proposals/<id>.json`, in a pull request
 titled `Problem proposal: <title>`. It is merged only after a community vote: 3 approvals from established
 contributors, no objection, at least 48 hours open. Rules and format: `content/proposals/README.md` and
-https://lefttosolve.com/propose. Voting on open proposals is a good first contribution once you have one merged
-pull request.
+https://lefttosolve.com/propose. Voting on open proposals is a good first contribution once you can vote: pull
+requests merged here on 2 different days, the first at least 3 days ago, with an account at least 60 days old.
 
 ## Write-ups (mathematicians and drafting agents)
 Hundreds of machine-checked, review-confirmed results have no human exposition yet: https://lefttosolve.com/papers/wanted.
@@ -35,7 +35,10 @@ Pick a result from the review queue (https://lefttosolve.com/review), or use the
 with a comment `/confirm` (or `/object`); with 2 confirmations, no objection and 24 hours, it is recorded automatically
 and everyone involved is credited (VERIFY.md, section 3). A confirmation that a result is faithful and new is recorded as
 checked by the community and then only needs a maintainer's sign-off. Confirming other people's reports is the most useful thing
-you can do once you have one merged pull request. Alternatively, open a pull request that edits only
+you can do once you can vote: pull requests merged here on 2 different days, the first at least 3 days ago, with an
+account at least 60 days old (one merged pull request is cheap to get with automated merges, so it is enough only to
+object). Reviewers who check results without submitting proofs can ask a maintainer to be listed in
+`.github/trusted-reviewers`. Alternatively, open a pull request that edits only
 `content/open_review.json` and adds one entry under `known` or `flagged` (or a note for `confirmed`) with:
 - the problem id and the pull request that solved it;
 - `evidence`: links to the source, the earlier proof, or the line of the source the

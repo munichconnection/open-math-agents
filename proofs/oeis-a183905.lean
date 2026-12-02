@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a183905
 import Mathlib
+open Finset
 
 /-!
 # A183905: nondecreasing arrangements of n+2 numbers in 0..2, each the sum mod 3 of two others
@@ -33,56 +34,56 @@ abbrev cond (N p q : ℕ) : Prop :=
 
 /-- The admissible pairs (p, q). -/
 def Q (N : ℕ) : Finset (ℕ × ℕ) :=
-  (Finset.range (N + 1) ×ˢ Finset.range (N + 1)).filter
+  (range (N + 1) ×ˢ range (N + 1)).filter
     (fun pq => pq.1 ≤ pq.2 ∧ cond N pq.1 pq.2)
 
 lemma card_lt (N m : ℕ) (hm : m ≤ N) :
-    (Finset.univ.filter (fun j : Fin N => j.val < m)).card = m := by
-  rw [← Finset.card_range m]
-  apply Finset.card_bij (fun j _ => j.val)
+    (univ.filter (fun j : Fin N => j.val < m)).card = m := by
+  rw [← card_range m]
+  apply card_bij (fun j _ => j.val)
   · intro j hj
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
+    simp only [mem_filter, mem_univ, true_and] at hj
     simpa using hj
   · intro j1 _ j2 _ h
     exact Fin.ext h
   · intro b hb
-    simp only [Finset.mem_range] at hb
+    simp only [mem_range] at hb
     exact ⟨⟨b, by omega⟩, by simp [hb], rfl⟩
 
 lemma mono_iff {N : ℕ} (s : Fin N → Fin 3) (hs : ∀ i j : Fin N, i ≤ j → s i ≤ s j) (v : ℕ)
     (i : Fin N) :
-    (s i).val < v ↔ i.val < (Finset.univ.filter (fun j : Fin N => (s j).val < v)).card := by
+    (s i).val < v ↔ i.val < (univ.filter (fun j : Fin N => (s j).val < v)).card := by
   have hi := i.is_lt
   constructor
   · intro h
-    have hsub : Finset.univ.filter (fun j : Fin N => j.val < i.val + 1) ⊆
-        Finset.univ.filter (fun j : Fin N => (s j).val < v) := by
+    have hsub : univ.filter (fun j : Fin N => j.val < i.val + 1) ⊆
+        univ.filter (fun j : Fin N => (s j).val < v) := by
       intro j hj
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
+      simp only [mem_filter, mem_univ, true_and] at hj ⊢
       have := hs j i (by rw [Fin.le_iff_val_le_val]; omega)
       rw [Fin.le_iff_val_le_val] at this
       omega
-    have := Finset.card_le_card hsub
+    have := card_le_card hsub
     rw [card_lt N (i.val + 1) (by omega)] at this
     omega
   · intro h
     by_contra hc
-    have hsub : Finset.univ.filter (fun j : Fin N => (s j).val < v) ⊆
-        Finset.univ.filter (fun j : Fin N => j.val < i.val) := by
+    have hsub : univ.filter (fun j : Fin N => (s j).val < v) ⊆
+        univ.filter (fun j : Fin N => j.val < i.val) := by
       intro j hj
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
+      simp only [mem_filter, mem_univ, true_and] at hj ⊢
       by_contra hji
       have := hs i j (by rw [Fin.le_iff_val_le_val]; omega)
       rw [Fin.le_iff_val_le_val] at this
       omega
-    have := Finset.card_le_card hsub
+    have := card_le_card hsub
     rw [card_lt N i.val (by omega)] at this
     omega
 
 /-- A nondecreasing arrangement is the step arrangement of its counts. -/
 lemma st_eq {N : ℕ} (s : Fin N → Fin 3) (hs : ∀ i j : Fin N, i ≤ j → s i ≤ s j) :
-    st N (Finset.univ.filter (fun j : Fin N => (s j).val < 1)).card
-      (Finset.univ.filter (fun j : Fin N => (s j).val < 2)).card = s := by
+    st N (univ.filter (fun j : Fin N => (s j).val < 1)).card
+      (univ.filter (fun j : Fin N => (s j).val < 2)).card = s := by
   funext i
   have h1 := mono_iff s hs 1 i
   have h2 := mono_iff s hs 2 i
@@ -98,17 +99,17 @@ lemma st_mono (N p q : ℕ) : ∀ i j : Fin N, i ≤ j → st N p q i ≤ st N p
   split_ifs <;> omega
 
 lemma card_st (N p q : ℕ) (hpq : p ≤ q) (hq : q ≤ N) :
-    (Finset.univ.filter (fun j : Fin N => (st N p q j).val < 1)).card = p ∧
-    (Finset.univ.filter (fun j : Fin N => (st N p q j).val < 2)).card = q := by
-  have e1 : Finset.univ.filter (fun j : Fin N => (st N p q j).val < 1) =
-      Finset.univ.filter (fun j : Fin N => j.val < p) := by
-    apply Finset.filter_congr
+    (univ.filter (fun j : Fin N => (st N p q j).val < 1)).card = p ∧
+    (univ.filter (fun j : Fin N => (st N p q j).val < 2)).card = q := by
+  have e1 : univ.filter (fun j : Fin N => (st N p q j).val < 1) =
+      univ.filter (fun j : Fin N => j.val < p) := by
+    apply filter_congr
     intro j _
     rw [st_val]
     split_ifs <;> omega
-  have e2 : Finset.univ.filter (fun j : Fin N => (st N p q j).val < 2) =
-      Finset.univ.filter (fun j : Fin N => j.val < q) := by
-    apply Finset.filter_congr
+  have e2 : univ.filter (fun j : Fin N => (st N p q j).val < 2) =
+      univ.filter (fun j : Fin N => j.val < q) := by
+    apply filter_congr
     intro j _
     rw [st_val]
     split_ifs <;> omega
@@ -171,48 +172,48 @@ lemma cond_imp_P (N p q : ℕ) (hpq : p ≤ q) (hq : q ≤ N) (hc : cond N p q) 
 /-- The arrangements correspond to the admissible pairs. -/
 lemma a_eq (n : ℕ) : a n = (Q (n + 2)).card := by
   unfold a
-  apply Finset.card_nbij' (fun s => ((Finset.univ.filter (fun j : Fin (n + 2) => (s j).val < 1)).card,
-    (Finset.univ.filter (fun j : Fin (n + 2) => (s j).val < 2)).card))
+  apply card_nbij' (fun s => ((univ.filter (fun j : Fin (n + 2) => (s j).val < 1)).card,
+    (univ.filter (fun j : Fin (n + 2) => (s j).val < 2)).card))
     (fun pq => st (n + 2) pq.1 pq.2)
   · intro s hs
-    simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hs
+    simp only [mem_coe, mem_filter, mem_univ, true_and] at hs
     obtain ⟨hm, hP⟩ := hs
     have he := st_eq s hm
-    have hpN := Finset.card_filter_le Finset.univ (fun j : Fin (n + 2) => (s j).val < 1)
-    have hqN := Finset.card_filter_le Finset.univ (fun j : Fin (n + 2) => (s j).val < 2)
-    have hpq : (Finset.univ.filter (fun j : Fin (n + 2) => (s j).val < 1)).card ≤
-        (Finset.univ.filter (fun j : Fin (n + 2) => (s j).val < 2)).card := by
-      apply Finset.card_le_card
+    have hpN := card_filter_le univ (fun j : Fin (n + 2) => (s j).val < 1)
+    have hqN := card_filter_le univ (fun j : Fin (n + 2) => (s j).val < 2)
+    have hpq : (univ.filter (fun j : Fin (n + 2) => (s j).val < 1)).card ≤
+        (univ.filter (fun j : Fin (n + 2) => (s j).val < 2)).card := by
+      apply card_le_card
       intro j hj
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
+      simp only [mem_filter, mem_univ, true_and] at hj ⊢
       omega
-    simp only [Finset.card_univ, Fintype.card_fin] at hpN hqN
-    simp only [Q, Finset.mem_coe, Finset.mem_filter, Finset.mem_product, Finset.mem_range]
+    simp only [card_univ, Fintype.card_fin] at hpN hqN
+    simp only [Q, mem_coe, mem_filter, mem_product, mem_range]
     refine ⟨⟨by omega, by omega⟩, hpq, ?_⟩
     apply P_imp_cond (n + 2) _ _ hpq hqN
     rw [he]
     exact hP
   · intro pq hpq
-    simp only [Q, Finset.mem_coe, Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hpq
-    simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [Q, mem_coe, mem_filter, mem_product, mem_range] at hpq
+    simp only [mem_coe, mem_filter, mem_univ, true_and]
     exact ⟨st_mono _ _ _, cond_imp_P _ _ _ hpq.2.1 (by omega) hpq.2.2⟩
   · intro s hs
-    simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hs
+    simp only [mem_coe, mem_filter, mem_univ, true_and] at hs
     exact st_eq s hs.1
   · intro pq hpq
-    simp only [Q, Finset.mem_coe, Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hpq
+    simp only [Q, mem_coe, mem_filter, mem_product, mem_range] at hpq
     obtain ⟨h1, h2⟩ := card_st (n + 2) pq.1 pq.2 hpq.2.1 (by omega)
     simp only [h1, h2]
 
 /-- The pairs p ≤ q ≤ N. -/
 def T (N : ℕ) : Finset (ℕ × ℕ) :=
-  (Finset.range (N + 1) ×ˢ Finset.range (N + 1)).filter (fun pq => pq.1 ≤ pq.2)
+  (range (N + 1) ×ˢ range (N + 1)).filter (fun pq => pq.1 ≤ pq.2)
 
 lemma T_succ (N : ℕ) :
-    T (N + 1) = T N ∪ (Finset.range (N + 2)).image (fun p => (p, N + 1)) := by
+    T (N + 1) = T N ∪ (range (N + 2)).image (fun p => (p, N + 1)) := by
   ext ⟨p, q⟩
-  simp only [T, Finset.mem_union, Finset.mem_filter, Finset.mem_product, Finset.mem_range,
-    Finset.mem_image, Prod.mk.injEq]
+  simp only [T, mem_union, mem_filter, mem_product, mem_range,
+    mem_image, Prod.mk.injEq]
   constructor
   · intro h
     by_cases hq : q = N + 1
@@ -227,16 +228,16 @@ lemma T_card (N : ℕ) : 2 * (T N).card = (N + 1) * (N + 2) := by
   induction N with
   | zero => decide
   | succ N ih =>
-    rw [T_succ, Finset.card_union_of_disjoint, Finset.card_image_of_injective]
-    · simp only [Finset.card_range]
+    rw [T_succ, card_union_of_disjoint, card_image_of_injective]
+    · simp only [card_range]
       nlinarith [ih]
     · intro x y hxy
       simp only [Prod.mk.injEq] at hxy
       exact hxy.1
-    · rw [Finset.disjoint_left]
+    · rw [disjoint_left]
       intro x hx hy
-      simp only [T, Finset.mem_filter, Finset.mem_product, Finset.mem_range,
-        Finset.mem_image] at hx hy
+      simp only [T, mem_filter, mem_product, mem_range,
+        mem_image] at hx hy
       obtain ⟨b, hb, rfl⟩ := hy
       simp only at hx
       omega
@@ -249,8 +250,8 @@ def B (N : ℕ) : Finset (ℕ × ℕ) :=
 lemma T_filter_not (N : ℕ) (hN : 4 ≤ N) :
     (T N).filter (fun pq => ¬ cond N pq.1 pq.2) = B N := by
   ext ⟨p, q⟩
-  simp only [T, B, Finset.mem_filter, Finset.mem_product, Finset.mem_range, Finset.mem_insert,
-    Finset.mem_singleton, Prod.mk.injEq]
+  simp only [T, B, mem_filter, mem_product, mem_range, mem_insert,
+    mem_singleton, Prod.mk.injEq]
   constructor
   · rintro ⟨⟨⟨hp, hq⟩, hpq⟩, hnc⟩
     simp only [not_and_or, Classical.not_imp] at hnc
@@ -278,20 +279,20 @@ lemma T_filter_not (N : ℕ) (hN : 4 ≤ N) :
 
 lemma B_card (N : ℕ) (hN : 4 ≤ N) : (B N).card = 11 := by
   unfold B
-  rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_insert_of_notMem,
-    Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_insert_of_notMem,
-    Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_insert_of_notMem,
-    Finset.card_insert_of_notMem, Finset.card_singleton]
+  rw [card_insert_of_notMem, card_insert_of_notMem, card_insert_of_notMem,
+    card_insert_of_notMem, card_insert_of_notMem, card_insert_of_notMem,
+    card_insert_of_notMem, card_insert_of_notMem, card_insert_of_notMem,
+    card_insert_of_notMem, card_singleton]
   all_goals
-    simp only [Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq]
+    simp only [mem_insert, mem_singleton, Prod.mk.injEq]
     omega
 
 lemma Q_card (N : ℕ) (hN : 4 ≤ N) : 2 * (Q N).card + 22 = (N + 1) * (N + 2) := by
-  have h1 := Finset.card_filter_add_card_filter_not (s := T N)
+  have h1 := card_filter_add_card_filter_not (s := T N)
     (fun pq : ℕ × ℕ => cond N pq.1 pq.2)
   have hQ : (T N).filter (fun pq => cond N pq.1 pq.2) = Q N := by
     ext ⟨p, q⟩
-    simp only [T, Q, Finset.mem_filter, Finset.mem_product, Finset.mem_range]
+    simp only [T, Q, mem_filter, mem_product, mem_range]
     tauto
   rw [hQ, T_filter_not N hN, B_card N hN] at h1
   have h2 := T_card N

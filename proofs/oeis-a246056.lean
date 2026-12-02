@@ -53,23 +53,10 @@ private theorem value_step (n : ℕ) :
   simp only [summand_step n]
   have hr := ternary_digit_sum ⟨n%3, by omega⟩
   change (∑ j ∈ range 3, summand (n%3) j) = _ at hr
-  rw [← hr, sum_mul_sum, ← sum_product' (range (n/3+1)) (range 3)
-    (fun i j => summand (n/3) i * summand (n%3) j)]
-  refine Finset.sum_bij (fun j _ => (j/3,j%3)) ?_ ?_ ?_ ?_
-  · intro j hj
-    simp only [mem_range, mem_product] at *
-    exact ⟨by omega, by omega⟩
-  · intro i _ j _ h
-    have hi := congrArg Prod.fst h
-    have hj := congrArg Prod.snd h
-    dsimp at hi hj
-    omega
-  · rintro ⟨i,j⟩ h
-    simp only [mem_product, mem_range] at h
-    exact ⟨3*i+j, by simp only [mem_range]; omega, by
-      apply Prod.ext <;> dsimp <;> omega⟩
-  · intro j _
-    rfl
+  rw [← hr, show 3 * (q + 1) = (n / 3 + 1) * 3 by dsimp [q]; omega, sum_mul_sum]
+  simpa [Fintype.sum_prod_type, ← Fin.sum_univ_eq_sum_range, finProdFinEquiv] using
+    (finProdFinEquiv (m := n / 3 + 1) (n := 3)).symm.sum_comp
+      (fun ij => summand (n / 3) ij.1.val * summand (n % 3) ij.2.val)
 
 private theorem no_two_step (m t : ℕ) (ht : t<3) :
     NoTwo (3*m+t) ↔ t ≠ 2 ∧ NoTwo m := by

@@ -15,18 +15,14 @@ theorem OMA.solution : OMA.R_arxiv_1811_10503_R1.H1 := by
     exact ⟨Fin.elim0, fun i => i.elim0, by simp, fun i => i.elim0⟩
   | insert x s hx hmax ih =>
     obtain ⟨b, hb, hbr, hbp⟩ := ih
-    have memb : ∀ j, b j ∈ s := fun j => by
-      have : b j ∈ Set.range b := ⟨j, rfl⟩
-      rw [hbr] at this; exact this
+    have memb : ∀ j, b j ∈ s := fun j => by rw [← Finset.mem_coe, ← hbr]; exact ⟨j, rfl⟩
     have last_ne : ∀ j : Fin s.card, x ^ (s.card + 1) ≠ b j ^ (j.val + 1) := by
       intro j h
-      have h1 := congrArg (fun z => |z|ₘ) h
+      have h1 := congrArg (|·|ₘ) h
       simp only [mabs_pow] at h1
       have hle : |b j|ₘ ≤ |x|ₘ := hmax _ (memb j)
       rcases (one_le_mabs x).lt_or_eq with hx1 | hx1
-      · have l1 : |x|ₘ ^ (j.val + 1) < |x|ₘ ^ (s.card + 1) := pow_lt_pow_right' hx1 (by omega)
-        have l2 : |b j|ₘ ^ (j.val + 1) ≤ |x|ₘ ^ (j.val + 1) := pow_le_pow_left' hle _
-        exact absurd h1 (ne_of_gt (lt_of_le_of_lt l2 l1))
+      · exact ((pow_le_pow_left' hle _).trans_lt (pow_lt_pow_right' hx1 (by omega))).ne' h1
       · have hx1' : x = 1 := mabs_eq_one.mp hx1.symm
         have hb1 : b j = 1 := mabs_eq_one.mp (le_antisymm (hx1 ▸ hle) (one_le_mabs _))
         exact hx (hx1' ▸ hb1 ▸ memb j)
@@ -48,8 +44,7 @@ theorem OMA.solution : OMA.R_arxiv_1811_10503_R1.H1 := by
         · right; simpa using memb _
       · rintro (rfl | hy)
         · exact ⟨Fin.last _, by simp⟩
-        · have : y ∈ Set.range b := by rw [hbr]; exact hy
-          obtain ⟨j, rfl⟩ := this
+        · obtain ⟨j, rfl⟩ : y ∈ Set.range b := hbr ▸ hy
           exact ⟨j.castSucc, by simp⟩
     · intro i j h
       induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>

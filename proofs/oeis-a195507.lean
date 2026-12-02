@@ -46,12 +46,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a195507.main := by
   simp only [Nat.add_sub_cancel]
   set K := L m
   set N := m + 1 with hN
-  have hKpos : 0 < K := by
-    show 0 < L m
-    unfold L
-    apply Nat.pos_of_ne_zero
-    rw [Ne, Finset.lcm_eq_zero_iff]
-    simp
   rw [L_succ]
   set g := Nat.gcd N K with hg
   have hgpos : 0 < g := Nat.gcd_pos_of_pos_left _ (by omega)
@@ -61,12 +55,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a195507.main := by
   have hcop : Nat.Coprime n' k' := by
     have := Nat.coprime_div_gcd_div_gcd (m := N) (n := K) hgpos
     rw [← hg] at this
-    rw [hn', hk', Nat.mul_div_cancel_left _ hgpos, Nat.mul_div_cancel_left _ hgpos] at this
-    exact this
-  have hn'pos : 0 < n' := by
-    rcases Nat.eq_zero_or_pos n' with h | h
-    · rw [h] at hn'; omega
-    · exact h
+    simpa only [hn', hk', Nat.mul_div_cancel_left _ hgpos] using this
+  have hn'pos : 0 < n' := Nat.pos_of_mul_pos_left (show 0 < g * n' by rw [← hn']; omega)
   have hden : (((N + K : ℕ) : ℚ) / (N : ℕ)).den = n' := by
     have h1 : (((N + K : ℕ) : ℚ) / (N : ℕ)) = ((((n' + k' : ℕ) : ℤ) : ℚ) / ((n' : ℕ) : ℤ)) := by
       rw [hn', hk']

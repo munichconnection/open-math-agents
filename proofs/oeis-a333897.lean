@@ -45,13 +45,6 @@ def Iso {n : ℕ} (G H : Graph4 n) : Prop :=
 /-- The number of isomorphism classes. -/
 noncomputable def a333897 (n : ℕ) : ℕ := Nat.card (Quot (@Iso n))
 
-/-- The numerator of the generating function. -/
-noncomputable def gfNumerator : PowerSeries ℚ :=
-  (1 + X + X ^ 2 + X ^ 3 + X ^ 4) * (1 + X ^ 2 + 2 * X ^ 3 + X ^ 4 + X ^ 6)
-
-/-- The denominator of the generating function. -/
-noncomputable def gfDenominator : PowerSeries ℚ :=
-  (1 - X) ^ 7 * (1 + X) ^ 3 * (1 + X + X ^ 2) ^ 2
 
 end A333897P
 
@@ -1277,15 +1270,7 @@ theorem Ncard_formula (A B : ℕ) (hAB : A ≤ B) :
   push_cast at hr
   linarith
 
-/-- The symmetric form of the block count. -/
-noncomputable def Nq (A B : ℕ) : ℚ :=
-  if A ≤ B then Tq A ^ 2 - 2 * badq A B else Tq B ^ 2 - 2 * badq B A
 
-theorem Ncard_eq_Nq (A B : ℕ) : (Ncard A B : ℚ) = Nq A B := by
-  unfold Nq
-  by_cases h : A ≤ B
-  · rw [if_pos h, Ncard_formula A B h]
-  · rw [if_neg h, Ncard_symm, Ncard_formula B A (by omega)]
 
 theorem Phi1_step (n : ℕ) :
     Phi1 (n + 1) = Phi1 n + 2 * ∑ A ∈ Finset.range (n + 1), (Ncard A (n + 1) : ℚ) +
@@ -1571,88 +1556,13 @@ theorem a_vals : a333897 0 = 1 ∧ a333897 1 = 3 ∧ a333897 2 = 10 ∧ a333897 
     by exact_mod_cast h8, by exact_mod_cast h9, by exact_mod_cast h10, by exact_mod_cast h11,
     by exact_mod_cast h12, by exact_mod_cast h13⟩
 
-theorem C2 : (PowerSeries.C (2 : ℚ)) = (2 : PowerSeries ℚ) := by
-  first
-  | exact map_ofNat PowerSeries.C 2
-  | simp
-  | norm_num
 
-theorem C4' : (PowerSeries.C (4 : ℚ)) = (4 : PowerSeries ℚ) := by
-  first
-  | exact map_ofNat PowerSeries.C 4
-  | simp
-  | norm_num
 
-theorem C5 : (PowerSeries.C (5 : ℚ)) = (5 : PowerSeries ℚ) := by
-  first
-  | exact map_ofNat PowerSeries.C 5
-  | simp
-  | norm_num
 
-theorem C9 : (PowerSeries.C (9 : ℚ)) = (9 : PowerSeries ℚ) := by
-  first
-  | exact map_ofNat PowerSeries.C 9
-  | simp
-  | norm_num
 
-theorem gfDen_expansion :
-    gfDenominator = 1 - PowerSeries.C 2 * PowerSeries.X ^ 1 - PowerSeries.C 2 * PowerSeries.X ^ 2 +
-      PowerSeries.C 4 * PowerSeries.X ^ 3 + PowerSeries.C 4 * PowerSeries.X ^ 4 -
-      PowerSeries.C 2 * PowerSeries.X ^ 5 - PowerSeries.C 9 * PowerSeries.X ^ 6 +
-      PowerSeries.C 9 * PowerSeries.X ^ 8 + PowerSeries.C 2 * PowerSeries.X ^ 9 -
-      PowerSeries.C 4 * PowerSeries.X ^ 10 - PowerSeries.C 4 * PowerSeries.X ^ 11 +
-      PowerSeries.C 2 * PowerSeries.X ^ 12 + PowerSeries.C 2 * PowerSeries.X ^ 13 -
-      PowerSeries.X ^ 14 := by
-  rw [C2, C4', C9]
-  unfold gfDenominator
-  ring
 
-theorem gfNum_expansion :
-    gfNumerator = 1 + PowerSeries.X ^ 1 + PowerSeries.C 2 * PowerSeries.X ^ 2 +
-      PowerSeries.C 4 * PowerSeries.X ^ 3 + PowerSeries.C 5 * PowerSeries.X ^ 4 +
-      PowerSeries.C 4 * PowerSeries.X ^ 5 + PowerSeries.C 5 * PowerSeries.X ^ 6 +
-      PowerSeries.C 4 * PowerSeries.X ^ 7 + PowerSeries.C 2 * PowerSeries.X ^ 8 +
-      PowerSeries.X ^ 9 + PowerSeries.X ^ 10 := by
-  rw [C2, C4', C5]
-  unfold gfNumerator
-  ring
 
-theorem gf : PowerSeries.mk (fun n => (a333897 n : ℚ)) = gfNumerator * gfDenominator⁻¹ := by
-  have hD : PowerSeries.constantCoeff gfDenominator ≠ 0 := by
-    simp [gfDenominator]
-  rw [PowerSeries.eq_mul_inv_iff_mul_eq hD, mul_comm]
-  ext m
-  rw [gfDen_expansion, gfNum_expansion]
-  simp only [sub_mul, add_mul, one_mul, mul_assoc, map_sub, map_add, PowerSeries.coeff_mk,
-    PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_X_pow,
-    PowerSeries.coeff_one]
-  by_cases hm : 14 ≤ m
-  · simp (disch := omega) only [if_pos, if_neg, mul_zero, add_zero, sub_zero]
-    obtain ⟨j, rfl⟩ : ∃ j, m = j + 14 := ⟨m - 14, by omega⟩
-    have hr := recurrence (j + 14) (by omega)
-    rw [show j + 14 - 1 = j + 13 by omega, show j + 14 - 2 = j + 12 by omega,
-      show j + 14 - 3 = j + 11 by omega, show j + 14 - 4 = j + 10 by omega,
-      show j + 14 - 5 = j + 9 by omega, show j + 14 - 6 = j + 8 by omega,
-      show j + 14 - 8 = j + 6 by omega, show j + 14 - 9 = j + 5 by omega,
-      show j + 14 - 10 = j + 4 by omega, show j + 14 - 11 = j + 3 by omega,
-      show j + 14 - 12 = j + 2 by omega, show j + 14 - 13 = j + 1 by omega,
-      show j + 14 - 14 = j by omega] at hr ⊢
-    have hq := congrArg (fun z : ℤ => (z : ℚ)) hr
-    push_cast at hq
-    linear_combination hq
-  · push Not at hm
-    obtain ⟨v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13⟩ := a_vals
-    interval_cases m <;>
-      simp [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13] <;> norm_num
 
-theorem main_all :
-    PowerSeries.mk (fun n => (a333897 n : ℚ)) = gfNumerator * gfDenominator⁻¹ ∧
-    (∀ n : ℕ, n > 13 →
-      (a333897 n : ℤ) = 2 * a333897 (n - 1) + 2 * a333897 (n - 2) - 4 * a333897 (n - 3) -
-        4 * a333897 (n - 4) + 2 * a333897 (n - 5) + 9 * a333897 (n - 6) - 9 * a333897 (n - 8) -
-        2 * a333897 (n - 9) + 4 * a333897 (n - 10) + 4 * a333897 (n - 11) -
-        2 * a333897 (n - 12) - 2 * a333897 (n - 13) + a333897 (n - 14)) :=
-  ⟨gf, recurrence⟩
 
 end A333897P
 

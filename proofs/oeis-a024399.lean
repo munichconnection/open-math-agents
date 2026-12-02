@@ -62,14 +62,6 @@ lemma floor_lemma_q (E1 E3 Tn k r : ℤ) (hE : 0 < E1) (h : 24 * E3 = E1 * Tn) (
   · have : E3 < (k + 1) * E1 := by nlinarith [mul_lt_mul_of_pos_right hr1 hE]
     exact_mod_cast this
 
-lemma floor_lemma (E1 E3 Tn k r : ℤ) (hE : 0 < E1) (h : 24 * E3 = E1 * Tn) (hk : Tn = 24 * k + r)
-    (hr0 : 0 ≤ r) (hr1 : r < 24) : E3 / E1 = k := by
-  have h1 : k ≤ E3 / E1 := by
-    rw [Int.le_ediv_iff_mul_le hE]; nlinarith [mul_nonneg hr0 hE.le]
-  have h2 : E3 / E1 < k + 1 := by
-    rw [Int.ediv_lt_iff_lt_mul hE]; nlinarith [mul_lt_mul_of_pos_right hr1 hE]
-  omega
-
 lemma a_closed (n : ℕ) : 24 * (a n : ℤ) = T n - 8 * ind n := by
   obtain ⟨h1, -, h3⟩ := closed (n + 2)
   obtain ⟨k, hk⟩ := T_mod n

@@ -336,86 +336,6 @@ theorem of_checkB {s : St} (h : checkB s = true) (σ : Sk) (hl : σ.length ≤ 3
   rw [hv] at this
   simpa using this
 
-theorem chkC_0 : checkC (.inl 0 : St) = true := by decide +kernel
-
-theorem chkB_0 : checkB (.inl 0 : St) = true := by decide +kernel
-
-theorem chkC_1 : checkC (.inl 1 : St) = true := by decide +kernel
-
-theorem chkB_1 : checkB (.inl 1 : St) = true := by decide +kernel
-
-theorem chkC_2 : checkC (.inl 2 : St) = true := by decide +kernel
-
-theorem chkB_2 : checkB (.inl 2 : St) = true := by decide +kernel
-
-theorem chkC_3 : checkC (.inl 3 : St) = true := by decide +kernel
-
-theorem chkB_3 : checkB (.inl 3 : St) = true := by decide +kernel
-
-theorem chkC_4 : checkC (.inr (0, 1, 2) : St) = true := by decide +kernel
-
-theorem chkB_4 : checkB (.inr (0, 1, 2) : St) = true := by decide +kernel
-
-theorem chkC_5 : checkC (.inr (0, 1, 3) : St) = true := by decide +kernel
-
-theorem chkB_5 : checkB (.inr (0, 1, 3) : St) = true := by decide +kernel
-
-theorem chkC_6 : checkC (.inr (0, 2, 1) : St) = true := by decide +kernel
-
-theorem chkB_6 : checkB (.inr (0, 2, 1) : St) = true := by decide +kernel
-
-theorem chkC_7 : checkC (.inr (0, 2, 3) : St) = true := by decide +kernel
-
-theorem chkB_7 : checkB (.inr (0, 2, 3) : St) = true := by decide +kernel
-
-theorem chkC_8 : checkC (.inr (0, 3, 1) : St) = true := by decide +kernel
-
-theorem chkB_8 : checkB (.inr (0, 3, 1) : St) = true := by decide +kernel
-
-theorem chkC_9 : checkC (.inr (0, 3, 2) : St) = true := by decide +kernel
-
-theorem chkB_9 : checkB (.inr (0, 3, 2) : St) = true := by decide +kernel
-
-theorem chkC_10 : checkC (.inr (1, 2, 3) : St) = true := by decide +kernel
-
-theorem chkB_10 : checkB (.inr (1, 2, 3) : St) = true := by decide +kernel
-
-theorem chkC_11 : checkC (.inr (1, 3, 2) : St) = true := by decide +kernel
-
-theorem chkB_11 : checkB (.inr (1, 3, 2) : St) = true := by decide +kernel
-
-theorem chkC_12 : checkC (.inr (2, 0, 1) : St) = true := by decide +kernel
-
-theorem chkB_12 : checkB (.inr (2, 0, 1) : St) = true := by decide +kernel
-
-theorem chkC_13 : checkC (.inr (2, 1, 0) : St) = true := by decide +kernel
-
-theorem chkB_13 : checkB (.inr (2, 1, 0) : St) = true := by decide +kernel
-
-theorem chkC_14 : checkC (.inr (3, 0, 1) : St) = true := by decide +kernel
-
-theorem chkB_14 : checkB (.inr (3, 0, 1) : St) = true := by decide +kernel
-
-theorem chkC_15 : checkC (.inr (3, 0, 2) : St) = true := by decide +kernel
-
-theorem chkB_15 : checkB (.inr (3, 0, 2) : St) = true := by decide +kernel
-
-theorem chkC_16 : checkC (.inr (3, 1, 0) : St) = true := by decide +kernel
-
-theorem chkB_16 : checkB (.inr (3, 1, 0) : St) = true := by decide +kernel
-
-theorem chkC_17 : checkC (.inr (3, 1, 2) : St) = true := by decide +kernel
-
-theorem chkB_17 : checkB (.inr (3, 1, 2) : St) = true := by decide +kernel
-
-theorem chkC_18 : checkC (.inr (3, 2, 0) : St) = true := by decide +kernel
-
-theorem chkB_18 : checkB (.inr (3, 2, 0) : St) = true := by decide +kernel
-
-theorem chkC_19 : checkC (.inr (3, 2, 1) : St) = true := by decide +kernel
-
-theorem chkB_19 : checkB (.inr (3, 2, 1) : St) = true := by decide +kernel
-
 def checkR : Bool := allSk3.all fun σ => !(noAdjRun σ && lastNotRun σ) || decide (kindCount 2 σ ≤ 1)
 
 theorem chkR : checkR = true := by decide +kernel
@@ -445,186 +365,6 @@ def closureIdx : List ℕ := closureL.map idx
 def InCl (s : St) : Prop := s ∈ closureL
 
 theorem closure_ok : ∀ s ∈ closureL, ∀ σ ∈ table s, idx (tOf s σ) ∈ closureIdx := by
-  decide +kernel
-
-theorem ident_0 : comb (fun w => VN w (.inl 0 : St)) 1 = 0 ∧ comb (fun w => VW w (.inl 0 : St)) 1 = 0 := by
-  decide +kernel
-
-theorem ident_1 : comb (fun w => VN w (.inl 1 : St)) 1 = 0 ∧ comb (fun w => VW w (.inl 1 : St)) 1 = 0 := by
-  decide +kernel
-
-theorem ident_2 : comb (fun w => VN w (.inl 2 : St)) 1 = 0 ∧ comb (fun w => VW w (.inl 2 : St)) 1 = 0 := by
-  decide +kernel
-
-theorem ident_3 : comb (fun w => VN w (.inl 3 : St)) 1 = 0 ∧ comb (fun w => VW w (.inl 3 : St)) 1 = 0 := by
-  decide +kernel
-
-theorem ident_4 : comb (fun w => VN w (.inr (0, 1, 2) : St)) 1 = 0 ∧ comb (fun w => VW w (.inr (0, 1, 2) : St)) 1 = 0 := by
-  decide +kernel
-
-theorem ident_5 : comb (fun w => VN w (.inr (0, 1, 3) : St)) 1 = 0 ∧ comb (fun w => VW w (.inr (0, 1, 3) : St)) 1 = 0 := by
-  decide +kernel
-
-theorem ident_6 : comb (fun w => VN w (.inr (0, 2, 1) : St)) 1 = 0 ∧ comb (fun w => VW w (.inr (0, 2, 1) : St)) 1 = 0 := by
-  decide +kernel
-
-theorem ident_7 : comb (fun w => VN w (.inr (0, 2, 3) : St)) 1 = 0 ∧ comb (fun w => VW w (.inr (0, 2, 3) : St)) 1 = 0 := by
-  decide +kernel
-
-theorem ident_8 : comb (fun w => VN w (.inr (0, 3, 1) : St)) 1 = 0 ∧ comb (fun w => VW w (.inr (0, 3, 1) : St)) 1 = 0 := by
-  decide +kernel
-
-theorem ident_9 : comb (fun w => VN w (.inr (0, 3, 2) : St)) 1 = 0 ∧ comb (fun w => VW w (.inr (0, 3, 2) : St)) 1 = 0 := by
-  decide +kernel
-
-theorem ident_10 : comb (fun w => VN w (.inr (1, 2, 3) : St)) 1 = 0 ∧ comb (fun w => VW w (.inr (1, 2, 3) : St)) 1 = 0 := by
-  decide +kernel
-
-theorem ident_11 : comb (fun w => VN w (.inr (1, 3, 2) : St)) 1 = 0 ∧ comb (fun w => VW w (.inr (1, 3, 2) : St)) 1 = 0 := by
-  decide +kernel
-
-theorem ident_12 : comb (fun w => VN w (.inr (2, 0, 1) : St)) 1 = 0 ∧ comb (fun w => VW w (.inr (2, 0, 1) : St)) 1 = 0 := by
-  decide +kernel
-
-theorem ident_13 : comb (fun w => VN w (.inr (2, 1, 0) : St)) 1 = 0 ∧ comb (fun w => VW w (.inr (2, 1, 0) : St)) 1 = 0 := by
-  decide +kernel
-
-theorem ident_14 : comb (fun w => VN w (.inr (3, 0, 1) : St)) 1 = 0 ∧ comb (fun w => VW w (.inr (3, 0, 1) : St)) 1 = 0 := by
-  decide +kernel
-
-theorem ident_15 : comb (fun w => VN w (.inr (3, 0, 2) : St)) 1 = 0 ∧ comb (fun w => VW w (.inr (3, 0, 2) : St)) 1 = 0 := by
-  decide +kernel
-
-theorem ident_16 : comb (fun w => VN w (.inr (3, 1, 0) : St)) 1 = 0 ∧ comb (fun w => VW w (.inr (3, 1, 0) : St)) 1 = 0 := by
-  decide +kernel
-
-theorem ident_17 : comb (fun w => VN w (.inr (3, 1, 2) : St)) 1 = 0 ∧ comb (fun w => VW w (.inr (3, 1, 2) : St)) 1 = 0 := by
-  decide +kernel
-
-theorem ident_18 : comb (fun w => VN w (.inr (3, 2, 0) : St)) 1 = 0 ∧ comb (fun w => VW w (.inr (3, 2, 0) : St)) 1 = 0 := by
-  decide +kernel
-
-theorem ident_19 : comb (fun w => VN w (.inr (3, 2, 1) : St)) 1 = 0 ∧ comb (fun w => VW w (.inr (3, 2, 1) : St)) 1 = 0 := by
-  decide +kernel
-
-theorem step_0 : ∀ s ∈ closureL, VN 2 s = ((table s).map fun σ => VN 1 (tOf s σ)).sum ∧
-    VW 2 s = ((table s).map fun σ =>
-      ((σ.length : ℤ) + 1) * VN 1 (tOf s σ) + VW 1 (tOf s σ)).sum := by
-  decide +kernel
-
-theorem step_1 : ∀ s ∈ closureL, VN 3 s = ((table s).map fun σ => VN 2 (tOf s σ)).sum ∧
-    VW 3 s = ((table s).map fun σ =>
-      ((σ.length : ℤ) + 1) * VN 2 (tOf s σ) + VW 2 (tOf s σ)).sum := by
-  decide +kernel
-
-theorem step_2 : ∀ s ∈ closureL, VN 4 s = ((table s).map fun σ => VN 3 (tOf s σ)).sum ∧
-    VW 4 s = ((table s).map fun σ =>
-      ((σ.length : ℤ) + 1) * VN 3 (tOf s σ) + VW 3 (tOf s σ)).sum := by
-  decide +kernel
-
-theorem step_3 : ∀ s ∈ closureL, VN 5 s = ((table s).map fun σ => VN 4 (tOf s σ)).sum ∧
-    VW 5 s = ((table s).map fun σ =>
-      ((σ.length : ℤ) + 1) * VN 4 (tOf s σ) + VW 4 (tOf s σ)).sum := by
-  decide +kernel
-
-theorem step_4 : ∀ s ∈ closureL, VN 6 s = ((table s).map fun σ => VN 5 (tOf s σ)).sum ∧
-    VW 6 s = ((table s).map fun σ =>
-      ((σ.length : ℤ) + 1) * VN 5 (tOf s σ) + VW 5 (tOf s σ)).sum := by
-  decide +kernel
-
-theorem step_5 : ∀ s ∈ closureL, VN 7 s = ((table s).map fun σ => VN 6 (tOf s σ)).sum ∧
-    VW 7 s = ((table s).map fun σ =>
-      ((σ.length : ℤ) + 1) * VN 6 (tOf s σ) + VW 6 (tOf s σ)).sum := by
-  decide +kernel
-
-theorem step_6 : ∀ s ∈ closureL, VN 8 s = ((table s).map fun σ => VN 7 (tOf s σ)).sum ∧
-    VW 8 s = ((table s).map fun σ =>
-      ((σ.length : ℤ) + 1) * VN 7 (tOf s σ) + VW 7 (tOf s σ)).sum := by
-  decide +kernel
-
-theorem step_7 : ∀ s ∈ closureL, VN 9 s = ((table s).map fun σ => VN 8 (tOf s σ)).sum ∧
-    VW 9 s = ((table s).map fun σ =>
-      ((σ.length : ℤ) + 1) * VN 8 (tOf s σ) + VW 8 (tOf s σ)).sum := by
-  decide +kernel
-
-theorem step_8 : ∀ s ∈ closureL, VN 10 s = ((table s).map fun σ => VN 9 (tOf s σ)).sum ∧
-    VW 10 s = ((table s).map fun σ =>
-      ((σ.length : ℤ) + 1) * VN 9 (tOf s σ) + VW 9 (tOf s σ)).sum := by
-  decide +kernel
-
-theorem step_9 : ∀ s ∈ closureL, VN 11 s = ((table s).map fun σ => VN 10 (tOf s σ)).sum ∧
-    VW 11 s = ((table s).map fun σ =>
-      ((σ.length : ℤ) + 1) * VN 10 (tOf s σ) + VW 10 (tOf s σ)).sum := by
-  decide +kernel
-
-theorem step_10 : ∀ s ∈ closureL, VN 12 s = ((table s).map fun σ => VN 11 (tOf s σ)).sum ∧
-    VW 12 s = ((table s).map fun σ =>
-      ((σ.length : ℤ) + 1) * VN 11 (tOf s σ) + VW 11 (tOf s σ)).sum := by
-  decide +kernel
-
-theorem step_11 : ∀ s ∈ closureL, VN 13 s = ((table s).map fun σ => VN 12 (tOf s σ)).sum ∧
-    VW 13 s = ((table s).map fun σ =>
-      ((σ.length : ℤ) + 1) * VN 12 (tOf s σ) + VW 12 (tOf s σ)).sum := by
-  decide +kernel
-
-theorem step_12 : ∀ s ∈ closureL, VN 14 s = ((table s).map fun σ => VN 13 (tOf s σ)).sum ∧
-    VW 14 s = ((table s).map fun σ =>
-      ((σ.length : ℤ) + 1) * VN 13 (tOf s σ) + VW 13 (tOf s σ)).sum := by
-  decide +kernel
-
-theorem step_13 : ∀ s ∈ closureL, VN 15 s = ((table s).map fun σ => VN 14 (tOf s σ)).sum ∧
-    VW 15 s = ((table s).map fun σ =>
-      ((σ.length : ℤ) + 1) * VN 14 (tOf s σ) + VW 14 (tOf s σ)).sum := by
-  decide +kernel
-
-theorem step_14 : ∀ s ∈ closureL, VN 16 s = ((table s).map fun σ => VN 15 (tOf s σ)).sum ∧
-    VW 16 s = ((table s).map fun σ =>
-      ((σ.length : ℤ) + 1) * VN 15 (tOf s σ) + VW 15 (tOf s σ)).sum := by
-  decide +kernel
-
-theorem step_15 : ∀ s ∈ closureL, VN 17 s = ((table s).map fun σ => VN 16 (tOf s σ)).sum ∧
-    VW 17 s = ((table s).map fun σ =>
-      ((σ.length : ℤ) + 1) * VN 16 (tOf s σ) + VW 16 (tOf s σ)).sum := by
-  decide +kernel
-
-theorem step_16 : ∀ s ∈ closureL, VN 18 s = ((table s).map fun σ => VN 17 (tOf s σ)).sum ∧
-    VW 18 s = ((table s).map fun σ =>
-      ((σ.length : ℤ) + 1) * VN 17 (tOf s σ) + VW 17 (tOf s σ)).sum := by
-  decide +kernel
-
-theorem step_17 : ∀ s ∈ closureL, VN 19 s = ((table s).map fun σ => VN 18 (tOf s σ)).sum ∧
-    VW 19 s = ((table s).map fun σ =>
-      ((σ.length : ℤ) + 1) * VN 18 (tOf s σ) + VW 18 (tOf s σ)).sum := by
-  decide +kernel
-
-theorem step_18 : ∀ s ∈ closureL, VN 20 s = ((table s).map fun σ => VN 19 (tOf s σ)).sum ∧
-    VW 20 s = ((table s).map fun σ =>
-      ((σ.length : ℤ) + 1) * VN 19 (tOf s σ) + VW 19 (tOf s σ)).sum := by
-  decide +kernel
-
-theorem step_19 : ∀ s ∈ closureL, VN 21 s = ((table s).map fun σ => VN 20 (tOf s σ)).sum ∧
-    VW 21 s = ((table s).map fun σ =>
-      ((σ.length : ℤ) + 1) * VN 20 (tOf s σ) + VW 20 (tOf s σ)).sum := by
-  decide +kernel
-
-theorem step_20 : ∀ s ∈ closureL, VN 22 s = ((table s).map fun σ => VN 21 (tOf s σ)).sum ∧
-    VW 22 s = ((table s).map fun σ =>
-      ((σ.length : ℤ) + 1) * VN 21 (tOf s σ) + VW 21 (tOf s σ)).sum := by
-  decide +kernel
-
-theorem step_21 : ∀ s ∈ closureL, VN 23 s = ((table s).map fun σ => VN 22 (tOf s σ)).sum ∧
-    VW 23 s = ((table s).map fun σ =>
-      ((σ.length : ℤ) + 1) * VN 22 (tOf s σ) + VW 22 (tOf s σ)).sum := by
-  decide +kernel
-
-theorem step_22 : ∀ s ∈ closureL, VN 24 s = ((table s).map fun σ => VN 23 (tOf s σ)).sum ∧
-    VW 24 s = ((table s).map fun σ =>
-      ((σ.length : ℤ) + 1) * VN 23 (tOf s σ) + VW 23 (tOf s σ)).sum := by
-  decide +kernel
-
-theorem step_23 : ∀ s ∈ closureL, VN 25 s = ((table s).map fun σ => VN 24 (tOf s σ)).sum ∧
-    VW 25 s = ((table s).map fun σ =>
-      ((σ.length : ℤ) + 1) * VN 24 (tOf s σ) + VW 24 (tOf s σ)).sum := by
   decide +kernel
 
 
@@ -2092,46 +1832,21 @@ theorem cl_cases {P : St → Prop} (h0 : P (.inl 0 : St)) (h1 : P (.inl 1 : St))
   · exact h19
 
 theorem table_complete (s : St) (hs : s ∈ closureL) (σ : Sk) (h : validB s σ = true) : σ ∈ table s :=
-  of_checkC (cl_cases (P := fun s => checkC s = true) chkC_0 chkC_1 chkC_2 chkC_3 chkC_4 chkC_5 chkC_6 chkC_7 chkC_8 chkC_9 chkC_10 chkC_11 chkC_12 chkC_13 chkC_14 chkC_15 chkC_16 chkC_17 chkC_18 chkC_19 s hs) σ
+  of_checkC (cl_cases (P := fun s => checkC s = true) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) s hs) σ
     (rows_len (validB_parts h).1) h
 
 theorem table1_complete (s : St) (hs : s ∈ closureL) (σ : Sk) (h : valid1B s σ = true) : σ ∈ table1 s :=
-  of_checkB (cl_cases (P := fun s => checkB s = true) chkB_0 chkB_1 chkB_2 chkB_3 chkB_4 chkB_5 chkB_6 chkB_7 chkB_8 chkB_9 chkB_10 chkB_11 chkB_12 chkB_13 chkB_14 chkB_15 chkB_16 chkB_17 chkB_18 chkB_19 s hs) σ
+  of_checkB (cl_cases (P := fun s => checkB s = true) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) s hs) σ
     (rows_len (valid1B_rows h)) h
 
 theorem ident_vals : ∀ s ∈ closureL, comb (fun w => VN w s) 1 = 0 ∧ comb (fun w => VW w s) 1 = 0 :=
-  cl_cases ident_0 ident_1 ident_2 ident_3 ident_4 ident_5 ident_6 ident_7 ident_8 ident_9 ident_10 ident_11 ident_12 ident_13 ident_14 ident_15 ident_16 ident_17 ident_18 ident_19
+  cl_cases (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 theorem steps_vals (i : ℕ) (hi : i < 24) : ∀ s ∈ closureL,
     VN (i + 2) s = ((table s).map fun σ => VN (i + 1) (tOf s σ)).sum ∧
     VW (i + 2) s = ((table s).map fun σ =>
       ((σ.length : ℤ) + 1) * VN (i + 1) (tOf s σ) + VW (i + 1) (tOf s σ)).sum := by
-  match i, hi with
-  | 0, _ => exact step_0
-  | 1, _ => exact step_1
-  | 2, _ => exact step_2
-  | 3, _ => exact step_3
-  | 4, _ => exact step_4
-  | 5, _ => exact step_5
-  | 6, _ => exact step_6
-  | 7, _ => exact step_7
-  | 8, _ => exact step_8
-  | 9, _ => exact step_9
-  | 10, _ => exact step_10
-  | 11, _ => exact step_11
-  | 12, _ => exact step_12
-  | 13, _ => exact step_13
-  | 14, _ => exact step_14
-  | 15, _ => exact step_15
-  | 16, _ => exact step_16
-  | 17, _ => exact step_17
-  | 18, _ => exact step_18
-  | 19, _ => exact step_19
-  | 20, _ => exact step_20
-  | 21, _ => exact step_21
-  | 22, _ => exact step_22
-  | 23, _ => exact step_23
-  | n + 24, hi => exact absurd hi (by omega)
+  interval_cases i <;> decide +kernel
 
 def rowsS (s : St) (σ : Sk) : List (Fin 4) := stA s :: σ.map Prod.snd
 

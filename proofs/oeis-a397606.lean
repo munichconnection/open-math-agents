@@ -14,45 +14,31 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a397606.main := by
   -- valuations of central binomial coefficients
   have hE : ∀ j : ℕ, padicValNat 2 (Nat.centralBinom j) + padicValNat 2 j.factorial = j := by
     intro j
-    have h1 : (2 * j).factorial = Nat.centralBinom j * j.factorial * j.factorial := by
-      rw [Nat.centralBinom_eq_two_mul_choose]
-      have h := Nat.choose_mul_factorial_mul_factorial (show j ≤ 2 * j by omega)
-      rw [show 2 * j - j = j by omega] at h
-      exact h.symm
+    have h1 := Nat.choose_mul_factorial_mul_factorial (show j ≤ 2 * j by omega)
+    rw [show 2 * j - j = j by omega, ← Nat.centralBinom_eq_two_mul_choose] at h1
     have h2 := padicValNat_factorial_mul (p := 2) j
-    rw [h1, padicValNat.mul (p := 2)
+    rw [← h1, padicValNat.mul (p := 2)
       (mul_ne_zero (Nat.centralBinom_pos j).ne' (Nat.factorial_ne_zero j))
       (Nat.factorial_ne_zero j), padicValNat.mul (p := 2) (Nat.centralBinom_pos j).ne'
       (Nat.factorial_ne_zero j)] at h2
     omega
-  have hfac : ∀ j : ℕ, padicValNat 2 j.factorial ≤ padicValNat 2 (j + 1).factorial := by
-    intro j
-    rw [Nat.factorial_succ,
-      padicValNat.mul (p := 2) (by omega : j + 1 ≠ 0) (Nat.factorial_ne_zero j)]
-    omega
   have hEle : ∀ j d : ℕ,
       padicValNat 2 (Nat.centralBinom (j + d)) ≤ padicValNat 2 (Nat.centralBinom j) + d := by
     intro j d
-    induction d with
-    | zero => simp
-    | succ d ih =>
-      have h1 := hE (j + d)
-      have h2 := hE (j + d + 1)
-      have h3 := hfac (j + d)
-      rw [show j + (d + 1) = j + d + 1 by ring]
-      omega
+    have h1 := hE j
+    have h2 := hE (j + d)
+    have h3 := (padicValNat_dvd_iff_le (p := 2) (Nat.factorial_ne_zero (j + d))).mp
+      (pow_padicValNat_dvd.trans (Nat.factorial_dvd_factorial (Nat.le_add_right j d)))
+    omega
   have hdvd : ∀ j : ℕ, 2 ^ padicValNat 2 (Nat.centralBinom j) ∣ Nat.centralBinom j :=
-    fun j => (padicValNat_dvd_iff (p := 2) _ _).2 (Or.inr le_rfl)
+    fun _ => pow_padicValNat_dvd
   have hodd : ∀ j : ℕ, ∃ w, Odd w ∧
       Nat.centralBinom j = 2 ^ padicValNat 2 (Nat.centralBinom j) * w := by
     intro j
-    have hnd := pow_succ_padicValNat_not_dvd (p := 2) (Nat.centralBinom_pos j).ne'
-    obtain ⟨w, hw⟩ := hdvd j
-    generalize padicValNat 2 (Nat.centralBinom j) = v at hw hnd ⊢
-    refine ⟨w, ?_, hw⟩
-    rcases Nat.even_or_odd w with ⟨k, hk⟩ | ho
-    · exact (hnd ⟨k, by rw [hw, hk, pow_succ]; ring⟩).elim
-    · exact ho
+    exact ⟨Nat.divMaxPow (Nat.centralBinom j) 2,
+      Nat.not_even_iff_odd.mp (fun h => Nat.not_dvd_divMaxPow (by decide)
+        (Nat.centralBinom_pos j).ne' (even_iff_two_dvd.mp h)),
+      (Nat.pow_padicValNat_mul_divMaxPow 2 _).symm⟩
   -- the coefficients of (x^2 + 3)^r
   have hQ : (X ^ 2 + C 3 : ℕ[X]) = expand ℕ 2 (X + C 3) := by
     rw [map_add, expand_X, expand_C]
@@ -74,9 +60,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a397606.main := by
       unfold A069835
       apply Finset.sum_congr rfl
       intro k hk
-      have hk' : k ≤ n := by
-        have := Finset.mem_range.mp hk
-        omega
+      have hk' := Nat.le_of_lt_succ (Finset.mem_range.mp hk)
       dsimp only
       rw [coeff_X_add_one_pow, coeff_X_add_C_pow, show n - (n - k) = k by omega,
         Nat.choose_symm hk']
@@ -85,14 +69,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a397606.main := by
     have e2 : ((X + 1 : ℕ[X]) ^ n * (X + C 3) ^ n) = (C 4 * X + (X ^ 2 + C 3)) ^ n := by
       rw [← mul_pow]
       congr 1
-      rw [show (4 : ℕ) = 3 + 1 from rfl, C_add, C_1]
+      norm_num
       ring
     rw [← e1, e2, add_pow, finsetSum_coeff]
     apply Finset.sum_congr rfl
     intro m hm
-    have hm' : m ≤ n := by
-      have := Finset.mem_range.mp hm
-      omega
+    have hm' := Nat.le_of_lt_succ (Finset.mem_range.mp hm)
     rw [mul_pow, ← C_pow, ← C_eq_natCast, coeff_mul_C, mul_assoc, coeff_C_mul,
       coeff_X_pow_mul', if_pos hm', Nat.cast_id]
     ring
@@ -168,10 +150,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a397606.main := by
   -- denominators
   have hdenc : ∀ w b : ℕ, 0 < b → Nat.Coprime w b → ((w : ℚ) / (b : ℚ)).den = b := by
     intro w b hb hc
-    have h := Rat.den_div_eq_of_coprime (a := (w : ℤ)) (b := (b : ℤ)) (by exact_mod_cast hb)
-      (by simpa using hc)
-    rw [Int.cast_natCast, Int.cast_natCast] at h
-    exact_mod_cast h
+    apply Int.ofNat_inj.mp
+    simpa only [Int.cast_natCast] using
+      Rat.den_div_eq_of_coprime (a := (w : ℤ)) (b := (b : ℤ))
+      (by exact_mod_cast hb) (by simpa using hc)
   have hden : ∀ v w n : ℕ, Odd w → (((2 ^ v * w : ℕ) : ℚ) / 2 ^ n).den = 2 ^ (n - v) := by
     intro v w n hw
     rcases le_total v n with h | h
@@ -201,9 +183,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a397606.main := by
     rw [hT']
     exact hden _ _ _ hw'
   have hA : A005187 M = M + padicValNat 2 M.factorial := by
-    unfold A005187
-    rw [padicValNat_factorial_mul (p := 2)]
-    ring
+    simpa only [A005187, Nat.add_comm] using padicValNat_factorial_mul (p := 2) M
   refine ⟨?_, ?_⟩
   · rw [ha0, hA]
     congr 1
@@ -211,9 +191,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a397606.main := by
   · rw [ha1, ha0]
     rcases Nat.eq_zero_or_pos M with hM | hM
     · subst hM
-      have h0 : padicValNat 2 (Nat.centralBinom 0) = 0 := by omega
-      rw [h0, show 2 * 0 + 1 - (0 + 2) = 0 by norm_num, pow_zero, Nat.cast_one,
-        max_eq_left (show (1 : ℚ) / 2 ≤ 1 by norm_num)]
+      norm_num [Nat.centralBinom]
     · obtain ⟨k, hk⟩ : ∃ k, 2 * M - padicValNat 2 (Nat.centralBinom M) = k + 1 :=
         ⟨2 * M - padicValNat 2 (Nat.centralBinom M) - 1, by omega⟩
       have hk' : 2 * M + 1 - (padicValNat 2 (Nat.centralBinom M) + 2) = k := by omega

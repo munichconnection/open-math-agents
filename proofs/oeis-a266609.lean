@@ -338,87 +338,9 @@ lemma claim1 : ∀ n : ℕ, 5 < n → (a n : ℤ) = 10000 * (a (n - 2) : ℤ) + 
 
 lemma claim2Tail : ∀ n : ℕ, 5 < n → (a n : ℚ) = -(10000 * (a (n - 6) : ℚ) + -1 * (a (n - 4) : ℚ) + -10000 * (a (n - 2) : ℚ)) := by
   intro n hn
-  by_cases small : n < 12
-  · interval_cases n <;> norm_num [Nat.odd_iff, Nat.even_iff, Int.toNat, Complex.I_pow_four, Complex.I_pow_three, Complex.I_sq, initial0, initial1, initial2, initial3, initial4, initial5, initial6, initial7, initial8, initial9, initial10, initial11] at *
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, n = 4 * k + 12 ∨ n = 4 * k + 13 ∨ n = 4 * k + 14 ∨ n = 4 * k + 15 := by
-    exact ⟨(n - 12) / 4, by omega⟩
-  rcases hk with hk | hk | hk | hk
-  · have v0 : (a n : ℚ) = 1 := by
-      rw [show n = 4 * (k + 2) + 4 by omega]
-      exact value0 (k + 2)
-    have v1 : (a (n - 2) : ℚ) = 101 := by
-      rw [show n - 2 = 4 * (k + 1) + 6 by omega]
-      exact value2 (k + 1)
-    have v2 : (a (n - 6) : ℚ) = 101 := by
-      rw [show n - 6 = 4 * k + 6 by omega]
-      exact value2 k
-    have v3 : (a (n - 4) : ℚ) = 1 := by
-      rw [show n - 4 = 4 * (k + 1) + 4 by omega]
-      exact value0 (k + 1)
-    simp only [v0, v1, v2, v3]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [pow100m k]
-      all_goals ring
-  · have v0 : (a n : ℚ) = (-1000 / 9) + (100000000000 / 9) * (100000000 : ℚ) ^ (k + 2) := by
-      rw [show n = 4 * (k + 2) + 5 by omega]
-      exact value1 (k + 2)
-    have v1 : (a (n - 2) : ℚ) = (-99100 / 9) + (1000000000000000 / 9) * (100000000 : ℚ) ^ (k + 1) := by
-      rw [show n - 2 = 4 * (k + 1) + 7 by omega]
-      exact value3 (k + 1)
-    have v2 : (a (n - 6) : ℚ) = (-99100 / 9) + (1000000000000000 / 9) * (100000000 : ℚ) ^ k := by
-      rw [show n - 6 = 4 * k + 7 by omega]
-      exact value3 k
-    have v3 : (a (n - 4) : ℚ) = (-1000 / 9) + (100000000000 / 9) * (100000000 : ℚ) ^ (k + 1) := by
-      rw [show n - 4 = 4 * (k + 1) + 5 by omega]
-      exact value1 (k + 1)
-    simp only [v0, v1, v2, v3]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [pow100m k]
-      all_goals ring
-  · have v0 : (a n : ℚ) = 101 := by
-      rw [show n = 4 * (k + 2) + 6 by omega]
-      exact value2 (k + 2)
-    have v1 : (a (n - 2) : ℚ) = 1 := by
-      rw [show n - 2 = 4 * (k + 2) + 4 by omega]
-      exact value0 (k + 2)
-    have v2 : (a (n - 6) : ℚ) = 1 := by
-      rw [show n - 6 = 4 * (k + 1) + 4 by omega]
-      exact value0 (k + 1)
-    have v3 : (a (n - 4) : ℚ) = 101 := by
-      rw [show n - 4 = 4 * (k + 1) + 6 by omega]
-      exact value2 (k + 1)
-    simp only [v0, v1, v2, v3]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [pow100m k]
-      all_goals ring
-  · have v0 : (a n : ℚ) = (-99100 / 9) + (1000000000000000 / 9) * (100000000 : ℚ) ^ (k + 2) := by
-      rw [show n = 4 * (k + 2) + 7 by omega]
-      exact value3 (k + 2)
-    have v1 : (a (n - 2) : ℚ) = (-1000 / 9) + (100000000000 / 9) * (100000000 : ℚ) ^ (k + 2) := by
-      rw [show n - 2 = 4 * (k + 2) + 5 by omega]
-      exact value1 (k + 2)
-    have v2 : (a (n - 6) : ℚ) = (-1000 / 9) + (100000000000 / 9) * (100000000 : ℚ) ^ (k + 1) := by
-      rw [show n - 6 = 4 * (k + 1) + 5 by omega]
-      exact value1 (k + 1)
-    have v3 : (a (n - 4) : ℚ) = (-99100 / 9) + (1000000000000000 / 9) * (100000000 : ℚ) ^ (k + 1) := by
-      rw [show n - 4 = 4 * (k + 1) + 7 by omega]
-      exact value3 (k + 1)
-    simp only [v0, v1, v2, v3]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [pow100m k]
-      all_goals ring
+  have h := congrArg (Int.cast : ℤ → ℚ) (claim1 n hn)
+  push_cast at h
+  linarith
 
 open PowerSeries in
 lemma claim2 : PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - X) * (1 + X) * (1 - 100 * X) * (1 + 100 * X) * (1 + X ^ 2)) = 1 - 9899 * X ^ 2 + 1100100 * X ^ 3 - 1010000 * X ^ 4 + 110111000 * X ^ 5 := by

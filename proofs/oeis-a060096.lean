@@ -117,15 +117,8 @@ private lemma eulerPS_mul_exp_add_one : eulerPS * (exp ℚ + 1) = 2 := by
       refine Finset.sum_congr rfl fun k hk => ?_
       have hk_le : k ≤ n + 1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
       simp only [eulerPS, coeff_mk, coeff_exp, Algebra.algebraMap_self, RingHom.id_apply]
-      have hfac := Nat.add_choose_mul_factorial_mul_factorial (n + 1 - k) k
-      rw [Nat.sub_add_cancel hk_le] at hfac
-      have hfac_q : ((n + 1).choose k : ℚ) * ((n + 1 - k).factorial : ℚ) * (k.factorial : ℚ) =
-          ((n + 1).factorial : ℚ) := by exact_mod_cast hfac
-      have hk_ne : (k.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
-      have hnk_ne : ((n + 1 - k).factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-      have hn_ne : ((n + 1).factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-      field_simp [hk_ne, hnk_ne, hn_ne]
-      rw [← hfac_q]; ring
+      rw [Nat.cast_choose ℚ hk_le]
+      field_simp <;> ring
     rw [hsum_anti, Finset.sum_range_succ]
     have hrec : ∑ k ∈ Finset.range (n + 1), ((n + 1).choose k : ℚ) * eulerConst k =
         -2 * eulerConst (n + 1) := by
@@ -148,15 +141,8 @@ private lemma exp_mul_exp_eq :
     refine Finset.sum_congr rfl fun k hk => ?_
     have hk_le : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
     simp only [coeff_exp, Algebra.algebraMap_self, RingHom.id_apply]
-    have hfac := Nat.add_choose_mul_factorial_mul_factorial (n - k) k
-    rw [Nat.sub_add_cancel hk_le] at hfac
-    have hfac_q : (n.choose k : ℚ) * ((n - k).factorial : ℚ) * (k.factorial : ℚ) =
-        (n.factorial : ℚ) := by exact_mod_cast hfac
-    have hk_ne : (k.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
-    have hnk_ne : ((n - k).factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-    have hn_ne : (n.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-    field_simp [hk_ne, hnk_ne, hn_ne]
-    linarith
+    rw [Nat.cast_choose ℚ hk_le]
+    field_simp <;> ring
   rw [hsum]
   have hchoose : (∑ k ∈ Finset.range (n + 1), (n.choose k : ℚ)) = (2 : ℚ) ^ n := by
     exact_mod_cast Nat.sum_range_choose n
@@ -177,21 +163,11 @@ private lemma bernoulli2PS_mul_exp_sq_sub_one :
     refine Finset.sum_congr rfl fun k hk => ?_
     have hk_le : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
     simp only [bernoulli2PS, coeff_mk]
-    have hfac := Nat.add_choose_mul_factorial_mul_factorial (n - k) k
-    rw [Nat.sub_add_cancel hk_le] at hfac
-    have hfac_q : (n.choose k : ℚ) * ((n - k).factorial : ℚ) * (k.factorial : ℚ) =
-        (n.factorial : ℚ) := by exact_mod_cast hfac
     have hpow : (2 : ℚ) ^ k * (2 : ℚ) ^ (n - k) = (2 : ℚ) ^ n := by
       rw [← pow_add, Nat.add_sub_of_le hk_le]
-    have hk_ne : (k.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
-    have hnk_ne : ((n - k).factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-    have hn_ne : (n.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-    field_simp [hk_ne, hnk_ne, hn_ne]
-    calc (2 : ℚ) ^ k * bernoulli k * (2 : ℚ) ^ (n - k) * (n.factorial : ℚ)
-        = ((2 : ℚ) ^ k * (2 : ℚ) ^ (n - k)) * bernoulli k * (n.factorial : ℚ) := by ring
-      _ = (2 : ℚ) ^ n * bernoulli k * ((n.choose k : ℚ) * ((n - k).factorial : ℚ) * (k.factorial : ℚ)) := by
-          rw [hpow, hfac_q]
-      _ = bernoulli k * (k.factorial : ℚ) * ((n - k).factorial : ℚ) * (2 : ℚ) ^ n * (n.choose k : ℚ) := by ring
+    rw [Nat.cast_choose ℚ hk_le]
+    field_simp
+    linear_combination bernoulli k * hpow
   rw [hsum_anti, Finset.sum_range_succ]
   have hsb := sum_bernoulli n
   rw [hsb]

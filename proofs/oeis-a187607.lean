@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a187607
 import Mathlib
 
+open OMA.S_oeis_a187607
+
 namespace OMA.S_oeis_a187607
 
 lemma a_poly (k : ℕ) : (a (k + 4) : ℚ) = 16 * ((k + 4 : ℕ) : ℚ) ^ 2 - 80 * ((k + 4 : ℕ) : ℚ) + 100 := by
@@ -48,27 +50,27 @@ end OMA.S_oeis_a187607
 
 open PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a187607.main := by
-  obtain ⟨s0, s1, s2, s3⟩ := OMA.S_oeis_a187607.a_small
+  obtain ⟨s0, s1, s2, s3⟩ := a_small
   refine ⟨?_, ?_, ?_⟩
   · intro n hn
-    exact OMA.S_oeis_a187607.a_poly' n (by omega)
+    exact a_poly' n (by omega)
   · intro X
     ext n
-    show coeff n (mk (fun n => ((OMA.S_oeis_a187607.a n : ℕ) : ℚ)) * (1 - PowerSeries.X) ^ 3) = coeff n (PowerSeries.X ^ 3 * (9 + 9 * PowerSeries.X + 19 * PowerSeries.X ^ 2 - 5 * PowerSeries.X ^ 3))
-    rw [OMA.S_oeis_a187607.gf3, OMA.S_oeis_a187607.rhs_coeff]
-    have p4 : ((OMA.S_oeis_a187607.a 4 : ℕ) : ℚ) = 36 := by
-      have := OMA.S_oeis_a187607.a_poly' 4 (by omega); norm_num at this; linarith
-    have p5 : ((OMA.S_oeis_a187607.a 5 : ℕ) : ℚ) = 100 := by
-      have := OMA.S_oeis_a187607.a_poly' 5 (by omega); norm_num at this; linarith
-    have p6 : ((OMA.S_oeis_a187607.a 6 : ℕ) : ℚ) = 196 := by
-      have := OMA.S_oeis_a187607.a_poly' 6 (by omega); norm_num at this; linarith
+    show coeff n (mk (fun n => ((a n : ℕ) : ℚ)) * (1 - PowerSeries.X) ^ 3) = coeff n (PowerSeries.X ^ 3 * (9 + 9 * PowerSeries.X + 19 * PowerSeries.X ^ 2 - 5 * PowerSeries.X ^ 3))
+    rw [gf3, rhs_coeff]
+    have p4 : ((a 4 : ℕ) : ℚ) = 36 := by
+      have := a_poly' 4 (by omega); norm_num at this; linarith
+    have p5 : ((a 5 : ℕ) : ℚ) = 100 := by
+      have := a_poly' 5 (by omega); norm_num at this; linarith
+    have p6 : ((a 6 : ℕ) : ℚ) = 196 := by
+      have := a_poly' 6 (by omega); norm_num at this; linarith
     rcases Nat.lt_or_ge n 7 with h | h
     · interval_cases n <;> simp [s0, s1, s2, s3, p4, p5, p6] <;> norm_num
     · obtain ⟨k, rfl⟩ : ∃ k, n = k + 7 := ⟨n - 7, by omega⟩
-      have h0 := OMA.S_oeis_a187607.a_poly' (k + 7) (by omega)
-      have h1 := OMA.S_oeis_a187607.a_poly' (k + 6) (by omega)
-      have h2 := OMA.S_oeis_a187607.a_poly' (k + 5) (by omega)
-      have h3 := OMA.S_oeis_a187607.a_poly' (k + 4) (by omega)
+      have h0 := a_poly' (k + 7) (by omega)
+      have h1 := a_poly' (k + 6) (by omega)
+      have h2 := a_poly' (k + 5) (by omega)
+      have h3 := a_poly' (k + 4) (by omega)
       simp only [show 1 ≤ k + 7 by omega, show 2 ≤ k + 7 by omega, show 3 ≤ k + 7 by omega, if_true,
         show k + 7 - 1 = k + 6 from rfl, show k + 7 - 2 = k + 5 from rfl, show k + 7 - 3 = k + 4 from rfl]
       simp only [show k + 7 ≠ 3 by omega, show k + 7 ≠ 4 by omega, show k + 7 ≠ 5 by omega, show k + 7 ≠ 6 by omega, if_false]
@@ -76,10 +78,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a187607.main := by
       linarith
   · intro n hn
     obtain ⟨k, rfl⟩ : ∃ k, n = k + 7 := ⟨n - 7, by omega⟩
-    have h0 := OMA.S_oeis_a187607.a_poly' (k + 7) (by omega)
-    have h1 := OMA.S_oeis_a187607.a_poly' (k + 6) (by omega)
-    have h2 := OMA.S_oeis_a187607.a_poly' (k + 5) (by omega)
-    have h3 := OMA.S_oeis_a187607.a_poly' (k + 4) (by omega)
+    have h0 := a_poly' (k + 7) (by omega)
+    have h1 := a_poly' (k + 6) (by omega)
+    have h2 := a_poly' (k + 5) (by omega)
+    have h3 := a_poly' (k + 4) (by omega)
     simp only [show k + 7 - 1 = k + 6 from rfl, show k + 7 - 2 = k + 5 from rfl, show k + 7 - 3 = k + 4 from rfl]
     push_cast at *
     linarith

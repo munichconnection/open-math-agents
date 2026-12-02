@@ -5,35 +5,30 @@ open OMA.S_oeis_a290251
 namespace A290251Proof
 
 /-- Number of 1's in the binary expansion. -/
-def ones (n : ℕ) : ℕ := (Nat.digits 2 n).count 1
+def o (n : ℕ) : ℕ := (Nat.digits 2 n).count 1
 
 /-- Number of 0's in the binary expansion. -/
-def zeros (n : ℕ) : ℕ := (Nat.digits 2 n).count 0
+def z (n : ℕ) : ℕ := (Nat.digits 2 n).count 0
 
-theorem digits_pos {n : ℕ} (hn : 0 < n) : Nat.digits 2 n = n % 2 :: Nat.digits 2 (n / 2) :=
-  Nat.digits_def' (by norm_num) hn
+lemma ones_zero : o 0 = 0 := by decide
 
-theorem ones_zero : ones 0 = 0 := by simp [ones]
-
-theorem ones_step (i : ℕ) : ones i = i % 2 + ones (i / 2) := by
+lemma ones_step (i : ℕ) : o i = i % 2 + o (i / 2) := by
   rcases Nat.eq_zero_or_pos i with rfl | hi
-  · simp [ones]
-  · unfold ones
-    rw [digits_pos hi, List.count_cons]
+  · simp [o]
+  · unfold o
+    rw [Nat.digits_def' (by norm_num) hi, List.count_cons]
     rcases Nat.mod_two_eq_zero_or_one i with h | h <;> simp [h] <;> omega
 
-theorem zeros_step {n : ℕ} (hn : 0 < n) :
-    zeros n = (if n % 2 = 0 then 1 else 0) + zeros (n / 2) := by
-  unfold zeros
-  rw [digits_pos hn, List.count_cons]
+lemma zeros_step {n : ℕ} (hn : 0 < n) :
+    z n = (if n % 2 = 0 then 1 else 0) + z (n / 2) := by
+  unfold z
+  rw [Nat.digits_def' (by norm_num) hn, List.count_cons]
   rcases Nat.mod_two_eq_zero_or_one n with h | h <;> simp [h] <;> omega
 
-theorem zeros_one : zeros 1 = 0 := by
-  rw [zeros_step (by norm_num)]
-  simp [zeros]
+lemma zeros_one : z 1 = 0 := by decide
 
 /-- In 2^m + i with i < 2^m, the 0's of the top m digits are the non-1's of i. -/
-theorem key_z (m : ℕ) : ∀ i, i < 2 ^ m → zeros (2 ^ m + i) + ones i = m := by
+lemma key_z (m : ℕ) : ∀ i, i < 2 ^ m → z (2 ^ m + i) + o i = m := by
   induction m with
   | zero =>
     intro i hi
@@ -54,7 +49,7 @@ theorem key_z (m : ℕ) : ∀ i, i < 2 ^ m → zeros (2 ^ m + i) + ones i = m :=
     rcases Nat.mod_two_eq_zero_or_one i with h | h <;> simp [h] <;> omega
 
 /-- Complement of i within m bits. -/
-theorem key_c (m : ℕ) : ∀ i, i < 2 ^ m → ones (2 ^ m - 1 - i) + ones i = m := by
+lemma key_c (m : ℕ) : ∀ i, i < 2 ^ m → o (2 ^ m - 1 - i) + o i = m := by
   induction m with
   | zero =>
     intro i hi
@@ -73,22 +68,22 @@ theorem key_c (m : ℕ) : ∀ i, i < 2 ^ m → ones (2 ^ m - 1 - i) + ones i = m
     have e2 : (2 * P - 1 - i) % 2 + i % 2 = 1 := by omega
     omega
 
-theorem a_pos {n : ℕ} (hn : 0 < n) : a n = 1 + zeros n := by
-  unfold a zeros; rw [if_neg (by omega)]
+lemma a_pos {n : ℕ} (hn : 0 < n) : a n = 1 + z n := by
+  unfold a z; rw [if_neg (by omega)]
 
-theorem a_block (m i : ℕ) (hi : i < 2 ^ m) : a (2 ^ m + i) + ones i = 1 + m := by
+lemma a_block (m i : ℕ) (hi : i < 2 ^ m) : a (2 ^ m + i) + o i = 1 + m := by
   rw [a_pos (by have := Nat.one_le_two_pow (n := m); omega)]
   have := key_z m i hi
   omega
 
-theorem rowLen_eq (n : ℕ) : rowLen n = 2 ^ (n - 1) := by
+lemma rowLen_eq (n : ℕ) : rowLen n = 2 ^ (n - 1) := by
   unfold rowLen; split_ifs with h <;> simp [h]
 
-theorem T_pos (n k : ℕ) (hn : 0 < n) (hk : 1 ≤ k) : T n k = a (2 ^ (n - 1) + (k - 1)) := by
+lemma T_pos (n k : ℕ) (hn : 0 < n) (hk : 1 ≤ k) : T n k = a (2 ^ (n - 1) + (k - 1)) := by
   unfold T rowStart
   rw [if_neg (by omega), Nat.add_sub_assoc hk]
 
-theorem T_step (n k : ℕ) (hk : 1 ≤ k) (hkn : k ≤ rowLen n) : T (n + 1) k = T n k + 1 := by
+lemma T_step (n k : ℕ) (hk : 1 ≤ k) (hkn : k ≤ rowLen n) : T (n + 1) k = T n k + 1 := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · have : k = 1 := by rw [rowLen_eq] at hkn; simp at hkn; omega
     subst this
@@ -104,14 +99,14 @@ theorem T_step (n k : ℕ) (hk : 1 ≤ k) (hkn : k ≤ rowLen n) : T (n + 1) k =
     have h2 := a_block (m + 1) (k - 1) (by rw [pow_succ]; omega)
     omega
 
-theorem firstRow_mem (k : ℕ) : k ≤ rowLen (firstRow k) := by
+lemma firstRow_mem (k : ℕ) : k ≤ rowLen (firstRow k) := by
   apply Nat.sInf_mem (s := {n : ℕ | k ≤ rowLen n})
   refine ⟨k + 1, ?_⟩
   show k ≤ rowLen (k + 1)
   rw [rowLen_eq, Nat.add_sub_cancel]
   exact (Nat.lt_two_pow_self).le
 
-theorem col_consec (k : ℕ) (hk : 1 ≤ k) (m : ℕ) :
+lemma col_consec (k : ℕ) (hk : 1 ≤ k) (m : ℕ) :
     T (firstRow k + m) k = T (firstRow k) k + m := by
   induction m with
   | zero => rfl
@@ -123,7 +118,7 @@ theorem col_consec (k : ℕ) (hk : 1 ≤ k) (m : ℕ) :
     rw [← Nat.add_assoc, T_step _ _ hk hmem, ih]
     ring
 
-theorem firstRow_pow (j : ℕ) (hj : 1 ≤ j) : firstRow (2 ^ j) = j + 1 := by
+lemma firstRow_pow (j : ℕ) (hj : 1 ≤ j) : firstRow (2 ^ j) = j + 1 := by
   apply le_antisymm
   · apply Nat.sInf_le
     show 2 ^ j ≤ rowLen (j + 1)
@@ -134,7 +129,11 @@ theorem firstRow_pow (j : ℕ) (hj : 1 ≤ j) : firstRow (2 ^ j) = j + 1 := by
     have := (Nat.pow_le_pow_iff_right (by norm_num : 1 < 2)).1 hn'
     omega
 
-theorem result : type_of% @OMA.S_oeis_a290251.main := by
+end A290251Proof
+
+open A290251Proof
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a290251.main := by
   refine ⟨?_, ?_, ?_⟩
   · rintro k hk ⟨j, rfl⟩ m
     have hj : 1 ≤ j := by
@@ -158,9 +157,6 @@ theorem result : type_of% @OMA.S_oeis_a290251.main := by
     have h2 := key_c (n - 1) (k - 1) hi
     have e : 2 ^ (n - 1) - k + 1 - 1 = 2 ^ (n - 1) - 1 - (k - 1) := by omega
     rw [e]
-    unfold ones at h1 h2
+    unfold o at h1 h2
     omega
-
-end A290251Proof
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a290251.main := A290251Proof.result
+-- oma: re-armed for check-proof (#171500) 1796161196

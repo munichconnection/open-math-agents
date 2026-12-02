@@ -1,5 +1,8 @@
 import FormalConjectures.ErdosProblems.«876»
 
+/-! A disjoint-translate packing proof of zero density. -/
+-- Original proof: @marcusbuffett. Shortening: @mnewlin.
+
 open Finset Erdos876 Filter
 
 theorem OMA.solution : type_of% @Erdos876.erdos_876.variants.density_zero := by
@@ -26,15 +29,15 @@ theorem OMA.solution : type_of% @Erdos876.erdos_876.variants.density_zero := by
     have hle : i ≤ ∑ a ∈ D, a :=
       single_le_sum (f := id) (fun _ _ => Nat.zero_le _) (by simp [D, hi, hij])
     have hpos := (hs i (hF hi)).1
-    have hD : ∀ a ∈ D, a ∈ F := fun a ha => (mem_filter.mp (mem_sdiff.mp ha).1).1
+    have hD : D ⊆ F := sdiff_subset.trans (filter_subset _ _)
     have hlt : ∀ a ∈ F, a < y := fun a ha =>
       lt_of_le_of_lt (show a ≤ S from single_le_sum (f := id) (fun _ _ => Nat.zero_le _) ha) (by omega)
-    have hny : y ∉ D := fun hm => lt_irrefl y (hlt y (hD y hm))
+    have hny : y ∉ D := fun hm => lt_irrefl y (hlt y (hD hm))
     have hyx : y < x := by dsimp [f] at he; omega
     refine (hs x hx).2 ⟨insert y D, fun a ha => ?_, by rw [sum_insert hny]; dsimp [f] at he; omega⟩
     rcases mem_insert.mp ha with rfl | ha
     · exact ⟨hy, hyx⟩
-    · exact ⟨hF (hD a ha), (hlt a (hD a ha)).trans hyx⟩
+    · exact ⟨hF (hD ha), (hlt a (hD ha)).trans hyx⟩
   have hinj : Set.InjOn f ↑(F ×ˢ T) := by
     rintro ⟨i, x⟩ hix ⟨j, y⟩ hjy he
     obtain ⟨hi, hx⟩ := mem_product.mp hix
@@ -54,16 +57,13 @@ theorem OMA.solution : type_of% @Erdos876.erdos_876.variants.density_zero := by
   have hpack : k * T.card ≤ n + S := by
     simpa [hFc, card_image_of_injOn hinj] using card_le_card hsub
   have hcard : U.card ≤ T.card + L := by
-    have := card_sdiff_add_card_inter U (range L)
-    have := card_le_card (inter_subset_right (s₁ := U) (s₂ := range L))
-    simp only [card_range] at this; dsimp [T]; omega
+    simpa [T] using card_le_card_sdiff_add_card (s := U) (t := range L)
   have hU : (U : Set ℕ) = A ∩ Set.Iio n := by ext y; simp [U, and_comm]
   have hle : (k : ℝ) * (A ∩ Set.Iio n).ncard ≤ 2 * n := by
     rw [← hU, Set.ncard_coe_finset]
     exact_mod_cast (show k * U.card ≤ 2 * n by nlinarith)
   have hpos : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
   have hk' : 2 < (k : ℝ) * ε := (div_lt_iff₀ hε).mp hk
-  have hkp : (0 : ℝ) < k := by by_contra! h; nlinarith
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (by positivity), div_lt_iff₀ hpos]
-  apply lt_of_mul_lt_mul_left (a := (k : ℝ)) _ hkp.le
+  apply lt_of_mul_lt_mul_left _ (Nat.cast_nonneg k)
   nlinarith [mul_lt_mul_of_pos_right hk' hpos]

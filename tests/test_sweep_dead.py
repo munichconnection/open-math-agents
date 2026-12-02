@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -179,6 +180,39 @@ class SweepTest(unittest.TestCase):
         self.assertEqual(self.gh.writes, [])
         self.assertIn("1\tsha1\tproofs/A.lean\twould close: not_shorter", self.report)
 
+    def test_repeated_candidates_share_local_history(self):
+        for n in (101, 102):
+            self.gh.add(n, "proofs/E.lean", SAME)
+        for n in (103, 104):
+            self.gh.add(n, "proofs/G.lean", SAME)
+        with mock.patch.object(sd, "git_out", wraps=sd.git_out) as read:
+            counts = self.sweep()
+        self.assertEqual(counts.get("would close"), 2)
+        self.assertEqual(self.report.count("statements/G.lean changed after"), 2)
+        history = [call.args for call in read.call_args_list if call.args[1] == "log"]
+        self.assertEqual(len(history), 5)
+        self.assertEqual(len(set(history)), len(history))
+
+    def test_failed_history_read_is_retried_for_next_candidate(self):
+        for n in (101, 102):
+            self.gh.add(n, "proofs/E.lean", SAME)
+        real_git_out = sd.git_out
+        failed = False
+
+        def read(base, *args):
+            nonlocal failed
+            if not failed and args[0] == "log" and "--diff-filter=A" in args:
+                failed = True
+                return None
+            return real_git_out(base, *args)
+
+        with mock.patch.object(sd, "git_out", side_effect=read):
+            counts = self.sweep()
+        self.assertTrue(failed)
+        self.assertEqual(counts.get("would close"), 1)
+        self.assertIn("101\tsha101\tproofs/E.lean\tkeep: no pull request number", self.report)
+        self.assertIn("102\tsha102\tproofs/E.lean\twould close:", self.report)
+
     def test_shorter_replacement_kept(self):
         self.gh.add(1, "proofs/A.lean", SHORT)
         self.gh.add(2, "proofs/B.lean", SHORT)
@@ -219,9 +253,10 @@ class SweepTest(unittest.TestCase):
             with mock.patch.dict(MAIN, {"proofs/example.lean": SOL}):
                 out, err = io.StringIO(), io.StringIO()
                 with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-                    sd.main(["--base", shallow, "--thorough"])
+                    # the clone's origin answers ls-remote (no pull request refs): the stubbed API is the source here
+                    sd.main(["--base", shallow, "--thorough", "--source", "api"])
                     with self.assertRaises(SystemExit):
-                        sd.main(["--base", shallow, "--apply"])
+                        sd.main(["--base", shallow, "--apply", "--source", "api"])
             self.assertIn("needs full history", out.getvalue())
             self.assertEqual(self.closes(), [])
 
@@ -686,6 +721,264 @@ class GitCompareTest(unittest.TestCase):
         self.assertIsNone(sd.compare_git(self.ref, "f" * 40))   # no origin to fetch from: None, the API answers
         sd.COMPARE_BASE.clear()
         self.assertIsNone(sd.compare_git(self.ref, self.live))
+
+
+
+class GitSourceTest(unittest.TestCase):
+    """--source git: the open pull requests from ls-remote, files and texts from git, metadata from one GraphQL read
+    per batch of pull requests the rules would close; the REST API only for the close itself."""
+
+    def git(self, repo, *args):
+        return subprocess.run(["git", "-C", repo, "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True,
+                              capture_output=True, text=True).stdout.strip()
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        d = self.tmp.name
+        self.origin, self.work, self.base = (os.path.join(d, x) for x in ("origin.git", "work", "base"))
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", self.origin], check=True)
+        subprocess.run(["git", "init", "-q", "-b", "main", self.work], check=True)
+        self.git(self.work, "remote", "add", "origin", self.origin)
+        self.commit({"tools/prooflen.py": (ROOT / "tools" / "prooflen.py").read_text(),
+                     sd.HOLD_FILE: "# held\n9007\n", "content/open_review.json": "{}",
+                     "content/community_review.json": "{}"}, "seed (#0)")
+        self.fork = self.git(self.work, "rev-parse", "HEAD")   # pull requests fork here, before their file landed
+        self.commit({"proofs/A.lean": LONG}, "proof: A (#20)")
+        self.commit({"statements/S.lean": "theorem S : True := sorry\n"}, "statement: S (#21)")
+        self.commit({"proofs/E.lean": SOL}, "proof: E (#50)")
+        self.git(self.work, "push", "-q", "origin", "main")
+        subprocess.run(["git", "clone", "-q", "file://" + self.origin, self.base], check=True, capture_output=True)
+        self.meta, self.calls, self.writes, self.comments = {}, [], [], []
+        for p in (mock.patch.object(sd, "_run", self.api), mock.patch.object(sd.time, "sleep"),
+                  mock.patch.object(sd, "WRITE_GAP", 0), mock.patch.object(sd, "REPO", "o/r")):
+            p.start()
+            self.addCleanup(p.stop)
+        self.addCleanup(self.tmp.cleanup)
+
+    def commit(self, files, msg):
+        for path, text in files.items():
+            Path(self.work, path).parent.mkdir(parents=True, exist_ok=True)
+            Path(self.work, path).write_text(text)
+        self.git(self.work, "add", "-A")
+        self.git(self.work, "commit", "-qm", msg)
+        return self.git(self.work, "rev-parse", "HEAD")
+
+    def add(self, n, path, text, subject=None, extra=None, **meta):
+        """A pull request: one commit on main with path (and extra files), pushed as refs/pull/<n>/head."""
+        self.git(self.work, "checkout", "-q", "--detach", self.fork)
+        sha = self.commit({path: text, **(extra or {})}, subject or f"proof: {Path(path).stem}")
+        self.git(self.work, "push", "-q", "-f", "origin", f"HEAD:refs/pull/{n}/head")
+        self.git(self.work, "checkout", "-q", "main")
+        self.meta[n] = {"number": n, "state": "OPEN", "isDraft": False, "baseRefName": "main", "headRefOid": sha,
+                        "title": Path(path).stem, "authorAssociation": "CONTRIBUTOR", "changedFiles": 1,
+                        "author": {"login": "agent"}, "labels": {"nodes": [], "pageInfo": {"hasNextPage": False}},
+                        **meta}
+        return sha
+
+    def rest(self, n):
+        m = self.meta[n]
+        return {"number": n, "state": "open" if m["state"] == "OPEN" else "closed", "merged": m["state"] == "MERGED",
+                "draft": m["isDraft"], "base": {"ref": m["baseRefName"]}, "head": {"sha": m["headRefOid"]},
+                "title": m["title"], "author_association": m["authorAssociation"], "changed_files": m["changedFiles"],
+                "labels": m["labels"]["nodes"]}
+
+    def api(self, cmd, inp):
+        method, path = cmd[3], cmd[4]
+        self.calls.append((method, path))
+        if path == "graphql":
+            query = json.loads(inp)["query"]
+            nodes = {f"p{n}": self.meta.get(int(n)) for n in re.findall(r"p(\d+): pullRequest", query)}
+            return 0, json.dumps({"data": {"repository": nodes}}), ""
+        q = path.split("/")
+        if q[3] == "pulls" and len(q) == 5:
+            n = int(q[4])
+            if n not in self.meta:
+                return 1, "", "gh: Not Found (HTTP 404)"
+            if method == "PATCH":
+                self.writes.append(n)
+                self.meta[n]["state"] = "OPEN" if json.loads(inp)["state"] == "open" else "CLOSED"
+            return 0, json.dumps(self.rest(n)), ""
+        if q[3] == "issues" and method == "POST":
+            self.comments.append(int(q[4]))
+            return 0, json.dumps({"id": 1}), ""
+        return 1, "", f"gh: unexpected call {method} {path} (HTTP 404)"
+
+    def sweep(self, *args, base=None):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            counts = sd.main(["--base", base or self.base, "--source", "git", *args])
+        self.report, self.errors = out.getvalue(), err.getvalue()
+        return counts
+
+    def partial_base(self):
+        """A --filter=blob:none clone, as the workflow makes (the origin serves filters)."""
+        self.git(self.origin, "config", "uploadpack.allowFilter", "true")
+        base = os.path.join(self.tmp.name, "partial")
+        subprocess.run(["git", "clone", "-q", "--filter=blob:none", "file://" + self.origin, base], check=True,
+                       capture_output=True)
+        self.assertEqual(self.git(base, "config", "remote.origin.promisor"), "true")
+        return base
+
+    def local_objects(self, repo):
+        """The object ids repo holds, read without any on-demand fetch."""
+        return set(self.git(repo, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)").split())
+
+    def dropping(self, drop, into_base):
+        """sd.fetch_oids, but drop never arrives: in --base (into_base) or in the subject scratch repository."""
+        real = sd.fetch_oids
+
+        def fetch(repo, opts, remote, oids, prefix=None):
+            if (prefix is not None) == into_base:
+                oids = [o for o in oids if o != drop]
+            return real(repo, opts, remote, oids, prefix)
+        return mock.patch.object(sd, "fetch_oids", fetch)
+
+    def reads(self):
+        """API calls other than GraphQL metadata reads and the close protocol's own."""
+        return [c for c in self.calls if c[1] != "graphql" and not re.fullmatch(r"repos/o/r/(pulls|issues)/\d+(/comments)?", c[1])]
+
+    def test_dry_run_reads_git_only(self):
+        dead = self.add(101, "proofs/A.lean", SAME)
+        self.add(102, "proofs/A.lean", SHORT)
+        stmt = self.add(103, "statements/S.lean", "theorem S : True := by trivial\n", subject="statement: S")
+        self.add(104, "proofs/Z.lean", SOL)                                      # not on main: not even fetched
+        self.add(105, "proofs/A.lean", SAME, extra={"proofs/B.lean": SOL})       # two files
+        counts = self.sweep()
+        self.assertIn(f"101\t{dead}\tproofs/A.lean\twould close: not_shorter", self.report)
+        self.assertIn(f"103\t{stmt}\tstatements/S.lean\twould close: already on main", self.report)
+        self.assertIn("102\t", self.report)
+        self.assertIn("shorter replacement", self.report)
+        self.assertIn("105\t", self.report)
+        self.assertIn("2 changed files", self.report)
+        self.assertNotIn("\n104\t", self.report)
+        self.assertEqual((counts.get("would close"), counts.get("none"), counts.get("excluded: landed on main")),
+                         (2, 1, None))
+        self.assertEqual(self.reads(), [])
+        self.assertEqual(self.calls, [("POST", "graphql")])          # one metadata read for both candidates
+
+    def test_apply_closes_and_remembers_closed(self):
+        self.add(101, "proofs/A.lean", SAME)
+        gone = self.add(106, "proofs/A.lean", "-- other\n" + LONG, state="CLOSED")
+        cache = os.path.join(self.tmp.name, "closed.tsv")
+        counts = self.sweep("--apply", "--closed-cache", cache)
+        self.assertEqual(counts.get("closed"), 1)
+        self.assertEqual(self.writes, [101])
+        self.assertEqual(self.comments, [101])
+        self.assertEqual(self.reads(), [])
+        self.assertNotIn("\n106\t", self.report)
+        known = sd.read_cache(cache)
+        self.assertEqual(known, {101: self.meta[101]["headRefOid"], 106: gone})
+        self.calls.clear()
+        counts = self.sweep("--apply", "--closed-cache", cache)
+        self.assertEqual(counts.get("excluded: known closed"), 2)
+        self.assertEqual(self.calls, [])
+
+    def test_metadata_rules_after_git(self):
+        self.add(101, "proofs/A.lean", SAME, isDraft=True)
+        self.add(102, "proofs/A.lean", SAME, labels={"nodes": [{"name": "needs-human-review"}],
+                                                    "pageInfo": {"hasNextPage": False}})
+        self.add(103, "proofs/A.lean", SAME, authorAssociation="MEMBER")
+        self.add(104, "proofs/A.lean", SAME, headRefOid="f" * 40)              # pushed after ls-remote
+        self.add(105, "proofs/A.lean", SAME, title="[infra] A")
+        self.add(106, "proofs/A.lean", SAME, labels={"nodes": [], "pageInfo": {"hasNextPage": True}})
+        self.add(9007, "proofs/A.lean", SAME)                                 # on hold: never fetched
+        self.sweep("--apply")
+        self.assertEqual(self.writes, [])
+        for text in ("draft", "label needs-human-review", "maintainer's pull request", "head changed",
+                     "infrastructure proposal", "labels unreadable", "on hold"):
+            self.assertIn(text, self.report)
+
+    def test_landed_and_older_pull_requests(self):
+        self.add(50, "proofs/E.lean", "-- mine\n" + SOL)     # #50 is on main: the merger's
+        self.add(10, "proofs/E.lean", "-- older\n" + SOL)
+        counts = self.sweep("--apply")
+        self.assertEqual(counts.get("excluded: landed on main"), 1)
+        self.assertIn("filed before #50", self.report)
+        self.assertEqual(self.writes, [])
+
+    def test_subject_preselects_unless_thorough(self):
+        sha = self.add(107, "proofs/A.lean", SAME, subject="proof: something else")
+        self.assertEqual(self.sweep().get("none"), 1)
+        self.assertEqual(self.calls, [])
+        self.assertIn(f"107\t{sha}\tproofs/A.lean\twould close", (self.sweep("--thorough"), self.report)[1])
+
+    def test_live_main_change_guarded(self):
+        self.add(101, "proofs/A.lean", SAME)
+        self.commit({"proofs/A.lean": LONG + "-- edited\n"}, "edit A (#77)")   # live main moves after --base
+        self.git(self.work, "push", "-q", "origin", "main")
+        self.sweep("--apply")
+        self.assertEqual(self.writes, [])
+        self.assertIn("main changed", self.report)
+
+    def test_unknown_metadata_kept(self):
+        self.add(101, "proofs/A.lean", SAME)
+        del self.meta[101]                                     # GraphQL answers null, REST fails
+        self.sweep("--apply")
+        self.assertEqual(self.writes, [])
+        self.assertIn("metadata unreadable", self.report)
+
+    def test_partial_clone_never_fetches_a_missing_head(self):
+        base = self.partial_base()
+        dead = self.add(101, "proofs/A.lean", SAME)
+        lost = self.add(102, "proofs/A.lean", "-- lost\n" + LONG)
+        with self.dropping(lost, into_base=True):
+            counts = self.sweep("--apply", base=base)
+        self.assertIn(f"101\t{dead}\tproofs/A.lean\tclosed", self.report)
+        self.assertIn(f"102\t{lost}\t\tkeep: doubt: head {lost[:12]} not fetched", self.report)
+        self.assertEqual(self.writes, [101])
+        self.assertNotIn(lost, self.local_objects(base))      # not fetched on demand by any read
+        self.assertFalse(sd.failed(counts))
+
+    def test_subject_scratch_never_fetches_a_missing_head(self):
+        self.partial_base()                                   # the origin serves filters: the scratch is a promisor
+        got = self.add(101, "proofs/A.lean", SAME)
+        lost = self.add(102, "proofs/A.lean", SAME, subject="proof: A again")
+        with tempfile.TemporaryDirectory() as parent, self.dropping(lost, into_base=False):
+            sd.GIT.clear()
+            sd.GIT.update(scratch=parent)
+            self.assertEqual(sd.head_subjects(self.base, [got, lost]), {got: "proof: A"})
+            self.assertEqual(os.listdir(parent), [])           # each call's scratch repository is removed
+        with self.dropping(lost, into_base=False):
+            counts = self.sweep()                             # a missing subject: its head fetch decides, no stop
+        self.assertEqual(counts.get("would close"), 2)
+        self.assertFalse(sd.failed(counts))
+
+    def degraded_main(self, answer):
+        """ls-remote of main answers once (the --ref check), then fails; the API's main ref answers answer."""
+        real, calls = sd.live_main_git, []
+
+        def live(base):
+            calls.append(base)
+            return real(base) if len(calls) == 1 else None
+        api = self.api
+
+        def stub(cmd, inp):
+            if cmd[4] == "repos/o/r/git/ref/heads/main":
+                self.calls.append((cmd[3], cmd[4]))
+                return 1, "", answer
+            return api(cmd, inp)
+        return [mock.patch.object(sd, "live_main_git", live), mock.patch.object(sd, "_run", stub),
+                mock.patch.object(sd, "LIVE_TTL", 0)]
+
+    def test_main_unreadable_mid_run_stops_cleanly(self):
+        for answer, key in (("gh: API rate limit exceeded (HTTP 403)", "stopped: rate limited"),
+                            ("gh: Not Found (HTTP 404)", "stopped: main could not be read")):
+            with self.subTest(key=key):
+                self.add(101, "proofs/A.lean", SAME)
+                cache = os.path.join(self.tmp.name, "closed.tsv")
+                patches = self.degraded_main(answer)
+                for p in patches:
+                    p.start()
+                try:
+                    counts = self.sweep("--apply", "--closed-cache", cache)   # no traceback
+                finally:
+                    for p in patches:
+                        p.stop()
+                self.assertEqual(counts.get(key), 1)
+                self.assertTrue(sd.failed(counts))
+                self.assertEqual(self.writes, [])
+                self.assertTrue(os.path.exists(cache))                  # the cache is still written
+                self.assertIn("stopped:", self.errors)
 
 
 if __name__ == "__main__":

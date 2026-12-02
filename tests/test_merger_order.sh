@@ -127,14 +127,15 @@ done
   done
 )
 # A deleted pull request answers 404 on pulls/<n> and issues/<n> for good while the repository answers: dropped like a
-# closed one (exit 0). Any other failure, or a 404 that does not repeat, keeps exit 1 so the row is retried.
+# closed one (exit 0), but only at a second 404 sighting OMA_GONE_AFTER after the first (tests/test_merger_gone.sh).
+# Any other failure, a first or early sighting, or a 404 that does not repeat keeps exit 1 so the row is retried.
 (
   cd "$ROOT"
   mkdir -p work_3/artifact
   cd work_3
   echo 12 > artifact/pr.txt
   echo '{"verdict":"accepted"}' > artifact/verdict.json
-  export GITHUB_WORKSPACE="$ROOT" REPO=owner/repo OMA_GONE_PAUSE=0 HEAD_SHA=$head
+  export GITHUB_WORKSPACE="$ROOT" REPO=owner/repo OMA_GONE_AFTER=600 GH_GET_PAUSE=0 HEAD_SHA=$head
   unset OMA_ORDER_TICKET OMA_ORDER_MODE
   gh() {
     echo "$*" >> calls
@@ -154,15 +155,20 @@ done
     bash "$root/tools/verdict_one.sh" > out 2> err || rc=$?
     [[ $rc == "$1" ]]
   }
+  seen_long_ago() { mkdir -p "$ROOT/gone-prs"; echo $(( $(date -u +%s) - 700 )) > "$ROOT/gone-prs/12"; }
   echo 'Not Found' > pull.err; echo 404 > pull.code
+  rm -f "$ROOT/gone-prs/12"; gone_case 1; [[ -s "$ROOT/gone-prs/12" && $(grep -c 'issues/12' calls) == 0 ]]
+  gone_case 1; [[ $(grep -c 'issues/12' calls) == 0 ]]
+  : > calls; seen_long_ago
   gone_case 0; grep -q 'skip: pull request #12 not found (deleted)' out
-  [[ $(grep -c 'pulls/12' calls) == 2 && $(grep -c 'issues/12' calls) == 1 ]]
-  touch issue.ok; gone_case 1; rm issue.ok
+  [[ $(grep -c 'pulls/12' calls) == 1 && $(grep -c 'issues/12' calls) == 1 && ! -e "$ROOT/gone-prs/12" ]]
+  seen_long_ago; touch issue.ok; gone_case 1; rm issue.ok
   touch repo.bad; gone_case 1; rm repo.bad
-  touch pull.once; gone_case 1; rm -f pull.once pull.ok
+  touch pull.ok; gone_case 0; rm -f pull.ok; [[ ! -e "$ROOT/gone-prs/12" ]]
   : > calls; echo 'Server Error' > pull.err; echo 502 > pull.code
   gone_case 1; grep -q 'HTTP 502' err
-  [[ $(cat calls) == 'api repos/owner/repo/pulls/12' ]]
+  # gh_get retries a 5xx in place (three reads), then the row is left for a retry; no gone check, no sighting
+  [[ $(grep -cx 'api repos/owner/repo/pulls/12' calls) == 3 && $(awk 'END {print NR}' calls) == 3 && ! -e "$ROOT/gone-prs/12" ]]
 )
 # A saved batch row without its trusted verdict file (issue #150007). The real verdict() from merger_loop.sh decides:
 # acknowledged when the head is given, released to the census when no artifact can reach this runner, kept otherwise.
@@ -205,15 +211,18 @@ done
   # a saved batch row whose head moved, or whose pull request was closed or deleted, is dropped; an open one at this
   # head, a stale or empty listing, or a listing taken too soon after the verdict keeps it (batch_row_dead)
   REPO=owner/repo
+  # The state comes from the issue (pulls/<n> of a pull request without a merge ref makes GitHub compute its test
+  # merge); pulls/<n> is read only to confirm a 404.
   gh() {
     echo "$*" >> "$ROOT/gh-calls"
     case "$2" in
-      repos/owner/repo/pulls/*) case "$(cat "$ROOT/pull-state")" in
+      repos/owner/repo/issues/*) case "$(cat "$ROOT/pull-state")" in
           404) echo 'gh: Not Found (HTTP 404)'; return 1 ;;
           502) echo 'gh: Server Error (HTTP 502)'; return 1 ;;
-          *) cat "$ROOT/pull-state" ;;
+          *) cut -d' ' -f1 "$ROOT/pull-state" ;;   # what the --jq prints: the state of a pull request's issue
         esac ;;
-      repos/owner/repo/issues/*) echo 'gh: Not Found (HTTP 404)' >&2; return 1 ;;
+      repos/owner/repo/pulls/*) [[ $(cat "$ROOT/pull-state") == 404 ]] || return 1
+        echo 'gh: Not Found (HTTP 404)' >&2; return 1 ;;
       repos/owner/repo) echo owner/repo ;;
       *) return 1 ;;
     esac
@@ -236,9 +245,12 @@ done
   [[ ! -s "$ROOT/gh-calls" ]]
   dead_case 22 same 1 unused; kept; [[ ! -s "$ROOT/gh-calls" ]]
   dead_case 23 same 0 "closed $(printf '%040x' 23)"; released; grep -q "#23 row $CASE_ID.3: pull request closed" "$ROOT/vlog.txt"
-  dead_case 24 same 0 "open $other"; released; grep -q "#24 row $CASE_ID.3: head moved to beefbeefbeef" "$ROOT/vlog.txt"
-  dead_case 25 same 0 "open $(printf '%040x' 25)"; kept
+  [[ $(cat "$ROOT/gh-calls") == "api repos/owner/repo/issues/23 --jq "* ]]
+  # open: kept, whatever its live head (a head that moved is dropped by a later listing); pulls/<n> is never read
+  dead_case 24 same 0 "open $other"; kept; ! grep -q pulls/ "$ROOT/gh-calls"
+  dead_case 25 same 0 "open $(printf '%040x' 25)"; kept; ! grep -q pulls/ "$ROOT/gh-calls"
   dead_case 26 same 0 404; released; grep -q "#26 row $CASE_ID.3: pull request not found (deleted)" "$ROOT/vlog.txt"
+  [[ $(grep -c 'issues/26' "$ROOT/gh-calls") == 1 && $(grep -c 'pulls/26' "$ROOT/gh-calls") == 1 ]]
   dead_case 27 same 0 502; kept
   touch "$ROOT/budget_low"; dead_case 28 same 0 "closed $(printf '%040x' 28)"; kept; [[ ! -s "$ROOT/gh-calls" ]]; rm "$ROOT/budget_low"
   # no evidence: the listing is old, empty, or taken before the verdict was 5 minutes old; the PR is not listed

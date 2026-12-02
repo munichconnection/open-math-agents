@@ -20,12 +20,8 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R2_H2_R1_H1_R1.H1 
   have h7 : 7 ≤ q := by
     by_contra hlt
     have hle6 : q ≤ 6 := by omega
-    interval_cases q
-    · exact absurd hp (by decide)
-    · exact absurd hp (by decide)
+    interval_cases q <;> try exact absurd hp (by decide)
     · exact absurd rfl hq2
     · exact hcomp (by decide)
-    · exact absurd hp (by decide)
     · exact hcomp (by decide)
-    · exact absurd hp (by decide)
   exact ⟨heq1, hdvd, h7⟩

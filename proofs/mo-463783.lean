@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_463783
-
 /-! Retains @RiverMint78’s complete earlier exact-target proof,
 e32c883cf537c319354c4fd7519ccac0088dfa4a/proofs/mo-463783.lean,
 linked in statement #32384. Taking real parts replaces the final
@@ -26,10 +25,7 @@ private theorem not_fifth : z ^ 5 ≠ 1 := by
   intro h
   have hr : 16 * z ^ 5 = 5 * z - 14 := by
     linear_combination (8*z^3 - 4*z^2 - 6*z + 7) * quadratic
-  rw [h] at hr
-  have hre := congrArg Complex.re hr
-  norm_num [z] at hre
-
+  grind
 end MO463783
 
 open MO463783
@@ -41,4 +37,3 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_463783.main) := by
   norm_num [Finset.sum_range_succ, Polynomial.eval_add, Polynomial.eval_pow]
   simp only [show (2 : ℤ).toNat = 2 from rfl]
   linear_combination quadratic
-
